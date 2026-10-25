@@ -41,6 +41,11 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   (ink's), synced lyrics from lrclib (`Lyrics.kt`, ink's) taking the cover's place with the cover
   small under the line, sized by the room both ways; the artist's marquee along the foot.
   Dither's dots make the small pixel words hard to read (as on ink's desk clock).
+  Under the controls a second, smaller row (`Modes`): shuffle and repeat (lit is on; repeat steps off, all,
+  one; both kept by the service, prefs `queue`), up next (the queue), and sleep (15m, 30m, 1h, the song's end,
+  off; while set its minutes left). Sleep is the service's (a custom session command `SLEEP`, its end told
+  back through the session's extras), so it holds with the app closed: the music eases out over 6 s, pauses,
+  and its volume is put back. The artist and record names under the title open their pages.
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
 - The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,

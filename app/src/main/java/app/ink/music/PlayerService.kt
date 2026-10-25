@@ -15,6 +15,9 @@ import org.json.JSONObject
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import android.os.Bundle
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
@@ -49,6 +52,37 @@ class PlayerService : MediaSessionService() {
         }
     }
 
+    // the sleep timer: when it ends (wall clock ms), or SLEEP_END_OF_SONG; told to the screens
+    // through the session's extras
+    private var sleepAt = 0L
+    private val sleep = Runnable { session?.player?.let(::fadeOut) }
+
+    private fun setSleep(p: Player, ms: Long) {
+        main.removeCallbacks(sleep)
+        (p as? ExoPlayer)?.pauseAtEndOfMediaItems = ms == SLEEP_END_OF_SONG
+        sleepAt = when {
+            ms == SLEEP_END_OF_SONG -> SLEEP_END_OF_SONG
+            ms > 0 -> System.currentTimeMillis() + ms
+            else -> 0L
+        }
+        if (ms > 0) main.postDelayed(sleep, ms)
+        session?.setSessionExtras(Bundle().apply { putLong(SLEEP_AT, sleepAt) })
+    }
+
+    /** Sleep's end: the music eases out over 6 s, pauses, and its volume is put back for next time. */
+    private fun fadeOut(p: Player) {
+        val steps = 30
+        var i = 0
+        main.post(object : Runnable {
+            override fun run() {
+                i++
+                p.volume = (1f - i.toFloat() / steps).coerceAtLeast(0f)
+                if (i < steps) main.postDelayed(this, 200)
+                else { p.pause(); p.volume = 1f; setSleep(p, 0) }
+            }
+        })
+    }
+
     override fun onCreate() {
         super.onCreate()
         val player = ExoPlayer.Builder(this)
@@ -58,6 +92,8 @@ class PlayerService : MediaSessionService() {
             .build()
         // the queue as it was left: there, paused, ready to go on
         kept()?.let { (items, index, at) -> player.setMediaItems(items, index, at); player.prepare() }
+        player.shuffleModeEnabled = prefs.getBoolean("shuffle", false)
+        player.repeatMode = prefs.getInt("repeat", Player.REPEAT_MODE_OFF)
         player.addListener(object : Player.Listener {
             override fun onEvents(p: Player, events: Player.Events) {
                 if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) keep(p)
@@ -66,6 +102,14 @@ class PlayerService : MediaSessionService() {
                     p.currentMediaItem?.mediaId?.takeIf { it.startsWith("n") }?.let { id -> net.execute { Server.scrobble(this@PlayerService, id, done = false) } }
                 }
                 if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) place(p)
+                if (events.containsAny(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED))
+                    prefs.edit().putBoolean("shuffle", p.shuffleModeEnabled).putInt("repeat", p.repeatMode).apply()
+            }
+
+            // sleeping at the song's end: it paused there, so the timer's done
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && sleepAt == SLEEP_END_OF_SONG)
+                    session?.player?.let { setSleep(it, 0) }
             }
         })
         main.post(keepPlace)
@@ -76,6 +120,21 @@ class PlayerService : MediaSessionService() {
         session = MediaSession.Builder(this, player)
             .setSessionActivity(open)
             .setCallback(object : MediaSession.Callback {
+                // the sleep timer, a command of ink music's own
+                override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
+                    MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(
+                            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(SessionCommand(SLEEP, Bundle.EMPTY)).build(),
+                        )
+                        .build()
+
+                override fun onCustomCommand(
+                    session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle,
+                ): ListenableFuture<SessionResult> {
+                    if (customCommand.customAction == SLEEP) setSleep(session.player, args.getLong(SLEEP_MS))
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+
                 // a controller's items arrive without their address (Media3 keeps it from crossing
                 // over): it rides in the request's metadata, put back here
                 override fun onAddMediaItems(
@@ -93,6 +152,13 @@ class PlayerService : MediaSessionService() {
                 }
             })
             .build()
+    }
+
+    companion object {
+        const val SLEEP = "app.ink.music.SLEEP"
+        const val SLEEP_MS = "ms"
+        const val SLEEP_AT = "sleepAt"
+        const val SLEEP_END_OF_SONG = -1L
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

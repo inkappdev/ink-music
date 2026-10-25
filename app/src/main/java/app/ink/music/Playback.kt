@@ -26,6 +26,9 @@ data class Now(
     val moving: Boolean,      // the position is actually advancing
     val index: Int,
     val count: Int,
+    val shuffle: Boolean = false,
+    val repeat: Int = Player.REPEAT_MODE_OFF,
+    val sleepAt: Long = 0L,   // the sleep timer's end (wall clock ms), PlayerService.SLEEP_END_OF_SONG, or 0
 ) {
     fun positionNow(): Long =
         if (!moving) position else (position + SystemClock.elapsedRealtime() - at).coerceAtMost(if (duration > 0) duration else Long.MAX_VALUE)
@@ -64,10 +67,20 @@ object Playback {
         if (controller != null || connecting) return
         connecting = true
         val token = SessionToken(ctx, ComponentName(ctx, PlayerService::class.java))
-        val future = MediaController.Builder(ctx, token).buildAsync()
+        val future = MediaController.Builder(ctx, token)
+            .setListener(object : MediaController.Listener {
+                // the sleep timer, as the player says it
+                override fun onExtrasChanged(controller: MediaController, extras: android.os.Bundle) {
+                    sleepAt = extras.getLong(PlayerService.SLEEP_AT); update()
+                }
+            })
+            .buildAsync()
         future.addListener({
             connecting = false
-            controller = runCatching { future.get() }.getOrNull()?.also { it.addListener(listener) }
+            controller = runCatching { future.get() }.getOrNull()?.also {
+                it.addListener(listener)
+                sleepAt = it.sessionExtras.getLong(PlayerService.SLEEP_AT)
+            }
             readQueue()
             update()
         }, ContextCompat.getMainExecutor(ctx))
@@ -77,6 +90,8 @@ object Playback {
         controller?.run { removeListener(listener); release() }
         controller = null
     }
+
+    private var sleepAt = 0L
 
     private fun update() {
         val c = controller ?: return
@@ -95,6 +110,9 @@ object Playback {
             moving = c.isPlaying,
             index = c.currentMediaItemIndex,
             count = c.mediaItemCount,
+            shuffle = c.shuffleModeEnabled,
+            repeat = c.repeatMode,
+            sleepAt = sleepAt,
         )
     }
 
@@ -115,6 +133,20 @@ object Playback {
     /** Back: to the song's start, or the song before when it's only just begun (as every player). */
     fun previous() { controller?.seekToPrevious() }
     fun seek(ms: Long) { controller?.seekTo(ms) }
+    fun shuffle() { controller?.run { shuffleModeEnabled = !shuffleModeEnabled } }
+    /** Off, then the whole queue again, then this song again. */
+    fun repeat() {
+        controller?.run {
+            repeatMode = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }
+        }
+    }
+    /** The sleep timer: in `ms`, at the song's end (PlayerService.SLEEP_END_OF_SONG), or off (0). */
+    fun sleep(ms: Long) {
+        controller?.sendCustomCommand(
+            androidx.media3.session.SessionCommand(PlayerService.SLEEP, android.os.Bundle.EMPTY),
+            android.os.Bundle().apply { putLong(PlayerService.SLEEP_MS, ms) },
+        )
+    }
     /** The queue's `index`th song, from its start. */
     fun jump(index: Int) { controller?.run { if (index in 0 until mediaItemCount) { seekTo(index, 0); play() } } }
     fun move(from: Int, to: Int) { controller?.run { if (from in 0 until mediaItemCount && to in 0 until mediaItemCount) moveMediaItem(from, to) } }

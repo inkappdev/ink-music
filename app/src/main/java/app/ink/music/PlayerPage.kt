@@ -96,7 +96,7 @@ private class Scrub { var at by mutableStateOf<Long?>(null) }
  * small beside the song, still under the line. A new song is the iPod's push. Pull down to close.
  */
 @Composable
-fun PlayerPage(onClose: () -> Unit) {
+fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}) {
     val ctx = LocalContext.current
     val now by Playback.now.collectAsState()
     val n = now
@@ -147,11 +147,11 @@ fun PlayerPage(onClose: () -> Unit) {
                     if (withLyrics && lyric != null) {
                         LyricsBlock(lyric, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp, bottom = 20.dp))
                         Scrubber(n, accent, scrub)
-                        Song(n, dir, small = true, scrub)
+                        Song(n, dir, small = true, scrub, onOpen)
                     } else {
                         Spacer(Modifier.weight(1f))
                         Scrubber(n, accent, scrub)
-                        Song(n, dir, small = false, scrub)
+                        Song(n, dir, small = false, scrub, onOpen)
                         Spacer(Modifier.weight(.4f))
                     }
                 }
@@ -165,6 +165,8 @@ fun PlayerPage(onClose: () -> Unit) {
                 // selection is brightness: lit is on
                 Word("lyrics", pixel(16.sp, if (sing) Ink.ink else Ink.dim), touch = 10.dp) { Lyrics.toggle() }
             }
+            Spacer(Modifier.height(14.dp))
+            Modes(n) { queueUp = true }
             Spacer(Modifier.height(12.dp))
             Marquee(n.artist, n.moving, Modifier.fillMaxWidth().bleedPastCutout(), size = 120.sp)
         }
@@ -177,12 +179,47 @@ fun PlayerPage(onClose: () -> Unit) {
 }
 
 /**
+ * The player's second row, smaller: shuffle and repeat (lit is on; repeat steps off, all, one),
+ * up next, and sleep (15m, 30m, 1h, the song's end, off; while set, the time left).
+ */
+@Composable
+private fun Modes(n: Now, onQueue: () -> Unit) {
+    val style = 12.sp
+    // where sleep's steps are; back to the start once the timer has run out
+    var step by remember { mutableIntStateOf(0) }
+    LaunchedEffect(n.sleepAt) { if (n.sleepAt == 0L) step = 0 }
+    val left by produceState(0L, n.sleepAt) {
+        while (n.sleepAt > 0) { value = n.sleepAt - System.currentTimeMillis(); delay(15_000) }
+        value = 0L
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Word("shuffle", pixel(style, if (n.shuffle) Ink.ink else Ink.dim), touch = 10.dp) { Playback.shuffle() }
+        Word(if (n.repeat == androidx.media3.common.Player.REPEAT_MODE_ONE) "repeat one" else "repeat",
+            pixel(style, if (n.repeat != androidx.media3.common.Player.REPEAT_MODE_OFF) Ink.ink else Ink.dim), touch = 10.dp) { Playback.repeat() }
+        Word("up next", pixel(style, Ink.mid), touch = 10.dp, onClick = onQueue)
+        Spacer(Modifier.weight(1f))
+        val said = when {
+            n.sleepAt == PlayerService.SLEEP_END_OF_SONG -> "sleep  end"
+            n.sleepAt > 0 -> "sleep ${((left + 59_999) / 60_000).coerceAtLeast(1)}m"
+            else -> "sleep"
+        }
+        Word(said, pixel(style, if (n.sleepAt != 0L) Ink.ink else Ink.dim), touch = 10.dp) {
+            step = (step + 1) % SLEEPS.size
+            Playback.sleep(SLEEPS[step])
+        }
+    }
+}
+
+/** Sleep's steps: off, 15m, 30m, 1h, the song's end. */
+private val SLEEPS = listOf(0L, 15 * 60_000L, 30 * 60_000L, 60 * 60_000L, PlayerService.SLEEP_END_OF_SONG)
+
+/**
  * The song under the line: the cover (its clickwheel: circle a thumb round it to scrub, tap to
  * play / pause) and its words. Big, the cover across the width and the words under it; small (the
  * lyrics up), the cover at 72 dp with the words beside it. A new song pushes in.
  */
 @Composable
-private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub) {
+private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) -> Unit) {
     AnimatedContent(
         targetState = n,
         contentKey = { it.song?.id ?: (it.title + it.artist) },
@@ -211,7 +248,19 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub) {
             Spacer(Modifier.height(20.dp))
             FadeText(t.title.uppercase(), headline(32.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
-            FadeText(listOf(t.artist, t.album).filter { it.isNotBlank() }.joinToString("  ").lowercase(), pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // the artist and the record, each a way to its page
+            Row {
+                val song = t.song
+                FadeText(t.artist.lowercase(), pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).clickable(remember { MutableInteractionSource() }, indication = null,
+                        onClick = felt { song?.let { onOpen(Page.Artist(it.albumArtist)) } }))
+                if (t.album.isNotBlank()) {
+                    Spacer(Modifier.width(14.dp))
+                    FadeText(t.album.lowercase(), pixel(12.sp, Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).clickable(remember { MutableInteractionSource() }, indication = null,
+                            onClick = felt { song?.let { onOpen(Page.Record(it.albumId)) } }))
+                }
+            }
         }
     }
 }
