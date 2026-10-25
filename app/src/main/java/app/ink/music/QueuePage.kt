@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -90,7 +91,10 @@ fun QueuePage(onClose: () -> Unit) {
             Word("close", pixel(11.sp, Ink.mid), touch = 10.dp, onClick = onClose)
         }
         Spacer(Modifier.height(14.dp))
-        LazyColumn(state = list, modifier = Modifier.fillMaxSize().feather(list), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
+        // the list softens just under the heading as it goes behind it
+        val soft = dev.chrisbanes.haze.rememberHazeState()
+        Box(Modifier.fillMaxSize()) {
+        LazyColumn(state = list, modifier = Modifier.fillMaxSize().hazeSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
             // no keys: one song can be queued twice
             itemsIndexed(queue) { i, q ->
                 val l = lifted
@@ -143,6 +147,8 @@ fun QueuePage(onClose: () -> Unit) {
                     }
                 }
             }
+        }
+        Box(Modifier.fillMaxWidth().height(BAND).softEdge(soft, towardBottom = false))
         }
     }
 }

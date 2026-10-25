@@ -120,6 +120,7 @@ sealed interface Page {
     data class Artist(val name: String) : Page
     data object Find : Page
     data object Settings : Page
+    data class Playlist(val id: String, val name: String) : Page
 }
 
 /** Where the library's pages go: pushed in from the right, back out to the right (the iPod's). */
@@ -177,6 +178,7 @@ private fun App() {
                         is Page.Artist -> ArtistPage(p.name, pages)
                         Page.Find -> FindPage(query, { query = it }, pages)
                         Page.Settings -> SettingsPage(pages)
+                        is Page.Playlist -> PlaylistPage(p.id, p.name, pages)
                     }
                 }
             }
@@ -241,6 +243,18 @@ private fun LibraryPage(pages: Pages) {
             tab == "artists" -> LazyColumn(state = artistList, contentPadding = pad) {
                 items(artists, key = { it.name }) { a -> ArtistRow(a) { pages.open(Page.Artist(a.name)) } }
             }
+            tab == "playlists" -> {
+                val lists by Server.playlists.collectAsState()
+                LazyColumn(state = artistList, contentPadding = pad) {
+                    items(lists, key = { it.id }) { pl ->
+                        Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
+                            onClick = felt { pages.open(Page.Playlist(pl.id, pl.name)) }).padding(vertical = 9.dp)) {
+                            BasicText(pl.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            BasicText("${pl.count} ${if (pl.count == 1) "song" else "songs"}", style = pixel(10.sp, Ink.dim))
+                        }
+                    }
+                }
+            }
             tab == "loved" -> {
                 val lovedIds by Loved.ids.collectAsState()
                 val theirs = remember(songs, lovedIds) { songs.filter { it.id in lovedIds } }
@@ -258,7 +272,9 @@ private fun LibraryPage(pages: Pages) {
       Column(Modifier.fillMaxWidth().background(Ink.black).windowInsetsPadding(bars)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             val loved by Loved.ids.collectAsState()
-            (listOf("albums", "artists", "songs") + if (loved.isNotEmpty()) listOf("loved") else emptyList()).forEach { t ->
+            val lists by Server.playlists.collectAsState()
+            (listOf("albums", "artists", "songs") + (if (loved.isNotEmpty()) listOf("loved") else emptyList()) +
+                (if (lists.isNotEmpty()) listOf("playlists") else emptyList())).forEach { t ->
                 Word(t, pixel(14.sp, if (t == tab) Ink.ink else Ink.dim), Modifier.padding(end = 22.dp), touch = 8.dp) { tab = t }
             }
             Spacer(Modifier.weight(1f))
@@ -382,6 +398,38 @@ private fun RecordPage(id: String, pages: Pages) {
         itemsIndexed(a.songs, key = { _, s -> s.id }) { i, s ->
             SongRow(s, number = s.track.takeIf { it > 0 }?.toString() ?: "${i + 1}", pages = pages) { Playback.play(a.songs, i) }
         }
+    } }
+}
+
+/** A playlist's page: its name big, play and shuffle, its songs in its order. */
+@Composable
+private fun PlaylistPage(id: String, name: String, pages: Pages) {
+    val songs by androidx.compose.runtime.produceState<List<Song>?>(null, id) { value = Server.playlist(id) }
+    val list = rememberLazyListState()
+    FrostedPage { frost, top -> LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
+    ) {
+        item {
+            BasicText(name.uppercase(), style = headline(44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(8.dp))
+            val all = songs
+            BasicText(
+                if (all == null) "reading it" else listOfNotNull("${all.size} ${if (all.size == 1) "song" else "songs"}",
+                    all.sumOf { it.duration }.takeIf { it > 0 }?.let { "${it / 60_000} min" }).joinToString("   "),
+                style = pixel(11.sp, Ink.dim),
+            )
+            Spacer(Modifier.height(16.dp))
+            if (!all.isNullOrEmpty()) Row {
+                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all, 0) }
+                Word("shuffle", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.play(all.shuffled(), 0) }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+        val all = songs.orEmpty()
+        // no keys: a playlist can hold one song twice
+        itemsIndexed(all) { i, s -> SongRow(s, pages = pages) { Playback.play(all, i) } }
     } }
 }
 

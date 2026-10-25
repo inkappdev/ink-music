@@ -51,6 +51,10 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   only that moment). Beside the player's title; "love" in a held song's options; a "loved" tab once any.
   A server song's love is its star on Navidrome (`star` / `unstar`; stars made elsewhere come in with a
   sync); a file's is kept on the phone (prefs `loved`).
+- Playlists (`Server.playlists`, `PlaylistPage`): the server's, read after each sync; a "playlists" tab once
+  there are any (Bronson's Navidrome has none yet), a page each in its own order (no keys: a song can be in one twice).
+- "play on" (the player's top row): Android's output switcher (`MediaRouter2.showSystemOutputSwitcher`, 14+).
+  Bluetooth and the phone work for any app; the speakers and TVs listed need Cast in ink music (media3-cast), not built yet.
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
 - The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,

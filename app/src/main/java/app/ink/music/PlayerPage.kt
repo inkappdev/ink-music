@@ -134,6 +134,11 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}) {
                 // where in the queue; a tap opens it
                 Word(if (n.count > 1) "${n.index + 1} of ${n.count}" else "queue", pixel(11.sp, Ink.mid), touch = 10.dp) { queueUp = true }
                 Spacer(Modifier.weight(1f))
+                // where it plays: Android's own output switcher (bluetooth, speakers, cast)
+                Word("play on", pixel(11.sp, Ink.mid), touch = 10.dp) {
+                    if (android.os.Build.VERSION.SDK_INT >= 34) runCatching { android.media.MediaRouter2.getInstance(ctx).showSystemOutputSwitcher() }
+                    else runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
                 Word(look.word, pixel(11.sp, Ink.dim), touch = 10.dp) { Looks.next(ctx) }
                 Word("close", pixel(11.sp, Ink.mid), touch = 10.dp, onClick = onClose)
             }

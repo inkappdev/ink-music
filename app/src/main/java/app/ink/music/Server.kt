@@ -131,6 +131,7 @@ object Server {
                 if (songs.isNotEmpty() || offset == 0) {
                     Library.putServer(songs)
                     Loved.putServer(starred)
+                    readPlaylists()
                     c.getSharedPreferences("loved", Context.MODE_PRIVATE).edit().putStringSet("server", starred).apply()
                     count.value = songs.size
                     keep(c, songs)
@@ -179,6 +180,33 @@ object Server {
      * Tells the server a song was heard (`done`: played enough to count, else "playing now"),
      * from the player's process. Nothing comes back that matters; a miss is let go.
      */
+    /** A playlist on the server: its name and how many songs. */
+    data class Playlist(val id: String, val name: String, val count: Int)
+
+    private val _playlists = MutableStateFlow<List<Playlist>>(emptyList())
+    val playlists: StateFlow<List<Playlist>> = _playlists
+
+    /** The server's playlists, read anew. */
+    fun readPlaylists() {
+        val a = _account.value ?: return
+        scope.launch {
+            val list = runCatching { call(a, "getPlaylists")?.optJSONObject("playlists")?.optJSONArray("playlist") }.getOrNull() ?: return@launch
+            _playlists.value = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+                .map { Playlist(it.optString("id"), it.optString("name").ifEmpty { "untitled" }, it.optInt("songCount")) }
+                .sortedBy { Library.sortName(it.name) }
+        }
+    }
+
+    /** A playlist's songs, in its order (as the library has them; one the library hasn't read yet, made from the answer). */
+    suspend fun playlist(id: String): List<Song> = withContext(Dispatchers.IO) {
+        val a = _account.value ?: return@withContext emptyList()
+        val entries = runCatching { call(a, "getPlaylist", "id" to id)?.optJSONObject("playlist")?.optJSONArray("entry") }.getOrNull()
+            ?: return@withContext emptyList()
+        (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }.map { o ->
+            Library.song("n" + o.optString("id")) ?: song(a, o, emptyMap())
+        }
+    }
+
     /** Stars (or unstars) a server song: your love, as the server keeps it. */
     fun star(songId: String, on: Boolean) {
         val a = _account.value ?: return

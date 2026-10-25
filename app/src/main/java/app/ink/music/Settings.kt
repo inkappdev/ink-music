@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
 
 /** The cog (ink's, on Silkscreen's grid: the one icon): dim like an unselected tab, 55% while pressed. */
@@ -108,10 +109,10 @@ fun SettingsPage(pages: Pages) {
     ) { go() }
 
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    LazyColumn(
+    FrostedPage { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)).feather(list),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 40.dp),
+        modifier = Modifier.fillMaxSize().hazeSource(frost),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = 40.dp),
     ) {
         item {
             Row(Modifier.fillMaxWidth()) {
@@ -184,7 +185,7 @@ fun SettingsPage(pages: Pages) {
                 runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://inkhome.app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
         }
-    }
+    } }
 }
 
 /** A line to type on: its name small and dim, what's typed in ink, a hairline under it. */
