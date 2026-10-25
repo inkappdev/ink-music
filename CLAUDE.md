@@ -77,7 +77,7 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   music hands it each next one; stopped at a song's end without taking it, the next is started. Originals only where
   the maker says (HEOS: Denon, Marantz, lossless to 24/192), else mp3 320. A TV answering both ways is listed once,
   by Cast. Bronson's Denon AVR-S970H (192.168.1.192, HEOS; no Cast; also AirPlay 2 and Spotify Connect) shows as
-  "a receiver  hi-res"; read-only check: its AVTransport answers STOPPED. A real play not tried yet.
+  "a receiver  hi-res"; played on it by Bronson, 2026-10-25: "works great".
   Seen on the S26: the picker found 6 (55" OLED, bedroom TV, dining room and kitchen speakers, google tv,
   Everywhere); a real cast not yet tried (it plays in the house).
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
