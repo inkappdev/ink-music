@@ -78,6 +78,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
 class Main : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -139,8 +149,12 @@ private fun App() {
             Ask { ask.launch(arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)) }
             return@Box
         }
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        // everything scrolls on under the mini player, which shows it frosted
+        val frost = rememberHazeState()
+        var foot by remember { mutableStateOf(0.dp) }
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalFoot provides foot) {
+            Box(Modifier.fillMaxSize().hazeSource(frost)) {
                 // the library stays built under the pages (never thrown away to show one)
                 LibraryPage(pages)
                 AnimatedContent(
@@ -165,7 +179,9 @@ private fun App() {
                     }
                 }
             }
-            MiniPlayer(onOpen = { playerUp = true })
+        }
+        Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { foot = with(density) { it.height.toDp() } }) {
+            MiniPlayer(frost, onOpen = { playerUp = true })
         }
         androidx.compose.animation.AnimatedVisibility(
             playerUp,
@@ -198,7 +214,39 @@ private fun LibraryPage(pages: Pages) {
     val artistList = rememberLazyListState()
     val songList = rememberLazyListState()
     val artists = remember(albums, songs) { artistsOf(albums, songs) }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(bars)) {
+    val tabsFrost = rememberHazeState()
+    var head by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val foot = LocalFoot.current
+    val sides = bars.only(WindowInsetsSides.Horizontal)
+    // the lists start under the tab row (not under its band) and leave room to scroll under the mini player
+    val pad = PaddingValues(start = 20.dp, end = 20.dp, top = (head - BAND).coerceAtLeast(0.dp) + 6.dp, bottom = foot + 24.dp)
+    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().hazeSource(tabsFrost).windowInsetsPadding(sides)) {
+        when {
+            read && songs.isEmpty() -> Column(Modifier.padding(start = 20.dp, end = 20.dp, top = head)) {
+                BasicText("NO MUSIC HERE YET", style = headline(32.sp))
+                Spacer(Modifier.height(10.dp))
+                BasicText("put music in the phone's music folder and it shows here, or bring your own server", style = pixel(12.sp, Ink.mid))
+                Spacer(Modifier.height(16.dp))
+                Word("add your server", pixel(14.sp), touch = 8.dp) { pages.open(Page.Settings) }
+            }
+            tab == "albums" -> LazyVerticalGrid(
+                GridCells.Adaptive(150.dp), state = grid, contentPadding = pad,
+                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                items(albums, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth()) { pages.open(Page.Record(a.id)) } }
+            }
+            tab == "artists" -> LazyColumn(state = artistList, contentPadding = pad) {
+                items(artists, key = { it.name }) { a -> ArtistRow(a) { pages.open(Page.Artist(a.name)) } }
+            }
+            else -> LazyColumn(state = songList, contentPadding = pad) {
+                itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { Playback.play(songs, i) }) }
+            }
+        }
+    }
+    // the tab row, frosted over what scrolls under it, its band below
+    Column(Modifier.fillMaxWidth().onSizeChanged { head = with(density) { it.height.toDp() } }.frost(tabsFrost, BAND, bandAtTop = false).windowInsetsPadding(bars)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("albums", "artists", "songs").forEach { t ->
                 Word(t, pixel(14.sp, if (t == tab) Ink.ink else Ink.dim), Modifier.padding(end = 22.dp), touch = 8.dp) { tab = t }
@@ -208,28 +256,8 @@ private fun LibraryPage(pages: Pages) {
             Spacer(Modifier.width(18.dp))
             Cog { pages.open(Page.Settings) }
         }
-        when {
-            read && songs.isEmpty() -> Column(Modifier.padding(20.dp)) {
-                BasicText("NO MUSIC HERE YET", style = headline(32.sp))
-                Spacer(Modifier.height(10.dp))
-                BasicText("put music in the phone's music folder and it shows here, or bring your own server", style = pixel(12.sp, Ink.mid))
-                Spacer(Modifier.height(16.dp))
-                Word("add your server", pixel(14.sp), touch = 8.dp) { pages.open(Page.Settings) }
-            }
-            tab == "albums" -> LazyVerticalGrid(
-                GridCells.Adaptive(150.dp), state = grid, modifier = Modifier.feather(grid),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp),
-            ) {
-                items(albums, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth()) { pages.open(Page.Record(a.id)) } }
-            }
-            tab == "artists" -> LazyColumn(state = artistList, modifier = Modifier.feather(artistList), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
-                items(artists, key = { it.name }) { a -> ArtistRow(a) { pages.open(Page.Artist(a.name)) } }
-            }
-            else -> LazyColumn(state = songList, modifier = Modifier.feather(songList), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
-                itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { Playback.play(songs, i) }) }
-            }
-        }
+        Spacer(Modifier.height(BAND))
+    }
     }
 }
 
@@ -312,10 +340,10 @@ private fun RecordPage(id: String, pages: Pages) {
     val albums by Library.albums.collectAsState()
     val a = albums.firstOrNull { it.id == id } ?: return
     val list = rememberLazyListState()
-    LazyColumn(
+    FrostedPage { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars).feather(list),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
+        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -341,7 +369,7 @@ private fun RecordPage(id: String, pages: Pages) {
         itemsIndexed(a.songs, key = { _, s -> s.id }) { i, s ->
             SongRow(s, number = s.track.takeIf { it > 0 }?.toString() ?: "${i + 1}", pages = pages) { Playback.play(a.songs, i) }
         }
-    }
+    } }
 }
 
 /** An artist's page: the name big, their records as covers, every song they're on. */
@@ -352,10 +380,10 @@ private fun ArtistPage(name: String, pages: Pages) {
     val records = remember(albums, name) { albums.filter { it.artist == name } }
     val theirs = remember(songs, name) { songs.filter { name in it.artist.split(", ") || it.albumArtist == name } }
     val list = rememberLazyListState()
-    LazyColumn(
+    FrostedPage { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars).feather(list),
-        contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
+        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
@@ -382,7 +410,7 @@ private fun ArtistPage(name: String, pages: Pages) {
         itemsIndexed(theirs, key = { _, s -> s.id }) { i, s ->
             Box(Modifier.padding(horizontal = 20.dp)) { SongRow(s, pages = pages) { Playback.play(theirs, i) } }
         }
-    }
+    } }
 }
 
 /**
@@ -402,10 +430,10 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val list = rememberLazyListState()
-    LazyColumn(
+    FrostedPage { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars).feather(list),
-        contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
+        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
             Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -440,12 +468,29 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
                 Box(Modifier.padding(horizontal = 20.dp)) { SongRow(s, pages = pages) { Playback.play(foundSongs, i) } }
             }
         }
-    }
+    } }
 }
 
 @Composable
 private fun Label(text: String) {
     BasicText(text, style = pixel(11.sp, Ink.dim), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp))
+}
+
+/** How far a frosted bar's band runs into what's behind it, grading from sharp into the frost. */
+val BAND = 18.dp
+
+/**
+ * A page that scrolls on under the status bar, frosted there (its band below it). `content` gets
+ * the frost its list is the source of, and the status bar's height to start below.
+ */
+@Composable
+fun FrostedPage(content: @Composable (HazeState, Dp) -> Unit) {
+    val frost = rememberHazeState()
+    val top = bars.asPaddingValues().calculateTopPadding()
+    Box(Modifier.fillMaxSize().background(Ink.black)) {
+        content(frost, top)
+        Box(Modifier.fillMaxWidth().height(top + BAND).frost(frost, BAND, bandAtTop = false))
+    }
 }
 
 /** A record's cover, or ink's own sleeve with its name when the files carry none. */
@@ -463,11 +508,12 @@ private fun CoverOf(song: Song?, name: String, modifier: Modifier) {
  * with the song in its colour, the cover, the song, play / pause. A tap opens the player.
  */
 @Composable
-private fun MiniPlayer(onOpen: () -> Unit) {
+private fun MiniPlayer(frost: HazeState, onOpen: () -> Unit) {
     val now by Playback.now.collectAsState()
     val n = now ?: return
     val cover = rememberCover(n.song)
-    Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp)) {
+    // frosted over what scrolls under it, its band above grading from sharp into the frost
+    Column(Modifier.fillMaxWidth().frost(frost, BAND, bandAtTop = true).padding(top = BAND).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp)) {
         Line(n, cover?.accent ?: Ink.ink)
         Row(
             Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)),
