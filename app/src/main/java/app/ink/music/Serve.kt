@@ -40,7 +40,7 @@ object Serve {
     }
 
     /** Where a speaker fetches `s`: the server's stream, or the phone's file from here. */
-    fun url(s: Song, lossless: Boolean): String? = if (s.server) {
+    fun url(s: Song, lossless: Boolean): String? = if (s.tube) YouTubeMusic.stream(s.id, true)?.first else if (s.server) {
         // the original where the speaker can take it; else mp3 at 320, which every speaker plays
         Server.account.value?.let { a ->
             if (lossless) Server.url(a, "stream", "id" to s.id.removePrefix("n"), "format" to "raw")
@@ -49,11 +49,12 @@ object Serve {
     } else base?.let { "$it/f/${s.id.removePrefix("l")}" }
 
     /** Its cover, for the speaker's screen: the server's, or the phone's from here. */
-    fun art(s: Song): String? = if (s.server) {
+    fun art(s: Song): String? = if (s.tube) s.art else if (s.server) {
         s.art?.let { art -> Server.account.value?.let { Server.url(it, "getCoverArt", "id" to art, "size" to 600) } }
     } else base?.let { "$it/a/${s.id.removePrefix("l")}" }
 
     fun type(s: Song, lossless: Boolean): String = when {
+        s.tube -> YouTubeMusic.stream(s.id, true)?.second ?: "audio/mp4"
         s.server && lossless -> s.mime.ifEmpty { "audio/flac" }
         s.server -> "audio/mpeg"
         else -> runCatching { app?.contentResolver?.getType(s.uri) }.getOrNull() ?: "audio/flac"
@@ -61,6 +62,7 @@ object Serve {
 
     /** What reaches the speaker, as said: "flac 24/96", or "mp3 320" when it's the server's mp3. */
     fun quality(s: Song, lossless: Boolean): String = when {
+        s.tube -> "aac"
         s.server && !lossless -> "mp3 320"
         s.quality.isNotEmpty() -> s.quality
         else -> (runCatching { app?.contentResolver?.getType(s.uri) }.getOrNull() ?: "").substringAfter('/').removePrefix("x-")

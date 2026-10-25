@@ -50,4 +50,6 @@ dependencies {
     // what's behind a bar, softly blurred (Chris Banes' Haze, Apache-2.0; RenderEffect on Android 12+)
     implementation("dev.chrisbanes.haze:haze:2.0.1")
     implementation("dev.chrisbanes.haze:haze-blur:2.0.1")
+    // YouTube Music, the full build only (NewPipe's extractor, GPL-3.0): never in the play build
+    "fullImplementation"("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
 }

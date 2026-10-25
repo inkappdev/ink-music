@@ -42,6 +42,8 @@ data class Song(
     val mime: String = "",
 ) {
     val server get() = id.startsWith("n")
+    /** From YouTube Music (the full build only). */
+    val tube get() = id.startsWith("y")
     /** Past CD: more than 16 bits, or more than 48 kHz. */
     val hiRes get() = bits > 16 || rate > 48_000
     /** As said: "flac 24/96", "flac 16/44.1", "mp3". */
@@ -77,7 +79,7 @@ object Library {
     fun allowed(ctx: Context) =
         ctx.checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    fun song(id: String): Song? = byId[id]
+    fun song(id: String): Song? = byId[id] ?: if (id.startsWith("y")) YouTubeMusic.known(id) else null
 
     /** The server's songs, all of them (an empty list: signed out). */
     @Synchronized fun putServer(songs: List<Song>) { remote = songs; publish() }

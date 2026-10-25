@@ -121,6 +121,7 @@ sealed interface Page {
     data object Find : Page
     data object Settings : Page
     data class Playlist(val id: String, val name: String) : Page
+    data class Tube(val album: TubeAlbum) : Page
 }
 
 /** Where the library's pages go: pushed in from the right, back out to the right (the iPod's). */
@@ -179,6 +180,7 @@ private fun App() {
                         Page.Find -> FindPage(query, { query = it }, pages)
                         Page.Settings -> SettingsPage(pages)
                         is Page.Playlist -> PlaylistPage(p.id, p.name, pages)
+                        is Page.Tube -> TubeAlbumPage(p.album, pages)
                     }
                 }
             }
@@ -482,6 +484,13 @@ private fun ArtistPage(name: String, pages: Pages) {
 private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
     val albums by Library.albums.collectAsState()
     val songs by Library.songs.collectAsState()
+    // YouTube Music too (the full build), once the typing rests
+    val tube by androidx.compose.runtime.produceState(TubeFound(), query) {
+        val typed = query.trim()
+        if (!YouTubeMusic.available || typed.length < 2) { value = TubeFound(); return@produceState }
+        kotlinx.coroutines.delay(450)
+        value = YouTubeMusic.search(typed)
+    }
     val artists = remember(albums, songs) { artistsOf(albums, songs) }
     val q = query.trim().lowercase()
     fun rank(s: String): Int? { val l = s.lowercase(); return when { l.startsWith(q) -> 0; l.contains(" $q") -> 1; l.contains(q) -> 2; else -> null } }
@@ -529,6 +538,67 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
                 Box(Modifier.padding(horizontal = 20.dp)) { SongRow(s, pages = pages) { Playback.play(foundSongs, i) } }
             }
         }
+        // what YouTube Music has: its records, then its songs
+        if (tube.albums.isNotEmpty() || tube.songs.isNotEmpty()) item { Label("on youtube music") }
+        if (tube.albums.isNotEmpty()) item {
+            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                items(tube.albums, key = { "ta" + it.url }) { a -> TubeTile(a, Modifier.width(130.dp)) { pages.open(Page.Tube(a)) } }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        itemsIndexed(tube.songs, key = { _, s -> "t" + s.id }) { i, s ->
+            Box(Modifier.padding(horizontal = 20.dp)) { SongRow(s) { Playback.play(tube.songs, i) } }
+        }
+    } }
+}
+
+/** A YouTube Music record as a tile: its cover (from its link), name and artist. */
+@Composable
+private fun TubeTile(a: TubeAlbum, modifier: Modifier, onClick: () -> Unit) {
+    val face = remember(a.url) { tubeFace(a) }
+    Column(modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
+        CoverOf(face, a.title, Modifier.fillMaxWidth().aspectRatio(1f))
+        Spacer(Modifier.height(8.dp))
+        BasicText(a.title.uppercase(), style = headline(15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(3.dp))
+        BasicText(a.artist.lowercase(), style = pixel(10.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A record's face for its cover: a song-shaped stand-in carrying the record's picture. */
+private fun tubeFace(a: TubeAlbum) = Song(
+    id = "y" + a.url.hashCode(), uri = android.net.Uri.EMPTY, title = a.title, artist = a.artist, album = a.title,
+    albumId = "ya" + a.url.hashCode(), albumArtist = a.artist, duration = 0, disc = 1, track = 0, year = 0, art = a.art,
+)
+
+/** A YouTube Music record's page: its cover, name, play and shuffle, its songs. */
+@Composable
+private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
+    val songs by androidx.compose.runtime.produceState<List<Song>?>(null, a.url) { value = YouTubeMusic.album(a) }
+    val list = rememberLazyListState()
+    FrostedPage { frost, top -> LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
+    ) {
+        item {
+            BoxWithConstraints(Modifier.fillMaxWidth()) { CoverOf(remember(a.url) { tubeFace(a) }, a.title, Modifier.size(minOf(maxWidth, 360.dp))) }
+            Spacer(Modifier.height(18.dp))
+            BasicText(a.title.uppercase(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(8.dp))
+            BasicText(a.artist.lowercase(), style = pixel(13.sp, Ink.mid))
+            Spacer(Modifier.height(4.dp))
+            val all = songs
+            BasicText(if (all == null) "reading it from youtube music" else "${all.size} songs   youtube music", style = pixel(11.sp, Ink.dim))
+            Spacer(Modifier.height(16.dp))
+            if (!all.isNullOrEmpty()) Row {
+                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all, 0) }
+                Word("shuffle", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.play(all.shuffled(), 0) }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+        val all = songs.orEmpty()
+        itemsIndexed(all) { i, s -> SongRow(s, number = "${i + 1}") { Playback.play(all, i) } }
     } }
 }
 

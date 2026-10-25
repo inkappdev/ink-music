@@ -36,12 +36,20 @@ object Covers {
         return withContext(Dispatchers.IO) {
             val bmp = try {
                 if (song.server) song.art?.let { Server.cover(it, px) }
+                else if (song.tube) song.art?.let(::fetch)
                 else ctx.contentResolver.loadThumbnail(song.uri, Size(px, px), null)
             } catch (e: Exception) { null }
             if (bmp == null) { none += song.albumId; return@withContext null }
             bmp.prepareToDraw()
             Cover(bmp.asImageBitmap(), accentOf(bmp)).also { kept.put(song.albumId, it) }
         }
+    }
+
+    /** A picture at a link (YouTube Music's covers). */
+    private fun fetch(url: String): Bitmap? {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 10_000; c.readTimeout = 15_000
+        return try { if (c.responseCode != 200) null else c.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) } } finally { c.disconnect() }
     }
 
     /** The cover's colour, as ink finds it: its vibrant swatch, kept light enough to read; a grey cover stays ink. */

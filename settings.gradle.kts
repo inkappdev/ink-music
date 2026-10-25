@@ -10,6 +10,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // NewPipe Extractor (the full build's YouTube Music) is published only there
+        maven("https://jitpack.io") { content { includeGroup("com.github.TeamNewPipe") } }
     }
 }
 rootProject.name = "ink-music"

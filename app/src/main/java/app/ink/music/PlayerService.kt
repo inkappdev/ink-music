@@ -85,7 +85,15 @@ class PlayerService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        // a YouTube Music song plays from "ytm://<id>": its stream found as it starts (the full build only)
+        val sources = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
+            androidx.media3.datasource.ResolvingDataSource.Factory(androidx.media3.datasource.DefaultDataSource.Factory(this)) { spec ->
+                if (spec.uri.scheme != "ytm") spec
+                else spec.withUri(Uri.parse(YouTubeMusic.stream("y" + spec.uri.host, false)?.first ?: throw java.io.IOException("no stream")))
+            },
+        )
         val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(sources)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)   // headphones out: pause
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -172,7 +180,8 @@ class PlayerService : MediaSessionService() {
             val uri = item.localConfiguration?.uri ?: item.requestMetadata.mediaUri ?: continue
             list.put(JSONObject().put("id", item.mediaId).put("uri", uri.toString())
                 .put("title", md.title?.toString().orEmpty()).put("artist", md.artist?.toString().orEmpty())
-                .put("album", md.albumTitle?.toString().orEmpty()).put("albumArtist", md.albumArtist?.toString().orEmpty()))
+                .put("album", md.albumTitle?.toString().orEmpty()).put("albumArtist", md.albumArtist?.toString().orEmpty())
+                .put("art", md.artworkUri?.toString().orEmpty()))
         }
         prefs.edit().putString("items", list.toString()).putInt("index", p.currentMediaItemIndex).putLong("at", p.currentPosition).apply()
     }
@@ -190,7 +199,8 @@ class PlayerService : MediaSessionService() {
             MediaItem.Builder().setMediaId(o.getString("id")).setUri(uri)
                 .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
                 .setMediaMetadata(MediaMetadata.Builder().setTitle(o.optString("title")).setArtist(o.optString("artist"))
-                    .setAlbumTitle(o.optString("album")).setAlbumArtist(o.optString("albumArtist")).setIsPlayable(true).build())
+                    .setAlbumTitle(o.optString("album")).setAlbumArtist(o.optString("albumArtist")).setIsPlayable(true)
+                    .apply { o.optString("art").takeIf { it.isNotEmpty() }?.let { setArtworkUri(Uri.parse(it)) } }.build())
                 .build()
         }
         if (items.isEmpty()) null

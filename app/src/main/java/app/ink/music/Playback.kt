@@ -60,7 +60,7 @@ object Playback {
         val c = controller ?: return
         _queue.value = (0 until c.mediaItemCount).map { i ->
             val item = c.getMediaItemAt(i)
-            val song = songOf(item.mediaId)
+            val song = songOf(item)
             Queued(item.mediaMetadata.title?.toString() ?: song?.title.orEmpty(), item.mediaMetadata.artist?.toString() ?: song?.artist.orEmpty(), song)
         }
     }
@@ -105,7 +105,7 @@ object Playback {
         val c = controller ?: return
         val item = c.currentMediaItem ?: return run { _now.value = null }
         val md = c.mediaMetadata
-        val song = songOf(item.mediaId)
+        val song = songOf(item)
         _now.value = Now(
             song = song,
             title = md.title?.toString() ?: song?.title.orEmpty(),
@@ -126,6 +126,17 @@ object Playback {
 
     /** The library's song for a queue item (a queue kept before ids carried their source: a bare number is a file). */
     private fun songOf(id: String) = Library.song(id) ?: id.takeIf { it.all(Char::isDigit) }?.let { Library.song("l$it") }
+
+    /**
+     * A queue item's song; a YouTube one not seen this run (a queue kept from before) made again
+     * from the item's own words and cover.
+     */
+    private fun songOf(item: MediaItem): Song? = songOf(item.mediaId) ?: item.mediaId.takeIf { it.startsWith("y") }?.let { id ->
+        val md = item.mediaMetadata
+        Song(id, android.net.Uri.parse("ytm://" + id.removePrefix("y")), md.title?.toString().orEmpty(), md.artist?.toString().orEmpty(),
+            md.albumTitle?.toString().orEmpty(), id, md.albumArtist?.toString().orEmpty(), 0, 1, 0, 0,
+            art = md.artworkUri?.toString(), format = "youtube").also(YouTubeMusic::remember)
+    }
 
     /** Plays `songs` from `start` (at `at` ms), as a queue; on the speaker while one is chosen. */
     fun play(songs: List<Song>, start: Int, at: Long = 0L, go: Boolean = true) {
@@ -154,9 +165,9 @@ object Playback {
     /** The phone's own queue and where in it, for handing to a speaker. */
     fun handover(): Triple<List<Song>, Int, Long>? {
         val c = controller ?: return null
-        val songs = (0 until c.mediaItemCount).mapNotNull { songOf(c.getMediaItemAt(it).mediaId) }
+        val songs = (0 until c.mediaItemCount).mapNotNull { songOf(c.getMediaItemAt(it)) }
         if (songs.isEmpty()) return null
-        val current = songOf(c.currentMediaItem?.mediaId ?: return null)
+        val current = songOf(c.currentMediaItem ?: return null)
         return Triple(songs, songs.indexOf(current).coerceAtLeast(0), c.currentPosition)
     }
     fun shuffle() { controller?.run { shuffleModeEnabled = !shuffleModeEnabled } }
@@ -198,7 +209,8 @@ object Playback {
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(s.uri).build())
         .setMediaMetadata(
             MediaMetadata.Builder().setTitle(s.title).setArtist(s.artist).setAlbumTitle(s.album)
-                .setAlbumArtist(s.albumArtist).setTrackNumber(s.track).setIsPlayable(true).build(),
+                .setAlbumArtist(s.albumArtist).setTrackNumber(s.track).setIsPlayable(true)
+                .apply { if (s.tube) s.art?.let { setArtworkUri(android.net.Uri.parse(it)) } }.build(),
         )
         .build()
 }

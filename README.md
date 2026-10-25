@@ -6,7 +6,7 @@ the only colour.
 - **Your files:** everything in the phone's music folder, filed by record and artist, the
   covers your files carry.
 - **Your server:** Navidrome (and any Subsonic server), coming next.
-- **YouTube Music:** in the `full` build only (see below), coming later.
+- **YouTube Music:** search, records and songs, in the `full` build only (see below), through NewPipe Extractor.
 
 Free and open source (GPL-3.0). From the makers of **ink**, the launcher for people who listen.
 

@@ -80,6 +80,14 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   "a receiver  hi-res"; played on it by Bronson, 2026-10-25: "works great".
   Seen on the S26: the picker found 6 (55" OLED, bedroom TV, dining room and kitchen speakers, google tv,
   Everywhere); a real cast not yet tried (it plays in the house).
+- YouTube Music (2026-10-25, the `full` build only): `src/full/.../YouTubeMusic.kt` through NewPipe Extractor
+  v0.26.5 (JitPack, GPL-3.0; `fullImplementation`), `src/play/.../YouTubeMusic.kt` a stub of the same shape (the
+  play apk has no NewPipe in it: checked in the dex). Find searches it once typing rests 450 ms (`MUSIC_SONGS`,
+  `MUSIC_ALBUMS`): "on youtube music" with its records (a page each, `TubeAlbumPage`) and songs. Songs are
+  `y<videoId>`, played from `ytm://<videoId>`: the player resolves the stream as each starts (a `ResolvingDataSource`
+  in PlayerService; streams kept 4 h; a speaker gets the m4a). No PoToken provider yet (NewPipe's best effort):
+  tested on the S26, Japanese Breakfast's Be Sweet played with lrclib's synced lyrics. No sign-in (your YouTube
+  Music library) yet. A YouTube song's heart is kept on the phone, but the loved tab lists only the library's songs.
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
 - The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,
