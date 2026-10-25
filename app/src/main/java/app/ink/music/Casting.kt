@@ -39,7 +39,26 @@ object Casting {
     private const val APP = "CC1AD845"
 
     /** A speaker or TV (or a group of them) found on the wifi. */
-    data class Speaker(val key: String, val name: String, val group: Boolean, val address: InetSocketAddress, val model: String = "")
+    /**
+     * A speaker or TV (or a group of them, or a receiver) found on the wifi. `kind` "cast" (Cast) or
+     * "dlna" (a UPnP media renderer: a Denon's HEOS, a Samsung TV), whose AVTransport is at `control`.
+     */
+    data class Speaker(
+        val key: String, val name: String, val group: Boolean, val address: InetSocketAddress, val model: String = "",
+        val kind: String = "cast", val control: String = "", val maker: String = "",
+    )
+
+    /** One speaker being played on, whichever way it's spoken to. */
+    interface Remote {
+        fun open()
+        fun close()
+        fun toggle(playing: Boolean)
+        fun next()
+        fun previous()
+        fun seek(ms: Long)
+        /** Stops our music there (never someone else's). */
+        fun stopThere()
+    }
 
     // ---- what a speaker can play ----
 
@@ -56,6 +75,8 @@ object Casting {
         return when {
             p?.getStringSet("refused", emptySet())?.contains(s.name) == true -> false
             s.model.lowercase() in HI_RES_MODELS -> true
+            // HEOS (Denon, Marantz): lossless up to 24-bit / 192 kHz, the maker's spec
+            s.kind == "dlna" && s.maker.lowercase().let { "denon" in it || "marantz" in it } -> true
             p?.getStringSet("proven", emptySet())?.contains(s.name) == true -> true
             else -> null
         }
@@ -80,7 +101,7 @@ object Casting {
     private var nsd: NsdManager? = null
     private var finding: NsdManager.DiscoveryListener? = null
     private val found = HashMap<String, Speaker>()
-    private var link: Link? = null
+    private var link: Remote? = null
 
     /** The queue as handed over, so the song playing there can be found in it again (back to the phone). */
     private var handed: List<Song> = emptyList()
@@ -102,6 +123,8 @@ object Casting {
         try { m.discoverServices("_googlecast._tcp", NsdManager.PROTOCOL_DNS_SD, l) } catch (e: Exception) { return }
         nsd = m
         finding = l
+        // and the receivers that speak DLNA instead (a Denon, a Samsung TV)
+        Dlna.find { r -> main.post { if (finding != null) { found[r.key] = r; publish() } } }
     }
 
     fun stopFinding() {
@@ -129,7 +152,10 @@ object Casting {
     }
 
     private fun publish() {
-        _speakers.value = found.values.sortedWith(compareBy({ it.group }, { it.name.lowercase() }))
+        // a TV that answers both ways is listed once, by Cast (it says more)
+        val castAt = found.values.filter { it.kind == "cast" }.map { it.address.address }.toSet()
+        _speakers.value = found.values.filter { it.kind == "cast" || it.address.address !in castAt }
+            .sortedWith(compareBy({ it.group }, { it.kind != "cast" }, { it.name.lowercase() }))
     }
 
     // ---- playing there ----
@@ -147,7 +173,7 @@ object Casting {
         _on.value = to
         connecting.value = true
         Playback.pauseHere()
-        link = Link(to, handed, at).also { it.open() }
+        link = (if (to.kind == "dlna") Dlna.Link(to, handed, at) else Link(to, handed, at)).also { it.open() }
     }
 
     /** From one speaker to another: the song it was on, from where it was; the first stops. Main thread. */
@@ -183,20 +209,24 @@ object Casting {
         Playback.castEnded()
     }
 
-    fun toggle() { val n = Playback.now.value ?: return; link?.command(if (n.playing) "PAUSE" else "PLAY") }
-    fun next() { link?.command("QUEUE_UPDATE") { put("jump", 1) } }
-    fun previous() { link?.command("QUEUE_UPDATE") { put("jump", -1) } }
-    fun seek(ms: Long) { link?.command("SEEK") { put("currentTime", ms / 1000.0) } }
+    fun toggle() { val n = Playback.now.value ?: return; link?.toggle(n.playing) }
+    fun next() { link?.next() }
+    fun previous() { link?.previous() }
+    fun seek(ms: Long) { link?.seek(ms) }
 
-    /** What the speaker says it plays, as the screens show it. */
-    private fun show(n: Now?) = main.post {
+    /** What the speaker says it plays, as the screens show it (any thread). */
+    internal fun show(n: Now?) = main.post {
         if (link == null) return@post
         connecting.value = false
         if (n != null) Playback.showCast(n)
     }
 
     /** One speaker, talked to on its own thread. */
-    private class Link(val to: Speaker, val queue: List<Song>, val at: Long) {
+    /** The connection let go of (the speaker gone, or taken over): back to the phone's own player. Any thread. */
+    internal fun lost(r: Remote) = main.post { if (link === r) end() }
+
+    /** A Cast speaker, talked to on its own thread. */
+    private class Link(val to: Speaker, val queue: List<Song>, val at: Long) : Remote {
         @Volatile private var open = true
         @Volatile private var socket: SSLSocket? = null
         private var out: DataOutputStream? = null
@@ -210,9 +240,13 @@ object Casting {
         // the originals first (lossless), unless this speaker refused one before; mp3 after a refusal
         @Volatile private var lossless = hiRes(to) != false
 
-        fun open() = Thread({ run() }, "cast ${to.name}").apply { isDaemon = true }.start()
+        override fun open() { Thread({ run() }, "cast ${to.name}").apply { isDaemon = true }.start() }
+        override fun toggle(playing: Boolean) = command(if (playing) "PAUSE" else "PLAY")
+        override fun next() = command("QUEUE_UPDATE") { put("jump", 1) }
+        override fun previous() = command("QUEUE_UPDATE") { put("jump", -1) }
+        override fun seek(ms: Long) = command("SEEK") { put("currentTime", ms / 1000.0) }
 
-        fun close() {
+        override fun close() {
             open = false
             val s = socket ?: return
             Thread { runCatching { s.close() } }.start()
@@ -333,7 +367,7 @@ object Casting {
         }
 
         /** Stops our receiver on the speaker (only if it's still ours: another phone's music is left alone). */
-        fun stopThere() {
+        override fun stopThere() {
             val id = appSession ?: return
             io.execute { runCatching { send("receiver-0", RECEIVER, JSONObject().put("type", "STOP").put("sessionId", id).put("requestId", ++requests)) } }
         }
