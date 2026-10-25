@@ -18,30 +18,37 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** A song on the phone, as Android's media index knows it. */
+/**
+ * A song, from the phone's files or the server. Ids carry their source: "l123" a file (the media
+ * index's id), "n<id>" a server song; records the same ("la..", "na..").
+ */
 data class Song(
-    val id: Long,
-    val uri: Uri,
+    val id: String,
+    val uri: Uri,              // where it plays from: the file, or the server's stream
+
     val title: String,
     val artist: String,        // as said: "air, beth hirsch"
     val album: String,
-    val albumId: Long,
+    val albumId: String,
     val albumArtist: String,   // whose record it is: the album artist, else the first artist
     val duration: Long,        // ms; 0 when the index couldn't read it (some FLACs): the player says once it plays
     val disc: Int,
     val track: Int,
     val year: Int,
-)
+    val art: String? = null,   // the server's cover id (a file's cover is read from the file)
+) {
+    val server get() = id.startsWith("n")
+}
 
 /** A record: its songs in disc and track order. */
-data class Album(val id: Long, val title: String, val artist: String, val year: Int, val songs: List<Song>) {
+data class Album(val id: String, val title: String, val artist: String, val year: Int, val songs: List<Song>) {
     val length get() = songs.sumOf { it.duration }
 }
 
 /**
- * Every song Android's media index has (the phone's own music, not ringtones or recordings),
- * read once and again whenever the index changes. Records are grouped by the index's album id;
- * the record's artist is its album artist, so a compilation stays one record.
+ * Every song: the phone's own (Android's media index: music, not ringtones or recordings, read
+ * once and again whenever the index changes) and the server's ([Server]), as one library. Records
+ * are grouped by album id; the record's artist is its album artist, so a compilation stays one.
  */
 object Library {
     private val _songs = MutableStateFlow<List<Song>>(emptyList())
@@ -50,7 +57,9 @@ object Library {
     val albums: StateFlow<List<Album>> = _albums
     /** Read at least once (an empty library is then really empty). */
     val read = MutableStateFlow(false)
-    private var byId: Map<Long, Song> = emptyMap()
+    private var byId: Map<String, Song> = emptyMap()
+    private var local: List<Song> = emptyList()
+    private var remote: List<Song> = emptyList()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var started = false
@@ -59,7 +68,10 @@ object Library {
     fun allowed(ctx: Context) =
         ctx.checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    fun song(id: Long): Song? = byId[id]
+    fun song(id: String): Song? = byId[id]
+
+    /** The server's songs, all of them (an empty list: signed out). */
+    @Synchronized fun putServer(songs: List<Song>) { remote = songs; publish() }
 
     fun start(ctx: Context) {
         if (started || !allowed(ctx)) return
@@ -95,12 +107,12 @@ object Library {
                     val packed = c.getInt(7)
                     val disc = c.getString(9)?.substringBefore('/')?.trim()?.toIntOrNull() ?: (packed / 1000)
                     out += Song(
-                        id = id,
+                        id = "l$id",
                         uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id),
                         title = c.getString(1)?.trim().orEmpty().ifEmpty { "untitled" },
                         artist = artist,
                         album = c.getString(3)?.trim().orEmpty(),
-                        albumId = c.getLong(4),
+                        albumId = "la" + c.getLong(4),
                         albumArtist = c.getString(5)?.trim()?.takeIf { it.isNotEmpty() && it != "<unknown>" }?.let(::said)
                             ?: artist.substringBefore(", "),
                         duration = c.getLong(6).coerceAtLeast(0),
@@ -111,17 +123,22 @@ object Library {
                 }
             }
         } catch (e: Exception) { return }   // the index unreadable this once: what's shown stays
-        val albums = out.groupBy { it.albumId }.map { (id, songs) ->
+        synchronized(this) { local = out; publish() }
+        read.value = true
+    }
+
+    private fun publish() {
+        val all = local + remote
+        val albums = all.groupBy { it.albumId }.map { (id, songs) ->
             val first = songs.first()
             Album(
                 id, first.album.ifEmpty { first.title }, songs.groupingBy { it.albumArtist }.eachCount().maxBy { it.value }.key,
                 songs.maxOf { it.year }, songs.sortedWith(compareBy({ it.disc }, { it.track }, { it.title.lowercase() })),
             )
         }.sortedWith(compareBy({ sortName(it.artist) }, { it.year }, { it.title.lowercase() }))
-        byId = out.associateBy { it.id }
-        _songs.value = out.sortedBy { sortName(it.title) }
+        byId = all.associateBy { it.id }
+        _songs.value = all.sortedBy { sortName(it.title) }
         _albums.value = albums
-        read.value = true
     }
 
     /** "Air; Beth Hirsch" as said: "Air, Beth Hirsch". "<unknown>" is no one. */

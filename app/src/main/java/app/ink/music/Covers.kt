@@ -19,22 +19,25 @@ import kotlinx.coroutines.withContext
 class Cover(val image: ImageBitmap, val accent: Color)
 
 /**
- * Covers from the files themselves (the picture a song carries, through the media index), one a
- * record, read and made ready off the main thread, the last few dozen kept.
+ * Covers, one a record: a file's own picture (through the media index), or the server's at the
+ * size it's shown. Read and made ready off the main thread, the last few dozen kept.
  */
 object Covers {
-    private val kept = object : LruCache<Long, Cover>(48 * 1024 * 1024) {
-        override fun sizeOf(key: Long, c: Cover) = c.image.width * c.image.height * 4
+    private val kept = object : LruCache<String, Cover>(48 * 1024 * 1024) {
+        override fun sizeOf(key: String, c: Cover) = c.image.width * c.image.height * 4
     }
-    private val none = HashSet<Long>()   // records with no picture, so they aren't asked again
+    private val none = java.util.Collections.synchronizedSet(HashSet<String>())   // records with no picture, not asked again
 
-    fun kept(album: Long): Cover? = kept.get(album)
+    fun kept(album: String): Cover? = kept.get(album)
 
     suspend fun of(ctx: Context, song: Song, px: Int = 640): Cover? {
         kept.get(song.albumId)?.let { return it }
         if (song.albumId in none) return null
         return withContext(Dispatchers.IO) {
-            val bmp = try { ctx.contentResolver.loadThumbnail(song.uri, Size(px, px), null) } catch (e: Exception) { null }
+            val bmp = try {
+                if (song.server) song.art?.let { Server.cover(it, px) }
+                else ctx.contentResolver.loadThumbnail(song.uri, Size(px, px), null)
+            } catch (e: Exception) { null }
             if (bmp == null) { none += song.albumId; return@withContext null }
             bmp.prepareToDraw()
             Cover(bmp.asImageBitmap(), accentOf(bmp)).also { kept.put(song.albumId, it) }

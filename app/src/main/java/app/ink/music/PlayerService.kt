@@ -30,8 +30,22 @@ class PlayerService : MediaSessionService() {
     // while it plays, where it is is kept every 15 s (and on every pause and stop)
     private val keepPlace = object : Runnable {
         override fun run() {
-            session?.player?.let { if (it.isPlaying) place(it) }
+            session?.player?.let { if (it.isPlaying) { place(it); heard(it) } }
             main.postDelayed(this, 15_000)
+        }
+    }
+    // a server song heard far enough (half of it, or four minutes, as Last.fm counts) is told to
+    // the server once; "playing now" as it starts
+    private val net = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var told: String? = null
+
+    private fun heard(p: Player) {
+        val id = p.currentMediaItem?.mediaId ?: return
+        if (!id.startsWith("n") || told == id) return
+        val length = p.duration.takeIf { it > 0 } ?: return
+        if (p.currentPosition >= minOf(length / 2, 240_000L)) {
+            told = id
+            net.execute { Server.scrobble(this, id, done = true) }
         }
     }
 
@@ -47,6 +61,10 @@ class PlayerService : MediaSessionService() {
         player.addListener(object : Player.Listener {
             override fun onEvents(p: Player, events: Player.Events) {
                 if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) keep(p)
+                if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                    told = null
+                    p.currentMediaItem?.mediaId?.takeIf { it.startsWith("n") }?.let { id -> net.execute { Server.scrobble(this@PlayerService, id, done = false) } }
+                }
                 if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) place(p)
             }
         })
@@ -115,6 +133,7 @@ class PlayerService : MediaSessionService() {
 
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
+        net.shutdown()
         session?.player?.let(::place)
         session?.run { player.release(); release() }
         session = null

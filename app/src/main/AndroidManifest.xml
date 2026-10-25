@@ -12,7 +12,9 @@
         android:icon="@mipmap/icon"
         android:roundIcon="@mipmap/icon"
         android:theme="@style/Ink"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true">
+        <!-- cleartext: a server at home is usually plain http on the wifi (or a tailnet) -->
 
         <activity
             android:name=".Main"

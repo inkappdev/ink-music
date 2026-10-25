@@ -85,6 +85,7 @@ class Main : ComponentActivity() {
         enableEdgeToEdge()
         Lyrics.start(this)
         Looks.start(this)
+        Server.start(this)
         setContent { App() }
     }
 
@@ -104,9 +105,10 @@ private val bars @Composable get() = WindowInsets.statusBars.union(WindowInsets.
 
 /** A page over the library. */
 sealed interface Page {
-    data class Record(val id: Long) : Page
+    data class Record(val id: String) : Page
     data class Artist(val name: String) : Page
     data object Find : Page
+    data object Settings : Page
 }
 
 /** Where the library's pages go: pushed in from the right, back out to the right (the iPod's). */
@@ -159,6 +161,7 @@ private fun App() {
                         is Page.Record -> RecordPage(p.id, pages)
                         is Page.Artist -> ArtistPage(p.name, pages)
                         Page.Find -> FindPage(query, { query = it }, pages)
+                        Page.Settings -> SettingsPage(pages)
                     }
                 }
             }
@@ -202,12 +205,16 @@ private fun LibraryPage(pages: Pages) {
             }
             Spacer(Modifier.weight(1f))
             Word("find", pixel(14.sp, Ink.mid), touch = 8.dp) { pages.open(Page.Find) }
+            Spacer(Modifier.width(18.dp))
+            Cog { pages.open(Page.Settings) }
         }
         when {
             read && songs.isEmpty() -> Column(Modifier.padding(20.dp)) {
                 BasicText("NO MUSIC HERE YET", style = headline(32.sp))
                 Spacer(Modifier.height(10.dp))
-                BasicText("put music in the phone's music folder and it shows here", style = pixel(12.sp, Ink.mid))
+                BasicText("put music in the phone's music folder and it shows here, or bring your own server", style = pixel(12.sp, Ink.mid))
+                Spacer(Modifier.height(16.dp))
+                Word("add your server", pixel(14.sp), touch = 8.dp) { pages.open(Page.Settings) }
             }
             tab == "albums" -> LazyVerticalGrid(
                 GridCells.Adaptive(150.dp), state = grid,
@@ -234,7 +241,7 @@ private fun artistsOf(albums: List<Album>, songs: List<Song>): List<ArtistEntry>
     val records = albums.groupingBy { it.artist }.eachCount()
     // their songs: the ones they sing, and those on their records (a label filed as the album
     // artist sings none, and read "0 songs")
-    val theirs = HashMap<String, MutableSet<Long>>()
+    val theirs = HashMap<String, MutableSet<String>>()
     songs.forEach { s -> (s.artist.split(", ") + s.albumArtist).forEach { theirs.getOrPut(it) { HashSet() } += s.id } }
     return (records.keys + theirs.keys).filter { it != "unknown" }.distinct()
         .map { ArtistEntry(it, records[it] ?: 0, theirs[it]?.size ?: 0) }
@@ -301,7 +308,7 @@ private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onCli
 
 /** A record's page: its cover, its name, its songs as words; a tap plays from there. */
 @Composable
-private fun RecordPage(id: Long, pages: Pages) {
+private fun RecordPage(id: String, pages: Pages) {
     val albums by Library.albums.collectAsState()
     val a = albums.firstOrNull { it.id == id } ?: return
     LazyColumn(

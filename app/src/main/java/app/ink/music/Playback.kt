@@ -55,7 +55,7 @@ object Playback {
         val c = controller ?: return
         _queue.value = (0 until c.mediaItemCount).map { i ->
             val item = c.getMediaItemAt(i)
-            val song = item.mediaId.toLongOrNull()?.let(Library::song)
+            val song = songOf(item.mediaId)
             Queued(item.mediaMetadata.title?.toString() ?: song?.title.orEmpty(), item.mediaMetadata.artist?.toString() ?: song?.artist.orEmpty(), song)
         }
     }
@@ -82,7 +82,7 @@ object Playback {
         val c = controller ?: return
         val item = c.currentMediaItem ?: return run { _now.value = null }
         val md = c.mediaMetadata
-        val song = item.mediaId.toLongOrNull()?.let(Library::song)
+        val song = songOf(item.mediaId)
         _now.value = Now(
             song = song,
             title = md.title?.toString() ?: song?.title.orEmpty(),
@@ -97,6 +97,9 @@ object Playback {
             count = c.mediaItemCount,
         )
     }
+
+    /** The library's song for a queue item (a queue kept before ids carried their source: a bare number is a file). */
+    private fun songOf(id: String) = Library.song(id) ?: id.takeIf { it.all(Char::isDigit) }?.let { Library.song("l$it") }
 
     /** Plays `songs` from `start`, as a queue. */
     fun play(songs: List<Song>, start: Int) {
@@ -132,7 +135,7 @@ object Playback {
     }
 
     fun item(s: Song) = MediaItem.Builder()
-        .setMediaId(s.id.toString())
+        .setMediaId(s.id)
         .setUri(s.uri)
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(s.uri).build())
         .setMediaMetadata(
