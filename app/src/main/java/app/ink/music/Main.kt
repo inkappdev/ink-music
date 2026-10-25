@@ -652,20 +652,21 @@ private fun MiniPlayer(frost: HazeState, onOpen: () -> Unit) {
     // black; what's about to go behind it softens just above it
     Column(Modifier.fillMaxWidth()) {
     Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
-    Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp)) {
+    Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 14.dp)) {
         Line(n, cover?.accent ?: Ink.ink)
         Row(
             Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(48.dp))
-            Spacer(Modifier.width(12.dp))
+            CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(64.dp))
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                BasicText(n.title.uppercase(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(n.title.uppercase(), style = headline(20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(4.dp))
                 BasicText(n.artist.lowercase() + if (n.device.isNotEmpty()) "  on ${n.device.lowercase()}" else "",
-                    style = pixel(10.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    style = pixel(11.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Word(if (n.playing) "pause" else "play", pixel(14.sp), Modifier.padding(start = 12.dp), touch = 10.dp) { Playback.toggle() }
+            Word(if (n.playing) "pause" else "play", pixel(16.sp), Modifier.padding(start = 14.dp), touch = 12.dp) { Playback.toggle() }
         }
     }
     }
