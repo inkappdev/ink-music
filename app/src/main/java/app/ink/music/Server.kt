@@ -162,6 +162,10 @@ object Server {
             track = o.optInt("track"),
             year = o.optInt("year"),
             art = o.optString("coverArt").ifEmpty { null },
+            bits = o.optInt("bitDepth"),
+            rate = o.optInt("samplingRate"),
+            format = o.optString("suffix").lowercase(),
+            mime = o.optString("contentType"),
         )
     }
 
@@ -240,7 +244,8 @@ object Server {
         songs.forEach { s ->
             arr.put(JSONObject().put("id", s.id).put("uri", s.uri.toString()).put("title", s.title).put("artist", s.artist)
                 .put("album", s.album).put("albumId", s.albumId).put("albumArtist", s.albumArtist).put("duration", s.duration)
-                .put("disc", s.disc).put("track", s.track).put("year", s.year).put("art", s.art ?: ""))
+                .put("disc", s.disc).put("track", s.track).put("year", s.year).put("art", s.art ?: "")
+                .put("bits", s.bits).put("rate", s.rate).put("format", s.format).put("mime", s.mime))
         }
         songsFile(c).writeText(arr.toString())
     }
@@ -251,7 +256,8 @@ object Server {
             val o = arr.getJSONObject(i)
             Song(o.getString("id"), Uri.parse(o.getString("uri")), o.getString("title"), o.getString("artist"), o.getString("album"),
                 o.getString("albumId"), o.getString("albumArtist"), o.getLong("duration"), o.getInt("disc"), o.getInt("track"),
-                o.getInt("year"), o.optString("art").ifEmpty { null })
+                o.getInt("year"), o.optString("art").ifEmpty { null },
+                o.optInt("bits"), o.optInt("rate"), o.optString("format"), o.optString("mime"))
         }
     }.getOrNull()
 

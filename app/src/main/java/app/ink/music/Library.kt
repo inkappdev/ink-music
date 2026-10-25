@@ -36,8 +36,17 @@ data class Song(
     val track: Int,
     val year: Int,
     val art: String? = null,   // the server's cover id (a file's cover is read from the file)
+    val bits: Int = 0,         // bit depth and sample rate (Hz), as the server says (0: not known)
+    val rate: Int = 0,
+    val format: String = "",   // "flac", "mp3": the file's own
+    val mime: String = "",
 ) {
     val server get() = id.startsWith("n")
+    /** Past CD: more than 16 bits, or more than 48 kHz. */
+    val hiRes get() = bits > 16 || rate > 48_000
+    /** As said: "flac 24/96", "flac 16/44.1", "mp3". */
+    val quality get() = listOfNotNull(format.takeIf { it.isNotEmpty() },
+        if (bits > 0 && rate > 0) "$bits/" + (rate / 1000.0).let { if (it % 1.0 == 0.0) it.toInt().toString() else "%.1f".format(it) } else null).joinToString(" ")
 }
 
 /** A record: its songs in disc and track order. */

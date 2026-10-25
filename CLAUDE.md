@@ -64,7 +64,13 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   songs reach the speaker as Navidrome mp3 at 320 (a Nest can't play every hi-res FLAC); the phone's own files from
   `Serve.kt` (a tiny HTTP server on the wifi under a random path a run, ranges answered, covers too). "this phone"
   brings it back at the same song and second and stops the receiver (only ours). Another app taking the speaker over
-  ends it. Seen on the S26: the picker found 6 (55" OLED, bedroom TV, dining room and kitchen speakers, google tv,
+  ends it. Hi-res (2026-10-25): server songs carry bit depth, rate and format (OpenSubsonic: `bitDepth`,
+  `samplingRate`, `suffix`; hi-res is past 16 bits or 48 kHz). A speaker gets the original (`format=raw`) unless
+  it refused one; a song it can't play (IDLE / ERROR) turns the rest to mp3 320 from that song, and a hi-res one
+  refused marks the speaker (prefs `cast` `refused`); a hi-res original playing marks it `proven`. "hi-res" under a
+  speaker in the picker only for a model whose maker says so (the Chromecast Audio, 24/96) or one proven; the
+  player says what reaches it ("flac 24/96 on dining room speaker", "mp3 320").
+  Seen on the S26: the picker found 6 (55" OLED, bedroom TV, dining room and kitchen speakers, google tv,
   Everywhere); a real cast not yet tried (it plays in the house).
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.

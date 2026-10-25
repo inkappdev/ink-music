@@ -80,9 +80,10 @@ fun PlayOnPage(onClose: () -> Unit) {
             }
             items(speakers, key = { it.key }) { s ->
                 val here = on?.key == s.key
-                Place(
-                    s.name, when { here && connecting -> "connecting"; here -> "playing here"; s.group -> "a group"; else -> "" }, lit = here,
-                ) {
+                // hi-res only where it's known (the maker's spec) or has played a hi-res file
+                val hires = if (Casting.hiRes(s) == true) "hi-res" else null
+                val state = when { here && connecting -> "connecting"; here -> "playing here"; s.group -> "a group"; else -> null }
+                Place(s.name, listOfNotNull(state, hires).joinToString("   "), lit = here) {
                     if (here) return@Place
                     if (on != null) Casting.moveTo(ctx, s)
                     else Playback.handover()?.let { (queue, index, at) -> Casting.play(ctx, s, queue, index, at) }

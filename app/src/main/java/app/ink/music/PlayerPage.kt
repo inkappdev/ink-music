@@ -265,6 +265,12 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                 Heart(t.song, 3.dp, Modifier.padding(start = 8.dp))
             }
             Spacer(Modifier.height(8.dp))
+            // on a speaker: what reaches it ("flac 24/96 on dining room speaker")
+            if (t.device.isNotEmpty()) {
+                BasicText(listOf(t.quality, "on ${t.device.lowercase()}").filter { it.isNotBlank() }.joinToString(" "),
+                    style = pixel(11.sp, Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(4.dp))
+            }
             // the artist and the record, each a way to its page
             Row {
                 val song = t.song

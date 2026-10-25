@@ -30,6 +30,7 @@ data class Now(
     val repeat: Int = Player.REPEAT_MODE_OFF,
     val sleepAt: Long = 0L,   // the sleep timer's end (wall clock ms), PlayerService.SLEEP_END_OF_SONG, or 0
     val device: String = "",  // the speaker it plays on (Casting), or "" for the phone
+    val quality: String = "", // what reaches the speaker: "flac 24/96", "mp3 320"
 ) {
     fun positionNow(): Long =
         if (!moving) position else (position + SystemClock.elapsedRealtime() - at).coerceAtMost(if (duration > 0) duration else Long.MAX_VALUE)

@@ -39,7 +39,33 @@ object Casting {
     private const val APP = "CC1AD845"
 
     /** A speaker or TV (or a group of them) found on the wifi. */
-    data class Speaker(val key: String, val name: String, val group: Boolean, val address: InetSocketAddress)
+    data class Speaker(val key: String, val name: String, val group: Boolean, val address: InetSocketAddress, val model: String = "")
+
+    // ---- what a speaker can play ----
+
+    /** Models whose maker says they play hi-res: the Chromecast Audio, 24-bit / 96 kHz (Google's spec). */
+    private val HI_RES_MODELS = setOf("chromecast audio")
+    private var prefs: android.content.SharedPreferences? = null
+
+    /**
+     * Whether `s` plays hi-res: true for a model known to, or one that has played a hi-res file;
+     * false for one that refused one (it gets mp3 from then on); null not known yet.
+     */
+    fun hiRes(s: Speaker): Boolean? {
+        val p = prefs
+        return when {
+            p?.getStringSet("refused", emptySet())?.contains(s.name) == true -> false
+            s.model.lowercase() in HI_RES_MODELS -> true
+            p?.getStringSet("proven", emptySet())?.contains(s.name) == true -> true
+            else -> null
+        }
+    }
+
+    private fun remember(s: Speaker, key: String) = main.post {
+        val p = prefs ?: return@post
+        p.edit().putStringSet(key, (p.getStringSet(key, emptySet())!! + s.name)).apply()
+        publish()
+    }
 
     private val _speakers = MutableStateFlow<List<Speaker>>(emptyList())
     val speakers: StateFlow<List<Speaker>> = _speakers
@@ -63,6 +89,7 @@ object Casting {
 
     fun find(ctx: Context) {
         if (finding != null) return
+        if (prefs == null) prefs = ctx.getSharedPreferences("cast", Context.MODE_PRIVATE)
         val m = ctx.getSystemService(NsdManager::class.java) ?: return
         val l = object : NsdManager.DiscoveryListener {
             override fun onServiceFound(info: NsdServiceInfo) { main.post { resolve(m, info) } }
@@ -94,7 +121,8 @@ object Casting {
                     ?: @Suppress("DEPRECATION") info.host ?: return
                 val name = info.attributes["fn"]?.let { String(it) }?.trim() ?: info.serviceName
                 // a group (Google Home's "Everywhere") answers on its own high port; a speaker on 8009
-                val s = Speaker(info.serviceName, name, info.port != 8009, InetSocketAddress(host, info.port))
+                val model = info.attributes["md"]?.let { String(it) }?.trim().orEmpty()
+                val s = Speaker(info.serviceName, name, info.port != 8009, InetSocketAddress(host, info.port), model)
                 main.post { found[info.serviceName] = s; publish() }
             }
         })
@@ -115,6 +143,7 @@ object Casting {
         link?.close()
         handed = queue.drop(index.coerceIn(queue.indices)).take(100)
         Serve.start(ctx)
+        if (prefs == null) prefs = ctx.getSharedPreferences("cast", Context.MODE_PRIVATE)
         _on.value = to
         connecting.value = true
         Playback.pauseHere()
@@ -178,6 +207,8 @@ object Casting {
         private var requests = 10
         private var current: Song? = queue.firstOrNull()
         private var duration = 0L
+        // the originals first (lossless), unless this speaker refused one before; mp3 after a refusal
+        @Volatile private var lossless = hiRes(to) != false
 
         fun open() = Thread({ run() }, "cast ${to.name}").apply { isDaemon = true }.start()
 
@@ -237,20 +268,25 @@ object Casting {
             }
             if (!loaded) {
                 loaded = true
+                load(t, queue, at)
+            }
+        }
+
+        /** Hands the speaker `songs` to play, from `from` ms into the first. */
+        private fun load(t: String, songs: List<Song>, from: Long) {
                 val items = JSONArray()
-                queue.forEach { s ->
-                    val url = Serve.url(s) ?: return@forEach
+                songs.forEach { s ->
+                    val url = Serve.url(s, lossless) ?: return@forEach
                     val meta = JSONObject().put("metadataType", 3).put("title", s.title).put("artist", s.artist)
                         .put("albumName", s.album).put("albumArtist", s.albumArtist)
                     Serve.art(s)?.let { meta.put("images", JSONArray().put(JSONObject().put("url", it))) }
                     items.put(JSONObject().put("autoplay", true).put("preloadTime", 8).put("media", JSONObject()
                         .put("contentId", url).put("contentUrl", url).put("streamType", "BUFFERED")
-                        .put("contentType", Serve.type(s)).put("metadata", meta)
+                        .put("contentType", Serve.type(s, lossless)).put("metadata", meta)
                         .put("customData", JSONObject().put("id", s.id))))
                 }
                 send(t, MEDIA, JSONObject().put("type", "QUEUE_LOAD").put("requestId", ++requests).put("items", items)
-                    .put("startIndex", 0).put("currentTime", at / 1000.0).put("repeatMode", "REPEAT_OFF"))
-            }
+                    .put("startIndex", 0).put("currentTime", from / 1000.0).put("repeatMode", "REPEAT_OFF"))
         }
 
         private fun media(st: JSONObject?) {
@@ -261,6 +297,17 @@ object Casting {
                 duration = (m.optDouble("duration", 0.0) * 1000).toLong()
             }
             val state = st.optString("playerState")
+            val s0 = current
+            // a song the speaker couldn't play as the original: it gets mp3 from here on, from that song
+            if (state == "IDLE" && st.optString("idleReason") == "ERROR" && lossless && s0 != null && s0.server) {
+                lossless = false
+                if (s0.hiRes) remember(to, "refused")
+                val t = transport ?: return
+                load(t, queue.drop(queue.indexOf(s0).coerceAtLeast(0)), 0L)
+                return
+            }
+            // a hi-res original playing: this speaker plays hi-res, said from now on
+            if (state == "PLAYING" && lossless && s0 != null && s0.server && s0.hiRes && hiRes(to) == null) remember(to, "proven")
             // the queue played out: the speaker stops; the phone shows the last song stopped
             val s = current ?: return
             val playing = state == "PLAYING" || state == "BUFFERING"
@@ -272,6 +319,7 @@ object Casting {
                 playing = playing, moving = state == "PLAYING",
                 index = queue.indexOf(s).coerceAtLeast(0), count = queue.size,
                 device = to.name,
+                quality = Serve.quality(s, lossless),
             ))
         }
 
