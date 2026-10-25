@@ -519,7 +519,9 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
                 Word("close", pixel(11.sp, Ink.mid), touch = 10.dp) { pages.back() }
             }
             Spacer(Modifier.height(18.dp))
-            if (q.isNotEmpty() && foundArtists.isEmpty() && foundRecords.isEmpty() && foundSongs.isEmpty())
+            // nothing anywhere: here, nor on YouTube Music (once it's had its moment to answer)
+            if (q.isNotEmpty() && foundArtists.isEmpty() && foundRecords.isEmpty() && foundSongs.isEmpty() &&
+                tube.songs.isEmpty() && tube.albums.isEmpty())
                 BasicText("nothing called that", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(horizontal = 20.dp))
         }
         if (foundArtists.isNotEmpty()) {

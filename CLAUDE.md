@@ -89,7 +89,9 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   `po_token.html` in `src/full/assets`): a no-network WebView runs YouTube's BotGuard (Create / GenerateIT fetched over
   HTTP), the integrity token signs the visitor data once (streaming pot) then each video id; made again on expiry
   or a failure; RxJava swapped for CompletableFuture, nanojson / okio for org.json / java.util.Base64. Logged as
-  `ink-potoken` (minted / none). The player process sets `WebView.setDataDirectorySuffix("player")` first thing
+  `ink-potoken` (minted / none). Dormant for now (tried 2026-10-25): NewPipe v0.26.5 takes streams from YouTube's
+  Android, iOS and visionOS clients (`onFetchPage`), the web client only for details, so `getWebClientPoToken` is
+  never asked; it starts if a NewPipe update moves streams back to the web client. Phoebe Bridgers played without one. The player process sets `WebView.setDataDirectorySuffix("player")` first thing
   (two processes on one WebView data folder crash). Before it, NewPipe's best effort:
   tested on the S26, Japanese Breakfast's Be Sweet played with lrclib's synced lyrics. No sign-in (your YouTube
   Music library) yet. A YouTube song's heart is kept on the phone, but the loved tab lists only the library's songs.
