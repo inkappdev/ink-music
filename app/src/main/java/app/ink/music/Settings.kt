@@ -87,6 +87,25 @@ fun SettingsPage(pages: Pages) {
     var password by remember { mutableStateOf("") }
     var trying by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
+    // signs in; on Android 17 first asks to reach the wifi's devices (the server at home), and
+    // signs in once that's answered
+    fun go() {
+        trying = true; said = null
+        scope.launch {
+            said = when (Server.signIn(ctx, address, user, password)) {
+                Server.SignIn.OK -> { password = ""; null }
+                Server.SignIn.WRONG -> "that name and password weren't right"
+                Server.SignIn.UNREACHABLE ->
+                    if (!Server.localAllowed(ctx)) "ink music needs to reach devices on your wifi to find your server. tap sign in again to allow it"
+                    else "couldn't reach it. is the address right, and the phone on the same wifi?"
+                Server.SignIn.NOT_A_SERVER -> "something answered, but not a subsonic server"
+            }
+            trying = false
+        }
+    }
+    val askLocal = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { go() }
 
     LazyColumn(
         Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)),
@@ -113,16 +132,8 @@ fun SettingsPage(pages: Pages) {
                 said?.let { BasicText(it, style = pixel(11.sp, Ink.ink)); Spacer(Modifier.height(10.dp)) }
                 Word(if (trying) "SIGNING IN" else "SIGN IN", headline(40.sp, if (trying) Ink.mid else Ink.ink), touch = 10.dp) {
                     if (trying || address.isBlank() || user.isBlank()) return@Word
-                    trying = true; said = null
-                    scope.launch {
-                        said = when (Server.signIn(ctx, address, user, password)) {
-                            Server.SignIn.OK -> { password = ""; null }
-                            Server.SignIn.WRONG -> "that name and password weren't right"
-                            Server.SignIn.UNREACHABLE -> "couldn't reach it. is the address right, and the phone on the same wifi?"
-                            Server.SignIn.NOT_A_SERVER -> "something answered, but not a subsonic server"
-                        }
-                        trying = false
-                    }
+                    val perm = Server.local
+                    if (perm != null && !Server.localAllowed(ctx)) askLocal.launch(perm) else go()
                 }
             } else {
                 // signed in: what it holds; a tap reads it again, a hold signs out

@@ -32,6 +32,11 @@ object Server {
 
     enum class SignIn { OK, WRONG, UNREACHABLE, NOT_A_SERVER }
 
+    /** Android 17 asks before an app talks to the local network (a server at home); before it, INTERNET was enough. */
+    val local: String? = if (android.os.Build.VERSION.SDK_INT >= 37) "android.permission.ACCESS_LOCAL_NETWORK" else null
+
+    fun localAllowed(c: Context) = local == null || c.checkSelfPermission(local) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
     private val _account = MutableStateFlow<Account?>(null)
     val account: StateFlow<Account?> = _account
     /** Songs on the server, last read; and whether a read is under way. */
