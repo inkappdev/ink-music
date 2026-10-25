@@ -253,7 +253,7 @@ private fun LibraryPage(pages: Pages) {
                         Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
                             onClick = felt { pages.open(Page.Playlist(pl.id, pl.name)) }).padding(vertical = 9.dp)) {
                             BasicText(pl.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            BasicText("${pl.count} ${if (pl.count == 1) "song" else "songs"}", style = pixel(10.sp, Ink.dim))
+                            BasicText("${pl.count} ${if (pl.count == 1) "song" else "songs"}", style = pixel(10.sp, Ink.mid))
                         }
                     }
                 }
@@ -312,7 +312,7 @@ private fun ArtistRow(a: ArtistEntry, onClick: () -> Unit) {
         BasicText(a.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         BasicText(
             listOfNotNull(a.records.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" }, "${a.songs} ${if (a.songs == 1) "song" else "songs"}").joinToString("   "),
-            style = pixel(10.sp, Ink.dim),
+            style = pixel(10.sp, Ink.mid),
         )
     }
 }
@@ -353,7 +353,7 @@ private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onCli
                 BasicText(s.title.uppercase(), style = headline(19.sp, if (on || now == null) Ink.ink else Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (number == null) BasicText(s.artist.lowercase(), style = pixel(10.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (s.duration > 0) BasicText(clock(s.duration), style = pixel(11.sp, Ink.dim), modifier = Modifier.padding(start = 12.dp, bottom = 3.dp))
+            if (s.duration > 0) BasicText(clock(s.duration), style = pixel(11.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp, bottom = 3.dp))
         }
         if (open) Row(Modifier.padding(start = if (number != null) 30.dp else 0.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             Word("play next", pixel(13.sp), touch = 8.dp) { open = false; Playback.playNext(s) }
@@ -389,7 +389,7 @@ private fun RecordPage(id: String, pages: Pages) {
             BasicText(
                 listOfNotNull(a.year.takeIf { it > 0 }?.toString(), "${a.songs.size} ${if (a.songs.size == 1) "song" else "songs"}",
                     a.length.takeIf { it > 0 }?.let { "${(it / 60_000).coerceAtLeast(1)} min" }).joinToString("   "),
-                style = pixel(11.sp, Ink.dim),
+                style = pixel(11.sp, Ink.mid),
             )
             Spacer(Modifier.height(16.dp))
             Row {
@@ -421,7 +421,7 @@ private fun PlaylistPage(id: String, name: String, pages: Pages) {
             BasicText(
                 if (all == null) "reading it" else listOfNotNull("${all.size} ${if (all.size == 1) "song" else "songs"}",
                     all.sumOf { it.duration }.takeIf { it > 0 }?.let { "${it / 60_000} min" }).joinToString("   "),
-                style = pixel(11.sp, Ink.dim),
+                style = pixel(11.sp, Ink.mid),
             )
             Spacer(Modifier.height(16.dp))
             if (!all.isNullOrEmpty()) Row {
@@ -455,7 +455,7 @@ private fun ArtistPage(name: String, pages: Pages) {
                 Spacer(Modifier.height(8.dp))
                 BasicText(
                     listOfNotNull(records.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" }, "${theirs.size} ${if (theirs.size == 1) "song" else "songs"}").joinToString("   "),
-                    style = pixel(11.sp, Ink.dim),
+                    style = pixel(11.sp, Ink.mid),
                 )
                 Spacer(Modifier.height(16.dp))
                 Row {
@@ -522,7 +522,7 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
             // nothing anywhere: here, nor on YouTube Music (once it's had its moment to answer)
             if (q.isNotEmpty() && foundArtists.isEmpty() && foundRecords.isEmpty() && foundSongs.isEmpty() &&
                 tube.songs.isEmpty() && tube.albums.isEmpty())
-                BasicText("nothing called that", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(horizontal = 20.dp))
+                BasicText("nothing called that", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(horizontal = 20.dp))
         }
         if (foundArtists.isNotEmpty()) {
             item { Label("artists") }
@@ -592,7 +592,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
             BasicText(a.artist.lowercase(), style = pixel(13.sp, Ink.mid))
             Spacer(Modifier.height(4.dp))
             val all = songs
-            BasicText(if (all == null) "reading it from youtube music" else "${all.size} songs   youtube music", style = pixel(11.sp, Ink.dim))
+            BasicText(if (all == null) "reading it from youtube music" else "${all.size} songs   youtube music", style = pixel(11.sp, Ink.mid))
             Spacer(Modifier.height(16.dp))
             if (!all.isNullOrEmpty()) Row {
                 Word("play", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all, 0) }
@@ -607,7 +607,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
 
 @Composable
 private fun Label(text: String) {
-    BasicText(text, style = pixel(11.sp, Ink.dim), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp))
+    BasicText(text, style = pixel(11.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp))
 }
 
 /** How tall the soft edge beside a bar is: sharp at its far side, slightly out of focus at the bar. */

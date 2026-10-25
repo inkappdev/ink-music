@@ -85,7 +85,7 @@ fun QueuePage(onClose: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 BasicText(
                     if (queue.isEmpty()) "nothing queued" else "${queue.size} songs   hold one to move it",
-                    style = pixel(11.sp, Ink.dim),
+                    style = pixel(11.sp, Ink.mid),
                 )
             }
             Word("close", pixel(11.sp, Ink.mid), touch = 10.dp, onClick = onClose)

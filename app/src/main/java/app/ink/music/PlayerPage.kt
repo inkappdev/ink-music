@@ -139,7 +139,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}) {
                 // where it plays: the phone, or a speaker (lit while it's one)
                 Word(if (n.device.isNotEmpty()) "on ${n.device.lowercase()}" else "play on",
                     pixel(11.sp, if (n.device.isNotEmpty()) Ink.ink else Ink.mid), touch = 10.dp) { playOnUp = true }
-                Word(look.word, pixel(11.sp, Ink.dim), touch = 10.dp) { Looks.next(ctx) }
+                Word(look.word, pixel(11.sp, Ink.mid), touch = 10.dp) { Looks.next(ctx) }
                 Word("close", pixel(11.sp, Ink.mid), touch = 10.dp, onClick = onClose)
             }
             val words = lyric != null
@@ -268,7 +268,7 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
             // on a speaker: what reaches it ("flac 24/96 on dining room speaker")
             if (t.device.isNotEmpty()) {
                 BasicText(listOf(t.quality, "on ${t.device.lowercase()}").filter { it.isNotBlank() }.joinToString(" "),
-                    style = pixel(11.sp, Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    style = pixel(11.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
             }
             // the artist and the record, each a way to its page
@@ -279,7 +279,7 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                         onClick = felt { song?.let { onOpen(Page.Artist(it.albumArtist)) } }))
                 if (t.album.isNotBlank()) {
                     Spacer(Modifier.width(14.dp))
-                    FadeText(t.album.lowercase(), pixel(12.sp, Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    FadeText(t.album.lowercase(), pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false).clickable(remember { MutableInteractionSource() }, indication = null,
                             onClick = felt { song?.let { onOpen(Page.Record(it.albumId)) } }))
                 }

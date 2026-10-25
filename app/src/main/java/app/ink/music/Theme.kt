@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -64,8 +65,18 @@ fun headline(size: TextUnit, color: Color = Ink.ink) = TextStyle(
 )
 
 fun pixel(size: TextUnit, color: Color = Ink.ink) = TextStyle(
-    fontFamily = Pixel, fontSize = size, color = color, lineHeight = 1.4.em,
+    fontFamily = Pixel, fontSize = readable(size), color = color, lineHeight = 1.4.em,
 )
+
+/**
+ * Silkscreen's pixels blur together below 12 sp (Bronson, 2026-10-25: the small words were hard to
+ * read): 12 at the least, the sizes just over it a step up, 14 and above as asked.
+ */
+private fun readable(size: TextUnit): TextUnit = when {
+    size.value < 12f -> 12.sp
+    size.value < 14f -> (size.value + 1f).sp
+    else -> size
+}
 
 // MOTION.md: one curve (ease-out-expo), no overshoot, nothing over ~300 ms.
 object Motion {

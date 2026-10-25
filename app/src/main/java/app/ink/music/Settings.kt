@@ -119,7 +119,7 @@ fun SettingsPage(pages: Pages) {
                 BasicText("INK MUSIC", style = headline(52.sp), modifier = Modifier.weight(1f))
                 Word("close", pixel(11.sp, Ink.mid), touch = 10.dp) { pages.back() }
             }
-            BasicText("version ${BuildConfig.VERSION_NAME}", style = pixel(11.sp, Ink.dim))
+            BasicText("version ${BuildConfig.VERSION_NAME}", style = pixel(11.sp, Ink.mid))
             Spacer(Modifier.height(34.dp))
 
             BasicText("YOUR SERVER", style = headline(24.sp))
@@ -152,7 +152,7 @@ fun SettingsPage(pages: Pages) {
                         style = pixel(11.sp, Ink.mid),
                     )
                     Spacer(Modifier.height(4.dp))
-                    BasicText("tap reads it again   hold signs out", style = pixel(10.sp, Ink.dim))
+                    BasicText("tap reads it again   hold signs out", style = pixel(10.sp, Ink.mid))
                 }
             }
             Spacer(Modifier.height(40.dp))
@@ -192,7 +192,7 @@ fun SettingsPage(pages: Pages) {
 @Composable
 private fun Field(name: String, value: String, onValue: (String) -> Unit, hint: String, type: KeyboardType, secret: Boolean = false) {
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-        BasicText(name, style = pixel(10.sp, Ink.dim))
+        BasicText(name, style = pixel(10.sp, Ink.mid))
         Spacer(Modifier.height(6.dp))
         Box {
             if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = headline(18.sp, Ink.dim))

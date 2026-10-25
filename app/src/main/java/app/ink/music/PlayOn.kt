@@ -69,7 +69,7 @@ fun PlayOnPage(onClose: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 BasicText("PLAY ON", style = headline(40.sp))
                 Spacer(Modifier.height(6.dp))
-                BasicText("the music moves there from where it is", style = pixel(11.sp, Ink.dim))
+                BasicText("the music moves there from where it is", style = pixel(11.sp, Ink.mid))
             }
             Word("close", pixel(11.sp, Ink.mid), touch = 10.dp, onClick = onClose)
         }
@@ -93,7 +93,7 @@ fun PlayOnPage(onClose: () -> Unit) {
             item {
                 if (speakers.isEmpty()) BasicText(
                     if (allowed) "looking on your wifi" else "ink music needs to reach devices on your wifi to find speakers",
-                    style = pixel(11.sp, Ink.dim), modifier = Modifier.padding(vertical = 10.dp),
+                    style = pixel(11.sp, Ink.mid), modifier = Modifier.padding(vertical = 10.dp),
                 )
             }
         }
