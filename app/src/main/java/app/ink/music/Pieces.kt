@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
@@ -238,4 +239,40 @@ fun NameCover(name: String, side: Dp, modifier: Modifier = Modifier) {
             maxLines = 4, overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/**
+ * The feather: where content runs behind something (a list under the mini player, under the tab
+ * row), it fades out over `topSize` / `bottomSize` instead of ending on a cut. Its own opacity
+ * masked (ink tv's list over the marquee), never a colour painted over it. `top` / `bottom` say
+ * how much of each edge's fade is on (0 to 1): only where something is behind, so a list at its
+ * top doesn't fade its first row.
+ */
+fun Modifier.feather(
+    top: () -> Float, bottom: () -> Float,
+    topSize: Dp = 28.dp, bottomSize: Dp = 44.dp,
+): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val h = size.height
+        if (h <= 0f) return@drawWithContent
+        val t = (topSize.toPx() * top()).coerceIn(0f, h / 2) / h
+        val b = (bottomSize.toPx() * bottom()).coerceIn(0f, h / 2) / h
+        if (t <= 0f && b <= 0f) return@drawWithContent
+        val stops = buildList {
+            add(0f to if (t > 0f) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color.Black)
+            if (t > 0f) add(t to androidx.compose.ui.graphics.Color.Black)
+            if (b > 0f) add(1f - b to androidx.compose.ui.graphics.Color.Black)
+            add(1f to if (b > 0f) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color.Black)
+        }.toTypedArray()
+        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*stops), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    }
+
+/** A scrolling list's feather: each edge on while there's more of the list that way, easing on and off. */
+@Composable
+fun Modifier.feather(state: androidx.compose.foundation.gestures.ScrollableState): Modifier {
+    val top by androidx.compose.animation.core.animateFloatAsState(if (state.canScrollBackward) 1f else 0f, tween(Motion.FADE), label = "top")
+    val bottom by androidx.compose.animation.core.animateFloatAsState(if (state.canScrollForward) 1f else 0f, tween(Motion.FADE), label = "bottom")
+    return feather({ top }, { bottom })
 }

@@ -399,7 +399,8 @@ fun rememberLyric(n: Now?, on: Boolean): Lyric? {
 @Composable
 private fun LyricsBlock(l: Lyric, modifier: Modifier) {
     val drift = with(LocalDensity.current) { Motion.drift.roundToPx() }
-    BoxWithConstraints(modifier.clipToBounds()) {
+    // the lines to come run out of room at the foot: feathered, never cut
+    BoxWithConstraints(modifier.clipToBounds().feather({ 0f }, { 1f })) {
         // by the room both ways: tall alone grew the sung line past the width (cut off mid-word)
         val k = minOf(maxHeight / 330.dp, maxWidth / 380.dp).coerceIn(.6f, 1.15f)
         AnimatedContent(

@@ -107,8 +107,10 @@ fun SettingsPage(pages: Pages) {
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { go() }
 
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(
-        Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)),
+        state = list,
+        modifier = Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)).feather(list),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 40.dp),
     ) {
         item {

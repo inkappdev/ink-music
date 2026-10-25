@@ -217,16 +217,16 @@ private fun LibraryPage(pages: Pages) {
                 Word("add your server", pixel(14.sp), touch = 8.dp) { pages.open(Page.Settings) }
             }
             tab == "albums" -> LazyVerticalGrid(
-                GridCells.Adaptive(150.dp), state = grid,
+                GridCells.Adaptive(150.dp), state = grid, modifier = Modifier.feather(grid),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp),
             ) {
                 items(albums, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth()) { pages.open(Page.Record(a.id)) } }
             }
-            tab == "artists" -> LazyColumn(state = artistList, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+            tab == "artists" -> LazyColumn(state = artistList, modifier = Modifier.feather(artistList), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
                 items(artists, key = { it.name }) { a -> ArtistRow(a) { pages.open(Page.Artist(a.name)) } }
             }
-            else -> LazyColumn(state = songList, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+            else -> LazyColumn(state = songList, modifier = Modifier.feather(songList), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
                 itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { Playback.play(songs, i) }) }
             }
         }
@@ -311,8 +311,10 @@ private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onCli
 private fun RecordPage(id: String, pages: Pages) {
     val albums by Library.albums.collectAsState()
     val a = albums.firstOrNull { it.id == id } ?: return
+    val list = rememberLazyListState()
     LazyColumn(
-        Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars),
+        state = list,
+        modifier = Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars).feather(list),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
     ) {
         item {
@@ -349,8 +351,10 @@ private fun ArtistPage(name: String, pages: Pages) {
     val songs by Library.songs.collectAsState()
     val records = remember(albums, name) { albums.filter { it.artist == name } }
     val theirs = remember(songs, name) { songs.filter { name in it.artist.split(", ") || it.albumArtist == name } }
+    val list = rememberLazyListState()
     LazyColumn(
-        Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars),
+        state = list,
+        modifier = Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars).feather(list),
         contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
     ) {
         item {
@@ -397,8 +401,10 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
     val foundSongs = remember(q, songs) { if (q.isEmpty()) emptyList() else songs.mapNotNull { s -> listOfNotNull(rank(s.title), rank(s.artist)?.plus(1), rank(s.album)?.plus(2)).minOrNull()?.let { it to s } }.sortedBy { it.first }.map { it.second }.take(50) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val list = rememberLazyListState()
     LazyColumn(
-        Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars),
+        state = list,
+        modifier = Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars).feather(list),
         contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
     ) {
         item {

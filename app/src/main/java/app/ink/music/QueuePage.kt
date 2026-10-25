@@ -90,7 +90,7 @@ fun QueuePage(onClose: () -> Unit) {
             Word("close", pixel(11.sp, Ink.mid), touch = 10.dp, onClick = onClose)
         }
         Spacer(Modifier.height(14.dp))
-        LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
+        LazyColumn(state = list, modifier = Modifier.fillMaxSize().feather(list), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
             // no keys: one song can be queued twice
             itemsIndexed(queue) { i, q ->
                 val l = lifted
