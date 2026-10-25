@@ -57,6 +57,8 @@ object Covers {
 fun rememberCover(song: Song?): Cover? {
     val ctx = LocalContext.current
     return produceState(song?.let { Covers.kept(it.albumId) }, song?.albumId) {
+        // a new record: its own cover (kept, or none while it's read), never the last one's
+        value = song?.let { Covers.kept(it.albumId) }
         if (song != null && value == null) value = Covers.of(ctx, song)
     }.value
 }

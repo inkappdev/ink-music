@@ -29,8 +29,21 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   "a; b" artists said "a, b", disc packed in TRACK (1009) or DISC_NUMBER; read again on change.
   Some FLACs have no duration in the index: 0, and the player says once it plays.
 - `Covers.kt`: the file's own picture (`loadThumbnail`), off the main thread, accent by Palette.
-- `Main.kt`: the library (records as covers, songs as words), a record's page, the mini player.
-- `PlayerPage.kt`: the player whole-screen, the artist's marquee along the foot.
+- `Main.kt`: the library (albums as covers, artists and songs as words, "find" at the tab row's
+  end), the pages over it (`Pages`: a record, an artist, find; pushed in from the right, back to
+  the right; the library stays built under them), the mini player (the line on its cover's top).
+  A song held: play next, add to queue, its record, its artist. An artist's songs: the ones they
+  sing and the ones on their records (a label filed as album artist sings none).
+- `PlayerPage.kt`: the player whole-screen over the cover in its look (`Look.kt`, ink's desk
+  clock looks, plus "plain"; the word in the top row cycles them), the clickwheel on the cover
+  (ink's), synced lyrics from lrclib (`Lyrics.kt`, ink's) taking the cover's place with the cover
+  small under the line, sized by the room both ways; the artist's marquee along the foot.
+  Dither's dots make the small pixel words hard to read (as on ink's desk clock).
+- `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
+  (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
+- The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,
+  every 15 s playing) and put back paused when it starts; `onPlaybackResumption` for a headset's
+  play or the system's resume card after a restart.
 
 Test music: `/sdcard/Music` on the S26 holds 56 songs from Bronson's Navidrome library (the
 Umbrel, `/External/ZIMA_8TB/Media/music`, over `ssh umbrel@umbrel.local`); after an adb push,

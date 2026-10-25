@@ -31,15 +31,33 @@ data class Now(
         if (!moving) position else (position + SystemClock.elapsedRealtime() - at).coerceAtMost(if (duration > 0) duration else Long.MAX_VALUE)
 }
 
+/** A song in the queue, as the queue page lists it. */
+data class Queued(val title: String, val artist: String, val song: Song?)
+
 /** The screens' hold on the player: a controller to [PlayerService], while a screen is up. */
 object Playback {
     private var controller: MediaController? = null
     private var connecting = false
     private val _now = MutableStateFlow<Now?>(null)
     val now: StateFlow<Now?> = _now
+    private val _queue = MutableStateFlow<List<Queued>>(emptyList())
+    val queue: StateFlow<List<Queued>> = _queue
 
     private val listener = object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) = update()
+        override fun onEvents(player: Player, events: Player.Events) {
+            // the queue read again only when it changed (a long one is a thousand items)
+            if (events.contains(Player.EVENT_TIMELINE_CHANGED)) readQueue()
+            update()
+        }
+    }
+
+    private fun readQueue() {
+        val c = controller ?: return
+        _queue.value = (0 until c.mediaItemCount).map { i ->
+            val item = c.getMediaItemAt(i)
+            val song = item.mediaId.toLongOrNull()?.let(Library::song)
+            Queued(item.mediaMetadata.title?.toString() ?: song?.title.orEmpty(), item.mediaMetadata.artist?.toString() ?: song?.artist.orEmpty(), song)
+        }
     }
 
     fun connect(ctx: Context) {
@@ -50,6 +68,7 @@ object Playback {
         future.addListener({
             connecting = false
             controller = runCatching { future.get() }.getOrNull()?.also { it.addListener(listener) }
+            readQueue()
             update()
         }, ContextCompat.getMainExecutor(ctx))
     }
@@ -93,8 +112,26 @@ object Playback {
     /** Back: to the song's start, or the song before when it's only just begun (as every player). */
     fun previous() { controller?.seekToPrevious() }
     fun seek(ms: Long) { controller?.seekTo(ms) }
+    /** The queue's `index`th song, from its start. */
+    fun jump(index: Int) { controller?.run { if (index in 0 until mediaItemCount) { seekTo(index, 0); play() } } }
+    fun move(from: Int, to: Int) { controller?.run { if (from in 0 until mediaItemCount && to in 0 until mediaItemCount) moveMediaItem(from, to) } }
+    fun remove(index: Int) { controller?.run { if (index in 0 until mediaItemCount) removeMediaItem(index) } }
 
-    private fun item(s: Song) = MediaItem.Builder()
+    /** After the song playing (nothing playing: it plays). */
+    fun playNext(s: Song) {
+        val c = controller ?: return
+        if (c.mediaItemCount == 0) return play(listOf(s), 0)
+        c.addMediaItem(c.currentMediaItemIndex + 1, item(s))
+    }
+
+    /** At the queue's end (nothing playing: it plays). */
+    fun add(s: Song) {
+        val c = controller ?: return
+        if (c.mediaItemCount == 0) return play(listOf(s), 0)
+        c.addMediaItem(item(s))
+    }
+
+    fun item(s: Song) = MediaItem.Builder()
         .setMediaId(s.id.toString())
         .setUri(s.uri)
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(s.uri).build())

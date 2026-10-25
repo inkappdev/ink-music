@@ -8,7 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,12 +17,16 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -30,7 +35,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,28 +43,38 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +83,8 @@ class Main : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Lyrics.start(this)
+        Looks.start(this)
         setContent { App() }
     }
 
@@ -86,6 +102,21 @@ class Main : ComponentActivity() {
 /** Clear of the status bar and every cutout, upright or sideways (ink's rule 6). */
 private val bars @Composable get() = WindowInsets.statusBars.union(WindowInsets.displayCutout)
 
+/** A page over the library. */
+sealed interface Page {
+    data class Record(val id: Long) : Page
+    data class Artist(val name: String) : Page
+    data object Find : Page
+}
+
+/** Where the library's pages go: pushed in from the right, back out to the right (the iPod's). */
+class Pages {
+    val stack = mutableStateListOf<Page>()
+    var forward by mutableStateOf(true)
+    fun open(p: Page) { forward = true; stack.add(p) }
+    fun back() { forward = false; stack.removeLastOrNull() }
+}
+
 @Composable
 private fun App() {
     val ctx = LocalContext.current
@@ -95,11 +126,11 @@ private fun App() {
     }
     LaunchedEffect(allowed) { if (allowed) Library.start(ctx) }
 
-    // the pages over the library: a record (pushed in from the right, the iPod's), the player (up)
-    var album by rememberSaveable { mutableStateOf<Long?>(null) }
+    val pages = remember { Pages() }
     var playerUp by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     BackHandler(playerUp) { playerUp = false }
-    BackHandler(album != null && !playerUp) { album = null }
+    BackHandler(pages.stack.isNotEmpty() && !playerUp) { pages.back() }
 
     Box(Modifier.fillMaxSize().background(Ink.black)) {
         if (!allowed) {
@@ -108,20 +139,32 @@ private fun App() {
         }
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                LibraryPage(onAlbum = { album = it })
-                // the record keeps showing while it slides away
-                val last = remember { arrayOf<Long?>(null) }
-                androidx.compose.animation.AnimatedVisibility(
-                    album != null,
-                    enter = slideInHorizontally(tween(Motion.ENTER, easing = Motion.expo)) { (it * .2f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
-                    exit = slideOutHorizontally(tween(Motion.EXIT, easing = Motion.expo)) { (it * .1f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
-                ) {
-                    (album ?: last[0])?.let { id -> last[0] = id; AlbumPage(id) }
+                // the library stays built under the pages (never thrown away to show one)
+                LibraryPage(pages)
+                AnimatedContent(
+                    targetState = pages.stack.lastOrNull(),
+                    transitionSpec = {
+                        val f = pages.forward
+                        ContentTransform(
+                            slideInHorizontally(tween(Motion.ENTER, easing = Motion.expo)) { if (f) (it * .2f).toInt() else -(it * .1f).toInt() } +
+                                fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+                            slideOutHorizontally(tween(Motion.EXIT, easing = Motion.expo)) { if (f) -(it * .1f).toInt() else (it * .1f).toInt() } +
+                                fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
+                        )
+                    },
+                    label = "pages",
+                ) { p ->
+                    when (p) {
+                        null -> Box(Modifier.fillMaxSize())
+                        is Page.Record -> RecordPage(p.id, pages)
+                        is Page.Artist -> ArtistPage(p.name, pages)
+                        Page.Find -> FindPage(query, { query = it }, pages)
+                    }
                 }
             }
             MiniPlayer(onOpen = { playerUp = true })
         }
-        AnimatedVisibility(
+        androidx.compose.animation.AnimatedVisibility(
             playerUp,
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
             exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
@@ -141,22 +184,24 @@ private fun Ask(onAllow: () -> Unit) {
     }
 }
 
-/** The library: records as covers (the only colour), or every song as words. */
+/** The library: records as covers (the only colour), artists or every song as words; "find" at the row's end. */
 @Composable
-private fun LibraryPage(onAlbum: (Long) -> Unit) {
+private fun LibraryPage(pages: Pages) {
     val albums by Library.albums.collectAsState()
     val songs by Library.songs.collectAsState()
     val read by Library.read.collectAsState()
     var tab by rememberSaveable { mutableStateOf("albums") }
     val grid = rememberLazyGridState()
-    val list = rememberLazyListState()
+    val artistList = rememberLazyListState()
+    val songList = rememberLazyListState()
+    val artists = remember(albums, songs) { artistsOf(albums, songs) }
     Column(Modifier.fillMaxSize().windowInsetsPadding(bars)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("albums", "songs").forEach { t ->
+            listOf("albums", "artists", "songs").forEach { t ->
                 Word(t, pixel(14.sp, if (t == tab) Ink.ink else Ink.dim), Modifier.padding(end = 22.dp), touch = 8.dp) { tab = t }
             }
             Spacer(Modifier.weight(1f))
-            BasicText(if (tab == "albums") "${albums.size} records" else "${songs.size} songs", style = pixel(11.sp, Ink.dim))
+            Word("find", pixel(14.sp, Ink.mid), touch = 8.dp) { pages.open(Page.Find) }
         }
         when {
             read && songs.isEmpty() -> Column(Modifier.padding(20.dp)) {
@@ -166,51 +211,102 @@ private fun LibraryPage(onAlbum: (Long) -> Unit) {
             }
             tab == "albums" -> LazyVerticalGrid(
                 GridCells.Adaptive(150.dp), state = grid,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp),
             ) {
-                items(albums, key = { it.id }) { a ->
-                    Column(Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { onAlbum(a.id) })) {
-                        CoverOf(a.songs.first(), a.title, Modifier.fillMaxWidth().aspectRatio(1f))
-                        Spacer(Modifier.height(8.dp))
-                        BasicText(a.title.uppercase(), style = headline(15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(3.dp))
-                        BasicText(a.artist.lowercase(), style = pixel(10.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+                items(albums, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth()) { pages.open(Page.Record(a.id)) } }
             }
-            else -> LazyColumn(state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+            tab == "artists" -> LazyColumn(state = artistList, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+                items(artists, key = { it.name }) { a -> ArtistRow(a) { pages.open(Page.Artist(a.name)) } }
+            }
+            else -> LazyColumn(state = songList, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
                 itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { Playback.play(songs, i) }) }
             }
         }
     }
 }
 
+/** An artist as the library lists them: their name, how many records and songs. */
+data class ArtistEntry(val name: String, val records: Int, val songs: Int)
+
+/** Every artist: whose records they are, and who sings (each of "a, b" counts). */
+private fun artistsOf(albums: List<Album>, songs: List<Song>): List<ArtistEntry> {
+    val records = albums.groupingBy { it.artist }.eachCount()
+    // their songs: the ones they sing, and those on their records (a label filed as the album
+    // artist sings none, and read "0 songs")
+    val theirs = HashMap<String, MutableSet<Long>>()
+    songs.forEach { s -> (s.artist.split(", ") + s.albumArtist).forEach { theirs.getOrPut(it) { HashSet() } += s.id } }
+    return (records.keys + theirs.keys).filter { it != "unknown" }.distinct()
+        .map { ArtistEntry(it, records[it] ?: 0, theirs[it]?.size ?: 0) }
+        .sortedBy { Library.sortName(it.name) }
+}
+
 @Composable
-private fun SongRow(s: Song, number: String? = null, onClick: () -> Unit) {
+private fun ArtistRow(a: ArtistEntry, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(vertical = 9.dp)) {
+        BasicText(a.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        BasicText(
+            listOfNotNull(a.records.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" }, "${a.songs} ${if (a.songs == 1) "song" else "songs"}").joinToString("   "),
+            style = pixel(10.sp, Ink.dim),
+        )
+    }
+}
+
+@Composable
+private fun RecordTile(a: Album, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
+        CoverOf(a.songs.first(), a.title, Modifier.fillMaxWidth().aspectRatio(1f))
+        Spacer(Modifier.height(8.dp))
+        BasicText(a.title.uppercase(), style = headline(15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(3.dp))
+        BasicText(a.artist.lowercase(), style = pixel(10.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * A song as words. A tap plays (from there, in its list); held, its options open under it:
+ * play next, add to queue, its record, its artist.
+ */
+@Composable
+private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onClick: () -> Unit) {
     val now by Playback.now.collectAsState()
     val on = now?.song?.id == s.id
-    Row(
-        Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(vertical = 9.dp),
-        verticalAlignment = Alignment.Bottom,
+    var open by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val tap = felt(then = onClick)
+    Column(
+        Modifier.fillMaxWidth().pointerInput(s.id) {
+            detectTapGestures(
+                onTap = { if (open) open = false else tap() },
+                onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); open = !open },
+            )
+        }.padding(vertical = 9.dp),
     ) {
-        number?.let { BasicText(it, style = pixel(11.sp, if (on) Ink.ink else Ink.dim), modifier = Modifier.width(30.dp).padding(bottom = 3.dp)) }
-        Column(Modifier.weight(1f)) {
-            BasicText(s.title.uppercase(), style = headline(19.sp, if (on || now == null) Ink.ink else Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (number == null) BasicText(s.artist.lowercase(), style = pixel(10.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.Bottom) {
+            number?.let { BasicText(it, style = pixel(11.sp, if (on) Ink.ink else Ink.dim), modifier = Modifier.width(30.dp).padding(bottom = 3.dp)) }
+            Column(Modifier.weight(1f)) {
+                BasicText(s.title.uppercase(), style = headline(19.sp, if (on || now == null) Ink.ink else Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (number == null) BasicText(s.artist.lowercase(), style = pixel(10.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (s.duration > 0) BasicText(clock(s.duration), style = pixel(11.sp, Ink.dim), modifier = Modifier.padding(start = 12.dp, bottom = 3.dp))
         }
-        if (s.duration > 0) BasicText(clock(s.duration), style = pixel(11.sp, Ink.dim), modifier = Modifier.padding(start = 12.dp, bottom = 3.dp))
+        if (open) Row(Modifier.padding(start = if (number != null) 30.dp else 0.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            Word("play next", pixel(13.sp), touch = 8.dp) { open = false; Playback.playNext(s) }
+            Word("add to queue", pixel(13.sp), touch = 8.dp) { open = false; Playback.add(s) }
+            if (pages != null && number == null) Word("record", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Record(s.albumId)) }
+            if (pages != null) Word("artist", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Artist(s.albumArtist)) }
+        }
     }
 }
 
 /** A record's page: its cover, its name, its songs as words; a tap plays from there. */
 @Composable
-private fun AlbumPage(id: Long) {
+private fun RecordPage(id: Long, pages: Pages) {
     val albums by Library.albums.collectAsState()
     val a = albums.firstOrNull { it.id == id } ?: return
     LazyColumn(
         Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
     ) {
         item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -219,7 +315,7 @@ private fun AlbumPage(id: Long) {
             Spacer(Modifier.height(18.dp))
             BasicText(a.title.uppercase(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
-            BasicText(a.artist.lowercase(), style = pixel(13.sp, Ink.mid))
+            Word(a.artist.lowercase(), pixel(13.sp, Ink.mid), touch = 6.dp) { pages.open(Page.Artist(a.artist)) }
             Spacer(Modifier.height(4.dp))
             BasicText(
                 listOfNotNull(a.year.takeIf { it > 0 }?.toString(), "${a.songs.size} ${if (a.songs.size == 1) "song" else "songs"}",
@@ -233,8 +329,110 @@ private fun AlbumPage(id: Long) {
             }
             Spacer(Modifier.height(14.dp))
         }
-        itemsIndexed(a.songs, key = { _, s -> s.id }) { i, s -> SongRow(s, number = s.track.takeIf { it > 0 }?.toString() ?: "${i + 1}") { Playback.play(a.songs, i) } }
+        itemsIndexed(a.songs, key = { _, s -> s.id }) { i, s ->
+            SongRow(s, number = s.track.takeIf { it > 0 }?.toString() ?: "${i + 1}", pages = pages) { Playback.play(a.songs, i) }
+        }
     }
+}
+
+/** An artist's page: the name big, their records as covers, every song they're on. */
+@Composable
+private fun ArtistPage(name: String, pages: Pages) {
+    val albums by Library.albums.collectAsState()
+    val songs by Library.songs.collectAsState()
+    val records = remember(albums, name) { albums.filter { it.artist == name } }
+    val theirs = remember(songs, name) { songs.filter { name in it.artist.split(", ") || it.albumArtist == name } }
+    LazyColumn(
+        Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars),
+        contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
+    ) {
+        item {
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                BasicText(name.uppercase(), style = headline(52.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(8.dp))
+                BasicText(
+                    listOfNotNull(records.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" }, "${theirs.size} ${if (theirs.size == 1) "song" else "songs"}").joinToString("   "),
+                    style = pixel(11.sp, Ink.dim),
+                )
+                Spacer(Modifier.height(16.dp))
+                Row {
+                    Word("play", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(theirs, 0) }
+                    Word("shuffle", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.play(theirs.shuffled(), 0) }
+                }
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+        if (records.isNotEmpty()) item {
+            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                items(records, key = { it.id }) { a -> RecordTile(a, Modifier.width(150.dp)) { pages.open(Page.Record(a.id)) } }
+            }
+            Spacer(Modifier.height(18.dp))
+        }
+        itemsIndexed(theirs, key = { _, s -> s.id }) { i, s ->
+            Box(Modifier.padding(horizontal = 20.dp)) { SongRow(s, pages = pages) { Playback.play(theirs, i) } }
+        }
+    }
+}
+
+/**
+ * Find, as ink's run menu: "find >" and what's typed; records, artists and songs whose names
+ * hold it, the ones that start with it first. Go plays the first song found.
+ */
+@Composable
+private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
+    val albums by Library.albums.collectAsState()
+    val songs by Library.songs.collectAsState()
+    val artists = remember(albums, songs) { artistsOf(albums, songs) }
+    val q = query.trim().lowercase()
+    fun rank(s: String): Int? { val l = s.lowercase(); return when { l.startsWith(q) -> 0; l.contains(" $q") -> 1; l.contains(q) -> 2; else -> null } }
+    val foundArtists = remember(q, artists) { if (q.isEmpty()) emptyList() else artists.mapNotNull { a -> rank(a.name)?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(8) }
+    val foundRecords = remember(q, albums) { if (q.isEmpty()) emptyList() else albums.mapNotNull { a -> listOfNotNull(rank(a.title), rank(a.artist)?.plus(1)).minOrNull()?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(12) }
+    val foundSongs = remember(q, songs) { if (q.isEmpty()) emptyList() else songs.mapNotNull { s -> listOfNotNull(rank(s.title), rank(s.artist)?.plus(1), rank(s.album)?.plus(2)).minOrNull()?.let { it to s } }.sortedBy { it.first }.map { it.second }.take(50) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LazyColumn(
+        Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(bars),
+        contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
+    ) {
+        item {
+            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicText("find > ", style = pixel(14.sp, Ink.dim))
+                BasicTextField(
+                    query, onQuery, singleLine = true,
+                    textStyle = pixel(14.sp), cursorBrush = SolidColor(Ink.ink),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = { foundSongs.firstOrNull()?.let { Playback.play(foundSongs, 0) } }),
+                    modifier = Modifier.weight(1f).focusRequester(focus),
+                )
+                Word("close", pixel(11.sp, Ink.mid), touch = 10.dp) { pages.back() }
+            }
+            Spacer(Modifier.height(18.dp))
+            if (q.isNotEmpty() && foundArtists.isEmpty() && foundRecords.isEmpty() && foundSongs.isEmpty())
+                BasicText("nothing called that", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(horizontal = 20.dp))
+        }
+        if (foundArtists.isNotEmpty()) {
+            item { Label("artists") }
+            items(foundArtists, key = { "a" + it.name }) { a -> Box(Modifier.padding(horizontal = 20.dp)) { ArtistRow(a) { pages.open(Page.Artist(a.name)) } } }
+        }
+        if (foundRecords.isNotEmpty()) item {
+            Label("records")
+            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                items(foundRecords, key = { it.id }) { a -> RecordTile(a, Modifier.width(130.dp)) { pages.open(Page.Record(a.id)) } }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        if (foundSongs.isNotEmpty()) {
+            item { Label("songs") }
+            itemsIndexed(foundSongs, key = { _, s -> "s" + s.id }) { i, s ->
+                Box(Modifier.padding(horizontal = 20.dp)) { SongRow(s, pages = pages) { Playback.play(foundSongs, i) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Label(text: String) {
+    BasicText(text, style = pixel(11.sp, Ink.dim), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp))
 }
 
 /** A record's cover, or ink's own sleeve with its name when the files carry none. */
