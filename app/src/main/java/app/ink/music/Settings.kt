@@ -181,9 +181,11 @@ private fun Field(name: String, value: String, onValue: (String) -> Unit, hint: 
         BasicText(name, style = pixel(10.sp, Ink.dim))
         Spacer(Modifier.height(6.dp))
         Box {
-            if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = pixel(14.sp, Ink.dim))
+            if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = headline(18.sp, Ink.dim))
+            // in Archivo, as typed: Silkscreen draws lowercase as capitals, and a name or an address
+            // is case sensitive, so what's typed must show its case (the one place Archivo isn't UPPERCASE)
             BasicTextField(
-                value, onValue, singleLine = true, textStyle = pixel(14.sp), cursorBrush = SolidColor(Ink.ink),
+                value, onValue, singleLine = true, textStyle = headline(18.sp), cursorBrush = SolidColor(Ink.ink),
                 keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = ImeAction.Next, autoCorrectEnabled = false),
                 visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
                 modifier = Modifier.fillMaxWidth(),
