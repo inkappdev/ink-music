@@ -41,6 +41,12 @@ object YouTubeMusic {
         synchronized(this) { if (!ready) { NewPipe.init(Fetch, Localization("en", "US")); ready = true } }
     }
 
+    /** Before any stream: YouTube's poToken minted on this phone (NewPipe's way: [PoTokens]). */
+    fun attach(c: android.content.Context) {
+        PoTokens.attach(c)
+        org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor.setPoTokenProvider(PoTokens)
+    }
+
     /** A YouTube song seen this run (a search, a record), for the queue and the player. */
     fun known(id: String): Song? = known[id]
     fun remember(s: Song) { known[s.id] = s }

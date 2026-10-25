@@ -96,6 +96,7 @@ class Main : ComponentActivity() {
         Lyrics.start(this)
         Looks.start(this)
         Loved.start(this)
+        YouTubeMusic.attach(this)
         Server.start(this)
         setContent { App() }
     }
