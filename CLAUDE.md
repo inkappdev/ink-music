@@ -105,3 +105,22 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
 Test music: `/sdcard/Music` on the S26 holds 56 songs from Bronson's Navidrome library (the
 Umbrel, `/External/ZIMA_8TB/Media/music`, over `ssh umbrel@umbrel.local`); after an adb push,
 `adb shell content call --uri content://media --method scan_volume --arg external_primary`.
+
+## Next (as of 2026-10-25)
+
+1. Small fixes: one record heard twice (on the phone and on the server: House of Sugar) shown once;
+   Navidrome's "[Unknown Album]" (songs with no album tag) not shown as a record; the loved tab to
+   list loved YouTube songs too.
+2. Your own playlists: make one, add to it from a held song; on Navidrome (`createPlaylist`,
+   `updatePlaylist`) so they show everywhere.
+3. Offline: download server and YouTube songs or records to the phone, for away from home.
+4. YouTube Music sign-in (your library, likes, history): cookie sign-in, as Metrolist does.
+5. The release: a real icon, screenshots and the README, the public GitHub repo (Bronson asks
+   first), IzzyOnDroid / Obtainium for the full build, a signing key; then the funnel works.
+Later: Android Auto (a `MediaLibraryService` browse tree), a home-screen widget, volume levelling
+(ReplayGain), the phone's own files on a speaker after ink music is closed (Serve lives with the
+app), Last.fm scrobbles.
+
+Testing on the S26: check `dumpsys media_session` for app.ink.music PLAYING before an install
+(an install stops the music); casting and the Denon play out loud in the house, so Bronson tries
+those; mute with `cmd media_session volume --stream 3 --set 0` for a playback test and put it back.
