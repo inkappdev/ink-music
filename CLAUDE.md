@@ -13,8 +13,9 @@ ink's rules, all of them (`~/src/ink/CLAUDE.md`, "The look"): black, `Ink.ink`, 
 no gradients, shadows, rounded corners or icons where a word works; album art the only colour,
 its accent on the progress line; the line touches the cover (along its top edge, the times over
 it); two fonts, Archivo Black (`headline()`, UPPERCASE) and Silkscreen (`pixel()`, lowercase);
-selection is brightness (ink, 55%, 17%); what goes behind something feathers out (`Modifier.feather` in
-`Pieces.kt`: a list's own opacity masked at an edge, only while there's more of it that way; never a cut); every press felt (`felt`); one curve, ease-out-expo,
+selection is brightness (ink, 55%, 17%); what goes behind a bar softens (`softEdge` in `Frost.kt`, Bronson's call 2026-10-25: the bars stay
+black; a 16 dp strip beside each, the content in it going from sharp to 4 dp out of focus where it meets the
+bar, through Haze 2.0.1; no tint, never a fade to black or a frosted panel, both tried and turned down); every press felt (`felt`); one curve, ease-out-expo,
 enter 220-280 ms, exit 140-150; a track change is the iPod push; clear of every cutout.
 `Theme.kt` and `Pieces.kt` (the marquee, `Word`, `NameCover`) are copies of ink's: change
 them in both, or neither.

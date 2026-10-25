@@ -245,8 +245,9 @@ private fun LibraryPage(pages: Pages) {
             }
         }
     }
-    // the tab row, frosted over what scrolls under it, its band below
-    Column(Modifier.fillMaxWidth().onSizeChanged { head = with(density) { it.height.toDp() } }.frost(tabsFrost, BAND, bandAtTop = false).windowInsetsPadding(bars)) {
+    // the tab row on black; what scrolls up toward it softens just under it
+    Column(Modifier.fillMaxWidth().onSizeChanged { head = with(density) { it.height.toDp() } }) {
+      Column(Modifier.fillMaxWidth().background(Ink.black).windowInsetsPadding(bars)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("albums", "artists", "songs").forEach { t ->
                 Word(t, pixel(14.sp, if (t == tab) Ink.ink else Ink.dim), Modifier.padding(end = 22.dp), touch = 8.dp) { tab = t }
@@ -256,7 +257,8 @@ private fun LibraryPage(pages: Pages) {
             Spacer(Modifier.width(18.dp))
             Cog { pages.open(Page.Settings) }
         }
-        Spacer(Modifier.height(BAND))
+      }
+      Box(Modifier.fillMaxWidth().height(BAND).softEdge(tabsFrost, towardBottom = false))
     }
     }
 }
@@ -476,8 +478,8 @@ private fun Label(text: String) {
     BasicText(text, style = pixel(11.sp, Ink.dim), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp))
 }
 
-/** How far a frosted bar's band runs into what's behind it, grading from sharp into the frost. */
-val BAND = 18.dp
+/** How tall the soft edge beside a bar is: sharp at its far side, slightly out of focus at the bar. */
+val BAND = 16.dp
 
 /**
  * A page that scrolls on under the status bar, frosted there (its band below it). `content` gets
@@ -489,7 +491,10 @@ fun FrostedPage(content: @Composable (HazeState, Dp) -> Unit) {
     val top = bars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxSize().background(Ink.black)) {
         content(frost, top)
-        Box(Modifier.fillMaxWidth().height(top + BAND).frost(frost, BAND, bandAtTop = false))
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(top).background(Ink.black))
+            Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = false))
+        }
     }
 }
 
@@ -512,8 +517,10 @@ private fun MiniPlayer(frost: HazeState, onOpen: () -> Unit) {
     val now by Playback.now.collectAsState()
     val n = now ?: return
     val cover = rememberCover(n.song)
-    // frosted over what scrolls under it, its band above grading from sharp into the frost
-    Column(Modifier.fillMaxWidth().frost(frost, BAND, bandAtTop = true).padding(top = BAND).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp)) {
+    // black; what's about to go behind it softens just above it
+    Column(Modifier.fillMaxWidth()) {
+    Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
+    Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp)) {
         Line(n, cover?.accent ?: Ink.ink)
         Row(
             Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)),
@@ -527,6 +534,7 @@ private fun MiniPlayer(frost: HazeState, onOpen: () -> Unit) {
             }
             Word(if (n.playing) "pause" else "play", pixel(14.sp), Modifier.padding(start = 12.dp), touch = 10.dp) { Playback.toggle() }
         }
+    }
     }
 }
 
