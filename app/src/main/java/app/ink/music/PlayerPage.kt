@@ -236,7 +236,10 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
             Sleeve(t, 72.dp, Modifier.clickwheel({ live }, scrub))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f).padding(top = 4.dp)) {
-                FadeText(t.title.uppercase(), headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row {
+                    FadeText(t.title.uppercase(), headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Heart(t.song, 2.dp)
+                }
                 Spacer(Modifier.height(6.dp))
                 FadeText(t.artist.lowercase(), pixel(11.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -246,7 +249,11 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                 Sleeve(t, side, Modifier.clickwheel({ live }, scrub))
             }
             Spacer(Modifier.height(20.dp))
-            FadeText(t.title.uppercase(), headline(32.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            // the title, and beside it the desktop's heart
+            Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
+                FadeText(t.title.uppercase(), headline(32.sp), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Heart(t.song, 3.dp, Modifier.padding(start = 8.dp))
+            }
             Spacer(Modifier.height(8.dp))
             // the artist and the record, each a way to its page
             Row {

@@ -46,6 +46,11 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   off; while set its minutes left). Sleep is the service's (a custom session command `SLEEP`, its end told
   back through the session's extras), so it holds with the app closed: the music eases out over 6 s, pauses,
   and its volume is put back. The artist and record names under the title open their pages.
+- `Loved.kt`: love, as the desktop bar's heart (`waybar/heart/make-hearts.py`: 7 x 6 pixels): 17% off;
+  loving, red (#e8302a) with a soft red glow for 2 s, then ink (red the one colour that isn't the art,
+  only that moment). Beside the player's title; "love" in a held song's options; a "loved" tab once any.
+  A server song's love is its star on Navidrome (`star` / `unstar`; stars made elsewhere come in with a
+  sync); a file's is kept on the phone (prefs `loved`).
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
 - The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,

@@ -64,6 +64,7 @@ object Server {
         _account.value = a
         scope.launch {
             kept(c)?.let { Library.putServer(it); count.value = it.size }
+            Loved.putServer(c.getSharedPreferences("loved", Context.MODE_PRIVATE).getStringSet("server", emptySet())!!.toSet())
             sync()
         }
     }
@@ -92,6 +93,7 @@ object Server {
         songsFile(c).delete()
         _account.value = null
         count.value = 0
+        Loved.putServer(emptySet())
         Library.putServer(emptyList())
     }
 
@@ -114,16 +116,22 @@ object Server {
                     offset += 500
                 }
                 val songs = ArrayList<Song>()
+                val starred = HashSet<String>()
                 offset = 0
                 while (true) {
                     val list = call(a, "search3", "query" to "", "songCount" to 500, "songOffset" to offset, "artistCount" to 0, "albumCount" to 0)
                         ?.optJSONObject("searchResult3")?.optJSONArray("song") ?: break
-                    for (i in 0 until list.length()) list.optJSONObject(i)?.let { songs += song(a, it, recordArtist) }
+                    for (i in 0 until list.length()) list.optJSONObject(i)?.let {
+                        songs += song(a, it, recordArtist)
+                        if (it.optString("starred").isNotEmpty()) starred += "n" + it.optString("id")
+                    }
                     if (list.length() < 500) break
                     offset += 500
                 }
                 if (songs.isNotEmpty() || offset == 0) {
                     Library.putServer(songs)
+                    Loved.putServer(starred)
+                    c.getSharedPreferences("loved", Context.MODE_PRIVATE).edit().putStringSet("server", starred).apply()
                     count.value = songs.size
                     keep(c, songs)
                 }
@@ -171,6 +179,12 @@ object Server {
      * Tells the server a song was heard (`done`: played enough to count, else "playing now"),
      * from the player's process. Nothing comes back that matters; a miss is let go.
      */
+    /** Stars (or unstars) a server song: your love, as the server keeps it. */
+    fun star(songId: String, on: Boolean) {
+        val a = _account.value ?: return
+        runCatching { call(a, if (on) "star" else "unstar", "id" to songId.removePrefix("n")) }
+    }
+
     fun scrobble(c: Context, songId: String, done: Boolean) {
         val a = read(c) ?: return
         runCatching { call(a, "scrobble", "id" to songId.removePrefix("n"), "submission" to done) }

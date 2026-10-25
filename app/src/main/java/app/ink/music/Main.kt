@@ -95,6 +95,7 @@ class Main : ComponentActivity() {
         enableEdgeToEdge()
         Lyrics.start(this)
         Looks.start(this)
+        Loved.start(this)
         Server.start(this)
         setContent { App() }
     }
@@ -240,6 +241,13 @@ private fun LibraryPage(pages: Pages) {
             tab == "artists" -> LazyColumn(state = artistList, contentPadding = pad) {
                 items(artists, key = { it.name }) { a -> ArtistRow(a) { pages.open(Page.Artist(a.name)) } }
             }
+            tab == "loved" -> {
+                val lovedIds by Loved.ids.collectAsState()
+                val theirs = remember(songs, lovedIds) { songs.filter { it.id in lovedIds } }
+                LazyColumn(state = songList, contentPadding = pad) {
+                    itemsIndexed(theirs, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { Playback.play(theirs, i) }) }
+                }
+            }
             else -> LazyColumn(state = songList, contentPadding = pad) {
                 itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { Playback.play(songs, i) }) }
             }
@@ -249,7 +257,8 @@ private fun LibraryPage(pages: Pages) {
     Column(Modifier.fillMaxWidth().onSizeChanged { head = with(density) { it.height.toDp() } }) {
       Column(Modifier.fillMaxWidth().background(Ink.black).windowInsetsPadding(bars)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("albums", "artists", "songs").forEach { t ->
+            val loved by Loved.ids.collectAsState()
+            (listOf("albums", "artists", "songs") + if (loved.isNotEmpty()) listOf("loved") else emptyList()).forEach { t ->
                 Word(t, pixel(14.sp, if (t == tab) Ink.ink else Ink.dim), Modifier.padding(end = 22.dp), touch = 8.dp) { tab = t }
             }
             Spacer(Modifier.weight(1f))
@@ -330,6 +339,8 @@ private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onCli
         if (open) Row(Modifier.padding(start = if (number != null) 30.dp else 0.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             Word("play next", pixel(13.sp), touch = 8.dp) { open = false; Playback.playNext(s) }
             Word("add to queue", pixel(13.sp), touch = 8.dp) { open = false; Playback.add(s) }
+            val lovedIds by Loved.ids.collectAsState()
+            Word(if (s.id in lovedIds) "unlove" else "love", pixel(13.sp), touch = 8.dp) { open = false; Loved.toggle(s) }
             if (pages != null && number == null) Word("record", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Record(s.albumId)) }
             if (pages != null) Word("artist", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Artist(s.albumArtist)) }
         }
