@@ -53,8 +53,19 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   sync); a file's is kept on the phone (prefs `loved`).
 - Playlists (`Server.playlists`, `PlaylistPage`): the server's, read after each sync; a "playlists" tab once
   there are any (Bronson's Navidrome has none yet), a page each in its own order (no keys: a song can be in one twice).
-- "play on" (the player's top row): Android's output switcher (`MediaRouter2.showSystemOutputSwitcher`, 14+).
-  Bluetooth and the phone work for any app; the speakers and TVs listed need Cast in ink music (media3-cast), not built yet.
+- "play on" (the player's top row; "on dining room speaker" lit while casting) opens `PlayOnPage`, ink's own picker:
+  this phone (the Bluetooth / wired device it plays through, by name), then every speaker, TV and group on the wifi
+  (`Casting`: mDNS `_googlecast._tcp`, a group on a port other than 8009), the one playing lit; "bluetooth" opens
+  Android's switcher (apps may not choose the route). `Casting.kt` speaks Cast by hand (ink's Cast.kt: no Play
+  services, so the open build stays clean): LAUNCH Google's Default Media Receiver (CC1AD845), QUEUE_LOAD the queue
+  from the song playing on (100 at most, each item's `customData.id` our song id), so the speaker moves through it on
+  its own with the phone asleep; PLAY / PAUSE / SEEK / QUEUE_UPDATE jump from the player; `Playback` shows and steers
+  the speaker while it plays (`showCast`, `casting`), and a new list played while one is chosen goes to it. Server
+  songs reach the speaker as Navidrome mp3 at 320 (a Nest can't play every hi-res FLAC); the phone's own files from
+  `Serve.kt` (a tiny HTTP server on the wifi under a random path a run, ranges answered, covers too). "this phone"
+  brings it back at the same song and second and stops the receiver (only ours). Another app taking the speaker over
+  ends it. Seen on the S26: the picker found 6 (55" OLED, bedroom TV, dining room and kitchen speakers, google tv,
+  Everywhere); a real cast not yet tried (it plays in the house).
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
 - The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,

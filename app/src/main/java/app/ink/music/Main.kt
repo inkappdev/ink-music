@@ -589,7 +589,8 @@ private fun MiniPlayer(frost: HazeState, onOpen: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 BasicText(n.title.uppercase(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                BasicText(n.artist.lowercase(), style = pixel(10.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(n.artist.lowercase() + if (n.device.isNotEmpty()) "  on ${n.device.lowercase()}" else "",
+                    style = pixel(10.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Word(if (n.playing) "pause" else "play", pixel(14.sp), Modifier.padding(start = 12.dp), touch = 10.dp) { Playback.toggle() }
         }

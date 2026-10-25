@@ -102,6 +102,8 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}) {
     val n = now
     var dir by remember { mutableIntStateOf(1) }   // the push's way: next in from the right, back from the left
     var queueUp by remember { mutableStateOf(false) }
+    var playOnUp by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(playOnUp) { playOnUp = false }
     val close by rememberUpdatedState(onClose)
     val scrub = remember { Scrub() }
     androidx.activity.compose.BackHandler(queueUp) { queueUp = false }
@@ -134,11 +136,9 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}) {
                 // where in the queue; a tap opens it
                 Word(if (n.count > 1) "${n.index + 1} of ${n.count}" else "queue", pixel(11.sp, Ink.mid), touch = 10.dp) { queueUp = true }
                 Spacer(Modifier.weight(1f))
-                // where it plays: Android's own output switcher (bluetooth, speakers, cast)
-                Word("play on", pixel(11.sp, Ink.mid), touch = 10.dp) {
-                    if (android.os.Build.VERSION.SDK_INT >= 34) runCatching { android.media.MediaRouter2.getInstance(ctx).showSystemOutputSwitcher() }
-                    else runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                }
+                // where it plays: the phone, or a speaker (lit while it's one)
+                Word(if (n.device.isNotEmpty()) "on ${n.device.lowercase()}" else "play on",
+                    pixel(11.sp, if (n.device.isNotEmpty()) Ink.ink else Ink.mid), touch = 10.dp) { playOnUp = true }
                 Word(look.word, pixel(11.sp, Ink.dim), touch = 10.dp) { Looks.next(ctx) }
                 Word("close", pixel(11.sp, Ink.mid), touch = 10.dp, onClick = onClose)
             }
@@ -180,6 +180,11 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}) {
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
             exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
         ) { QueuePage(onClose = { queueUp = false }) }
+        androidx.compose.animation.AnimatedVisibility(
+            playOnUp,
+            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
+        ) { PlayOnPage(onClose = { playOnUp = false }) }
     }
 }
 

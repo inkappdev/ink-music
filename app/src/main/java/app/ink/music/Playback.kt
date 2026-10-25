@@ -29,6 +29,7 @@ data class Now(
     val shuffle: Boolean = false,
     val repeat: Int = Player.REPEAT_MODE_OFF,
     val sleepAt: Long = 0L,   // the sleep timer's end (wall clock ms), PlayerService.SLEEP_END_OF_SONG, or 0
+    val device: String = "",  // the speaker it plays on (Casting), or "" for the phone
 ) {
     fun positionNow(): Long =
         if (!moving) position else (position + SystemClock.elapsedRealtime() - at).coerceAtMost(if (duration > 0) duration else Long.MAX_VALUE)
@@ -63,7 +64,12 @@ object Playback {
         }
     }
 
+    private var app: Context? = null
+    /** Playing on a speaker: what's shown and steered is the speaker's ([Casting]). */
+    private var casting = false
+
     fun connect(ctx: Context) {
+        app = ctx.applicationContext
         if (controller != null || connecting) return
         connecting = true
         val token = SessionToken(ctx, ComponentName(ctx, PlayerService::class.java))
@@ -94,6 +100,7 @@ object Playback {
     private var sleepAt = 0L
 
     private fun update() {
+        if (casting) return
         val c = controller ?: return
         val item = c.currentMediaItem ?: return run { _now.value = null }
         val md = c.mediaMetadata
@@ -119,20 +126,38 @@ object Playback {
     /** The library's song for a queue item (a queue kept before ids carried their source: a bare number is a file). */
     private fun songOf(id: String) = Library.song(id) ?: id.takeIf { it.all(Char::isDigit) }?.let { Library.song("l$it") }
 
-    /** Plays `songs` from `start`, as a queue. */
-    fun play(songs: List<Song>, start: Int) {
-        val c = controller ?: return
+    /** Plays `songs` from `start` (at `at` ms), as a queue; on the speaker while one is chosen. */
+    fun play(songs: List<Song>, start: Int, at: Long = 0L, go: Boolean = true) {
         if (songs.isEmpty()) return
-        c.setMediaItems(songs.map(::item), start.coerceIn(songs.indices), 0)
+        val speaker = Casting.on.value
+        if (speaker != null) { app?.let { Casting.play(it, speaker, songs, start, at) }; return }
+        val c = controller ?: return
+        c.setMediaItems(songs.map(::item), start.coerceIn(songs.indices), at)
         c.prepare()
-        c.play()
+        if (go) c.play()
     }
 
-    fun toggle() { controller?.run { if (playWhenReady) pause() else { if (playbackState == Player.STATE_IDLE) prepare(); play() } } }
-    fun next() { controller?.seekToNextMediaItem() }
+    /** The phone stops for a speaker (it keeps its queue, paused). */
+    fun pauseHere() { controller?.pause(); casting = true }
+    /** The speaker's song, as it says it. */
+    fun showCast(n: Now) { casting = true; _now.value = n }
+    /** Casting over: the phone's own player shows again. */
+    fun castEnded() { casting = false; _now.value = null; update() }
+
+    fun toggle() { if (casting) return Casting.toggle(); controller?.run { if (playWhenReady) pause() else { if (playbackState == Player.STATE_IDLE) prepare(); play() } } }
+    fun next() { if (casting) return Casting.next(); controller?.seekToNextMediaItem() }
     /** Back: to the song's start, or the song before when it's only just begun (as every player). */
-    fun previous() { controller?.seekToPrevious() }
-    fun seek(ms: Long) { controller?.seekTo(ms) }
+    fun previous() { if (casting) return Casting.previous(); controller?.seekToPrevious() }
+    fun seek(ms: Long) { if (casting) return Casting.seek(ms); controller?.seekTo(ms) }
+
+    /** The phone's own queue and where in it, for handing to a speaker. */
+    fun handover(): Triple<List<Song>, Int, Long>? {
+        val c = controller ?: return null
+        val songs = (0 until c.mediaItemCount).mapNotNull { songOf(c.getMediaItemAt(it).mediaId) }
+        if (songs.isEmpty()) return null
+        val current = songOf(c.currentMediaItem?.mediaId ?: return null)
+        return Triple(songs, songs.indexOf(current).coerceAtLeast(0), c.currentPosition)
+    }
     fun shuffle() { controller?.run { shuffleModeEnabled = !shuffleModeEnabled } }
     /** Off, then the whole queue again, then this song again. */
     fun repeat() {
