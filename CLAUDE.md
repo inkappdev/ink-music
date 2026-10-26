@@ -151,16 +151,22 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   `Seeds.offered`; "find >" for anyone; the grid holds still as you pick; picked lit, the rest at 45%) or, in the
   play build, the kinds of radio you like; then notifications are asked. Settings: "your artists" (`Page.Pick`).
   The listen tab (first; with nothing on the phone or a server the tabs are just listen and lists; the cog moved
-  to its greeting): jump back in (history), mixes for you (each artist's hit, then YouTube's radio mix of it), top
-  songs this week (YouTube Charts' "Top 100 Songs <country>", kept once found: search finds it only some of the
-  time; else Global), from artists you love (their records), new on your server, from your records, the genres you
+  to its greeting): jump back in (history), mixes for you (each artist's hit, then YouTube's radio mix of it), ink
+  radio, the week on indie radio (`IndieChart.kt`, 2026-10-26: the songs KEXP, KCRW and WXPN played
+  most the past 7 days, from their own playlist feeds, ranked by how many of the three played it, then how often; 25,
+  each the library's if there, else YouTube Music's; counted once a day, kept in `files/indie-chart.json`; Leon
+  Bridges' Talk It Over the first week; it took the place of YouTube Charts' "top songs this week in the united
+  states", Bronson's call 2026-10-26), from artists you love (their records), new on your server, from your records, the genres you
   like as shelves of stations, then radio (each genre a tile: its word in the pixel face in a hairline frame, a
   pixel equaliser moving while it plays). YouTube titles tidied ("X - Song (Official Video)"); a playlist's songs
   each keep their own cover (only an `OLAK5uy_` record shares one). Stations: radio-browser.info, most played for
   a tag, 96 kbps+, no HLS; "s<uuid>", ink's name sleeve as the cover; not in history, no radio top-up, a speaker
   gets the stream itself. Tried on fresh installs of both builds beside the debug one, 2026-10-25.
-  The welcome's covers are drawn in dither (`Welcome.INTRO`, the player's `Looks.draw` at the size shown: each
+  The welcome's covers are drawn in dither (the player's dither at the size shown, `Looks.develop`: each
   cover 1-bit in its own colour; pixels was tried, too coarse at that size; Bronson: "dither is amazing").
+  Coming in smoothly (2026-10-26): the drift starts at the first cover, they come one at a time (`Motion.STAGGER`)
+  into slots spread over the three rows (`SLOTS`), and each develops from black, the brightest dots first, over
+  `Motion.ENTER` on ink's curve (12 frames drawn beforehand).
 - ink radio (2026-10-25): the stations Bronson's radio idea gathered (`~/src/radio/stations.json`, 2026-10-22:
   KEXP, KUTX, KCRW, The Current, WFMU, dublab, NTS, Worldwide FM, Cashmere, Radio alHara, ... with a city, a line
   and notes on their terms), bundled as `assets/ink-radio.json` (57: the main and backup pools; SomaFM left out,
@@ -168,6 +174,19 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   Radio Meuh): a free player is that, but they're the ones to write to before anything commercial. On listen
   after the mixes (the starred, as tiles with their city), "all" opens `InkRadioPage` (each station's name, its
   line, its city and kind). A station's city stands where an artist would (the player's marquee says SEATTLE).
+  What it's playing (`OnAir.kt`, 2026-10-26): the playing item takes the song's title and artist, the station's
+  name as its record (so the notification, lock screen, widget and car say it too; Media3 swaps the words without
+  a skip), its own back at a break. From the stream's ICY title ("artist - title", WFMU's "\"title\" by artist on
+  show", a show's name over the city) or, where the stream says nothing, the station's playlist every 30 s: KEXP,
+  KCRW, The Current, WXPN. Still nothing from KUTX, WFUV, WNXP, WFPK, Jazz88, KALX, FIP, Operator. A new song
+  pushes in; no lyrics or artist / record pages for a station's song. The queue keeps the station's own words.
+  Logged as `ink-onair`. The song's cover where the station gives one (the four playlists do, mostly; Radio
+  Paradise and dandelion in the stream's link), through `CoverProvider`'s "art?u=" (only a link a station gave)
+  so the notification and lock screen have it; no searching for one (YouTube's first hit is often the wrong
+  record). Else the station's sleeve (`StationSleeve.kt`, Bronson's ask 2026-10-26): its name as ink's sleeve
+  says a record's, with rings widening from just above it, 1-bit Bayer dither in ink at 55% on black, 3 dp
+  dots and 56 across at the least; moving outward a step every 220 ms on the player while it plays; drawn
+  for the notification too.
 - `Widget.kt` (2026-10-25): the mini player on the home screen (RemoteViews: `layout/widget.xml`, the cover
   through `CoverProvider`, the title in Archivo Black, the artist and "play / pause", "next" in Silkscreen; a tap
   elsewhere opens ink music). Its receiver lives in the player's process, which tells it what plays
@@ -207,7 +226,7 @@ Umbrel, `/External/ZIMA_8TB/Media/music`, over `ssh umbrel@umbrel.local`); after
 
 1. Try on the S26 / in the car: playlists made here; Android Auto on a car screen (see `Auto.kt`); levelling's
    boost upward (a song with a positive gain). Your year fills as it's played (recorded from 2026-10-25).
-2. ListenBrainz / Last.fm scrobbles; a now-playing line for ink radio (KEXP and others publish one; ICY titles).
+2. ListenBrainz / Last.fm scrobbles; now playing for the ink radio stations still silent (KUTX, WFUV, FIP...).
 3. YouTube Music sign-in (your library, likes, history): cookie sign-in, as Metrolist does.
 4. The release: a real icon, screenshots and the README, the public GitHub repo (Bronson asks
    first), IzzyOnDroid / Obtainium for the full build, a signing key; then the funnel works.

@@ -235,7 +235,8 @@ private val SLEEPS = listOf(0L, 15 * 60_000L, 30 * 60_000L, 60 * 60_000L, Player
 private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) -> Unit, onShare: () -> Unit) {
     AnimatedContent(
         targetState = n,
-        contentKey = { it.song?.id ?: (it.title + it.artist) },
+        // a station's new song pushes in too
+        contentKey = { it.song?.takeUnless { s -> s.station }?.id ?: (it.song?.id.orEmpty() + it.title + it.artist) },
         transitionSpec = {
             ContentTransform(
                 slideInHorizontally(tween(Motion.ENTER, easing = Motion.expo)) { it / 3 * dir } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
@@ -283,12 +284,12 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                 val song = t.song
                 FadeText(t.artist.lowercase(), pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).clickable(remember { MutableInteractionSource() }, indication = null,
-                        onClick = felt { song?.let { onOpen(Page.Artist(it.albumArtist)) } }))
+                        onClick = felt { song?.takeUnless { it.station }?.let { onOpen(Page.Artist(it.albumArtist)) } }))
                 if (t.album.isNotBlank()) {
                     Spacer(Modifier.width(14.dp))
                     FadeText(t.album.lowercase(), pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false).clickable(remember { MutableInteractionSource() }, indication = null,
-                            onClick = felt { song?.let { onOpen(Page.Record(it.albumId)) } }))
+                            onClick = felt { song?.takeUnless { it.station }?.let { onOpen(Page.Record(it.albumId)) } }))
                 }
               }
                 // the song as a poster, for a story or a message
@@ -303,6 +304,7 @@ private fun Sleeve(t: Now, side: Dp, modifier: Modifier) {
     val c = rememberCover(t.song)
     Box(modifier.size(side)) {
         if (c != null) Image(c.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else if (t.song?.station == true) StationCover(t.song, Modifier.fillMaxSize(), moving = t.moving)
         else NameCover(t.album.ifEmpty { t.title }, side)
     }
 }
@@ -453,7 +455,8 @@ data class Lyric(val lines: List<Line>, val index: Int)
 fun rememberLyric(n: Now?, on: Boolean): Lyric? {
     val lines by produceState<List<Line>?>(null, n?.artist, n?.title, on) {
         value = null
-        if (n == null || !on) return@produceState
+        // a station's song: live, its place unknown, so no lines to follow
+        if (n == null || !on || n.song?.station == true) return@produceState
         while (true) {
             value = try { Lyrics.of(n) } catch (e: java.io.IOException) { null }
             if (value != null) break

@@ -56,11 +56,11 @@ import java.util.Calendar
 
 /**
  * What the listen page shows, read once a run (and again when your artists change): your
- * artists' best-known songs (each a mix's start) and records, this week's top songs where the phone
- * is, the server's newest records, and radio. Each shelf shows once it has something.
+ * artists' best-known songs (each a mix's start) and records, the week on indie radio, the
+ * server's newest records, and radio. Each shelf shows once it has something.
  */
 object Listen {
-    val chart = MutableStateFlow<Pair<TubeAlbum, List<Song>>?>(null)
+    val indie = MutableStateFlow<List<IndieChart.Entry>>(emptyList())
     val records = MutableStateFlow<List<TubeAlbum>>(emptyList())
     val newest = MutableStateFlow<List<String>>(emptyList())
     val radio = MutableStateFlow<List<Pair<String, String>>>(emptyList())
@@ -76,20 +76,8 @@ object Listen {
         val first = !loaded
         loaded = true; forArtists = artists
         if (first) {
-            scope.launch {
-                // the country's own chart, said as YouTube Charts names it ("United States")
-                val country = java.util.Locale.getDefault().getDisplayCountry(java.util.Locale.ENGLISH).ifEmpty { "Global" }
-                // YouTube's search finds the country's chart only some of the time: once found, it's kept
-                val prefs = c.getSharedPreferences("listen", Context.MODE_PRIVATE)
-                val kept = prefs.getString("chart", null)?.split('\n')?.takeIf { it.size == 2 }?.let { TubeAlbum(it[0], it[1], "YouTube Charts", null) }
-                val found = YouTubeMusic.chart(country)
-                val album = (if (found != null && !found.title.endsWith("Global")) found.also {
-                    prefs.edit().putString("chart", it.url + "\n" + it.title).apply()
-                } else kept ?: found) ?: return@launch
-                val songs = YouTubeMusic.album(album)
-                if (songs.isNotEmpty()) chart.value = album to songs
-            }
             scope.launch { newest.value = Server.newest(12) }
+            scope.launch { indie.value = IndieChart.week(c) }
         }
         // the genres you like first, then the rest
         val liked = Seeds.genres.value
@@ -122,14 +110,14 @@ object Listen {
 /**
  * The listen page, the library's first: something to play the moment ink music opens, whatever
  * the phone holds. The greeting and the cog; then, each once it has something: jump back in (what
- * you played lately), mixes for you, top songs this week, from artists you love, new on your
- * server, from your records, and radio.
+ * you played lately), mixes for you, ink radio, the week on indie radio,
+ * from artists you love, new on your server, from your records, and radio.
  */
 @Composable
 fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     val ctx = LocalContext.current
     val seeds by Seeds.artists.collectAsState()
-    val chart by Listen.chart.collectAsState()
+    val indie by Listen.indie.collectAsState()
     val records by Listen.records.collectAsState()
     val newestIds by Listen.newest.collectAsState()
     val radio by Listen.radio.collectAsState()
@@ -191,18 +179,11 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
                 }
             }
         }
-        chart?.let { (album, songs) ->
-            item {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    // where it's the chart of ("Top 100 Songs United States": "in the united states")
-                    Label("top songs this week" + album.title.removePrefix("Top 100 Songs").trim().lowercase().let { w ->
-                        when { w.isEmpty() -> ""; w == "global" -> ", worldwide"; w.startsWith("united") -> " in the $w"; else -> " in $w" }
-                    })
-                    Spacer(Modifier.weight(1f))
-                    Word("all", pixel(12.sp, Ink.mid), Modifier.padding(end = 16.dp), touch = 8.dp) { pages.open(Page.Tube(album)) }
-                }
-                ShelfIndexed(songs.take(20)) { i, s -> Tile(s, s.title, s.artist, number = i + 1) { Playback.play(songs, i) } }
-            }
+        // the week on indie radio: what KEXP, KCRW and WXPN played most
+        if (indie.isNotEmpty()) item {
+            val songs = remember(indie) { indie.mapNotNull { it.song } }
+            Label("the week on indie radio")
+            ShelfIndexed(indie) { i, e -> Tile(e.song, e.title, e.artist, number = i + 1) { Playback.play(songs, i) } }
         }
         if (records.isNotEmpty()) item {
             Label("from artists you love")

@@ -151,34 +151,6 @@ object YouTubeMusic {
             .map { TubeAlbum(it.url, it.name, it.uploaderName.orEmpty(), best(it.thumbnails)) }
     }.getOrDefault(emptyList())
 
-    /**
-     * This week's top songs where the phone is (YouTube Charts' own "Top 100 Songs <country>"),
-     * else the world's (blocking).
-     */
-    fun chart(country: String): TubeAlbum? {
-        init()
-        // the charts known by id (YouTube's search finds them only some of the time)
-        CHARTS[country]?.let { return TubeAlbum("https://music.youtube.com/playlist?list=$it", "Top 100 Songs $country", "YouTube Charts", null) }
-        val local = runCatching {
-            SearchInfo.getInfo(yt, yt.searchQHFactory.fromQuery("Top 100 Songs $country", listOf(YoutubeSearchQueryHandlerFactory.MUSIC_PLAYLISTS), "")).relatedItems
-                .filterIsInstance<PlaylistInfoItem>()
-                .firstOrNull { it.uploaderName == "YouTube Charts" && it.name.equals("Top 100 Songs $country", ignoreCase = true) }
-        }.getOrNull()
-        val pick = local ?: return TubeAlbum("https://music.youtube.com/playlist?list=$GLOBAL", "Top 100 Songs Global", "YouTube Charts", null)
-        return TubeAlbum(pick.url, pick.name, "YouTube Charts", best(pick.thumbnails))
-    }
-
-    /** YouTube Charts' "Top 100 Songs Global". */
-    private const val GLOBAL = "PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i"
-
-    /** YouTube Charts' "Top 100 Songs <country>" playlists, by the country's English name (found 2026-10-26). */
-    private val CHARTS = mapOf(
-        "United States" to "PL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI",
-        "United Kingdom" to "PL4fGSI1pDJn6_f5P3MnzXg9l3GDfnSlXa",
-        "Canada" to "PL4fGSI1pDJn57Q7WbODbmXjyjgXi0BTyD",
-        "Global" to GLOBAL,
-    )
-
     /** YouTube Music's song by these words, if it has one (blocking). */
     fun find(title: String, artist: String): Song? {
         init()

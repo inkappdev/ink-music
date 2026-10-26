@@ -9,7 +9,7 @@
 </ul>
 
 <p><b>Something to play the moment it opens</b></p>
-<p>Pick a few artists you love and the listen page fills with their mixes and records, this week's top songs where you are, ink radio, and what you played lately. Even with nothing on the phone.</p>
+<p>Pick a few artists you love and the listen page fills with their mixes and records, the songs indie radio played most this week (KEXP, KCRW, WXPN), ink radio (with what each station is playing), and what you played lately. Even with nothing on the phone.</p>
 
 <p><b>What it does</b></p>
 <ul>
@@ -27,7 +27,7 @@
 </ul>
 
 <p><b>Free, and yours</b></p>
-<p>No ads, no accounts, no tracking. Nothing of yours leaves the phone except to your own server; a song's artist and title go to lrclib.net for its lyrics, what you search for and the artists you pick go to YouTube Music, and the radio list comes from radio-browser.info. What you've played is kept on the phone only.</p>
+<p>No ads, no accounts, no tracking. Nothing of yours leaves the phone except to your own server; a song's artist and title go to lrclib.net for its lyrics, what you search for and the artists you pick go to YouTube Music, the radio list comes from radio-browser.info, and the indie chart and what a station is playing from the stations' own playlists. What you've played is kept on the phone only.</p>
 
 <p>Free and open source (GPL-3.0). From the makers of ink, the launcher for people who listen.</p>
 

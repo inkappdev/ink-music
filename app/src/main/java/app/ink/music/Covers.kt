@@ -36,7 +36,7 @@ object Covers {
         if (song.albumId in none) return null
         return withContext(Dispatchers.IO) {
             val bmp = try {
-                if (song.station) null   // ink's own sleeve with the station's name
+                if (song.station) song.art?.let(::fetch)   // the cover it gave for its song, else its sleeve
                 else if (song.server) song.art?.let { Server.cover(it, px) }
                 else if (song.tube) song.art?.let(::fetch)
                 else ctx.contentResolver.loadThumbnail(song.uri, Size(px, px), null)
@@ -47,8 +47,8 @@ object Covers {
         }
     }
 
-    /** A picture at a link (YouTube Music's covers). */
-    private fun fetch(url: String): Bitmap? {
+    /** A picture at a link (YouTube Music's covers, a station's). */
+    fun fetch(url: String): Bitmap? {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 10_000; c.readTimeout = 15_000
         return try { if (c.responseCode != 200) null else c.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) } } finally { c.disconnect() }

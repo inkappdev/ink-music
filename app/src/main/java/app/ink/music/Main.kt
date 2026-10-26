@@ -892,12 +892,13 @@ private fun Modifier.bleed(by: Dp) = layout { m, c ->
 /** The row "close" sits in, at a page's top. */
 private val CLOSE_ROW = 40.dp
 
-/** A record's cover, or ink's own sleeve with its name when the files carry none. */
+/** A record's cover, or ink's own sleeve with its name when the files carry none (a station's, with its rings). */
 @Composable
 fun CoverOf(song: Song?, name: String, modifier: Modifier) {
     val cover = rememberCover(song)
     BoxWithConstraints(modifier) {
         if (cover != null) Image(cover.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else if (song?.station == true) StationCover(song, Modifier.fillMaxSize())
         else NameCover(name, maxWidth)
     }
 }

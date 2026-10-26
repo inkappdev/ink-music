@@ -165,7 +165,7 @@ fun SettingsPage(pages: Pages) {
             BasicText(
                 "nothing of yours, to anyone but your own server. a song's artist and title go to lrclib for its lyrics; " +
                     (if (YouTubeMusic.available) "what you search for and the artists you pick go to youtube music; " else "") +
-                    "the radio list comes from radio-browser.info. no accounts, no tracking, no ads.",
+                    "the radio list comes from radio-browser.info, the indie chart and what a station is playing from the stations' own playlists. no accounts, no tracking, no ads.",
                 style = pixel(11.sp, Ink.mid),
             )
             Spacer(Modifier.height(26.dp))

@@ -55,6 +55,16 @@ object Looks {
         }
     } catch (e: Exception) { null }
 
+    /**
+     * The cover developing in the dither, as a print does in its tray: `frames` steps from black to
+     * the whole of it, the brightest dots first (shown one after another as it arrives).
+     */
+    fun develop(art: Bitmap, accent: Color, shown: Float, density: Float, frames: Int = 12): List<Bitmap>? = try {
+        val src = if (art.config == Bitmap.Config.HARDWARE) art.copy(Bitmap.Config.ARGB_8888, false) else art
+        val dots = (shown / (3 * density)).roundToInt().coerceIn(24, 400)
+        (1..frames).map { dither(src, dots, accent.toArgb(), it.toFloat() / frames) }
+    } catch (e: Exception) { null }
+
     /** Shrunk to `n` px and box-blurred three times each way: drawn back up, a colour field. */
     private fun soft(src: Bitmap, n: Int, r: Int): Bitmap {
         val px = IntArray(n * n)
@@ -120,8 +130,8 @@ object Looks {
 
     private val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 
-    /** 1-bit, an ordered (Bayer 4 x 4) dither in the cover's colour on black; the cover's own range end to end. */
-    private fun dither(src: Bitmap, dots: Int, colour: Int): Bitmap {
+    /** 1-bit, an ordered (Bayer 4 x 4) dither in the cover's colour on black; the cover's own range end to end (`gain` of it: less, darker). */
+    private fun dither(src: Bitmap, dots: Int, colour: Int, gain: Float = 1f): Bitmap {
         val n = dots
         val px = IntArray(n * n)
         Bitmap.createScaledBitmap(soft(src, (n / 3).coerceAtLeast(16), 1), n, n, true).getPixels(px, 0, n, 0, 0, n, n)
@@ -131,7 +141,7 @@ object Looks {
         val out = IntArray(n * n)
         for (y in 0 until n) for (x in 0 until n) {
             val t = (BAYER[(y and 3) * 4 + (x and 3)] + .5f) / 16
-            out[y * n + x] = if ((lum[y * n + x] - lo) / span > t) on else 0xFF000000.toInt()
+            out[y * n + x] = if ((lum[y * n + x] - lo) / span * gain > t) on else 0xFF000000.toInt()
         }
         return Bitmap.createBitmap(out, n, n, Bitmap.Config.ARGB_8888)
     }

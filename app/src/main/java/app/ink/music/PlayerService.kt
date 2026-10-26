@@ -40,6 +40,7 @@ class PlayerService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private val work = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var clock: History.Clock? = null
+    private var onAir: OnAir? = null
 
     /** A future answered by a coroutine (the car's asks read the library, which may still be loading). */
     private fun <T> later(block: suspend () -> T): ListenableFuture<T> {
@@ -184,8 +185,13 @@ class PlayerService : MediaLibraryService() {
         // the widget shows the queue as it was left (paused), till the music says otherwise
         player.currentMediaItem?.let { Widget.show(this, it.mediaId, it.mediaMetadata.title?.toString().orEmpty(), it.mediaMetadata.artist?.toString().orEmpty(), false) }
         radio = prefs.getBoolean("radio", true)
+        onAir = OnAir(player, main, net)
         player.addListener(object : Player.Listener {
+            // a station's song, as its stream says it
+            override fun onMetadata(metadata: androidx.media3.common.Metadata) { onAir?.metadata(metadata) }
+
             override fun onEvents(p: Player, events: Player.Events) {
+                if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED)) onAir?.changed()
                 if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) keep(p)
                 if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                     told = null
@@ -334,7 +340,7 @@ class PlayerService : MediaLibraryService() {
         val list = JSONArray()
         for (i in 0 until p.mediaItemCount) {
             val item = p.getMediaItemAt(i)
-            val md = item.mediaMetadata
+            val md = onAir?.plain(item.mediaId, item.mediaMetadata) ?: item.mediaMetadata
             val uri = item.localConfiguration?.uri ?: item.requestMetadata.mediaUri ?: continue
             list.put(JSONObject().put("id", item.mediaId).put("uri", uri.toString())
                 .put("title", md.title?.toString().orEmpty()).put("artist", md.artist?.toString().orEmpty())

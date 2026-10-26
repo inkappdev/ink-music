@@ -14,5 +14,4 @@ object YouTubeMusic {
     fun artist(name: String): TubeArtist? = null
     fun hit(name: String): Song? = null
     fun records(name: String): List<TubeAlbum> = emptyList()
-    fun chart(country: String): TubeAlbum? = null
 }

@@ -25,8 +25,9 @@ art is the only colour on screen.
 ## What it does
 
 - **Listen**, the first page: pick a few artists you love and it fills with their mixes and records,
-  this week's top songs where you are, what you played lately, and **ink radio**: independent,
-  listener-powered stations chosen by hand (KEXP, NTS, dublab, WFMU, FIP, Radio alHara and more),
+  the songs indie radio played most this week (KEXP, KCRW and WXPN, counted), what you played lately,
+  and **ink radio**: independent, listener-powered stations chosen by hand (KEXP, NTS, dublab, WFMU,
+  FIP, Radio alHara and more), each saying what it's playing,
   with thousands more by genre from [radio-browser.info](https://www.radio-browser.info). Something
   to play the moment it opens, even with nothing on the phone.
 
@@ -52,8 +53,9 @@ art is the only colour on screen.
 
 No ads, no accounts, no tracking. Nothing of yours leaves the phone except to your own server.
 A song's artist and title go to lrclib.net for its lyrics; what you search for and the artists you
-pick go to YouTube Music (the `full` build); the radio list comes from radio-browser.info. What
-you've played is kept on the phone only.
+pick go to YouTube Music (the `full` build); the radio list comes from radio-browser.info, the
+indie chart and what a station is playing from the stations' own playlists. What you've played is
+kept on the phone only.
 
 ## Get it
 

@@ -115,7 +115,11 @@ object Playback {
         val c = controller ?: return
         val item = c.currentMediaItem ?: return run { _now.value = null }
         val md = c.mediaMetadata
-        val song = songOf(item)
+        // a station playing a song it gave a cover for: the song's cover, kept by its link
+        val song = songOf(item).let { s ->
+            val art = CoverProvider.linkOf(md.artworkUri)
+            if (s != null && s.station && art != null) s.copy(art = art, albumId = "art:$art") else s
+        }
         _now.value = Now(
             song = song,
             title = md.title?.toString() ?: song?.title.orEmpty(),
