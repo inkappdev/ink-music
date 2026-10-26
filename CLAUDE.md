@@ -168,6 +168,12 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   Radio Meuh): a free player is that, but they're the ones to write to before anything commercial. On listen
   after the mixes (the starred, as tiles with their city), "all" opens `InkRadioPage` (each station's name, its
   line, its city and kind). A station's city stands where an artist would (the player's marquee says SEATTLE).
+- `Widget.kt` (2026-10-25): the mini player on the home screen (RemoteViews: `layout/widget.xml`, the cover
+  through `CoverProvider`, the title in Archivo Black, the artist and "play / pause", "next" in Silkscreen; a tap
+  elsewhere opens ink music). Its receiver lives in the player's process, which tells it what plays
+  (`Widget.show`, kept in prefs `widget`); its words are media buttons to `PlayerService` (Media3 takes them,
+  starting the service). ink, Bronson's home, hosts no widgets: checked by drawing its RemoteViews in the app and
+  firing its play button (it played); not yet seen on a launcher that hosts widgets.
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
 - The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,
@@ -201,7 +207,7 @@ Umbrel, `/External/ZIMA_8TB/Media/music`, over `ssh umbrel@umbrel.local`); after
 
 1. Try on the S26 / in the car: playlists made here; Android Auto on a car screen (see `Auto.kt`); levelling's
    boost upward (a song with a positive gain). Your year fills as it's played (recorded from 2026-10-25).
-2. A home-screen widget in ink's look; ListenBrainz / Last.fm scrobbles.
+2. ListenBrainz / Last.fm scrobbles; a now-playing line for ink radio (KEXP and others publish one; ICY titles).
 3. YouTube Music sign-in (your library, likes, history): cookie sign-in, as Metrolist does.
 4. The release: a real icon, screenshots and the README, the public GitHub repo (Bronson asks
    first), IzzyOnDroid / Obtainium for the full build, a signing key; then the funnel works.

@@ -181,6 +181,8 @@ class PlayerService : MediaLibraryService() {
         player.repeatMode = prefs.getInt("repeat", Player.REPEAT_MODE_OFF)
         levelling = Levelling(player, this).also { it.on = prefs.getBoolean("levelling", true) }
         clock = History.Clock(this).also { it.song(player.currentMediaItem, false) }
+        // the widget shows the queue as it was left (paused), till the music says otherwise
+        player.currentMediaItem?.let { Widget.show(this, it.mediaId, it.mediaMetadata.title?.toString().orEmpty(), it.mediaMetadata.artist?.toString().orEmpty(), false) }
         radio = prefs.getBoolean("radio", true)
         player.addListener(object : Player.Listener {
             override fun onEvents(p: Player, events: Player.Events) {
@@ -190,6 +192,11 @@ class PlayerService : MediaLibraryService() {
                     p.currentMediaItem?.mediaId?.takeIf { it.startsWith("n") }?.let { id -> net.execute { Server.scrobble(this@PlayerService, id, done = false) } }
                 }
                 if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) { place(p); clock?.playing(p.isPlaying) }
+                // the widget: what plays, and whether
+                if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_MEDIA_METADATA_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED)) {
+                    val md = p.mediaMetadata
+                    Widget.show(this@PlayerService, p.currentMediaItem?.mediaId, md.title?.toString().orEmpty(), md.artist?.toString().orEmpty(), p.playWhenReady)
+                }
                 // the song before written down for your year, if it was heard
                 if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) clock?.song(p.currentMediaItem, p.isPlaying)
                 // a new song, its tags read, the songs round it changed (a record in order or not)

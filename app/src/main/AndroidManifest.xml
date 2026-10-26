@@ -51,6 +51,18 @@
             android:process=":player"
             android:exported="true" />
 
+        <!-- the widget, in the player's process (which tells it what's playing) -->
+        <receiver
+            android:name=".Widget"
+            android:process=":player"
+            android:label="ink music"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+        </receiver>
+
         <!-- Android Auto: ink music is a media app there -->
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
 
