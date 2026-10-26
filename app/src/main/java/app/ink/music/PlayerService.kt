@@ -115,7 +115,8 @@ class PlayerService : MediaLibraryService() {
         val after = if (next == C.INDEX_UNSET) C.INDEX_UNSET else p.currentTimeline.getNextWindowIndex(next, p.repeatMode, p.shuffleModeEnabled)
         if (after != C.INDEX_UNSET) return
         val last = p.getMediaItemAt(if (next != C.INDEX_UNSET) next else p.currentMediaItemIndex)
-        if (radioFrom == last.mediaId) return
+        // a station plays on forever: nothing to follow it
+        if (radioFrom == last.mediaId || last.mediaId.startsWith("s")) return
         radioFrom = last.mediaId
         val md = last.mediaMetadata
         val title = md.title?.toString().orEmpty()

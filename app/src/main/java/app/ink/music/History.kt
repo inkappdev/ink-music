@@ -19,7 +19,8 @@ object History {
     private fun file(c: Context) = File(c.filesDir, "heard.jsonl")
 
     @Synchronized fun add(c: Context, h: Heard) {
-        if (h.ms < ENOUGH || h.title.isEmpty()) return
+        // a station isn't a song heard (it would top "your songs" by the hour)
+        if (h.ms < ENOUGH || h.title.isEmpty() || h.id.startsWith("s")) return
         runCatching {
             file(c).appendText(JSONObject().put("at", h.at).put("id", h.id).put("title", h.title).put("artist", h.artist)
                 .put("album", h.album).put("record", h.record).put("ms", h.ms).toString() + "\n")

@@ -83,31 +83,6 @@ fun SettingsPage(pages: Pages) {
     val syncing by Server.syncing.collectAsState()
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    var address by remember { mutableStateOf("") }
-    var user by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var trying by remember { mutableStateOf(false) }
-    var said by remember { mutableStateOf<String?>(null) }
-    // signs in; on Android 17 first asks to reach the wifi's devices (the server at home), and
-    // signs in once that's answered
-    fun go() {
-        trying = true; said = null
-        scope.launch {
-            said = when (Server.signIn(ctx, address, user, password)) {
-                Server.SignIn.OK -> { password = ""; null }
-                Server.SignIn.WRONG -> "that name and password weren't right"
-                Server.SignIn.UNREACHABLE ->
-                    if (!Server.localAllowed(ctx)) "ink music needs to reach devices on your wifi to find your server. tap sign in again to allow it"
-                    else "couldn't reach it. is the address right, and the phone on the same wifi?"
-                Server.SignIn.NOT_A_SERVER -> "something answered, but not a subsonic server"
-            }
-            trying = false
-        }
-    }
-    val askLocal = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-    ) { go() }
-
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     FrostedPage { frost, top -> LazyColumn(
         state = list,
@@ -128,16 +103,7 @@ fun SettingsPage(pages: Pages) {
             if (a == null) {
                 BasicText("navidrome, or any subsonic server: your whole library, streamed from home", style = pixel(11.sp, Ink.mid))
                 Spacer(Modifier.height(18.dp))
-                Field("address", address, { address = it }, "192.168.1.10:4533", KeyboardType.Uri)
-                Field("name", user, { user = it }, "", KeyboardType.Text)
-                Field("password", password, { password = it }, "", KeyboardType.Password, secret = true)
-                Spacer(Modifier.height(10.dp))
-                said?.let { BasicText(it, style = pixel(11.sp, Ink.ink)); Spacer(Modifier.height(10.dp)) }
-                Word(if (trying) "SIGNING IN" else "SIGN IN", headline(40.sp, if (trying) Ink.mid else Ink.ink), touch = 10.dp) {
-                    if (trying || address.isBlank() || user.isBlank()) return@Word
-                    val perm = Server.local
-                    if (perm != null && !Server.localAllowed(ctx)) askLocal.launch(perm) else go()
-                }
+                SignIn()
             } else {
                 // signed in: what it holds; a tap reads it again, a hold signs out
                 Column(Modifier.pointerInput(Unit) {
@@ -156,6 +122,18 @@ fun SettingsPage(pages: Pages) {
                 }
             }
             Spacer(Modifier.height(40.dp))
+
+            // the artists the listen page grows from (YouTube Music's mixes and records: the full build)
+            if (YouTubeMusic.available) {
+                val seeds by Seeds.artists.collectAsState()
+                BasicText("YOUR ARTISTS", style = headline(24.sp))
+                Spacer(Modifier.height(6.dp))
+                BasicText(if (seeds.isEmpty()) "none picked yet: pick a few and the listen page makes mixes of them"
+                    else seeds.joinToString(", ") { it.name.lowercase() }, style = pixel(11.sp, Ink.mid))
+                Spacer(Modifier.height(10.dp))
+                Word(if (seeds.isEmpty()) "pick" else "change", pixel(14.sp), touch = 8.dp) { pages.open(Page.Pick) }
+                Spacer(Modifier.height(40.dp))
+            }
 
             // the library's order: a to z, or shuffled anew each time it's opened
             BasicText("ORDER", style = headline(24.sp))
@@ -210,6 +188,51 @@ fun SettingsPage(pages: Pages) {
             }
         }
     } }
+}
+
+
+/** Signing in to your server: its address, your name and password; what went wrong, said plainly. */
+@Composable
+fun SignIn() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var address by remember { mutableStateOf("") }
+    var user by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var trying by remember { mutableStateOf(false) }
+    var said by remember { mutableStateOf<String?>(null) }
+    // signs in; on Android 17 first asks to reach the wifi's devices (the server at home), and
+    // signs in once that's answered
+    fun go() {
+        trying = true; said = null
+        scope.launch {
+            said = when (Server.signIn(ctx, address, user, password)) {
+                Server.SignIn.OK -> { password = ""; null }
+                Server.SignIn.WRONG -> "that name and password weren't right"
+                Server.SignIn.UNREACHABLE ->
+                    if (!Server.localAllowed(ctx)) "ink music needs to reach devices on your wifi to find your server. tap sign in again to allow it"
+                    else "couldn't reach it. is the address right, and the phone on the same wifi?"
+                Server.SignIn.NOT_A_SERVER -> "something answered, but not a subsonic server"
+            }
+            trying = false
+        }
+    }
+    val askLocal = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { go() }
+
+    Column {
+        Field("address", address, { address = it }, "192.168.1.10:4533", KeyboardType.Uri)
+        Field("name", user, { user = it }, "", KeyboardType.Text)
+        Field("password", password, { password = it }, "", KeyboardType.Password, secret = true)
+        Spacer(Modifier.height(10.dp))
+        said?.let { BasicText(it, style = pixel(11.sp, Ink.ink)); Spacer(Modifier.height(10.dp)) }
+        Word(if (trying) "SIGNING IN" else "SIGN IN", headline(40.sp, if (trying) Ink.mid else Ink.ink), touch = 10.dp) {
+            if (trying || address.isBlank() || user.isBlank()) return@Word
+            val perm = Server.local
+            if (perm != null && !Server.localAllowed(ctx)) askLocal.launch(perm) else go()
+        }
+    }
 }
 
 /** A line to type on: its name small and dim, what's typed in ink, a hairline under it. */

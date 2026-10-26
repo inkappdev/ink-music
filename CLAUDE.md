@@ -141,6 +141,24 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   lists tab: pages swiped up (the minutes, top songs, top artists, top records, and the server's records played
   most ever, Navidrome's `getAlbumList2 frequent`, every app's plays, so it's never empty), "share" a poster of it
   (`ShareCard.shareYear`). Kept on the phone only.
+- `Welcome.kt`, `Listen.kt`, `Seeds.kt`, `Stations.kt` (2026-10-25, Bronson: "the onboarding and fresh home page
+  really impressive", for people with no files and no server). The first open (`Seeds.welcomed`; a phone that
+  already had ink music, files allowed or signed in, isn't welcomed again): INK / MUSIC over a drift of real records
+  (the well-loved artists' best-known songs' covers, found six at a time; the play build: the genres drifting as
+  huge faint words), BEGIN; "where's your music?" (this phone: asks for the files only if chosen; your server: the
+  sign-in in place, `SignIn` shared with settings; YouTube Music and radio, always lit), NEXT; then "pick a few
+  artists you love" (faces from YouTube Music's artist search; the library's own most-heard first, then
+  `Seeds.offered`; "find >" for anyone; the grid holds still as you pick; picked lit, the rest at 45%) or, in the
+  play build, the kinds of radio you like; then notifications are asked. Settings: "your artists" (`Page.Pick`).
+  The listen tab (first; with nothing on the phone or a server the tabs are just listen and lists; the cog moved
+  to its greeting): jump back in (history), mixes for you (each artist's hit, then YouTube's radio mix of it), top
+  songs this week (YouTube Charts' "Top 100 Songs <country>", kept once found: search finds it only some of the
+  time; else Global), from artists you love (their records), new on your server, from your records, the genres you
+  like as shelves of stations, then radio (each genre a tile: its word in the pixel face in a hairline frame, a
+  pixel equaliser moving while it plays). YouTube titles tidied ("X - Song (Official Video)"); a playlist's songs
+  each keep their own cover (only an `OLAK5uy_` record shares one). Stations: radio-browser.info, most played for
+  a tag, 96 kbps+, no HLS; "s<uuid>", ink's name sleeve as the cover; not in history, no radio top-up, a speaker
+  gets the stream itself. Tried on fresh installs of both builds beside the debug one, 2026-10-25.
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
 - The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,

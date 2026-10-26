@@ -115,6 +115,7 @@ class Main : ComponentActivity() {
         YouTubeMusic.attach(this)
         Server.start(this)
         Order.start(this)
+        Seeds.start(this)
         setContent { App() }
     }
 
@@ -172,7 +173,7 @@ object Order {
 }
 
 /** Clear of the status bar and every cutout, upright or sideways (ink's rule 6). */
-private val bars @Composable get() = WindowInsets.statusBars.union(WindowInsets.displayCutout)
+val bars @Composable get() = WindowInsets.statusBars.union(WindowInsets.displayCutout)
 
 /** A page over the library. */
 sealed interface Page {
@@ -185,6 +186,7 @@ sealed interface Page {
     data class AddTo(val song: Song) : Page
     data object Loved : Page
     data object Year : Page
+    data object Pick : Page
 }
 
 /** Where the library's pages go: pushed in from the right, back out to the right (the iPod's). */
@@ -199,9 +201,7 @@ class Pages {
 private fun App() {
     val ctx = LocalContext.current
     var allowed by remember { mutableStateOf(Library.allowed(ctx)) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        allowed = Library.allowed(ctx)
-    }
+    val welcomed by Seeds.welcomed.collectAsState()
     LaunchedEffect(allowed) { if (allowed) Library.start(ctx) }
     // what plays found in the library once it's read (its cover, its record)
     val library by Library.songs.collectAsState()
@@ -214,8 +214,9 @@ private fun App() {
     BackHandler(pages.stack.isNotEmpty() && !playerUp) { pages.back() }
 
     Box(Modifier.fillMaxSize().background(Ink.black)) {
-        if (!allowed) {
-            Ask { ask.launch(arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)) }
+        // the first open: ink music before anything is asked
+        if (!welcomed) {
+            Welcome(onAllowed = { allowed = true }, onDone = {})
             return@Box
         }
         // everything scrolls on under the mini player, which shows it frosted
@@ -250,6 +251,7 @@ private fun App() {
                         is Page.AddTo -> AddToPage(p.song, pages)
                         Page.Loved -> LovedPage(pages)
                         Page.Year -> YearPage(pages)
+                        Page.Pick -> ArtistPicker("YOUR ARTISTS", skip = false) { pages.back() }
                     }
                 }
             }
@@ -265,25 +267,18 @@ private fun App() {
     }
 }
 
-/** First run: why ink music asks, then the ask. */
-@Composable
-private fun Ask(onAllow: () -> Unit) {
-    Column(Modifier.fillMaxSize().windowInsetsPadding(bars).navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp)) {
-        BasicText("INK MUSIC", style = headline(56.sp))
-        Spacer(Modifier.height(18.dp))
-        BasicText("your music, the files on this phone. ink music reads them to play them, and nothing leaves the phone.", style = pixel(13.sp, Ink.mid))
-        Spacer(Modifier.weight(1f))
-        Word("ALLOW", headline(72.sp), touch = 12.dp, onClick = onAllow)
-    }
-}
-
-/** The library: records as covers (the only colour), artists or every song as words; "find" at the row's end. */
+/**
+ * The library: listen first (something to play whatever the phone holds), then records as covers
+ * (the only colour), artists or every song as words, and lists; "find" at the row's end. With
+ * nothing on the phone or a server, only listen and lists.
+ */
 @Composable
 private fun LibraryPage(pages: Pages) {
     val albums by Library.albums.collectAsState()
     val songs by Library.songs.collectAsState()
     val read by Library.read.collectAsState()
-    var tab by rememberSaveable { mutableStateOf("albums") }
+    var tab by rememberSaveable { mutableStateOf("listen") }
+    val listenList = rememberLazyListState()
     val grid = rememberLazyGridState()
     val artistList = rememberLazyListState()
     val songList = rememberLazyListState()
@@ -304,13 +299,7 @@ private fun LibraryPage(pages: Pages) {
     Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize().hazeSource(tabsFrost).windowInsetsPadding(sides)) {
         when {
-            read && songs.isEmpty() -> Column(Modifier.padding(start = 20.dp, end = 20.dp, top = head)) {
-                BasicText("NO MUSIC HERE YET", style = headline(32.sp))
-                Spacer(Modifier.height(10.dp))
-                BasicText("put music in the phone's music folder and it shows here, or bring your own server", style = pixel(12.sp, Ink.mid))
-                Spacer(Modifier.height(16.dp))
-                Word("add your server", pixel(14.sp), touch = 8.dp) { pages.open(Page.Settings) }
-            }
+            tab == "listen" || (songs.isEmpty() && tab != "lists") -> ListenPage(pages, pad, listenList)
             tab == "albums" -> LazyVerticalGrid(
                 GridCells.Adaptive(150.dp), state = grid, contentPadding = pad,
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp),
@@ -359,16 +348,17 @@ private fun LibraryPage(pages: Pages) {
             val slide = rememberHazeState()
             Box(Modifier.weight(1f)) {
                 Row(Modifier.hazeSource(slide).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                    listOf("albums", "artists", "songs", "lists").forEach { t ->
-                        Word(t, pixel(14.sp, if (t == tab) Ink.ink else Ink.dim), Modifier.padding(end = 18.dp), touch = 8.dp) { tab = t }
+                    // nothing on the phone or a server: no records, artists or songs to show
+                    (if (songs.isEmpty()) listOf("listen", "lists") else listOf("listen", "albums", "artists", "songs", "lists")).forEach { t ->
+                        val on = t == tab || (t == "listen" && songs.isEmpty() && tab != "lists")
+                        Word(t, pixel(14.sp, if (on) Ink.ink else Ink.dim), Modifier.padding(end = 12.dp), touch = 8.dp) { tab = t }
                     }
                 }
                 Box(Modifier.matchParentSize().wrapContentWidth(Alignment.End).width(BAND).softEdgeEnd(slide))
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
+            // the cog is on the listen page, by its greeting
             Word("find", pixel(14.sp, Ink.mid), touch = 8.dp) { pages.open(Page.Find) }
-            Spacer(Modifier.width(14.dp))
-            Cog { pages.open(Page.Settings) }
         }
       }
       Box(Modifier.fillMaxWidth().height(BAND).softEdge(tabsFrost, towardBottom = false))
@@ -403,7 +393,7 @@ private fun ArtistRow(a: ArtistEntry, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RecordTile(a: Album, modifier: Modifier, onClick: () -> Unit) {
+fun RecordTile(a: Album, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
         CoverOf(a.songs.first(), a.title, Modifier.fillMaxWidth().aspectRatio(1f))
         Spacer(Modifier.height(8.dp))
@@ -735,7 +725,7 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
 
 /** A YouTube Music record as a tile: its cover (from its link), name and artist. */
 @Composable
-private fun TubeTile(a: TubeAlbum, modifier: Modifier, onClick: () -> Unit) {
+fun TubeTile(a: TubeAlbum, modifier: Modifier, onClick: () -> Unit) {
     val face = remember(a.url) { tubeFace(a) }
     Column(modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
         CoverOf(face, a.title, Modifier.fillMaxWidth().aspectRatio(1f))
@@ -747,7 +737,7 @@ private fun TubeTile(a: TubeAlbum, modifier: Modifier, onClick: () -> Unit) {
 }
 
 /** A record's face for its cover: a song-shaped stand-in carrying the record's picture. */
-private fun tubeFace(a: TubeAlbum) = Song(
+fun tubeFace(a: TubeAlbum) = Song(
     id = "y" + a.url.hashCode(), uri = android.net.Uri.EMPTY, title = a.title, artist = a.artist, album = a.title,
     albumId = "ya" + a.url.hashCode(), albumArtist = a.artist, duration = 0, disc = 1, track = 0, year = 0, art = a.art,
 )
@@ -848,7 +838,7 @@ private fun NewPlaylist(song: Song?, focused: Boolean = false, onMade: (Boolean)
 }
 
 @Composable
-private fun Label(text: String) {
+fun Label(text: String) {
     BasicText(text, style = pixel(11.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp))
 }
 

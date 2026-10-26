@@ -268,6 +268,14 @@ object Server {
         ok
     }
 
+    /** The records added to the server last (the library's own, by its record ids). */
+    suspend fun newest(n: Int): List<String> = withContext(Dispatchers.IO) {
+        val a = _account.value ?: return@withContext emptyList()
+        val list = runCatching { call(a, "getAlbumList2", "type" to "newest", "size" to n)?.optJSONObject("albumList2")?.optJSONArray("album") }
+            .getOrNull() ?: return@withContext emptyList()
+        (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("id") }.map { "na$it" }
+    }
+
     /** A record as the server counts it: how often it's been played, by any app, ever. */
     data class Played(val face: Song, val plays: Int)
 

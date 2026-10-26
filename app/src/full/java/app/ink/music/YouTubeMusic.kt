@@ -4,6 +4,7 @@ import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.Image
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
@@ -70,8 +71,11 @@ object YouTubeMusic {
     suspend fun album(a: TubeAlbum): List<Song> = withContext(Dispatchers.IO) {
         init()
         val info = runCatching { PlaylistInfo.getInfo(yt, a.url) }.getOrNull() ?: return@withContext emptyList()
-        val id = "ya" + (Regex("[?&]list=([^&]+)").find(a.url)?.groupValues?.get(1) ?: a.url.hashCode().toString())
-        info.relatedItems.mapIndexed { i, it -> song(it, album = a.title, albumId = id, albumArtist = a.artist, track = i + 1, art = a.art) }
+        val list = Regex("[?&]list=([^&]+)").find(a.url)?.groupValues?.get(1) ?: a.url.hashCode().toString()
+        // a record ("OLAK5uy_..."): its songs are one record, one cover; a playlist's (a chart's) are each their own
+        if (list.startsWith("OLAK5uy_")) info.relatedItems.mapIndexed { i, it ->
+            song(it, album = a.title, albumId = "ya$list", albumArtist = a.artist, track = i + 1, art = a.art)
+        } else info.relatedItems.map { song(it) }
     }
 
     /**
@@ -118,6 +122,53 @@ object YouTubeMusic {
     }
     private val mixes = ConcurrentHashMap<String, List<Song>>()
 
+    private val artists = ConcurrentHashMap<String, TubeArtist>()
+
+    /** An artist by name, with their photo (blocking; kept). */
+    fun artist(name: String): TubeArtist? {
+        artists[name.lowercase()]?.let { return it }
+        init()
+        val found = runCatching {
+            SearchInfo.getInfo(yt, yt.searchQHFactory.fromQuery(name, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS), "")).relatedItems
+                .filterIsInstance<ChannelInfoItem>().firstOrNull()
+        }.getOrNull() ?: return null
+        return TubeArtist(found.name, best(found.thumbnails)).also { artists[name.lowercase()] = it }
+    }
+
+    /** An artist's best-known song (blocking): the first YouTube Music finds that's theirs. */
+    fun hit(name: String): Song? = runCatching {
+        init()
+        val songs = SearchInfo.getInfo(yt, yt.searchQHFactory.fromQuery(name, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")).relatedItems
+            .filterIsInstance<StreamInfoItem>().map { song(it) }
+        songs.firstOrNull { it.artist.contains(name, ignoreCase = true) } ?: songs.firstOrNull()
+    }.getOrNull()
+
+    /** An artist's records (blocking), theirs only. */
+    fun records(name: String): List<TubeAlbum> = runCatching {
+        init()
+        SearchInfo.getInfo(yt, yt.searchQHFactory.fromQuery(name, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_ALBUMS), "")).relatedItems
+            .filterIsInstance<PlaylistInfoItem>().filter { it.uploaderName.orEmpty().contains(name, ignoreCase = true) }
+            .map { TubeAlbum(it.url, it.name, it.uploaderName.orEmpty(), best(it.thumbnails)) }
+    }.getOrDefault(emptyList())
+
+    /**
+     * This week's top songs where the phone is (YouTube Charts' own "Top 100 Songs <country>"),
+     * else the world's (blocking).
+     */
+    fun chart(country: String): TubeAlbum? {
+        init()
+        val local = runCatching {
+            SearchInfo.getInfo(yt, yt.searchQHFactory.fromQuery("Top 100 Songs $country", listOf(YoutubeSearchQueryHandlerFactory.MUSIC_PLAYLISTS), "")).relatedItems
+                .filterIsInstance<PlaylistInfoItem>()
+                .firstOrNull { it.uploaderName == "YouTube Charts" && it.name.equals("Top 100 Songs $country", ignoreCase = true) }
+        }.getOrNull()
+        val pick = local ?: return TubeAlbum("https://music.youtube.com/playlist?list=$GLOBAL", "Top 100 Songs Global", "YouTube Charts", null)
+        return TubeAlbum(pick.url, pick.name, "YouTube Charts", best(pick.thumbnails))
+    }
+
+    /** YouTube Charts' "Top 100 Songs Global". */
+    private const val GLOBAL = "PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i"
+
     /** YouTube Music's song by these words, if it has one (blocking). */
     fun find(title: String, artist: String): Song? {
         init()
@@ -131,13 +182,31 @@ object YouTubeMusic {
         it: StreamInfoItem, album: String = "", albumId: String? = null, albumArtist: String? = null, track: Int = 0, art: String? = null,
     ): Song {
         val vid = Regex("[?&]v=([^&]+)").find(it.url)?.groupValues?.get(1) ?: it.url.substringAfterLast('/')
-        val artist = it.uploaderName.orEmpty().removeSuffix(" - Topic").ifEmpty { "unknown" }
+        val (title, artist) = tidy(it.name.orEmpty(), it.uploaderName.orEmpty())
         return Song(
-            id = "y$vid", uri = Uri.parse("ytm://$vid"), title = it.name.orEmpty().ifEmpty { "untitled" }, artist = artist,
+            id = "y$vid", uri = Uri.parse("ytm://$vid"), title = title.ifEmpty { "untitled" }, artist = artist.ifEmpty { "unknown" },
             album = album, albumId = albumId ?: "y$vid", albumArtist = albumArtist?.ifEmpty { null } ?: artist,
             duration = it.duration.coerceAtLeast(0) * 1000, disc = 1, track = track, year = 0,
             art = best(it.thumbnails) ?: art, format = "youtube",
         ).also(::remember)
+    }
+
+    /**
+     * A song's words as a person would say them. A song's own upload ("X - Topic") is already
+     * clean; a video's ("Shakira, Burna Boy - Dai Dai (Official Video)", by "Shakira and 2 more")
+     * loses its "Official Video", its "| ..." tail, and gives up the artists it starts with.
+     */
+    private fun tidy(name: String, uploader: String): Pair<String, String> {
+        if (uploader.endsWith(" - Topic")) return name to uploader.removeSuffix(" - Topic")
+        var title = name.substringBefore(" | ").trim()
+        title = title.replace(Regex("""\s*[(\[][^)\]]*(official|video|lyric|visuali[sz]er|audio|mv|m/v)[^)\]]*[)\]]""", RegexOption.IGNORE_CASE), "").trim()
+        var artist = uploader.substringBefore(" and ").substringBefore(" & ").trim()
+        val dash = title.indexOf(" - ")
+        // "Artist - Song": only when what's before the dash is who uploaded it ("Song - 2011 Remaster" stays whole)
+        if (dash > 0 && title.substring(0, dash).contains(artist, ignoreCase = true)) {
+            artist = title.substring(0, dash).substringBefore(", ").trim(); title = title.substring(dash + 3).trim()
+        }
+        return title to artist
     }
 
     /** The largest picture; YouTube Music's square ones asked for at 600 px. */

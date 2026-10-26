@@ -36,7 +36,8 @@ object Covers {
         if (song.albumId in none) return null
         return withContext(Dispatchers.IO) {
             val bmp = try {
-                if (song.server) song.art?.let { Server.cover(it, px) }
+                if (song.station) null   // ink's own sleeve with the station's name
+                else if (song.server) song.art?.let { Server.cover(it, px) }
                 else if (song.tube) song.art?.let(::fetch)
                 else ctx.contentResolver.loadThumbnail(song.uri, Size(px, px), null)
             } catch (e: Exception) { null }

@@ -47,6 +47,8 @@ data class Song(
     val server get() = id.startsWith("n")
     /** From YouTube Music (the full build only). */
     val tube get() = id.startsWith("y")
+    /** A radio station ([Stations]): live, no end, no record. */
+    val station get() = id.startsWith("s")
     /** Past CD: more than 16 bits, or more than 48 kHz. */
     val hiRes get() = bits > 16 || rate > 48_000
     /** As said: "flac 24/96", "flac 16/44.1", "mp3". */
@@ -96,7 +98,11 @@ object Library {
     fun allowed(ctx: Context) =
         ctx.checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    fun song(id: String): Song? = byId[id] ?: if (id.startsWith("y")) YouTubeMusic.known(id) else null
+    fun song(id: String): Song? = byId[id] ?: when {
+        id.startsWith("y") -> YouTubeMusic.known(id)
+        id.startsWith("s") -> Stations.known(id)
+        else -> null
+    }
 
     /** The server's copy of a phone's song, if it has one. */
     fun twin(id: String): String? = twins[id]

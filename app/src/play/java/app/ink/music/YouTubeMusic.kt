@@ -11,4 +11,8 @@ object YouTubeMusic {
     fun stream(id: String, forSpeaker: Boolean): Pair<String, String>? = null
     fun related(id: String): List<Song> = emptyList()
     fun find(title: String, artist: String): Song? = null
+    fun artist(name: String): TubeArtist? = null
+    fun hit(name: String): Song? = null
+    fun records(name: String): List<TubeAlbum> = emptyList()
+    fun chart(country: String): TubeAlbum? = null
 }
