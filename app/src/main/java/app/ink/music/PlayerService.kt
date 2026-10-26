@@ -161,6 +161,7 @@ class PlayerService : MediaLibraryService() {
         // screens' process may run another: two processes sharing one data folder crash)
         runCatching { android.webkit.WebView.setDataDirectorySuffix("player") }
         YouTubeMusic.attach(this)
+        Stations.curated(this)   // ink radio's stations, known by id (the car, the queue kept)
         // a YouTube Music song plays from "ytm://<id>": its stream found as it starts (the full build only)
         val sources = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
             androidx.media3.datasource.ResolvingDataSource.Factory(androidx.media3.datasource.DefaultDataSource.Factory(this)) { spec ->

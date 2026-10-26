@@ -159,6 +159,15 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   each keep their own cover (only an `OLAK5uy_` record shares one). Stations: radio-browser.info, most played for
   a tag, 96 kbps+, no HLS; "s<uuid>", ink's name sleeve as the cover; not in history, no radio top-up, a speaker
   gets the stream itself. Tried on fresh installs of both builds beside the debug one, 2026-10-25.
+  The welcome's covers are drawn in dither (`Welcome.INTRO`, the player's `Looks.draw` at the size shown: each
+  cover 1-bit in its own colour; pixels was tried, too coarse at that size; Bronson: "dither is amazing").
+- ink radio (2026-10-25): the stations Bronson's radio idea gathered (`~/src/radio/stations.json`, 2026-10-22:
+  KEXP, KUTX, KCRW, The Current, WFMU, dublab, NTS, Worldwide FM, Cashmere, Radio alHara, ... with a city, a line
+  and notes on their terms), bundled as `assets/ink-radio.json` (57: the main and backup pools; SomaFM left out,
+  its terms refuse third-party apps). Five say "personal, non-commercial use" (88Nine, KXT, Worldwide FM, FIP,
+  Radio Meuh): a free player is that, but they're the ones to write to before anything commercial. On listen
+  after the mixes (the starred, as tiles with their city), "all" opens `InkRadioPage` (each station's name, its
+  line, its city and kind). A station's city stands where an artist would (the player's marquee says SEATTLE).
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
 - The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,

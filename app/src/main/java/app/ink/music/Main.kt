@@ -116,6 +116,7 @@ class Main : ComponentActivity() {
         Server.start(this)
         Order.start(this)
         Seeds.start(this)
+        Stations.curated(this)
         setContent { App() }
     }
 
@@ -187,6 +188,7 @@ sealed interface Page {
     data object Loved : Page
     data object Year : Page
     data object Pick : Page
+    data object InkRadio : Page
 }
 
 /** Where the library's pages go: pushed in from the right, back out to the right (the iPod's). */
@@ -252,6 +254,7 @@ private fun App() {
                         Page.Loved -> LovedPage(pages)
                         Page.Year -> YearPage(pages)
                         Page.Pick -> ArtistPicker("YOUR ARTISTS", skip = false) { pages.back() }
+                        Page.InkRadio -> InkRadioPage(pages)
                     }
                 }
             }

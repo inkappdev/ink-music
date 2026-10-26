@@ -71,6 +71,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 
 /**
  * The first open: ink music before anything is asked. The look first (INK MUSIC over a slow drift
@@ -121,7 +123,7 @@ private fun Hello(onNext: () -> Unit) {
         }
     }
     Box(Modifier.fillMaxSize()) {
-        if (covers.size >= 12) Drift(covers, Modifier.fillMaxSize().alpha(.42f))
+        if (covers.size >= 12) Drift(covers, Modifier.fillMaxSize().alpha(.6f))
         // no covers to show (the play build, or offline): the kinds of music, drifting by as words
         else if (!YouTubeMusic.available) WordDrift(Stations.genres.map { it.first }, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().windowInsetsPadding(bars).navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp)) {
@@ -136,6 +138,27 @@ private fun Hello(onNext: () -> Unit) {
     }
 }
 
+/** The look the welcome's covers are drawn in (one of the player's: [Look]). */
+private val INTRO = Look.DITHER
+
+/** A cover in a look (the player's own drawing of it, at the size it's shown), ink's sleeve till it's ready. */
+@Composable
+private fun Looked(song: Song, look: Look, side: Dp) {
+    val ctx = LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val drawn by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, song.id, look) {
+        value = withContext(Dispatchers.Default) {
+            val c = Covers.of(ctx, song) ?: return@withContext null
+            val px = with(density) { side.toPx() }
+            Looks.draw(c.image.asAndroidBitmap(), look, c.accent, px, density.density)?.asImageBitmap() ?: c.image
+        }
+    }
+    val d = drawn
+    if (d == null) Box(Modifier.size(side))
+    else androidx.compose.foundation.Image(d, null, Modifier.size(side), contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        filterQuality = if (look.crisp) androidx.compose.ui.graphics.FilterQuality.None else androidx.compose.ui.graphics.FilterQuality.Low)
+}
+
 /** Three rows of covers sliding by, each its own way and pace, wider than the screen. */
 @Composable
 private fun Drift(covers: List<Song>, modifier: Modifier) {
@@ -146,7 +169,7 @@ private fun Drift(covers: List<Song>, modifier: Modifier) {
             val side = 150.dp
             val way = if (row % 2 == 0) -1 else 1
             Row(Modifier.requiredWidth(side * 8 + 12.dp * 7).offset(x = (way * run * 220 - 110 * way).dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                list.forEach { CoverOf(it, it.album.ifEmpty { it.title }, Modifier.size(side)) }
+                list.forEach { Looked(it, INTRO, side) }
             }
         }
     }

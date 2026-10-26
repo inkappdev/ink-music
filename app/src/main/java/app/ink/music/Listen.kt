@@ -11,6 +11,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -169,6 +174,23 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
                 Tile(a.hit, a.name, "mix", face = a.face) { scope.launch { Playback.play(Listen.mix(a.hit!!), 0) } }
             }
         }
+        // ink radio: the stations chosen by hand, the stars first
+        item {
+            val now by Playback.now.collectAsState()
+            val ink = remember { Stations.curated(ctx) }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Label("ink radio")
+                Spacer(Modifier.weight(1f))
+                Word("all", pixel(12.sp, Ink.mid), Modifier.padding(end = 16.dp), touch = 8.dp) { pages.open(Page.InkRadio) }
+            }
+            val starred = ink.filter { it.star }
+            ShelfIndexed(starred) { i, st ->
+                val on = now?.song?.id == st.song.id
+                RadioTile(st.song.title.lowercase(), on, now?.playing == true, said = if (on) "on now" else st.city) {
+                    Playback.play(starred.map { it.song }, i)
+                }
+            }
+        }
         chart?.let { (album, songs) ->
             item {
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -247,6 +269,46 @@ private fun Bars(moving: Boolean, colour: androidx.compose.ui.graphics.Color, mo
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) { repeat(h) { Box(Modifier.size(5.dp, 3.dp).background(colour)) } }
         }
     }
+}
+
+/**
+ * ink radio, all of it: each station's name, the line on it, its city and kind; a tap plays from
+ * there (next is the next station).
+ */
+@Composable
+fun InkRadioPage(pages: Pages) {
+    val ctx = LocalContext.current
+    val all = remember { Stations.curated(ctx) }
+    val now by Playback.now.collectAsState()
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    FrostedPage(onClose = { pages.back() }) { frost, top -> LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
+    ) {
+        item {
+            BasicText("INK RADIO", style = headline(44.sp))
+            Spacer(Modifier.height(8.dp))
+            BasicText("${all.size} stations chosen by hand: independent, listener-powered and community radio, from seattle to tbilisi",
+                style = pixel(12.sp, Ink.mid))
+            Spacer(Modifier.height(16.dp))
+            Row {
+                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all.map { it.song }, 0) }
+                Word("shuffle", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.play(all.map { it.song }.shuffled(), 0) }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+        itemsIndexed(all, key = { _, st -> st.song.id }) { i, st ->
+            val on = now?.song?.id == st.song.id
+            Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
+                onClick = felt { Playback.play(all.map { it.song }, i) }).padding(vertical = 10.dp)) {
+                BasicText(st.song.title.uppercase(), style = headline(22.sp, if (on || now == null) Ink.ink else Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (st.line.isNotEmpty()) BasicText(st.line, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 3.dp))
+                BasicText(if (on) "on now" else listOf(st.city, st.genre).filter { it.isNotEmpty() }.joinToString("   "),
+                    style = pixel(12.sp, if (on) Ink.ink else Ink.mid), modifier = Modifier.padding(top = 3.dp))
+            }
+        }
+    } }
 }
 
 /** A shelf: a row of tiles, sliding sideways, the page's margins at its ends. */

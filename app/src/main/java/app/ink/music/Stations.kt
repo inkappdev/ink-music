@@ -28,6 +28,30 @@ object Stations {
 
     fun known(id: String): Song? = known[id]
 
+    /** One of ink radio's stations: the song that plays it, and the line said about it. */
+    data class Curated(val song: Song, val city: String, val line: String, val genre: String, val star: Boolean)
+
+    @Volatile private var curated: List<Curated>? = null
+
+    /**
+     * ink radio: stations chosen by hand (assets/ink-radio.json, from ~/src/radio: independent,
+     * listener-powered and community stations, each with its city and a line on it), the stars first.
+     * "s<id>": the song is the station, its city where an artist would be.
+     */
+    fun curated(c: android.content.Context): List<Curated> = curated ?: runCatching {
+        val all = org.json.JSONObject(c.assets.open("ink-radio.json").bufferedReader().use { it.readText() }).getJSONArray("stations")
+        (0 until all.length()).map { all.getJSONObject(it) }.map { o ->
+            val id = "s" + o.getString("id")
+            val city = o.optString("city").substringBefore(" (")
+            val song = Song(
+                id = id, uri = Uri.parse(o.getString("url")), title = o.getString("name"), artist = city,
+                album = "", albumId = id, albumArtist = o.getString("name"), duration = 0, disc = 1, track = 0, year = 0,
+                format = "radio", mime = if (o.optString("codec").lowercase().startsWith("aac")) "audio/aac" else "audio/mpeg",
+            ).also { known[id] = it }
+            Curated(song, city, o.optString("line"), o.optString("genre"), o.optBoolean("star"))
+        }
+    }.getOrDefault(emptyList()).also { curated = it }
+
     /** The stations most played for `tag` (direct streams, 96 kbps or better; HLS left out, the player has no HLS). */
     suspend fun top(tag: String, n: Int = 20): List<Song> = byTag[tag] ?: withContext(Dispatchers.IO) {
         val url = "https://all.api.radio-browser.info/json/stations/search?tag=" + URLEncoder.encode(tag, "UTF-8") +
