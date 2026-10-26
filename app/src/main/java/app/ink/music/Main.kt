@@ -732,13 +732,14 @@ private fun MiniPlayer(frost: HazeState, onOpen: () -> Unit) {
             Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(64.dp))
-            Spacer(Modifier.width(16.dp))
+            // the same size as the player's, lyrics up: one block, wherever it's seen
+            CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(104.dp))
+            Spacer(Modifier.width(18.dp))
             Column(Modifier.weight(1f)) {
-                BasicText(n.title.uppercase(), style = headline(20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(4.dp))
+                BasicText(n.title.uppercase(), style = headline(26.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(6.dp))
                 BasicText(n.artist.lowercase() + if (n.device.isNotEmpty()) "  on ${n.device.lowercase()}" else "",
-                    style = pixel(11.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Word(if (n.playing) "pause" else "play", pixel(16.sp), Modifier.padding(start = 14.dp), touch = 12.dp) { Playback.toggle() }
         }
