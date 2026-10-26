@@ -24,6 +24,12 @@ art is the only colour on screen.
 
 ## What it does
 
+- **Listen**, the first page: pick a few artists you love and it fills with their mixes and records,
+  this week's top songs where you are, what you played lately, and **ink radio**: independent,
+  listener-powered stations chosen by hand (KEXP, NTS, dublab, WFMU, FIP, Radio alHara and more),
+  with thousands more by genre from [radio-browser.info](https://www.radio-browser.info). Something
+  to play the moment it opens, even with nothing on the phone.
+
 - The player fills the screen over the cover, in one of five looks: blur, fluted glass, pixels,
   dither, plain. Circle a thumb round the cover to scrub, as on an iPod.
 - Synced lyrics from [lrclib](https://lrclib.net), with the cover small beside them.
@@ -37,7 +43,8 @@ art is the only colour on screen.
 - **Play on** Chromecast speakers and TVs, speaker groups, and DLNA receivers (Denon HEOS and
   others), sending the original hi-res file where the speaker can take it. No Google Play
   services needed.
-- **Android Auto**: records, artists, lists, search, "play ... on ink music".
+- **Android Auto**: records, artists, lists, search, "play ... on ink music". And a home-screen
+  widget, the mini player in ink's look.
 - A sleep timer that eases the music out, shuffle and repeat, an up next you can reorder, and
   the library shuffled anew each time you open it if you like.
 

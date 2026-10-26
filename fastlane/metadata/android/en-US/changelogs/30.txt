@@ -4,4 +4,5 @@ The first release.
 - The player over the cover in five looks, the clickwheel, synced lyrics
 - Even volume (ReplayGain), radio when the queue runs out, your playlists on your server
 - Your year, and posters to share a song or the year
-- Play on Chromecast, speaker groups and DLNA receivers; Android Auto
+- Play on Chromecast, speaker groups and DLNA receivers; Android Auto; a home-screen widget
+- A listen page with mixes of the artists you love, this week's top songs and ink radio, the stations chosen by hand

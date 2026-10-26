@@ -5,7 +5,11 @@
 <li><b>The phone's files</b>, filed by record and artist, with the covers they carry.</li>
 <li><b>Your own server</b>: Navidrome or any Subsonic server, your whole library streamed from home. Loves are its stars, playlists are its playlists, so every app agrees.</li>
 <li><b>YouTube Music</b>: search its songs and records and play them, through NewPipe Extractor. No account needed.</li>
+<li><b>ink radio</b>: independent, listener-powered stations chosen by hand, from KEXP in Seattle to NTS in London and Radio alHara in Bethlehem. And thousands more by genre.</li>
 </ul>
+
+<p><b>Something to play the moment it opens</b></p>
+<p>Pick a few artists you love and the listen page fills with their mixes and records, this week's top songs where you are, ink radio, and what you played lately. Even with nothing on the phone.</p>
 
 <p><b>What it does</b></p>
 <ul>
@@ -17,7 +21,7 @@
 <li>Your year, any day of it: the minutes, the songs, artists and records you played most.</li>
 <li>Share a song or your year as a poster for a story.</li>
 <li>Play on: Chromecast speakers and TVs, speaker groups, and DLNA receivers (Denon HEOS and others), hi-res where the speaker can take it.</li>
-<li>Android Auto.</li>
+<li>Android Auto, and a home-screen widget.</li>
 <li>A sleep timer that eases the music out, shuffle and repeat, up next you can reorder.</li>
 <li>The library shuffled anew each time you open it, if you like.</li>
 </ul>
