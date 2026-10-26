@@ -194,7 +194,10 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         chart?.let { (album, songs) ->
             item {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Label("top songs this week")
+                    // where it's the chart of ("Top 100 Songs United States": "in the united states")
+                    Label("top songs this week" + album.title.removePrefix("Top 100 Songs").trim().lowercase().let { w ->
+                        when { w.isEmpty() -> ""; w == "global" -> ", worldwide"; w.startsWith("united") -> " in the $w"; else -> " in $w" }
+                    })
                     Spacer(Modifier.weight(1f))
                     Word("all", pixel(12.sp, Ink.mid), Modifier.padding(end = 16.dp), touch = 8.dp) { pages.open(Page.Tube(album)) }
                 }
