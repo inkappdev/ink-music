@@ -41,3 +41,17 @@ fun Modifier.softEdge(state: HazeState, towardBottom: Boolean): Modifier {
     }
     return this.onSizeChanged { height = it.height }.hazeBlur(HazeInput.Sources(state), style)
 }
+
+/** The soft edge sideways: what slides along a row toward what stands at its end (the tabs, toward "find"). */
+@Composable
+fun Modifier.softEdgeEnd(state: HazeState): Modifier {
+    var width by remember { mutableIntStateOf(0) }
+    val style = remember(width) {
+        HazeBlurStyle {
+            blurRadius(4.dp)
+            noiseFactor(0f)
+            progressive(HazeProgressive.horizontalGradient(startX = 0f, startIntensity = 0f, endX = width.toFloat().coerceAtLeast(1f), endIntensity = 1f))
+        }
+    }
+    return this.onSizeChanged { width = it.width }.hazeBlur(HazeInput.Sources(state), style)
+}

@@ -35,7 +35,9 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
 - `Main.kt`: the library (albums as covers, artists and songs as words, "find" at the tab row's
   end), the pages over it (`Pages`: a record, an artist, find; pushed in from the right, back to
   the right; the library stays built under them), the mini player (the line on its cover's top).
-  A song held: play next, add to queue, its record, its artist. An artist's songs: the ones they
+  A song held: play next, add to queue, its record, its artist. The library's order (settings, "order", Bronson's
+  ask 2026-10-25): a to z, or shuffled (`Order`): records, artists and songs anew each time the app is opened (a cold
+  start, or back after 10 minutes away), still till then (each item placed by a hash of its id and the run's seed). An artist's songs: the ones they
   sing and the ones on their records (a label filed as album artist sings none).
 - `PlayerPage.kt`: the player whole-screen over the cover in its look (`Look.kt`, ink's desk
   clock looks, plus "plain"; the word in the top row cycles them), the clickwheel on the cover
@@ -52,8 +54,13 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   only that moment). Beside the player's title; "love" in a held song's options; a "loved" tab once any.
   A server song's love is its star on Navidrome (`star` / `unstar`; stars made elsewhere come in with a
   sync); a file's is kept on the phone (prefs `loved`).
-- Playlists (`Server.playlists`, `PlaylistPage`): the server's, read after each sync; a "playlists" tab once
-  there are any (Bronson's Navidrome has none yet), a page each in its own order (no keys: a song can be in one twice).
+- Playlists (`Server.playlists`, `PlaylistPage`): the server's, read after each sync; a "lists" tab once
+  signed in ("playlists" didn't fit the row with "find" and the cog; the tabs slide sideways, softening toward
+  "find", if they ever don't fit) ("new >" at its top), a page each in its own order (no keys: a song can be in one twice). Made and
+  changed on Navidrome (`createPlaylist`, `updatePlaylist`, `deletePlaylist`), so they show everywhere: a held
+  song's "add to playlist" (a song the server has; a phone song goes in as its server twin) opens `AddToPage`
+  ("new >" or one of yours); in your own playlist a held song's "remove" (by place), and "delete" asks once more.
+  Someone else's (owner not you) can be played, not changed. A playlist song the phone has plays from the phone.
 - "play on" (the player's top row; "on dining room speaker" lit while casting) opens `PlayOnPage`, ink's own picker:
   this phone (the Bluetooth / wired device it plays through, by name), then every speaker, TV and group on the wifi
   (`Casting`: mDNS `_googlecast._tcp`, a group on a port other than 8009), the one playing lit; "bluetooth" opens
@@ -96,6 +103,27 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   (two processes on one WebView data folder crash). Before it, NewPipe's best effort:
   tested on the S26, Japanese Breakfast's Be Sweet played with lrclib's synced lyrics. No sign-in (your YouTube
   Music library) yet. A YouTube song's heart is kept on the phone, but the loved tab lists only the library's songs.
+- `Levelling.kt` (2026-10-25): even volume (ReplayGain), in the player's process, on unless turned off (settings,
+  "even volume"; a custom session command `LEVEL`, kept in both processes' prefs). The gain: the file's own tags
+  (FLAC / Ogg comments, MP3 TXXX, Opus R128 + 5 dB; an M4A's iTunes `----` atoms read by hand, `Mp4Gain`, as Media3
+  drops them), else the server's (OpenSubsonic `replayGain`, carried in the item's extras), else -7 dB (where most
+  of a library sits). Album gain when the song beside it in the queue is off the same record, else track gain
+  (Navidrome has track gains for nearly all of Bronson's, album gains for few). Down by the player's volume, up by
+  a `LoudnessEnhancer` (its limiter); sleep's fade works down from the level. Logged as `ink-level`. Not on a
+  speaker (Cast and DLNA play the file as it is).
+- `Radio.kt` (2026-10-25): when the queue runs down to its last song (repeat off), ten more like the last, in the
+  player's process (`PlayerService.topUp`, once per seed), so it goes on with the app closed. Your server's first
+  (`Server.similar`: Navidrome's `getSimilarSongs2`, Last.fm's idea from what you have; a phone song found there by
+  title and artist), else YouTube Music's radio for it (its mix, `RDAMVM<id>`, through NewPipe; YouTube's plain
+  "related" is video recommendations, so only "- Topic" uploads of it are a fallback). None already queued (by id,
+  or title and first artist), at most 3 by one artist a batch. On by default: "radio" on the up-next page (a
+  custom session command `RADIO`, told back in the session's extras), and "radio" in a held song's options plays
+  it with radio on. Logged as `ink-radio`. Not while casting (the speaker holds its own queue).
+- `ShareCard.kt` (2026-10-25): "share" under the player's heart (and beside the artist with lyrics up): the song as
+  a 1080 x 1920 poster, drawn by hand on a Canvas (no buttons, nothing but the song): the cover in the player's look
+  behind, the times and the line on the cover's top filled to where it is, the title, artist and record, the artist
+  big along the foot, "ink music" small at the top (below a story's own bar: the funnel, said once). A PNG in
+  `cache/shared`, handed over through a FileProvider (`${applicationId}.shared`) with "title, artist" as text.
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
 - The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,
@@ -108,17 +136,14 @@ Umbrel, `/External/ZIMA_8TB/Media/music`, over `ssh umbrel@umbrel.local`); after
 
 ## Next (as of 2026-10-25)
 
-1. Small fixes: one record heard twice (on the phone and on the server: House of Sugar) shown once;
-   Navidrome's "[Unknown Album]" (songs with no album tag) not shown as a record; the loved tab to
-   list loved YouTube songs too.
-2. Your own playlists: make one, add to it from a held song; on Navidrome (`createPlaylist`,
-   `updatePlaylist`) so they show everywhere.
-3. Offline: download server and YouTube songs or records to the phone, for away from home.
-4. YouTube Music sign-in (your library, likes, history): cookie sign-in, as Metrolist does.
-5. The release: a real icon, screenshots and the README, the public GitHub repo (Bronson asks
+1. Playlists made here (2026-10-25): built, not yet tried on the S26. Levelling, radio and share cards built
+   and tried there (muted; levelling's boost upward, a song with a positive gain, not yet heard).
+2. Android Auto (a `MediaLibraryService` browse tree); your year (a Wrapped any time, shareable as the cards
+   are); a home-screen widget in ink's look.
+3. YouTube Music sign-in (your library, likes, history): cookie sign-in, as Metrolist does.
+4. The release: a real icon, screenshots and the README, the public GitHub repo (Bronson asks
    first), IzzyOnDroid / Obtainium for the full build, a signing key; then the funnel works.
-Later: Android Auto (a `MediaLibraryService` browse tree), a home-screen widget, volume levelling
-(ReplayGain), the phone's own files on a speaker after ink music is closed (Serve lives with the
+Later: the phone's own files on a speaker after ink music is closed (Serve lives with the
 app), Last.fm scrobbles.
 
 Testing on the S26: check `dumpsys media_session` for app.ink.music PLAYING before an install

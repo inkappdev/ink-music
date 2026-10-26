@@ -41,6 +41,8 @@ data class Song(
     val rate: Int = 0,
     val format: String = "",   // "flac", "mp3": the file's own
     val mime: String = "",
+    val gain: Float? = null,   // ReplayGain (dB), as the server read it from the file's tags
+    val albumGain: Float? = null,
 ) {
     val server get() = id.startsWith("n")
     /** From YouTube Music (the full build only). */
@@ -57,10 +59,12 @@ fun Song.json(): JSONObject = JSONObject().put("id", id).put("uri", uri.toString
     .put("album", album).put("albumId", albumId).put("albumArtist", albumArtist).put("duration", duration)
     .put("disc", disc).put("track", track).put("year", year).put("art", art ?: "")
     .put("bits", bits).put("rate", rate).put("format", format).put("mime", mime)
+    .apply { gain?.let { put("gain", it.toDouble()) }; albumGain?.let { put("albumGain", it.toDouble()) } }
 
 fun songOf(o: JSONObject) = Song(o.getString("id"), Uri.parse(o.getString("uri")), o.getString("title"), o.getString("artist"),
     o.getString("album"), o.getString("albumId"), o.getString("albumArtist"), o.getLong("duration"), o.getInt("disc"), o.getInt("track"),
-    o.getInt("year"), o.optString("art").ifEmpty { null }, o.optInt("bits"), o.optInt("rate"), o.optString("format"), o.optString("mime"))
+    o.getInt("year"), o.optString("art").ifEmpty { null }, o.optInt("bits"), o.optInt("rate"), o.optString("format"), o.optString("mime"),
+    o.optDouble("gain").takeIf { !it.isNaN() }?.toFloat(), o.optDouble("albumGain").takeIf { !it.isNaN() }?.toFloat())
 
 /** A record: its songs in disc and track order. */
 data class Album(val id: String, val title: String, val artist: String, val year: Int, val songs: List<Song>) {
@@ -96,6 +100,9 @@ object Library {
 
     /** The server's copy of a phone's song, if it has one. */
     fun twin(id: String): String? = twins[id]
+
+    /** A server song's copy on the phone, if the phone has it (played from there: no network). */
+    fun mine(serverId: String): String? = twins.entries.firstOrNull { it.value == serverId }?.key
 
     /** The server's songs, all of them (an empty list: signed out). */
     @Synchronized fun putServer(songs: List<Song>) { remote = songs; publish() }

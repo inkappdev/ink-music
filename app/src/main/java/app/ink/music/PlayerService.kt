@@ -28,6 +28,7 @@ import com.google.common.util.concurrent.ListenableFuture
  */
 class PlayerService : MediaSessionService() {
     private var session: MediaSession? = null
+    private var levelling: Levelling? = null
     private val prefs by lazy { getSharedPreferences("queue", MODE_PRIVATE) }
     private val main = Handler(Looper.getMainLooper())
     // while it plays, where it is is kept every 15 s (and on every pause and stop)
@@ -66,7 +67,47 @@ class PlayerService : MediaSessionService() {
             else -> 0L
         }
         if (ms > 0) main.postDelayed(sleep, ms)
-        session?.setSessionExtras(Bundle().apply { putLong(SLEEP_AT, sleepAt) })
+        tell()
+    }
+
+    /** What the screens are told through the session's extras: sleep's end, and radio. */
+    private fun tell() {
+        session?.setSessionExtras(Bundle().apply { putLong(SLEEP_AT, sleepAt); putBoolean(RADIO, radio) })
+    }
+
+    // radio: on, the queue's last songs bring more like them (Radio); asked once per seed
+    private var radio = true
+    private var radioFrom: String? = null
+
+    /** One song or none left (repeat off): ten more like the last, added at the end. */
+    private fun topUp(p: Player) {
+        if (!radio || p.repeatMode != Player.REPEAT_MODE_OFF || p.mediaItemCount == 0) return
+        val next = p.nextMediaItemIndex
+        val after = if (next == C.INDEX_UNSET) C.INDEX_UNSET else p.currentTimeline.getNextWindowIndex(next, p.repeatMode, p.shuffleModeEnabled)
+        if (after != C.INDEX_UNSET) return
+        val last = p.getMediaItemAt(if (next != C.INDEX_UNSET) next else p.currentMediaItemIndex)
+        if (radioFrom == last.mediaId) return
+        radioFrom = last.mediaId
+        val md = last.mediaMetadata
+        val title = md.title?.toString().orEmpty()
+        val artist = md.artist?.toString().orEmpty()
+        val queued = HashSet<String>()
+        for (i in 0 until p.mediaItemCount) p.getMediaItemAt(i).let {
+            queued += it.mediaId
+            queued += Radio.key(it.mediaMetadata.title?.toString().orEmpty(), it.mediaMetadata.artist?.toString().orEmpty())
+        }
+        net.execute {
+            val more = Radio.after(this, last.mediaId, title, artist, queued)
+            android.util.Log.d("ink-radio", "after $title - $artist: ${more.size} (${more.joinToString { it.title + " - " + it.artist }})")
+            if (more.isEmpty()) return@execute
+            main.post {
+                if (!radio) return@post
+                val ended = p.playbackState == Player.STATE_ENDED
+                p.addMediaItems(more.map { Playback.item(it) })
+                // it ran out while asking: on into the first of them
+                if (ended) { p.seekTo(p.mediaItemCount - more.size, 0); p.prepare(); p.play() }
+            }
+        }
     }
 
     /** Sleep's end: the music eases out over 6 s, pauses, and its volume is put back for next time. */
@@ -76,9 +117,10 @@ class PlayerService : MediaSessionService() {
         main.post(object : Runnable {
             override fun run() {
                 i++
-                p.volume = (1f - i.toFloat() / steps).coerceAtLeast(0f)
+                val level = levelling?.level ?: 1f
+                p.volume = level * (1f - i.toFloat() / steps).coerceAtLeast(0f)
                 if (i < steps) main.postDelayed(this, 200)
-                else { p.pause(); p.volume = 1f; setSleep(p, 0) }
+                else { p.pause(); p.volume = level; setSleep(p, 0) }
             }
         })
     }
@@ -106,6 +148,8 @@ class PlayerService : MediaSessionService() {
         kept()?.let { (items, index, at) -> player.setMediaItems(items, index, at); player.prepare() }
         player.shuffleModeEnabled = prefs.getBoolean("shuffle", false)
         player.repeatMode = prefs.getInt("repeat", Player.REPEAT_MODE_OFF)
+        levelling = Levelling(player, this).also { it.on = prefs.getBoolean("levelling", true) }
+        radio = prefs.getBoolean("radio", true)
         player.addListener(object : Player.Listener {
             override fun onEvents(p: Player, events: Player.Events) {
                 if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) keep(p)
@@ -114,6 +158,11 @@ class PlayerService : MediaSessionService() {
                     p.currentMediaItem?.mediaId?.takeIf { it.startsWith("n") }?.let { id -> net.execute { Server.scrobble(this@PlayerService, id, done = false) } }
                 }
                 if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) place(p)
+                // a new song, its tags read, the songs round it changed (a record in order or not)
+                if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TRACKS_CHANGED, Player.EVENT_TIMELINE_CHANGED,
+                        Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_AUDIO_SESSION_ID)) levelling?.apply()
+                if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+                        Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) topUp(p)
                 if (events.containsAny(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED))
                     prefs.edit().putBoolean("shuffle", p.shuffleModeEnabled).putInt("repeat", p.repeatMode).apply()
             }
@@ -136,7 +185,8 @@ class PlayerService : MediaSessionService() {
                 override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
                     MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                         .setAvailableSessionCommands(
-                            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(SessionCommand(SLEEP, Bundle.EMPTY)).build(),
+                            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(SessionCommand(SLEEP, Bundle.EMPTY))
+                                .add(SessionCommand(LEVEL, Bundle.EMPTY)).add(SessionCommand(RADIO, Bundle.EMPTY)).build(),
                         )
                         .build()
 
@@ -144,6 +194,18 @@ class PlayerService : MediaSessionService() {
                     session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle,
                 ): ListenableFuture<SessionResult> {
                     if (customCommand.customAction == SLEEP) setSleep(session.player, args.getLong(SLEEP_MS))
+                    if (customCommand.customAction == LEVEL) {
+                        val on = args.getBoolean(LEVEL, true)
+                        prefs.edit().putBoolean("levelling", on).apply()
+                        levelling?.on = on
+                    }
+                    if (customCommand.customAction == RADIO) {
+                        radio = args.getBoolean(RADIO, true)
+                        prefs.edit().putBoolean("radio", radio).apply()
+                        radioFrom = null
+                        tell()
+                        topUp(session.player)
+                    }
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
 
@@ -164,6 +226,7 @@ class PlayerService : MediaSessionService() {
                 }
             })
             .build()
+        tell()
     }
 
     companion object {
@@ -171,6 +234,8 @@ class PlayerService : MediaSessionService() {
         const val SLEEP_MS = "ms"
         const val SLEEP_AT = "sleepAt"
         const val SLEEP_END_OF_SONG = -1L
+        const val LEVEL = "app.ink.music.LEVEL"
+        const val RADIO = "app.ink.music.RADIO"
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -185,7 +250,14 @@ class PlayerService : MediaSessionService() {
             list.put(JSONObject().put("id", item.mediaId).put("uri", uri.toString())
                 .put("title", md.title?.toString().orEmpty()).put("artist", md.artist?.toString().orEmpty())
                 .put("album", md.albumTitle?.toString().orEmpty()).put("albumArtist", md.albumArtist?.toString().orEmpty())
-                .put("art", md.artworkUri?.toString().orEmpty()))
+                .put("art", md.artworkUri?.toString().orEmpty())
+                .apply {
+                    md.extras?.let { x ->
+                        x.getFloat(Levelling.TRACK_GAIN, Float.NaN).takeIf { !it.isNaN() }?.let { put("gain", it.toDouble()) }
+                        x.getFloat(Levelling.ALBUM_GAIN, Float.NaN).takeIf { !it.isNaN() }?.let { put("albumGain", it.toDouble()) }
+                        put("record", x.getString(Levelling.RECORD).orEmpty())
+                    }
+                })
         }
         prefs.edit().putString("items", list.toString()).putInt("index", p.currentMediaItemIndex).putLong("at", p.currentPosition).apply()
     }
@@ -204,6 +276,11 @@ class PlayerService : MediaSessionService() {
                 .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
                 .setMediaMetadata(MediaMetadata.Builder().setTitle(o.optString("title")).setArtist(o.optString("artist"))
                     .setAlbumTitle(o.optString("album")).setAlbumArtist(o.optString("albumArtist")).setIsPlayable(true)
+                    .setExtras(Bundle().apply {
+                        o.optDouble("gain").takeIf { !it.isNaN() }?.let { putFloat(Levelling.TRACK_GAIN, it.toFloat()) }
+                        o.optDouble("albumGain").takeIf { !it.isNaN() }?.let { putFloat(Levelling.ALBUM_GAIN, it.toFloat()) }
+                        putString(Levelling.RECORD, o.optString("record"))
+                    })
                     .apply { o.optString("art").takeIf { it.isNotEmpty() }?.let { setArtworkUri(Uri.parse(it)) } }.build())
                 .build()
         }
@@ -215,6 +292,7 @@ class PlayerService : MediaSessionService() {
         main.removeCallbacksAndMessages(null)
         net.shutdown()
         session?.player?.let(::place)
+        levelling?.release()
         session?.run { player.release(); release() }
         session = null
         super.onDestroy()

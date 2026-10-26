@@ -31,6 +31,7 @@ data class Now(
     val sleepAt: Long = 0L,   // the sleep timer's end (wall clock ms), PlayerService.SLEEP_END_OF_SONG, or 0
     val device: String = "",  // the speaker it plays on (Casting), or "" for the phone
     val quality: String = "", // what reaches the speaker: "flac 24/96", "mp3 320"
+    val radio: Boolean = true, // the queue's end brings more like it
 ) {
     fun positionNow(): Long =
         if (!moving) position else (position + SystemClock.elapsedRealtime() - at).coerceAtMost(if (duration > 0) duration else Long.MAX_VALUE)
@@ -78,7 +79,7 @@ object Playback {
             .setListener(object : MediaController.Listener {
                 // the sleep timer, as the player says it
                 override fun onExtrasChanged(controller: MediaController, extras: android.os.Bundle) {
-                    sleepAt = extras.getLong(PlayerService.SLEEP_AT); update()
+                    sleepAt = extras.getLong(PlayerService.SLEEP_AT); radio = extras.getBoolean(PlayerService.RADIO, true); update()
                 }
             })
             .buildAsync()
@@ -87,6 +88,8 @@ object Playback {
             controller = runCatching { future.get() }.getOrNull()?.also {
                 it.addListener(listener)
                 sleepAt = it.sessionExtras.getLong(PlayerService.SLEEP_AT)
+                radio = it.sessionExtras.getBoolean(PlayerService.RADIO, true)
+                level(levelling(ctx))   // the player's copy brought in line with the setting
             }
             readQueue()
             update()
@@ -99,6 +102,7 @@ object Playback {
     }
 
     private var sleepAt = 0L
+    private var radio = true
 
     private fun update() {
         if (casting) return
@@ -121,6 +125,7 @@ object Playback {
             shuffle = c.shuffleModeEnabled,
             repeat = c.repeatMode,
             sleepAt = sleepAt,
+            radio = radio,
         )
     }
 
@@ -184,6 +189,32 @@ object Playback {
             android.os.Bundle().apply { putLong(PlayerService.SLEEP_MS, ms) },
         )
     }
+    /** Radio on or off: when the queue ends, more like it. */
+    fun radio(on: Boolean) {
+        radio = on; update()
+        controller?.sendCustomCommand(
+            androidx.media3.session.SessionCommand(PlayerService.RADIO, android.os.Bundle.EMPTY),
+            android.os.Bundle().apply { putBoolean(PlayerService.RADIO, on) },
+        )
+    }
+
+    /** A radio from this song: it plays, and songs like it follow. */
+    fun startRadio(s: Song) {
+        if (!radio) radio(true)
+        play(listOf(s), 0)
+    }
+
+    /** Volume levelling on or off: kept here (the setting), told to the player (which keeps its own). */
+    fun level(on: Boolean) {
+        app?.getSharedPreferences("settings", Context.MODE_PRIVATE)?.edit()?.putBoolean("levelling", on)?.apply()
+        controller?.sendCustomCommand(
+            androidx.media3.session.SessionCommand(PlayerService.LEVEL, android.os.Bundle.EMPTY),
+            android.os.Bundle().apply { putBoolean(PlayerService.LEVEL, on) },
+        )
+    }
+
+    fun levelling(ctx: Context) = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("levelling", true)
+
     /** The queue's `index`th song, from its start. */
     fun jump(index: Int) { controller?.run { if (index in 0 until mediaItemCount) { seekTo(index, 0); play() } } }
     fun move(from: Int, to: Int) { controller?.run { if (from in 0 until mediaItemCount && to in 0 until mediaItemCount) moveMediaItem(from, to) } }
@@ -209,7 +240,7 @@ object Playback {
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(s.uri).build())
         .setMediaMetadata(
             MediaMetadata.Builder().setTitle(s.title).setArtist(s.artist).setAlbumTitle(s.album)
-                .setAlbumArtist(s.albumArtist).setTrackNumber(s.track).setIsPlayable(true)
+                .setAlbumArtist(s.albumArtist).setTrackNumber(s.track).setIsPlayable(true).setExtras(Levelling.extras(s))
                 .apply { if (s.tube) s.art?.let { setArtworkUri(android.net.Uri.parse(it)) } }.build(),
         )
         .build()

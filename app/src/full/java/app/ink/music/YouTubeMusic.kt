@@ -34,6 +34,7 @@ object YouTubeMusic {
     private val yt get() = ServiceList.YouTube
     private val known = ConcurrentHashMap<String, Song>()
     private val streams = ConcurrentHashMap<String, Triple<String, String, Long>>()   // id -> url, mime, until
+    private val related = ConcurrentHashMap<String, List<Song>>()   // id -> the songs YouTube sets beside it
     @Volatile private var ready = false
 
     private fun init() {
@@ -82,12 +83,48 @@ object YouTubeMusic {
         streams[key]?.takeIf { it.third > System.currentTimeMillis() }?.let { return it.first to it.second }
         init()
         val info = runCatching { StreamInfo.getInfo(yt, "https://www.youtube.com/watch?v=" + id.removePrefix("y")) }.getOrNull() ?: return null
+        keepRelated(id, info)
         val direct = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
         val pick = (if (forSpeaker) direct.filter { it.format == MediaFormat.M4A }.ifEmpty { direct } else direct)
             .maxByOrNull { it.averageBitrate.takeIf { b -> b > 0 } ?: it.bitrate } ?: return null
         val mime = pick.format?.mimeType ?: "audio/mp4"
         streams[key] = Triple(pick.content, mime, System.currentTimeMillis() + 4 * 3_600_000L)
         return pick.content to mime
+    }
+
+    private fun keepRelated(id: String, info: StreamInfo) {
+        // songs only (a "- Topic" upload is a song; the rest is video recommendations), not mixes or live streams
+        related[id] = info.relatedItems.filterIsInstance<StreamInfoItem>()
+            .filter { it.duration in 60..600 && it.uploaderName.orEmpty().endsWith(" - Topic") }.map { song(it) }
+    }
+
+    /**
+     * Songs like this one (blocking): YouTube Music's radio for it (its mix, "RDAMVM<id>"), else
+     * the songs among those YouTube sets beside it. Read once.
+     */
+    fun related(id: String): List<Song> {
+        mixes[id]?.let { return it }
+        init()
+        val vid = id.removePrefix("y")
+        val mix = runCatching {
+            PlaylistInfo.getInfo(yt, "https://music.youtube.com/watch?v=$vid&list=RDAMVM$vid").relatedItems
+                .filter { it.duration in 60..900 }.map { song(it) }.filter { it.id != id }
+        }.onFailure { android.util.Log.d("ink-radio", "no mix for $id: $it") }.getOrDefault(emptyList())
+        if (mix.isNotEmpty()) return mix.also { mixes[id] = it }
+        related[id]?.let { return it }
+        val info = runCatching { StreamInfo.getInfo(yt, "https://www.youtube.com/watch?v=$vid") }.getOrNull() ?: return emptyList()
+        keepRelated(id, info)
+        return related[id].orEmpty()
+    }
+    private val mixes = ConcurrentHashMap<String, List<Song>>()
+
+    /** YouTube Music's song by these words, if it has one (blocking). */
+    fun find(title: String, artist: String): Song? {
+        init()
+        return runCatching {
+            SearchInfo.getInfo(yt, yt.searchQHFactory.fromQuery("$artist $title", listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")).relatedItems
+                .filterIsInstance<StreamInfoItem>().firstOrNull()?.let { song(it) }
+        }.getOrNull()
     }
 
     private fun song(

@@ -157,6 +157,30 @@ fun SettingsPage(pages: Pages) {
             }
             Spacer(Modifier.height(40.dp))
 
+            // the library's order: a to z, or shuffled anew each time it's opened
+            BasicText("ORDER", style = headline(24.sp))
+            Spacer(Modifier.height(6.dp))
+            BasicText("records, artists and songs a to z, or shuffled: a new order every time you open ink music", style = pixel(11.sp, Ink.mid))
+            Spacer(Modifier.height(10.dp))
+            val shuffled by Order.shuffled.collectAsState()
+            Row {
+                Word("a to z", pixel(14.sp, if (!shuffled) Ink.ink else Ink.dim), Modifier.padding(end = 22.dp), touch = 8.dp) { Order.set(false) }
+                Word("shuffled", pixel(14.sp, if (shuffled) Ink.ink else Ink.dim), touch = 8.dp) { Order.set(true) }
+            }
+            Spacer(Modifier.height(40.dp))
+
+            // volume levelling: on, or off (each song as it was mastered)
+            BasicText("EVEN VOLUME", style = headline(24.sp))
+            Spacer(Modifier.height(6.dp))
+            BasicText("every song as loud as the next, by its replaygain. a record played through keeps its own quiet and loud", style = pixel(11.sp, Ink.mid))
+            Spacer(Modifier.height(10.dp))
+            var level by remember { mutableStateOf(Playback.levelling(ctx)) }
+            Row {
+                Word("on", pixel(14.sp, if (level) Ink.ink else Ink.dim), Modifier.padding(end = 22.dp), touch = 8.dp) { level = true; Playback.level(true) }
+                Word("off", pixel(14.sp, if (!level) Ink.ink else Ink.dim), touch = 8.dp) { level = false; Playback.level(false) }
+            }
+            Spacer(Modifier.height(40.dp))
+
             // the liner notes
             BasicText("WHAT LEAVES THE PHONE", style = headline(20.sp))
             Spacer(Modifier.height(6.dp))

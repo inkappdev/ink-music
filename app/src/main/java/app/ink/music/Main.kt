@@ -19,6 +19,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +44,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -96,6 +100,8 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
@@ -108,17 +114,60 @@ class Main : ComponentActivity() {
         Loved.start(this)
         YouTubeMusic.attach(this)
         Server.start(this)
+        Order.start(this)
         setContent { App() }
     }
 
     override fun onStart() {
         super.onStart()
         Playback.connect(this)
+        Order.opened()
     }
 
     override fun onStop() {
         Playback.release()
+        Order.left()
         super.onStop()
+    }
+}
+
+/**
+ * The library's order: a to z, or shuffled (a setting). Shuffled, it's new each time the app is
+ * opened (fresh, or back after 10 minutes away; not back from a moment in another app), and holds
+ * still until then: each record, artist and song has its place by the run's seed, so one added
+ * meanwhile slots in without moving the rest.
+ */
+object Order {
+    private val _shuffled = MutableStateFlow(false)
+    val shuffled: StateFlow<Boolean> = _shuffled
+    private val _seed = MutableStateFlow(java.util.Random().nextLong())
+    val seed: StateFlow<Long> = _seed
+    private var away = 0L
+    private var prefs: android.content.SharedPreferences? = null
+
+    fun start(c: android.content.Context) {
+        prefs = c.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+        _shuffled.value = prefs!!.getBoolean("shuffled", false)
+    }
+
+    fun set(on: Boolean) {
+        prefs?.edit()?.putBoolean("shuffled", on)?.apply()
+        _shuffled.value = on
+        if (on) _seed.value = java.util.Random().nextLong()
+    }
+
+    fun left() { away = android.os.SystemClock.elapsedRealtime() }
+    fun opened() {
+        if (away != 0L && android.os.SystemClock.elapsedRealtime() - away > 10 * 60_000L) _seed.value = java.util.Random().nextLong()
+        away = 0L
+    }
+
+    /** `list` in the run's order: each by its own key's place (splitmix64 of the key and the seed). */
+    fun <T> of(list: List<T>, seed: Long, key: (T) -> String): List<T> = list.sortedBy { item ->
+        var z = key(item).hashCode().toLong() xor seed
+        z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
+        z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
+        z xor (z ushr 31)
     }
 }
 
@@ -133,6 +182,7 @@ sealed interface Page {
     data object Settings : Page
     data class Playlist(val id: String, val name: String) : Page
     data class Tube(val album: TubeAlbum) : Page
+    data class AddTo(val song: Song) : Page
 }
 
 /** Where the library's pages go: pushed in from the right, back out to the right (the iPod's). */
@@ -192,6 +242,7 @@ private fun App() {
                         Page.Settings -> SettingsPage(pages)
                         is Page.Playlist -> PlaylistPage(p.id, p.name, pages)
                         is Page.Tube -> TubeAlbumPage(p.album, pages)
+                        is Page.AddTo -> AddToPage(p.song, pages)
                     }
                 }
             }
@@ -229,7 +280,13 @@ private fun LibraryPage(pages: Pages) {
     val grid = rememberLazyGridState()
     val artistList = rememberLazyListState()
     val songList = rememberLazyListState()
-    val artists = remember(albums, songs) { artistsOf(albums, songs) }
+    val shuffled by Order.shuffled.collectAsState()
+    val seed by Order.seed.collectAsState()
+    // the library in the run's order, when shuffled; a new order starts at the top
+    val artists = remember(albums, songs, shuffled, seed) { artistsOf(albums, songs).let { if (shuffled) Order.of(it, seed) { a -> a.name } else it } }
+    val records = remember(albums, shuffled, seed) { if (shuffled) Order.of(albums, seed) { it.id } else albums }
+    val everySong = remember(songs, shuffled, seed) { if (shuffled) Order.of(songs, seed) { it.id } else songs }
+    LaunchedEffect(shuffled, seed) { grid.scrollToItem(0); artistList.scrollToItem(0); songList.scrollToItem(0) }
     val tabsFrost = rememberHazeState()
     var head by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
@@ -251,14 +308,15 @@ private fun LibraryPage(pages: Pages) {
                 GridCells.Adaptive(150.dp), state = grid, contentPadding = pad,
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp),
             ) {
-                items(albums, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth()) { pages.open(Page.Record(a.id)) } }
+                items(records, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth()) { pages.open(Page.Record(a.id)) } }
             }
             tab == "artists" -> LazyColumn(state = artistList, contentPadding = pad) {
                 items(artists, key = { it.name }) { a -> ArtistRow(a) { pages.open(Page.Artist(a.name)) } }
             }
-            tab == "playlists" -> {
+            tab == "lists" -> {
                 val lists by Server.playlists.collectAsState()
                 LazyColumn(state = artistList, contentPadding = pad) {
+                    item { NewPlaylist(null) {}; Spacer(Modifier.height(10.dp)) }
                     items(lists, key = { it.id }) { pl ->
                         Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
                             onClick = felt { pages.open(Page.Playlist(pl.id, pl.name)) }).padding(vertical = 9.dp)) {
@@ -277,7 +335,7 @@ private fun LibraryPage(pages: Pages) {
                 }
             }
             else -> LazyColumn(state = songList, contentPadding = pad) {
-                itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { Playback.play(songs, i) }) }
+                itemsIndexed(everySong, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { Playback.play(everySong, i) }) }
             }
         }
     }
@@ -287,13 +345,22 @@ private fun LibraryPage(pages: Pages) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             val loved by Loved.ids.collectAsState()
             val lists by Server.playlists.collectAsState()
-            (listOf("albums", "artists", "songs") + (if (loved.isNotEmpty()) listOf("loved") else emptyList()) +
-                (if (lists.isNotEmpty()) listOf("playlists") else emptyList())).forEach { t ->
-                Word(t, pixel(14.sp, if (t == tab) Ink.ink else Ink.dim), Modifier.padding(end = 22.dp), touch = 8.dp) { tab = t }
+            val account by Server.account.collectAsState()
+            // the tabs slide sideways when they're more than the row holds; find and the cog stay put
+            // (softening as they near them)
+            val slide = rememberHazeState()
+            Box(Modifier.weight(1f)) {
+                Row(Modifier.hazeSource(slide).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                    (listOf("albums", "artists", "songs") + (if (loved.isNotEmpty()) listOf("loved") else emptyList()) +
+                        (if (lists.isNotEmpty() || account != null) listOf("lists") else emptyList())).forEach { t ->
+                        Word(t, pixel(14.sp, if (t == tab) Ink.ink else Ink.dim), Modifier.padding(end = 18.dp), touch = 8.dp) { tab = t }
+                    }
+                }
+                Box(Modifier.matchParentSize().wrapContentWidth(Alignment.End).width(BAND).softEdgeEnd(slide))
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(14.dp))
             Word("find", pixel(14.sp, Ink.mid), touch = 8.dp) { pages.open(Page.Find) }
-            Spacer(Modifier.width(18.dp))
+            Spacer(Modifier.width(14.dp))
             Cog { pages.open(Page.Settings) }
         }
       }
@@ -341,11 +408,12 @@ private fun RecordTile(a: Album, modifier: Modifier, onClick: () -> Unit) {
 
 /**
  * A song as words. A tap plays (from there, in its list); held, its options open under it:
- * play next, add to queue, its record, its artist. Swiped right it plays next, left it goes to
+ * play next, add to queue, radio (it, then songs like it), love, add to a playlist (a song the server has), its record, its artist;
+ * in a playlist of yours, remove. Swiped right it plays next, left it goes to
  * the queue's end: the word shows under it as it slides, lit (and ticked) once far enough to count.
  */
 @Composable
-private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onClick: () -> Unit) {
+private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRemove: (() -> Unit)? = null, onClick: () -> Unit) {
     val now by Playback.now.collectAsState()
     val on = now?.song?.id == s.id
     var open by remember { mutableStateOf(false) }
@@ -400,11 +468,16 @@ private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onCli
             done?.let { BasicText(it, style = pixel(11.sp), modifier = Modifier.padding(start = 12.dp, bottom = 3.dp)) }
                 ?: if (s.duration > 0) BasicText(clock(s.duration), style = pixel(11.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp, bottom = 3.dp)) else Unit
         }
-        if (open) Row(Modifier.padding(start = if (number != null) 30.dp else 0.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+        if (open) FlowRow(Modifier.padding(start = if (number != null) 30.dp else 0.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             Word("play next", pixel(13.sp), touch = 8.dp) { open = false; Playback.playNext(s) }
             Word("add to queue", pixel(13.sp), touch = 8.dp) { open = false; Playback.add(s) }
+            Word("radio", pixel(13.sp), touch = 8.dp) { open = false; Playback.startRadio(s) }
             val lovedIds by Loved.ids.collectAsState()
             Word(if (s.id in lovedIds) "unlove" else "love", pixel(13.sp), touch = 8.dp) { open = false; Loved.toggle(s) }
+            val account by Server.account.collectAsState()
+            if (pages != null && account != null && Server.idOf(s) != null)
+                Word("add to playlist", pixel(13.sp), touch = 8.dp) { open = false; pages.open(Page.AddTo(s)) }
+            onRemove?.let { Word("remove", pixel(13.sp), touch = 8.dp) { open = false; it() } }
             if (pages != null && number == null && s.album.isNotEmpty() && !s.tube) Word("record", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Record(s.albumId)) }
             if (pages != null) Word("artist", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Artist(s.albumArtist)) }
         }
@@ -452,7 +525,14 @@ private fun RecordPage(id: String, pages: Pages) {
 /** A playlist's page: its name big, play and shuffle, its songs in its order. */
 @Composable
 private fun PlaylistPage(id: String, name: String, pages: Pages) {
-    val songs by androidx.compose.runtime.produceState<List<Song>?>(null, id) { value = Server.playlist(id) }
+    val edited by Server.edited.collectAsState()
+    var songs by remember { mutableStateOf<List<Song>?>(null) }
+    LaunchedEffect(id, edited) { songs = Server.playlist(id) }
+    val lists by Server.playlists.collectAsState()
+    val mine = lists.firstOrNull { it.id == id }?.mine == true
+    val scope = rememberCoroutineScope()
+    var sure by remember { mutableStateOf(false) }
+    LaunchedEffect(sure) { if (sure) { delay(3_000); sure = false } }
     val list = rememberLazyListState()
     FrostedPage(onClose = { pages.back() }) { frost, top -> LazyColumn(
         state = list,
@@ -473,11 +553,20 @@ private fun PlaylistPage(id: String, name: String, pages: Pages) {
                 Word("play", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all, 0) }
                 Word("shuffle", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.play(all.shuffled(), 0) }
             }
+            // deleting asks once more: the word says so, lit, for a moment
+            if (mine) Word(if (sure) "delete it" else "delete", pixel(12.sp, if (sure) Ink.ink else Ink.mid), Modifier.padding(top = 10.dp), touch = 8.dp) {
+                if (!sure) sure = true else scope.launch { if (Server.deletePlaylist(id)) pages.back() }
+            }
             Spacer(Modifier.height(14.dp))
         }
         val all = songs.orEmpty()
         // no keys: a playlist can hold one song twice
-        itemsIndexed(all) { i, s -> SongRow(s, pages = pages) { Playback.play(all, i) } }
+        itemsIndexed(all) { i, s ->
+            SongRow(s, pages = pages, onRemove = if (mine) ({
+                songs = all.filterIndexed { j, _ -> j != i }    // gone at once; the server's answer reads it again
+                scope.launch { Server.removeFrom(id, i) }
+            }) else null) { Playback.play(all, i) }
+        }
     } }
 }
 
@@ -650,6 +739,68 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
         val all = songs.orEmpty()
         itemsIndexed(all) { i, s -> SongRow(s, number = "${i + 1}") { Playback.play(all, i) } }
     } }
+}
+
+/** Where a held song goes into a playlist: a new one ("new >", named there), or one of yours. */
+@Composable
+private fun AddToPage(s: Song, pages: Pages) {
+    val lists by Server.playlists.collectAsState()
+    val mine = remember(lists) { lists.filter { it.mine } }
+    val scope = rememberCoroutineScope()
+    var failed by remember { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    FrostedPage(onClose = { pages.back() }) { frost, top -> LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
+    ) {
+        item {
+            BasicText("ADD TO A PLAYLIST", style = headline(36.sp), maxLines = 2)
+            Spacer(Modifier.height(8.dp))
+            BasicText(s.title.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(18.dp))
+            NewPlaylist(s, focused = mine.isEmpty()) { ok -> if (ok) pages.back() else failed = true }
+            if (failed) BasicText("the server didn't take it", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 8.dp))
+            Spacer(Modifier.height(14.dp))
+        }
+        items(mine, key = { it.id }) { pl ->
+            Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
+                onClick = felt { scope.launch { if (Server.addTo(pl.id, s)) pages.back() else failed = true } }).padding(vertical = 9.dp)) {
+                BasicText(pl.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText("${pl.count} ${if (pl.count == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
+            }
+        }
+    } }
+}
+
+/** "new >" and a name: go makes the playlist on the server (with `song` in it, if there's one). */
+@Composable
+private fun NewPlaylist(song: Song?, focused: Boolean = false, onMade: (Boolean) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val focus = remember { FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    if (focused) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    fun make() {
+        val n = name.trim()
+        if (n.isEmpty()) return
+        scope.launch {
+            val ok = Server.makePlaylist(n, song)
+            if (ok) { name = ""; keyboard?.hide() }
+            onMade(ok)
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BasicText("new > ", style = pixel(14.sp, Ink.dim))
+        BasicTextField(
+            name, { name = it }, singleLine = true,
+            textStyle = pixel(14.sp), cursorBrush = SolidColor(Ink.ink),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { make() }),
+            modifier = Modifier.weight(1f).focusRequester(focus),
+        )
+        if (name.isNotBlank()) Word("make", pixel(14.sp), touch = 8.dp) { make() }
+    }
 }
 
 @Composable

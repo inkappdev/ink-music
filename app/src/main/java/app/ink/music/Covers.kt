@@ -31,7 +31,8 @@ object Covers {
     fun kept(album: String): Cover? = kept.get(album)
 
     suspend fun of(ctx: Context, song: Song, px: Int = 640): Cover? {
-        kept.get(song.albumId)?.let { return it }
+        // the kept one, unless it's smaller than asked (a share card's cover is bigger than the screens')
+        kept.get(song.albumId)?.takeIf { it.image.width >= px * 9 / 10 }?.let { return it }
         if (song.albumId in none) return null
         return withContext(Dispatchers.IO) {
             val bmp = try {

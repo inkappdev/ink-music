@@ -87,6 +87,12 @@ fun QueuePage(onClose: () -> Unit) {
                     if (queue.isEmpty()) "nothing queued" else "${queue.size} songs   hold one to move it",
                     style = pixel(11.sp, Ink.mid),
                 )
+                // radio: lit, the queue's end brings more like it
+                val on = now?.radio != false
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Word("radio", pixel(13.sp, if (on) Ink.ink else Ink.dim), touch = 8.dp) { Playback.radio(!on) }
+                    BasicText(if (on) "  then more like these" else "  stops at the end", style = pixel(11.sp, Ink.mid))
+                }
             }
             Word("close", pixel(11.sp, Ink.mid), touch = 10.dp, onClick = onClose)
         }

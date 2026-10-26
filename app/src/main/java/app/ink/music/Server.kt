@@ -166,7 +166,16 @@ object Server {
             rate = o.optInt("samplingRate"),
             format = o.optString("suffix").lowercase(),
             mime = o.optString("contentType"),
+            gain = gainOf(o, "trackGain", "trackPeak"),
+            albumGain = gainOf(o, "albumGain", "albumPeak"),
         )
+    }
+
+    /** OpenSubsonic's ReplayGain (dB); a 0 gain with a 0 peak is none read. */
+    private fun gainOf(o: JSONObject, gain: String, peak: String): Float? {
+        val rg = o.optJSONObject("replayGain") ?: return null
+        if (!rg.has(gain) || (rg.optDouble(gain) == 0.0 && rg.optDouble(peak, 0.0) == 0.0)) return null
+        return rg.optDouble(gain).toFloat()
     }
 
     /** A record's cover from the server, at about `px` a side; null if there's none. */
@@ -180,41 +189,97 @@ object Server {
         } finally { c.disconnect() }
     }
 
-    /**
-     * Tells the server a song was heard (`done`: played enough to count, else "playing now"),
-     * from the player's process. Nothing comes back that matters; a miss is let go.
-     */
-    /** A playlist on the server: its name and how many songs. */
-    data class Playlist(val id: String, val name: String, val count: Int)
+    /** A playlist on the server: its name, how many songs, and whether it's yours (only yours can change). */
+    data class Playlist(val id: String, val name: String, val count: Int, val mine: Boolean)
 
     private val _playlists = MutableStateFlow<List<Playlist>>(emptyList())
     val playlists: StateFlow<List<Playlist>> = _playlists
+    /** Bumped on every change made here: a playlist's page reads it again. */
+    val edited = MutableStateFlow(0)
 
     /** The server's playlists, read anew. */
     fun readPlaylists() {
         val a = _account.value ?: return
-        scope.launch {
-            val list = runCatching { call(a, "getPlaylists")?.optJSONObject("playlists")?.optJSONArray("playlist") }.getOrNull() ?: return@launch
-            _playlists.value = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
-                .map { Playlist(it.optString("id"), it.optString("name").ifEmpty { "untitled" }, it.optInt("songCount")) }
-                .sortedBy { Library.sortName(it.name) }
-        }
+        scope.launch { readPlaylistsNow(a) }
     }
 
-    /** A playlist's songs, in its order (as the library has them; one the library hasn't read yet, made from the answer). */
+    private fun readPlaylistsNow(a: Account) {
+        val list = runCatching { call(a, "getPlaylists")?.optJSONObject("playlists")?.optJSONArray("playlist") }.getOrNull() ?: return
+        _playlists.value = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+            .map { Playlist(it.optString("id"), it.optString("name").ifEmpty { "untitled" }, it.optInt("songCount"),
+                it.optString("owner").let { o -> o.isEmpty() || o == a.user }) }
+            .sortedBy { Library.sortName(it.name) }
+    }
+
+    /** A playlist's songs, in its order (as the library has them, the phone's copy first; one the library hasn't read yet, made from the answer). */
     suspend fun playlist(id: String): List<Song> = withContext(Dispatchers.IO) {
         val a = _account.value ?: return@withContext emptyList()
         val entries = runCatching { call(a, "getPlaylist", "id" to id)?.optJSONObject("playlist")?.optJSONArray("entry") }.getOrNull()
             ?: return@withContext emptyList()
         (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }.map { o ->
-            Library.song("n" + o.optString("id")) ?: song(a, o, emptyMap())
+            val sid = "n" + o.optString("id")
+            Library.mine(sid)?.let(Library::song) ?: Library.song(sid) ?: song(a, o, emptyMap())
         }
+    }
+
+    /** The id a song goes into a playlist by: the server's, or a phone song's twin there; null when the server hasn't it. */
+    fun idOf(s: Song): String? = (if (s.server) s.id else Library.twin(s.id))?.removePrefix("n")
+
+    /** A new playlist (with `song` in it, if given); false when the server said no. */
+    suspend fun makePlaylist(name: String, song: Song?): Boolean = change {
+        val params = listOfNotNull("name" to name, song?.let(::idOf)?.let { "songId" to it })
+        call(it, "createPlaylist", *params.toTypedArray())
+    }
+
+    /** `song` at the end of a playlist. */
+    suspend fun addTo(playlist: String, song: Song): Boolean = change {
+        call(it, "updatePlaylist", "playlistId" to playlist, "songIdToAdd" to (idOf(song) ?: return@change null))
+    }
+
+    /** The song at `index` (from 0) out of a playlist. */
+    suspend fun removeFrom(playlist: String, index: Int): Boolean = change {
+        call(it, "updatePlaylist", "playlistId" to playlist, "songIndexToRemove" to index)
+    }
+
+    suspend fun deletePlaylist(playlist: String): Boolean = change { call(it, "deletePlaylist", "id" to playlist) }
+
+    /** A change to the server's playlists: made, then the list read again; true if the server said ok. */
+    private suspend fun change(ask: (Account) -> JSONObject?): Boolean = withContext(Dispatchers.IO) {
+        val a = _account.value ?: return@withContext false
+        val ok = runCatching { ask(a)?.optString("status") == "ok" }.getOrDefault(false)
+        if (ok) { readPlaylistsNow(a); edited.value++ }
+        ok
     }
 
     /** Stars (or unstars) a server song: your love, as the server keeps it. */
     fun star(songId: String, on: Boolean) {
         val a = _account.value ?: return
         runCatching { call(a, if (on) "star" else "unstar", "id" to songId.removePrefix("n")) }
+    }
+
+    /**
+     * Tells the server a song was heard (`done`: played enough to count, else "playing now"),
+     * from the player's process. Nothing comes back that matters; a miss is let go.
+     */
+    /**
+     * Songs like this one in your library (Navidrome asks Last.fm, then plays what you have), from
+     * either process (blocking). A song not the server's is found there by its title and artist first.
+     */
+    fun similar(c: Context, id: String, title: String, artist: String): List<Song> {
+        val a = _account.value ?: read(c) ?: return emptyList()
+        return runCatching {
+            val sid = if (id.startsWith("n")) id.removePrefix("n") else {
+                val found = call(a, "search3", "query" to title, "songCount" to 10, "artistCount" to 0, "albumCount" to 0)
+                    ?.optJSONObject("searchResult3")?.optJSONArray("song") ?: return emptyList()
+                val who = artist.lowercase().substringBefore(",").trim()
+                (0 until found.length()).mapNotNull { found.optJSONObject(it) }
+                    .firstOrNull { it.optString("title").equals(title, true) && it.optString("artist").lowercase().contains(who) }
+                    ?.optString("id") ?: return emptyList()
+            }
+            val list = call(a, "getSimilarSongs2", "id" to sid, "count" to 40)?.optJSONObject("similarSongs2")?.optJSONArray("song")
+                ?: return emptyList()
+            (0 until list.length()).mapNotNull { list.optJSONObject(it) }.map { song(a, it, emptyMap()) }.filter { it.id != "n$sid" }
+        }.getOrDefault(emptyList())
     }
 
     fun scrobble(c: Context, songId: String, done: Boolean) {

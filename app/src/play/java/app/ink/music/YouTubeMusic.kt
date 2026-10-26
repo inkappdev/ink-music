@@ -9,4 +9,6 @@ object YouTubeMusic {
     suspend fun search(q: String) = TubeFound()
     suspend fun album(a: TubeAlbum): List<Song> = emptyList()
     fun stream(id: String, forSpeaker: Boolean): Pair<String, String>? = null
+    fun related(id: String): List<Song> = emptyList()
+    fun find(title: String, artist: String): Song? = null
 }

@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.atan2
 
@@ -129,6 +130,8 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}) {
         val sing by Lyrics.on.collectAsState()
         val lyric = rememberLyric(n, sing)
         val look by Looks.on.collectAsState()
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val share = { scope.launch { ShareCard.share(ctx, n, look) }; Unit }
         Column(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)).navigationBarsPadding(),
         ) {
@@ -152,11 +155,11 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}) {
                     if (withLyrics && lyric != null) {
                         LyricsBlock(lyric, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp, bottom = 20.dp))
                         Scrubber(n, accent, scrub)
-                        Song(n, dir, small = true, scrub, onOpen)
+                        Song(n, dir, small = true, scrub, onOpen, share)
                     } else {
                         Spacer(Modifier.weight(1f))
                         Scrubber(n, accent, scrub)
-                        Song(n, dir, small = false, scrub, onOpen)
+                        Song(n, dir, small = false, scrub, onOpen, share)
                         Spacer(Modifier.weight(.4f))
                     }
                 }
@@ -229,7 +232,7 @@ private val SLEEPS = listOf(0L, 15 * 60_000L, 30 * 60_000L, 60 * 60_000L, Player
  * lyrics up), the cover at 104 dp with the words beside it. A new song pushes in.
  */
 @Composable
-private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) -> Unit) {
+private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) -> Unit, onShare: () -> Unit) {
     AnimatedContent(
         targetState = n,
         contentKey = { it.song?.id ?: (it.title + it.artist) },
@@ -251,7 +254,10 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                     Heart(t.song, 2.dp)
                 }
                 Spacer(Modifier.height(6.dp))
-                FadeText(t.artist.lowercase(), pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row {
+                    FadeText(t.artist.lowercase(), pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Word("share", pixel(12.sp, Ink.mid), Modifier.padding(start = 12.dp), onClick = onShare)
+                }
             }
         } else Column {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -272,7 +278,8 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                 Spacer(Modifier.height(4.dp))
             }
             // the artist and the record, each a way to its page
-            Row {
+            Row(Modifier.fillMaxWidth()) {
+              Row(Modifier.weight(1f)) {
                 val song = t.song
                 FadeText(t.artist.lowercase(), pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).clickable(remember { MutableInteractionSource() }, indication = null,
@@ -283,6 +290,9 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                         modifier = Modifier.weight(1f, fill = false).clickable(remember { MutableInteractionSource() }, indication = null,
                             onClick = felt { song?.let { onOpen(Page.Record(it.albumId)) } }))
                 }
+              }
+                // the song as a poster, for a story or a message
+                Word("share", pixel(12.sp, Ink.mid), Modifier.padding(start = 12.dp), onClick = onShare)
             }
         }
     }
