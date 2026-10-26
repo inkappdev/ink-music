@@ -51,8 +51,9 @@ art is the only colour on screen.
 ## Free, and yours
 
 No ads, no accounts, no tracking. Nothing of yours leaves the phone except to your own server.
-A song's artist and title go to lrclib.net for its lyrics. What you've played is kept on the
-phone only.
+A song's artist and title go to lrclib.net for its lyrics; what you search for and the artists you
+pick go to YouTube Music (the `full` build); the radio list comes from radio-browser.info. What
+you've played is kept on the phone only.
 
 ## Get it
 

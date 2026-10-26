@@ -27,7 +27,7 @@
 </ul>
 
 <p><b>Free, and yours</b></p>
-<p>No ads, no accounts, no tracking. Nothing of yours leaves the phone except to your own server; a song's artist and title go to lrclib.net for its lyrics. What you've played is kept on the phone only.</p>
+<p>No ads, no accounts, no tracking. Nothing of yours leaves the phone except to your own server; a song's artist and title go to lrclib.net for its lyrics, what you search for and the artists you pick go to YouTube Music, and the radio list comes from radio-browser.info. What you've played is kept on the phone only.</p>
 
 <p>Free and open source (GPL-3.0). From the makers of ink, the launcher for people who listen.</p>
 
