@@ -226,7 +226,7 @@ private val SLEEPS = listOf(0L, 15 * 60_000L, 30 * 60_000L, 60 * 60_000L, Player
 /**
  * The song under the line: the cover (its clickwheel: circle a thumb round it to scrub, tap to
  * play / pause) and its words. Big, the cover across the width and the words under it; small (the
- * lyrics up), the cover at 72 dp with the words beside it. A new song pushes in.
+ * lyrics up), as the mini player: the cover at 64 dp, the words beside it. A new song pushes in.
  */
 @Composable
 private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) -> Unit) {
@@ -242,15 +242,16 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
         label = "push",
     ) { t ->
         val live by rememberUpdatedState(t)
-        if (small) Row {
-            Sleeve(t, 72.dp, Modifier.clickwheel({ live }, scrub))
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f).padding(top = 4.dp)) {
-                Row {
-                    FadeText(t.title.uppercase(), headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        // small, as the mini player along the library's foot: the same cover, the same words
+        if (small) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Sleeve(t, 64.dp, Modifier.clickwheel({ live }, scrub))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    FadeText(t.title.uppercase(), headline(20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Heart(t.song, 2.dp)
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
                 FadeText(t.artist.lowercase(), pixel(11.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else Column {

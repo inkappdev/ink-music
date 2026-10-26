@@ -78,6 +78,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.layout.onSizeChanged
@@ -260,7 +270,8 @@ private fun LibraryPage(pages: Pages) {
             }
             tab == "loved" -> {
                 val lovedIds by Loved.ids.collectAsState()
-                val theirs = remember(songs, lovedIds) { songs.filter { it.id in lovedIds } }
+                val tube by Loved.tube.collectAsState()
+                val theirs = remember(songs, lovedIds, tube) { (songs.filter { it.id in lovedIds } + tube).sortedBy { Library.sortName(it.title) } }
                 LazyColumn(state = songList, contentPadding = pad) {
                     itemsIndexed(theirs, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { Playback.play(theirs, i) }) }
                 }
@@ -330,7 +341,8 @@ private fun RecordTile(a: Album, modifier: Modifier, onClick: () -> Unit) {
 
 /**
  * A song as words. A tap plays (from there, in its list); held, its options open under it:
- * play next, add to queue, its record, its artist.
+ * play next, add to queue, its record, its artist. Swiped right it plays next, left it goes to
+ * the queue's end: the word shows under it as it slides, lit (and ticked) once far enough to count.
  */
 @Composable
 private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onClick: () -> Unit) {
@@ -339,12 +351,43 @@ private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onCli
     var open by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val tap = felt(then = onClick)
+    val scope = rememberCoroutineScope()
+    val slid = remember { Animatable(0f) }
+    var armed by remember { mutableIntStateOf(0) }    // 1: play next, -1: to the queue's end
+    var done by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(done) { if (done != null) { delay(1_400); done = null } }
+    val reach = with(LocalDensity.current) { SWIPE.toPx() }
+    Box(Modifier.fillMaxWidth()) {
+        if (slid.value != 0f) Row(Modifier.matchParentSize(), verticalAlignment = Alignment.CenterVertically) {
+            if (slid.value > 0) BasicText("play next", style = pixel(13.sp, if (armed == 1) Ink.ink else Ink.dim))
+            Spacer(Modifier.weight(1f))
+            if (slid.value < 0) BasicText("add to queue", style = pixel(13.sp, if (armed == -1) Ink.ink else Ink.dim))
+        }
     Column(
-        Modifier.fillMaxWidth().pointerInput(s.id) {
+        Modifier.fillMaxWidth().offset { IntOffset(slid.value.roundToInt(), 0) }.background(Ink.black).pointerInput(s.id) {
             detectTapGestures(
                 onTap = { if (open) open = false else tap() },
                 onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); open = !open },
             )
+        }.pointerInput(s.id) {
+            var pulled = 0f
+            fun letGo(act: Boolean) {
+                if (act) when (armed) {
+                    1 -> { Playback.playNext(s); done = "next" }
+                    -1 -> { Playback.add(s); done = "queued" }
+                }
+                armed = 0; pulled = 0f
+                scope.launch { slid.animateTo(0f, tween(Motion.EXIT, easing = Motion.expo)) }
+            }
+            detectHorizontalDragGestures(onDragEnd = { letGo(true) }, onDragCancel = { letGo(false) }) { change, dx ->
+                change.consume()
+                pulled += dx
+                // past the reach it slows, as if held
+                val past = (kotlin.math.abs(pulled) - reach).coerceAtLeast(0f)
+                scope.launch { slid.snapTo(kotlin.math.sign(pulled) * (kotlin.math.abs(pulled) - past * .7f)) }
+                val at = when { pulled > reach -> 1; pulled < -reach -> -1; else -> 0 }
+                if (at != armed) { armed = at; if (at != 0) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+            }
         }.padding(vertical = 9.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
@@ -353,17 +396,19 @@ private fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onCli
                 BasicText(s.title.uppercase(), style = headline(19.sp, if (on || now == null) Ink.ink else Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (number == null) BasicText(s.artist.lowercase(), style = pixel(10.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (s.duration > 0) BasicText(clock(s.duration), style = pixel(11.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp, bottom = 3.dp))
+            // a swipe's word stays a moment where the length was: it's done
+            done?.let { BasicText(it, style = pixel(11.sp), modifier = Modifier.padding(start = 12.dp, bottom = 3.dp)) }
+                ?: if (s.duration > 0) BasicText(clock(s.duration), style = pixel(11.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp, bottom = 3.dp)) else Unit
         }
         if (open) Row(Modifier.padding(start = if (number != null) 30.dp else 0.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             Word("play next", pixel(13.sp), touch = 8.dp) { open = false; Playback.playNext(s) }
             Word("add to queue", pixel(13.sp), touch = 8.dp) { open = false; Playback.add(s) }
             val lovedIds by Loved.ids.collectAsState()
             Word(if (s.id in lovedIds) "unlove" else "love", pixel(13.sp), touch = 8.dp) { open = false; Loved.toggle(s) }
-            if (pages != null && number == null) Word("record", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Record(s.albumId)) }
+            if (pages != null && number == null && s.album.isNotEmpty() && !s.tube) Word("record", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Record(s.albumId)) }
             if (pages != null) Word("artist", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Artist(s.albumArtist)) }
         }
-    }
+    }}
 }
 
 /** A record's page: its cover, its name, its songs as words; a tap plays from there. */
@@ -372,14 +417,14 @@ private fun RecordPage(id: String, pages: Pages) {
     val albums by Library.albums.collectAsState()
     val a = albums.firstOrNull { it.id == id } ?: return
     val list = rememberLazyListState()
-    FrostedPage { frost, top -> LazyColumn(
+    FrostedPage(onClose = { pages.back() }) { frost, top -> LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                CoverOf(a.songs.first(), a.title, Modifier.size(minOf(maxWidth, 360.dp)))
+            BoxWithConstraints(Modifier.bleed(20.dp), contentAlignment = Alignment.Center) {
+                CoverOf(a.songs.first(), a.title, Modifier.size(minOf(maxWidth, 560.dp)))
             }
             Spacer(Modifier.height(18.dp))
             BasicText(a.title.uppercase(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -409,7 +454,7 @@ private fun RecordPage(id: String, pages: Pages) {
 private fun PlaylistPage(id: String, name: String, pages: Pages) {
     val songs by androidx.compose.runtime.produceState<List<Song>?>(null, id) { value = Server.playlist(id) }
     val list = rememberLazyListState()
-    FrostedPage { frost, top -> LazyColumn(
+    FrostedPage(onClose = { pages.back() }) { frost, top -> LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
@@ -444,7 +489,7 @@ private fun ArtistPage(name: String, pages: Pages) {
     val records = remember(albums, name) { albums.filter { it.artist == name } }
     val theirs = remember(songs, name) { songs.filter { name in it.artist.split(", ") || it.albumArtist == name } }
     val list = rememberLazyListState()
-    FrostedPage { frost, top -> LazyColumn(
+    FrostedPage(onClose = { pages.back() }) { frost, top -> LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
@@ -579,13 +624,15 @@ private fun tubeFace(a: TubeAlbum) = Song(
 private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
     val songs by androidx.compose.runtime.produceState<List<Song>?>(null, a.url) { value = YouTubeMusic.album(a) }
     val list = rememberLazyListState()
-    FrostedPage { frost, top -> LazyColumn(
+    FrostedPage(onClose = { pages.back() }) { frost, top -> LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
-            BoxWithConstraints(Modifier.fillMaxWidth()) { CoverOf(remember(a.url) { tubeFace(a) }, a.title, Modifier.size(minOf(maxWidth, 360.dp))) }
+            BoxWithConstraints(Modifier.bleed(20.dp), contentAlignment = Alignment.Center) {
+                CoverOf(remember(a.url) { tubeFace(a) }, a.title, Modifier.size(minOf(maxWidth, 560.dp)))
+            }
             Spacer(Modifier.height(18.dp))
             BasicText(a.title.uppercase(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
@@ -615,20 +662,47 @@ val BAND = 16.dp
 
 /**
  * A page that scrolls on under the status bar, frosted there (its band below it). `content` gets
- * the frost its list is the source of, and the status bar's height to start below.
+ * the frost its list is the source of, and how far down to start: below the status bar, and
+ * below "close" when the page has one (kept at the top, on black, however far it's scrolled).
  */
 @Composable
-fun FrostedPage(content: @Composable (HazeState, Dp) -> Unit) {
+fun FrostedPage(onClose: (() -> Unit)? = null, content: @Composable (HazeState, Dp) -> Unit) {
     val frost = rememberHazeState()
-    val top = bars.asPaddingValues().calculateTopPadding()
+    val bar = bars.asPaddingValues().calculateTopPadding()
+    val top = bar + if (onClose != null) CLOSE_ROW else 0.dp
     Box(Modifier.fillMaxSize().background(Ink.black)) {
         content(frost, top)
         Column(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(top).background(Ink.black))
+            Box(Modifier.fillMaxWidth().height(bar).background(Ink.black))
+            if (onClose != null) Row(
+                Modifier.fillMaxWidth().height(CLOSE_ROW).background(Ink.black).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal))
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Spacer(Modifier.weight(1f))
+                Word("close", pixel(11.sp, Ink.mid), touch = 10.dp, onClick = onClose)
+            }
             Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = false))
         }
     }
 }
+
+/** How far a song row is swiped before it counts. */
+private val SWIPE = 96.dp
+
+/**
+ * Full width, past the list's side margins (`by` each side): a cover edge to edge. Its height
+ * says nothing of the margins, so what's under it lines up as usual.
+ */
+private fun Modifier.bleed(by: Dp) = layout { m, c ->
+    val px = by.roundToPx()
+    val w = c.maxWidth + 2 * px
+    val p = m.measure(c.copy(minWidth = w, maxWidth = w))
+    layout(c.maxWidth, p.height) { p.place(-px, 0) }
+}
+
+/** The row "close" sits in, at a page's top. */
+private val CLOSE_ROW = 40.dp
 
 /** A record's cover, or ink's own sleeve with its name when the files carry none. */
 @Composable

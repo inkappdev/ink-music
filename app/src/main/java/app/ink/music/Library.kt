@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 /**
  * A song, from the phone's files or the server. Ids carry their source: "l123" a file (the media
@@ -51,6 +52,16 @@ data class Song(
         if (bits > 0 && rate > 0) "$bits/" + (rate / 1000.0).let { if (it % 1.0 == 0.0) it.toInt().toString() else "%.1f".format(it) } else null).joinToString(" ")
 }
 
+/** A song as kept on disk (the server's songs, loved YouTube songs). */
+fun Song.json(): JSONObject = JSONObject().put("id", id).put("uri", uri.toString()).put("title", title).put("artist", artist)
+    .put("album", album).put("albumId", albumId).put("albumArtist", albumArtist).put("duration", duration)
+    .put("disc", disc).put("track", track).put("year", year).put("art", art ?: "")
+    .put("bits", bits).put("rate", rate).put("format", format).put("mime", mime)
+
+fun songOf(o: JSONObject) = Song(o.getString("id"), Uri.parse(o.getString("uri")), o.getString("title"), o.getString("artist"),
+    o.getString("album"), o.getString("albumId"), o.getString("albumArtist"), o.getLong("duration"), o.getInt("disc"), o.getInt("track"),
+    o.getInt("year"), o.optString("art").ifEmpty { null }, o.optInt("bits"), o.optInt("rate"), o.optString("format"), o.optString("mime"))
+
 /** A record: its songs in disc and track order. */
 data class Album(val id: String, val title: String, val artist: String, val year: Int, val songs: List<Song>) {
     val length get() = songs.sumOf { it.duration }
@@ -71,6 +82,8 @@ object Library {
     private var byId: Map<String, Song> = emptyMap()
     private var local: List<Song> = emptyList()
     private var remote: List<Song> = emptyList()
+    /** A phone's song that's on the server too: its server twin's id (its love is the twin's star). */
+    @Volatile private var twins: Map<String, String> = emptyMap()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var started = false
@@ -80,6 +93,9 @@ object Library {
         ctx.checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     fun song(id: String): Song? = byId[id] ?: if (id.startsWith("y")) YouTubeMusic.known(id) else null
+
+    /** The server's copy of a phone's song, if it has one. */
+    fun twin(id: String): String? = twins[id]
 
     /** The server's songs, all of them (an empty list: signed out). */
     @Synchronized fun putServer(songs: List<Song>) { remote = songs; publish() }
@@ -139,18 +155,40 @@ object Library {
     }
 
     private fun publish() {
-        val all = local + remote
-        val albums = all.groupBy { it.albumId }.map { (id, songs) ->
+        // a record both on the phone and on the server (copied down from it) is shown once: the
+        // phone's songs (no network to play them), the server's for any the phone hasn't
+        val mine = local.filter { it.album.isNotEmpty() }.groupBy { recordKey(it) }
+        val pairs = HashMap<String, String>()
+        val theirs = remote.mapNotNull { s ->
+            val there = mine[recordKey(s)] ?: return@mapNotNull s
+            val same = there.firstOrNull { it.id !in pairs && sameSong(it, s) }
+            if (same != null) { pairs[same.id] = s.id; null } else s.copy(albumId = there.first().albumId)
+        }
+        val all = local + theirs
+        // a song with no record (Navidrome's "[Unknown Album]") isn't shown as one
+        val albums = all.filter { it.album.isNotEmpty() }.groupBy { it.albumId }.map { (id, songs) ->
             val first = songs.first()
             Album(
-                id, first.album.ifEmpty { first.title }, songs.groupingBy { it.albumArtist }.eachCount().maxBy { it.value }.key,
+                id, first.album, songs.groupingBy { it.albumArtist }.eachCount().maxBy { it.value }.key,
                 songs.maxOf { it.year }, songs.sortedWith(compareBy({ it.disc }, { it.track }, { it.title.lowercase() })),
             )
         }.sortedWith(compareBy({ sortName(it.artist) }, { it.year }, { it.title.lowercase() }))
-        byId = all.associateBy { it.id }
+        // the twins stay findable by id (a queue kept, a playlist), though not listed
+        byId = (all + remote.filter { it.id in pairs.values }).associateBy { it.id }
+        twins = pairs
         _songs.value = all.sortedBy { sortName(it.title) }
         _albums.value = albums
+        Loved.relink()
     }
+
+    /** The same record wherever it's from: its name and whose it is, case and marks aside. */
+    private fun recordKey(s: Song) = plain(s.album) + "/" + plain(s.albumArtist)
+
+    /** The same song on one record: the same name, and the same place unless one doesn't know its place. */
+    private fun sameSong(a: Song, b: Song) = plain(a.title) == plain(b.title) &&
+        (a.track == 0 || b.track == 0 || (a.disc == b.disc && a.track == b.track))
+
+    private fun plain(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
 
     /** "Air; Beth Hirsch" as said: "Air, Beth Hirsch". "<unknown>" is no one. */
     private fun said(s: String?) = s?.trim()?.takeIf { it.isNotEmpty() && it != "<unknown>" }

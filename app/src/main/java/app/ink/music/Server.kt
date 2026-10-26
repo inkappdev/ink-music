@@ -153,7 +153,7 @@ object Server {
             uri = Uri.parse(url(a, "stream", "id" to id)),
             title = o.optString("title").ifEmpty { "untitled" },
             artist = artist.replace("; ", ", ").replace(" • ", ", "),
-            album = o.optString("album"),
+            album = record(o.optString("album")),
             albumId = "na$album",
             albumArtist = (recordArtist[album] ?: o.optString("displayAlbumArtist").ifEmpty { artist.substringBefore(", ") })
                 .ifEmpty { "unknown" },
@@ -240,26 +240,16 @@ object Server {
     }
 
     private fun keep(c: Context, songs: List<Song>) = runCatching {
-        val arr = JSONArray()
-        songs.forEach { s ->
-            arr.put(JSONObject().put("id", s.id).put("uri", s.uri.toString()).put("title", s.title).put("artist", s.artist)
-                .put("album", s.album).put("albumId", s.albumId).put("albumArtist", s.albumArtist).put("duration", s.duration)
-                .put("disc", s.disc).put("track", s.track).put("year", s.year).put("art", s.art ?: "")
-                .put("bits", s.bits).put("rate", s.rate).put("format", s.format).put("mime", s.mime))
-        }
-        songsFile(c).writeText(arr.toString())
+        songsFile(c).writeText(JSONArray().apply { songs.forEach { put(it.json()) } }.toString())
     }
 
     private fun kept(c: Context): List<Song>? = runCatching {
         val arr = JSONArray(songsFile(c).readText())
-        (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            Song(o.getString("id"), Uri.parse(o.getString("uri")), o.getString("title"), o.getString("artist"), o.getString("album"),
-                o.getString("albumId"), o.getString("albumArtist"), o.getLong("duration"), o.getInt("disc"), o.getInt("track"),
-                o.getInt("year"), o.optString("art").ifEmpty { null },
-                o.optInt("bits"), o.optInt("rate"), o.optString("format"), o.optString("mime"))
-        }
+        (0 until arr.length()).map { i -> songOf(arr.getJSONObject(i)).let { it.copy(album = record(it.album)) } }
     }.getOrNull()
+
+    /** Navidrome files a song with no album tag under "[Unknown Album]": no record. */
+    private fun record(name: String) = if (name == "[Unknown Album]") "" else name
 
     private fun md5(s: String) = MessageDigest.getInstance("MD5").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 }

@@ -33,14 +33,19 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 
 /**
  * The songs you love: a server song's love is its star on the server (so the web player and every
- * other app agree, and a star made elsewhere shows here); a file's is kept on the phone.
+ * other app agree, and a star made elsewhere shows here), and so is a phone's song the server has
+ * too; a file's own is kept on the phone, and a YouTube song's, with its words (it's in no library).
  */
 object Loved {
     private val _ids = MutableStateFlow<Set<String>>(emptySet())
     val ids: StateFlow<Set<String>> = _ids
+    private val _tube = MutableStateFlow<List<Song>>(emptyList())
+    /** The YouTube songs loved, to list and play though no search found them this run. */
+    val tube: StateFlow<List<Song>> = _tube
     private var local: Set<String> = emptySet()
     private var server: Set<String> = emptySet()
     private var app: Context? = null
@@ -52,23 +57,38 @@ object Loved {
         if (app != null) return
         app = c.applicationContext
         local = prefs(c).getStringSet("ids", emptySet())!!.toSet()
+        _tube.value = runCatching {
+            val a = JSONArray(prefs(c).getString("tube", null) ?: "[]")
+            (0 until a.length()).map { songOf(a.getJSONObject(it)) }
+        }.getOrDefault(emptyList())
+        _tube.value.forEach(YouTubeMusic::remember)
         publish()
     }
 
     /** The server's stars, as it last said (a sync). */
     fun putServer(starred: Set<String>) { server = starred; publish() }
 
-    private fun publish() { _ids.value = local + server }
+    /** The library read again: which phone's songs are the server's too. */
+    fun relink() = publish()
+
+    @Synchronized private fun publish() {
+        _ids.value = local + server + _tube.value.map { it.id } + Library.songs.value.filter { Library.twin(it.id) in server }.map { it.id }
+    }
 
     fun toggle(s: Song) {
         val on = s.id !in _ids.value
-        if (s.server) {
-            server = if (on) server + s.id else server - s.id
-            scope.launch { Server.star(s.id, on) }
+        val star = if (s.server) s.id else Library.twin(s.id)
+        if (star != null) {
+            server = if (on) server + star else server - star
+            scope.launch { Server.star(star, on) }
+            if (!on) local = local - s.id   // loved here before the server had it
+        } else if (s.tube) {
+            _tube.value = if (on) _tube.value + s else _tube.value.filter { it.id != s.id }
         } else {
             local = if (on) local + s.id else local - s.id
-            app?.let { prefs(it).edit().putStringSet("ids", local).apply() }
         }
+        app?.let { prefs(it).edit().putStringSet("ids", local)
+            .putString("tube", JSONArray().apply { _tube.value.forEach { put(it.json()) } }.toString()).apply() }
         publish()
     }
 }
