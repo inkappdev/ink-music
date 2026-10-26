@@ -215,7 +215,7 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   a YouTube song playing).
 - `tools/make-icon.py`: the icon (INK with MUSIC in Silkscreen under it, as ink tv's), store icon and feature
   graphic, from the fonts (fontTools, Pillow).
-- GitHub: Bronson made a new ink account (signed in in Firefox, 2026-10-25); `gh` has bronsonsnelling and
+- GitHub: Bronson made a new ink account, hello@inkhome.app (signed in in Firefox, 2026-10-25; commits here are authored with the same address, so GitHub links them to it); `gh` has bronsonsnelling and
   Bronson-Hat, not it yet (`gh auth login`). The repo isn't public yet: Bronson says when.
 
 Test music: `/sdcard/Music` on the S26 holds 56 songs from Bronson's Navidrome library (the
