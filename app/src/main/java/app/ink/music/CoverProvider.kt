@@ -12,7 +12,7 @@ import java.io.File
 
 /**
  * Covers for whatever shows a song outside ink music: Android Auto's screens, the notification and
- * the lock screen. "content://app.ink.music.covers/<song id>": the song's record's cover as a JPEG,
+ * the lock screen. "content://<app id>.covers/<song id>": the song's record's cover as a JPEG,
  * made once a record and kept in the cache. In the player's process, where the library is read for
  * the car. Covers only: nothing else is told (no query answers).
  */
@@ -42,7 +42,7 @@ class CoverProvider : ContentProvider() {
     override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
 
     companion object {
-        const val AUTHORITY = "app.ink.music.covers"
+        const val AUTHORITY = BuildConfig.APPLICATION_ID + ".covers"
         fun of(songId: String): Uri = Uri.parse("content://$AUTHORITY/" + Uri.encode(songId))
     }
 }

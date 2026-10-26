@@ -47,7 +47,7 @@
              in the player's process, where the library is read for the car -->
         <provider
             android:name=".CoverProvider"
-            android:authorities="app.ink.music.covers"
+            android:authorities="${applicationId}.covers"
             android:process=":player"
             android:exported="true" />
 

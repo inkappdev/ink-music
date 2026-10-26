@@ -203,6 +203,9 @@ private fun App() {
         allowed = Library.allowed(ctx)
     }
     LaunchedEffect(allowed) { if (allowed) Library.start(ctx) }
+    // what plays found in the library once it's read (its cover, its record)
+    val library by Library.songs.collectAsState()
+    LaunchedEffect(library) { Playback.refresh() }
 
     val pages = remember { Pages() }
     var playerUp by rememberSaveable { mutableStateOf(false) }

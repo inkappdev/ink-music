@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// the release key, kept out of git: keystore.properties beside settings.gradle.kts (storeFile,
+// storePassword, keyAlias, keyPassword; the key itself in ~/.config/ink-music, backed up apart).
+// Without it release builds are signed as debug builds are (fine for a look, not for a release)
+val release = rootProject.file("keystore.properties").takeIf { it.exists() }
+    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
 
 android {
     namespace = "app.ink.music"
@@ -11,18 +19,28 @@ android {
         applicationId = "app.ink.music"
         minSdk = 31
         targetSdk = 37
-        // the commit count: each release a higher number than the last
-        versionCode = providers.exec { commandLine("git", "rev-list", "--count", "HEAD"); isIgnoreExitValue = true }
-            .standardOutput.asText.get().trim().toIntOrNull() ?: 1
-        versionName = "0.1"
+        // each release: both up (the code by one), and a changelog in fastlane/.../changelogs/<code>.txt
+        versionCode = 30   // above the commit count the early builds used (25 on the S26), so it installs over them
+        versionName = "1.0"
+    }
+
+    signingConfigs {
+        if (release != null) create("release") {
+            storeFile = file(release.getProperty("storeFile"))
+            storePassword = release.getProperty("storePassword")
+            keyAlias = release.getProperty("keyAlias")
+            keyPassword = release.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName(if (release != null) "release" else "debug")
+            // -PbesideDebug: a release build that installs next to the debug one (its own id), to try R8's build
+            if (project.hasProperty("besideDebug")) applicationIdSuffix = ".check"
         }
     }
     buildFeatures { compose = true; buildConfig = true }

@@ -104,6 +104,12 @@ object Playback {
     private var sleepAt = 0L
     private var radio = true
 
+    /**
+     * The library read (again): the queue's songs looked up anew. Connected before the library had
+     * loaded, what plays had no song (so no cover), and paused, no player event would come to fix it.
+     */
+    fun refresh() { readQueue(); update() }
+
     private fun update() {
         if (casting) return
         val c = controller ?: return

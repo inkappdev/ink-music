@@ -147,6 +147,25 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   every 15 s playing) and put back paused when it starts; `onPlaybackResumption` for a headset's
   play or the system's resume card after a restart.
 
+## Releasing (2026-10-25)
+
+- Version in `app/build.gradle.kts` (`versionCode` 30, `versionName` "1.0": 30 because the early builds
+  counted commits and the S26 had 25), raised by hand each release with a changelog,
+  `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The store text, icon, feature graphic and
+  screenshots are fastlane's (IzzyOnDroid and F-Droid read them).
+- The release key: `~/.config/ink-music/ink-music-release.jks` (alias `ink-music`, SHA-256 92:EB:2C:4E:...:E6:63),
+  its passwords in the gitignored `keystore.properties` (a copy beside the key). Lose it and no update will
+  install over a release: Bronson keeps a backup apart.
+- `tools/release.sh`: both builds R8'd and signed, named by version, with SHA256SUMS, in `build/release/`; it
+  refuses the play build if NewPipe is in it. Uploading (a GitHub release) is a separate step, Bronson's call.
+- `-PbesideDebug`: a release build with its own id (`app.ink.music.check`) to try R8's build next to the debug
+  one (`proguard-rules.pro` keeps NewPipe, Rhino and jsoup whole; tried 2026-10-25: library, YouTube search and
+  a YouTube song playing).
+- `tools/make-icon.py`: the icon (INK with MUSIC in Silkscreen under it, as ink tv's), store icon and feature
+  graphic, from the fonts (fontTools, Pillow).
+- GitHub: Bronson made a new ink account (signed in in Firefox, 2026-10-25); `gh` has bronsonsnelling and
+  Bronson-Hat, not it yet (`gh auth login`). The repo isn't public yet: Bronson says when.
+
 Test music: `/sdcard/Music` on the S26 holds 56 songs from Bronson's Navidrome library (the
 Umbrel, `/External/ZIMA_8TB/Media/music`, over `ssh umbrel@umbrel.local`); after an adb push,
 `adb shell content call --uri content://media --method scan_volume --arg external_primary`.
