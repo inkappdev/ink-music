@@ -69,6 +69,16 @@ object Server {
         }
     }
 
+    /** The player's process (the car, covers): the account and the songs kept, and the stars; no sync. */
+    fun startQuiet(c: Context) {
+        if (app != null) return
+        app = c.applicationContext
+        val a = read(c) ?: return
+        _account.value = a
+        kept(c)?.let { Library.putServer(it); count.value = it.size }
+        Loved.putServer(c.getSharedPreferences("loved", Context.MODE_PRIVATE).getStringSet("server", emptySet())!!.toSet())
+    }
+
     suspend fun signIn(c: Context, address: String, user: String, password: String): SignIn = withContext(Dispatchers.IO) {
         val base = address.trim().trimEnd('/').let { if ("://" in it) it else "http://$it" }
         val salt = ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
@@ -211,6 +221,13 @@ object Server {
             .sortedBy { Library.sortName(it.name) }
     }
 
+    /** The server's playlists, asked now (blocking; the car's lists), else as last read. */
+    fun playlistsNow(c: Context): List<Playlist> {
+        val a = _account.value ?: read(c) ?: return emptyList()
+        readPlaylistsNow(a)
+        return _playlists.value
+    }
+
     /** A playlist's songs, in its order (as the library has them, the phone's copy first; one the library hasn't read yet, made from the answer). */
     suspend fun playlist(id: String): List<Song> = withContext(Dispatchers.IO) {
         val a = _account.value ?: return@withContext emptyList()
@@ -249,6 +266,23 @@ object Server {
         val ok = runCatching { ask(a)?.optString("status") == "ok" }.getOrDefault(false)
         if (ok) { readPlaylistsNow(a); edited.value++ }
         ok
+    }
+
+    /** A record as the server counts it: how often it's been played, by any app, ever. */
+    data class Played(val face: Song, val plays: Int)
+
+    /** The records played most on the server, all time (Navidrome counts every app's plays). */
+    suspend fun mostPlayed(n: Int): List<Played> = withContext(Dispatchers.IO) {
+        val a = _account.value ?: return@withContext emptyList()
+        val list = runCatching { call(a, "getAlbumList2", "type" to "frequent", "size" to n)?.optJSONObject("albumList2")?.optJSONArray("album") }
+            .getOrNull() ?: return@withContext emptyList()
+        (0 until list.length()).mapNotNull { list.optJSONObject(it) }.filter { it.optInt("playCount") > 0 }.map { o ->
+            // a record's face: enough of a song to show its cover and its name
+            val face = Song(id = "na" + o.optString("id"), uri = Uri.EMPTY, title = o.optString("name"), artist = o.optString("artist"),
+                album = o.optString("name"), albumId = "na" + o.optString("id"), albumArtist = o.optString("artist"),
+                duration = 0, disc = 1, track = 0, year = o.optInt("year"), art = o.optString("coverArt").ifEmpty { null })
+            Played(face, o.optInt("playCount"))
+        }
     }
 
     /** Stars (or unstars) a server song: your love, as the server keeps it. */

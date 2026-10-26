@@ -241,7 +241,8 @@ object Playback {
         .setMediaMetadata(
             MediaMetadata.Builder().setTitle(s.title).setArtist(s.artist).setAlbumTitle(s.album)
                 .setAlbumArtist(s.albumArtist).setTrackNumber(s.track).setIsPlayable(true).setExtras(Levelling.extras(s))
-                .apply { if (s.tube) s.art?.let { setArtworkUri(android.net.Uri.parse(it)) } }.build(),
+                // a cover for the notification, the lock screen and the car: YouTube's link, else ink music's own
+                .setArtworkUri(if (s.tube) s.art?.let(android.net.Uri::parse) else CoverProvider.of(s.id)).build(),
         )
         .build()
 }

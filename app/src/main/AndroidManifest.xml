@@ -37,9 +37,22 @@
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- covers for the car, the notification and the lock screen (Auto reads them from here);
+             in the player's process, where the library is read for the car -->
+        <provider
+            android:name=".CoverProvider"
+            android:authorities="app.ink.music.covers"
+            android:process=":player"
+            android:exported="true" />
+
+        <!-- Android Auto: ink music is a media app there -->
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
 
         <!-- a share card handed to another app (a story, a message) -->
         <provider

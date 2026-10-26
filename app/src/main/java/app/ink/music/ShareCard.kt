@@ -48,6 +48,71 @@ object ShareCard {
         ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** Your year as a poster: the year, the minutes, the artist, song and record heard most. */
+    suspend fun shareYear(ctx: Context, y: Year) {
+        val png = withContext(Dispatchers.Default) {
+            val top = y.records.firstOrNull()?.first
+            val cover = top?.let { h -> Library.song(h.id)?.let { runCatching { Covers.of(ctx, it, 640) }.getOrNull() } }
+            val card = drawYear(ctx, y, cover)
+            val dir = File(ctx.cacheDir, "shared").apply { mkdirs() }
+            File(dir, "ink-music-year.png").also { f -> f.outputStream().use { card.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        }
+        send(ctx, png, "my ${y.year} in music")
+    }
+
+    private fun send(ctx: Context, png: File, text: String) {
+        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".shared", png)
+        val send = Intent(Intent.ACTION_SEND).setType("image/png")
+            .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, text)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(null, uri)
+        ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun drawYear(ctx: Context, y: Year, cover: Cover?): Bitmap {
+        val out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawColor(Ink.black.toArgb())
+        val archivo = ResourcesCompat.getFont(ctx, R.font.archivo_black)
+        val silk = ResourcesCompat.getFont(ctx, R.font.silkscreen)
+        fun pixel(size: Float, color: Color = Ink.mid) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = silk; textSize = size; this.color = color.toArgb() }
+        fun headline(size: Float, color: Color = Ink.ink) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = archivo; textSize = size; this.color = color.toArgb(); letterSpacing = -0.02f
+        }
+        val side = (W - 2 * M).toInt()
+        c.drawText("ink music", M, 250f, pixel(30f))
+        c.drawText("MY YEAR", M, 380f, headline(64f, Ink.mid))
+        c.drawText(y.year.toString(), M, 640f, headline(300f))
+        c.drawText("%,d".format(y.minutes), M, 820f, headline(140f))
+        c.drawText("minutes", M, 880f, pixel(34f))
+        var at = 1000f
+        // the artist heard most, then the song
+        y.artists.firstOrNull()?.let { (a, _) ->
+            c.drawText("top artist", M, at, pixel(30f)); at += 20f
+            layout(a.uppercase(), headline(86f), side, 2).let { c.save(); c.translate(M, at); it.draw(c); c.restore(); at += it.height + 50f }
+        }
+        y.songs.firstOrNull()?.let { (h, _) ->
+            c.drawText("top song", M, at, pixel(30f)); at += 20f
+            layout(h.title.uppercase(), headline(64f), side, 2).let { c.save(); c.translate(M, at); it.draw(c); c.restore(); at += it.height + 14f }
+            layout(h.artist.lowercase(), pixel(30f), side, 1).let { c.save(); c.translate(M, at); it.draw(c); c.restore(); at += it.height + 50f }
+        }
+        // the record heard most, its cover beside its name
+        y.records.firstOrNull()?.let { (h, _) ->
+            val box = 300f
+            val top = maxOf(at, H - 120f - box)
+            val art = cover?.image?.asAndroidBitmap()
+            if (art != null) {
+                val s = minOf(art.width, art.height)
+                c.drawBitmap(art, Rect((art.width - s) / 2, (art.height - s) / 2, (art.width + s) / 2, (art.height + s) / 2),
+                    RectF(M, top, M + box, top + box), Paint(Paint.FILTER_BITMAP_FLAG))
+            } else c.drawRect(M, top, M + box, top + box, Paint().apply { color = Ink.line.toArgb(); style = Paint.Style.STROKE; strokeWidth = 3f })
+            val x = M + box + 40f
+            c.drawText("top record", x, top + 30f, pixel(30f))
+            layout(h.album.uppercase(), headline(56f), (W - M - x).toInt(), 3).let { c.save(); c.translate(x, top + 56f); it.draw(c); c.restore() }
+        }
+        return out
+    }
+
     fun draw(ctx: Context, n: Now, cover: Cover?, look: Look): Bitmap {
         val out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)

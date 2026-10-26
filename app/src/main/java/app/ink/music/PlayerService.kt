@@ -13,21 +13,50 @@ import android.os.Looper
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import androidx.media3.session.SessionError
 import android.os.Bundle
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
+import com.google.common.collect.ImmutableList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * The player, in its own process (`:player`): ExoPlayer behind a media session, so the
  * notification, the lock screen, headphones and Bluetooth buttons, other apps' controls (ink's
- * home among them) and audio focus all come with it. The screens talk to it as a controller.
+ * home among them) and audio focus all come with it. The screens talk to it as a controller; Android
+ * Auto browses it as a library ([Auto]).
  */
-class PlayerService : MediaSessionService() {
-    private var session: MediaSession? = null
+class PlayerService : MediaLibraryService() {
+    private var session: MediaLibrarySession? = null
+    private val work = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var clock: History.Clock? = null
+
+    /** A future answered by a coroutine (the car's asks read the library, which may still be loading). */
+    private fun <T> later(block: suspend () -> T): ListenableFuture<T> {
+        val f = SettableFuture.create<T>()
+        work.launch { runCatching { block() }.onSuccess { f.set(it) }.onFailure { f.setException(it) } }
+        return f
+    }
+
+    /**
+     * Items as they come to be played: a screen's carry their address in the request (Media3 keeps
+     * it from crossing over); the car's are ids, made into songs from the library.
+     */
+    private suspend fun resolve(items: List<MediaItem>): MutableList<MediaItem> = items.mapNotNull { item ->
+        item.requestMetadata.mediaUri?.let { return@mapNotNull item.buildUpon().setUri(it).build() }
+        val song = Auto.play(this, item.mediaId)?.let { (songs, at) -> songs[at] }
+        song?.let(Playback::item) ?: item.takeIf { it.localConfiguration != null }
+    }.toMutableList()
     private var levelling: Levelling? = null
     private val prefs by lazy { getSharedPreferences("queue", MODE_PRIVATE) }
     private val main = Handler(Looper.getMainLooper())
@@ -149,6 +178,7 @@ class PlayerService : MediaSessionService() {
         player.shuffleModeEnabled = prefs.getBoolean("shuffle", false)
         player.repeatMode = prefs.getInt("repeat", Player.REPEAT_MODE_OFF)
         levelling = Levelling(player, this).also { it.on = prefs.getBoolean("levelling", true) }
+        clock = History.Clock(this).also { it.song(player.currentMediaItem, false) }
         radio = prefs.getBoolean("radio", true)
         player.addListener(object : Player.Listener {
             override fun onEvents(p: Player, events: Player.Events) {
@@ -157,7 +187,9 @@ class PlayerService : MediaSessionService() {
                     told = null
                     p.currentMediaItem?.mediaId?.takeIf { it.startsWith("n") }?.let { id -> net.execute { Server.scrobble(this@PlayerService, id, done = false) } }
                 }
-                if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) place(p)
+                if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) { place(p); clock?.playing(p.isPlaying) }
+                // the song before written down for your year, if it was heard
+                if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) clock?.song(p.currentMediaItem, p.isPlaying)
                 // a new song, its tags read, the songs round it changed (a record in order or not)
                 if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TRACKS_CHANGED, Player.EVENT_TIMELINE_CHANGED,
                         Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_AUDIO_SESSION_ID)) levelling?.apply()
@@ -178,14 +210,63 @@ class PlayerService : MediaSessionService() {
             this, 0, Intent(this, Main::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, player)
-            .setSessionActivity(open)
-            .setCallback(object : MediaSession.Callback {
+        session = MediaLibrarySession.Builder(this, player, object : MediaLibrarySession.Callback {
+                // Android Auto's library: records, artists, lists ([Auto])
+                override fun onGetLibraryRoot(
+                    session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?,
+                ): ListenableFuture<LibraryResult<MediaItem>> = Futures.immediateFuture(LibraryResult.ofItem(Auto.root(), params))
+
+                override fun onGetChildren(
+                    session: MediaLibrarySession, browser: MediaSession.ControllerInfo, parentId: String, page: Int, pageSize: Int, params: LibraryParams?,
+                ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = later {
+                    val all = Auto.children(this@PlayerService, parentId)
+                    val shown = if (pageSize in 1 until Int.MAX_VALUE) all.drop(page * pageSize).take(pageSize) else all
+                    LibraryResult.ofItemList(shown, params)
+                }
+
+                override fun onGetItem(
+                    session: MediaLibrarySession, browser: MediaSession.ControllerInfo, mediaId: String,
+                ): ListenableFuture<LibraryResult<MediaItem>> = later {
+                    val song = Auto.play(this@PlayerService, mediaId)?.let { (songs, at) -> songs[at] }
+                    if (song != null) LibraryResult.ofItem(Playback.item(song), null) else LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+                }
+
+                override fun onSearch(
+                    session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, params: LibraryParams?,
+                ): ListenableFuture<LibraryResult<Void>> = later {
+                    Shelf.ready(this@PlayerService)
+                    session.notifySearchResultChanged(browser, query, Auto.searchResults(query).size, params)
+                    LibraryResult.ofVoid()
+                }
+
+                override fun onGetSearchResult(
+                    session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, page: Int, pageSize: Int, params: LibraryParams?,
+                ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = later {
+                    Shelf.ready(this@PlayerService)
+                    val all = Auto.searchResults(query)
+                    LibraryResult.ofItemList(if (pageSize in 1 until Int.MAX_VALUE) all.drop(page * pageSize).take(pageSize) else all, params)
+                }
+
+                // a song tapped in the car plays its record (or artist, or list) from there; "play ... on
+                // ink music" plays what's found; a screen's queue as it comes
+                override fun onSetMediaItems(
+                    mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long,
+                ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = later {
+                    val one = mediaItems.singleOrNull()
+                    val asked = one?.requestMetadata?.searchQuery
+                    val tapped = one?.takeIf { it.requestMetadata.mediaUri == null }?.let { Auto.play(this@PlayerService, it.mediaId) }
+                    when {
+                        asked != null -> { Shelf.ready(this@PlayerService); Auto.found(asked).let { MediaSession.MediaItemsWithStartPosition(it.map(Playback::item), 0, 0) } }
+                        tapped != null -> MediaSession.MediaItemsWithStartPosition(tapped.first.map(Playback::item), tapped.second, startPositionMs.coerceAtLeast(0))
+                        else -> MediaSession.MediaItemsWithStartPosition(resolve(mediaItems), startIndex, startPositionMs)
+                    }
+                }
+
                 // the sleep timer, a command of ink music's own
                 override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
                     MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                         .setAvailableSessionCommands(
-                            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(SessionCommand(SLEEP, Bundle.EMPTY))
+                            MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(SessionCommand(SLEEP, Bundle.EMPTY))
                                 .add(SessionCommand(LEVEL, Bundle.EMPTY)).add(SessionCommand(RADIO, Bundle.EMPTY)).build(),
                         )
                         .build()
@@ -213,9 +294,7 @@ class PlayerService : MediaSessionService() {
                 // over): it rides in the request's metadata, put back here
                 override fun onAddMediaItems(
                     session: MediaSession, controller: MediaSession.ControllerInfo, items: MutableList<MediaItem>,
-                ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(
-                    items.map { it.buildUpon().setUri(it.requestMetadata.mediaUri ?: Uri.parse(it.mediaId)).build() }.toMutableList(),
-                )
+                ): ListenableFuture<MutableList<MediaItem>> = later { resolve(items) }
 
                 // a headset's play, the system's resume card after a restart: the queue as it was left
                 override fun onPlaybackResumption(
@@ -225,6 +304,7 @@ class PlayerService : MediaSessionService() {
                     return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(items, index, at))
                 }
             })
+            .setSessionActivity(open)
             .build()
         tell()
     }
@@ -238,7 +318,7 @@ class PlayerService : MediaSessionService() {
         const val RADIO = "app.ink.music.RADIO"
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     /** The queue: each song's id, address and words, which is playing, and where. */
     private fun keep(p: Player) {
@@ -292,6 +372,8 @@ class PlayerService : MediaSessionService() {
         main.removeCallbacksAndMessages(null)
         net.shutdown()
         session?.player?.let(::place)
+        clock?.song(null, false)
+        work.cancel()
         levelling?.release()
         session?.run { player.release(); release() }
         session = null

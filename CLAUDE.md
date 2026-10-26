@@ -24,8 +24,8 @@ them in both, or neither.
 ## Code
 
 Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.local/share/jdk-21`).
-- `PlayerService.kt`: ExoPlayer behind a MediaSession in its own process (`:player`), so the
-  screens can be rebuilt without a skip. Items cross over without their uri (Media3's rule): it
+- `PlayerService.kt`: ExoPlayer behind a MediaLibrarySession in its own process (`:player`), so the
+  screens can be rebuilt without a skip (and Android Auto can browse it, `Auto.kt`). Items cross over without their uri (Media3's rule): it
   rides in `requestMetadata.mediaUri`, put back in `onAddMediaItems`.
 - `Playback.kt`: the screens' MediaController, held while a screen is up; `Now` is what plays.
 - `Library.kt`: MediaStore's music (IS_MUSIC), records by album id with their album artist,
@@ -34,7 +34,7 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
 - `Covers.kt`: the file's own picture (`loadThumbnail`), off the main thread, accent by Palette.
 - `Main.kt`: the library (albums as covers, artists and songs as words, "find" at the tab row's
   end), the pages over it (`Pages`: a record, an artist, find; pushed in from the right, back to
-  the right; the library stays built under them), the mini player (the line on its cover's top).
+  the right; the library stays built under them), the mini player (the line on its cover's top; the cover 72 dp, the title 20 sp, the same block as the player's with lyrics up: smaller, Bronson 2026-10-25).
   A song held: play next, add to queue, its record, its artist. The library's order (settings, "order", Bronson's
   ask 2026-10-25): a to z, or shuffled (`Order`): records, artists and songs anew each time the app is opened (a cold
   start, or back after 10 minutes away), still till then (each item placed by a hash of its id and the run's seed). An artist's songs: the ones they
@@ -54,8 +54,8 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   only that moment). Beside the player's title; "love" in a held song's options; a "loved" tab once any.
   A server song's love is its star on Navidrome (`star` / `unstar`; stars made elsewhere come in with a
   sync); a file's is kept on the phone (prefs `loved`).
-- Playlists (`Server.playlists`, `PlaylistPage`): the server's, read after each sync; a "lists" tab once
-  signed in ("playlists" didn't fit the row with "find" and the cog; the tabs slide sideways, softening toward
+- Playlists (`Server.playlists`, `PlaylistPage`): the server's, read after each sync; a "lists" tab (always: loved, then
+  your year, then the playlists; "loved" was a tab of its own till 2026-10-25, when the row couldn't hold five) ("playlists" didn't fit the row with "find" and the cog; the tabs slide sideways, softening toward
   "find", if they ever don't fit) ("new >" at its top), a page each in its own order (no keys: a song can be in one twice). Made and
   changed on Navidrome (`createPlaylist`, `updatePlaylist`, `deletePlaylist`), so they show everywhere: a held
   song's "add to playlist" (a song the server has; a phone song goes in as its server twin) opens `AddToPage`
@@ -124,6 +124,23 @@ Kotlin, Compose (foundation only), AGP 9, Media3 1.11.1. JDK 21 (`JAVA_HOME=~/.l
   behind, the times and the line on the cover's top filled to where it is, the title, artist and record, the artist
   big along the foot, "ink music" small at the top (below a story's own bar: the funnel, said once). A PNG in
   `cache/shared`, handed over through a FileProvider (`${applicationId}.shared`) with "title, artist" as text.
+- `Auto.kt` (2026-10-25): Android Auto. The session grants `DEFAULT_SESSION_AND_LIBRARY_COMMANDS` (with only the
+  session ones the car is refused). The library is read in the player's process too (`Shelf`: the phone's files,
+  the server's kept songs with no sync, loves), so the car has it with the app closed. Root: records (a grid of
+  covers), artists, lists (only once there's a love or a playlist: an empty folder looks broken). A song is listed
+  with where it was found ("r:<record>|<song>", "a:", "p:", "l:loved", "s:<query>"), so tapped it plays that list
+  from there (`onSetMediaItems`); search and "play ... on ink music" (a named artist: their songs; a record: it;
+  else songs found). Covers through `CoverProvider` (`content://app.ink.music.covers/<song id>`, exported: Auto
+  reads it; a JPEG a record kept in the cache, covers only), also every queue item's artwork (notification, lock
+  screen). Checked 2026-10-25 with a MediaBrowser in the app (the tree, search, covers, a tap playing the record);
+  not yet on a car screen: the Desktop Head Unit (`~/.local/share/android-sdk/extras/google/auto`) needs
+  `libcxx libcxxabi` (`sudo dnf install`), and the phone's Android Auto developer mode (tap its version 10 times)
+  with "Unknown sources" on, then "Start head unit server", `adb forward tcp:5277 tcp:5277`.
+- `History.kt`, `Year.kt` (2026-10-25): your year. The player writes a line a song to `files/heard.jsonl` once it
+  played 30 s or more (when, what, its record, how long it actually played; not while casting). "your year" in the
+  lists tab: pages swiped up (the minutes, top songs, top artists, top records, and the server's records played
+  most ever, Navidrome's `getAlbumList2 frequent`, every app's plays, so it's never empty), "share" a poster of it
+  (`ShareCard.shareYear`). Kept on the phone only.
 - `QueuePage.kt`: up next as words (played dim, playing lit); tap jumps, hold lifts and carries
   (fixed 58 dp rows, a tick a place), held still shows "remove". No keys: a song can be queued twice.
 - The queue, song and place are kept by the service (prefs `queue`: on every change, every pause,
@@ -136,10 +153,9 @@ Umbrel, `/External/ZIMA_8TB/Media/music`, over `ssh umbrel@umbrel.local`); after
 
 ## Next (as of 2026-10-25)
 
-1. Playlists made here (2026-10-25): built, not yet tried on the S26. Levelling, radio and share cards built
-   and tried there (muted; levelling's boost upward, a song with a positive gain, not yet heard).
-2. Android Auto (a `MediaLibraryService` browse tree); your year (a Wrapped any time, shareable as the cards
-   are); a home-screen widget in ink's look.
+1. Try on the S26 / in the car: playlists made here; Android Auto on a car screen (see `Auto.kt`); levelling's
+   boost upward (a song with a positive gain). Your year fills as it's played (recorded from 2026-10-25).
+2. A home-screen widget in ink's look; ListenBrainz / Last.fm scrobbles.
 3. YouTube Music sign-in (your library, likes, history): cookie sign-in, as Metrolist does.
 4. The release: a real icon, screenshots and the README, the public GitHub repo (Bronson asks
    first), IzzyOnDroid / Obtainium for the full build, a signing key; then the funnel works.

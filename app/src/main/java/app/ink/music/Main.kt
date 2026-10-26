@@ -183,6 +183,8 @@ sealed interface Page {
     data class Playlist(val id: String, val name: String) : Page
     data class Tube(val album: TubeAlbum) : Page
     data class AddTo(val song: Song) : Page
+    data object Loved : Page
+    data object Year : Page
 }
 
 /** Where the library's pages go: pushed in from the right, back out to the right (the iPod's). */
@@ -243,6 +245,8 @@ private fun App() {
                         is Page.Playlist -> PlaylistPage(p.id, p.name, pages)
                         is Page.Tube -> TubeAlbumPage(p.album, pages)
                         is Page.AddTo -> AddToPage(p.song, pages)
+                        Page.Loved -> LovedPage(pages)
+                        Page.Year -> YearPage(pages)
                     }
                 }
             }
@@ -313,10 +317,22 @@ private fun LibraryPage(pages: Pages) {
             tab == "artists" -> LazyColumn(state = artistList, contentPadding = pad) {
                 items(artists, key = { it.name }) { a -> ArtistRow(a) { pages.open(Page.Artist(a.name)) } }
             }
+            // lists: the songs you love, your year, then your playlists (and "new >" for one more)
             tab == "lists" -> {
                 val lists by Server.playlists.collectAsState()
+                val lovedIds by Loved.ids.collectAsState()
+                val account by Server.account.collectAsState()
+                val ctx = LocalContext.current
+                val minutes by androidx.compose.runtime.produceState<Long?>(null) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Year.of(History.read(ctx)).minutes }
+                }
                 LazyColumn(state = artistList, contentPadding = pad) {
-                    item { NewPlaylist(null) {}; Spacer(Modifier.height(10.dp)) }
+                    item {
+                        if (lovedIds.isNotEmpty()) ListRow("loved", "${lovedIds.size} ${if (lovedIds.size == 1) "song" else "songs"}") { pages.open(Page.Loved) }
+                        ListRow("your year", minutes?.let { if (it > 0) "%,d minutes so far".format(it) else "starts now" } ?: "") { pages.open(Page.Year) }
+                        Spacer(Modifier.height(10.dp))
+                        if (account != null) { NewPlaylist(null) {}; Spacer(Modifier.height(10.dp)) }
+                    }
                     items(lists, key = { it.id }) { pl ->
                         Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
                             onClick = felt { pages.open(Page.Playlist(pl.id, pl.name)) }).padding(vertical = 9.dp)) {
@@ -324,14 +340,6 @@ private fun LibraryPage(pages: Pages) {
                             BasicText("${pl.count} ${if (pl.count == 1) "song" else "songs"}", style = pixel(10.sp, Ink.mid))
                         }
                     }
-                }
-            }
-            tab == "loved" -> {
-                val lovedIds by Loved.ids.collectAsState()
-                val tube by Loved.tube.collectAsState()
-                val theirs = remember(songs, lovedIds, tube) { (songs.filter { it.id in lovedIds } + tube).sortedBy { Library.sortName(it.title) } }
-                LazyColumn(state = songList, contentPadding = pad) {
-                    itemsIndexed(theirs, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { Playback.play(theirs, i) }) }
                 }
             }
             else -> LazyColumn(state = songList, contentPadding = pad) {
@@ -343,16 +351,12 @@ private fun LibraryPage(pages: Pages) {
     Column(Modifier.fillMaxWidth().onSizeChanged { head = with(density) { it.height.toDp() } }) {
       Column(Modifier.fillMaxWidth().background(Ink.black).windowInsetsPadding(bars)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            val loved by Loved.ids.collectAsState()
-            val lists by Server.playlists.collectAsState()
-            val account by Server.account.collectAsState()
             // the tabs slide sideways when they're more than the row holds; find and the cog stay put
             // (softening as they near them)
             val slide = rememberHazeState()
             Box(Modifier.weight(1f)) {
                 Row(Modifier.hazeSource(slide).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                    (listOf("albums", "artists", "songs") + (if (loved.isNotEmpty()) listOf("loved") else emptyList()) +
-                        (if (lists.isNotEmpty() || account != null) listOf("lists") else emptyList())).forEach { t ->
+                    listOf("albums", "artists", "songs", "lists").forEach { t ->
                         Word(t, pixel(14.sp, if (t == tab) Ink.ink else Ink.dim), Modifier.padding(end = 18.dp), touch = 8.dp) { tab = t }
                     }
                 }
@@ -373,7 +377,7 @@ private fun LibraryPage(pages: Pages) {
 data class ArtistEntry(val name: String, val records: Int, val songs: Int)
 
 /** Every artist: whose records they are, and who sings (each of "a, b" counts). */
-private fun artistsOf(albums: List<Album>, songs: List<Song>): List<ArtistEntry> {
+fun artistsOf(albums: List<Album>, songs: List<Song>): List<ArtistEntry> {
     val records = albums.groupingBy { it.artist }.eachCount()
     // their songs: the ones they sing, and those on their records (a label filed as the album
     // artist sings none, and read "0 songs")
@@ -519,6 +523,43 @@ private fun RecordPage(id: String, pages: Pages) {
         itemsIndexed(a.songs, key = { _, s -> s.id }) { i, s ->
             SongRow(s, number = s.track.takeIf { it > 0 }?.toString() ?: "${i + 1}", pages = pages) { Playback.play(a.songs, i) }
         }
+    } }
+}
+
+/** A row in "lists": its name big, a word on it small. */
+@Composable
+private fun ListRow(name: String, said: String, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(vertical = 9.dp)) {
+        BasicText(name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (said.isNotEmpty()) BasicText(said, style = pixel(10.sp, Ink.mid))
+    }
+}
+
+/** The songs you love: play and shuffle, them a to z. */
+@Composable
+private fun LovedPage(pages: Pages) {
+    val songs by Library.songs.collectAsState()
+    val lovedIds by Loved.ids.collectAsState()
+    val tube by Loved.tube.collectAsState()
+    val theirs = remember(songs, lovedIds, tube) { (songs.filter { it.id in lovedIds } + tube).sortedBy { Library.sortName(it.title) } }
+    val list = rememberLazyListState()
+    FrostedPage(onClose = { pages.back() }) { frost, top -> LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
+    ) {
+        item {
+            BasicText("LOVED", style = headline(44.sp))
+            Spacer(Modifier.height(8.dp))
+            BasicText("${theirs.size} ${if (theirs.size == 1) "song" else "songs"}", style = pixel(11.sp, Ink.mid))
+            Spacer(Modifier.height(16.dp))
+            if (theirs.isNotEmpty()) Row {
+                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(theirs, 0) }
+                Word("shuffle", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.play(theirs.shuffled(), 0) }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+        itemsIndexed(theirs, key = { _, s -> s.id }) { i, s -> SongRow(s, pages = pages) { Playback.play(theirs, i) } }
     } }
 }
 
@@ -857,7 +898,7 @@ private val CLOSE_ROW = 40.dp
 
 /** A record's cover, or ink's own sleeve with its name when the files carry none. */
 @Composable
-private fun CoverOf(song: Song?, name: String, modifier: Modifier) {
+fun CoverOf(song: Song?, name: String, modifier: Modifier) {
     val cover = rememberCover(song)
     BoxWithConstraints(modifier) {
         if (cover != null) Image(cover.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -877,22 +918,22 @@ private fun MiniPlayer(frost: HazeState, onOpen: () -> Unit) {
     // black; what's about to go behind it softens just above it
     Column(Modifier.fillMaxWidth()) {
     Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
-    Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 14.dp)) {
+    Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 12.dp)) {
         Line(n, cover?.accent ?: Ink.ink)
         Row(
             Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // the same size as the player's, lyrics up: one block, wherever it's seen
-            CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(104.dp))
-            Spacer(Modifier.width(18.dp))
+            CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(72.dp))
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                BasicText(n.title.uppercase(), style = headline(26.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(6.dp))
+                BasicText(n.title.uppercase(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(4.dp))
                 BasicText(n.artist.lowercase() + if (n.device.isNotEmpty()) "  on ${n.device.lowercase()}" else "",
                     style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Word(if (n.playing) "pause" else "play", pixel(16.sp), Modifier.padding(start = 14.dp), touch = 12.dp) { Playback.toggle() }
+            Word(if (n.playing) "pause" else "play", pixel(14.sp), Modifier.padding(start = 14.dp), touch = 12.dp) { Playback.toggle() }
         }
     }
     }
