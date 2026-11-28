@@ -147,6 +147,15 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     )
                 }
 
+                if (Extensions.available) {
+                    remember { Extensions.start(ctx) }
+                    val ext by Extensions.sources.collectAsState()
+                    SettingRow("EXTENSIONS", if (ext.isEmpty()) "add one" else "${ext.count { it.on }} of ${ext.size} on", opened,
+                        "additional extension sources, asked after your BitChord addon") {
+                        ExtensionsSetting()
+                    }
+                }
+
                 val a = account
                 SettingRow("YOUR SERVER", a?.name?.lowercase() ?: "sign in", opened, if (a == null) "navidrome, or any subsonic server" else null) {
                     if (a == null) SignIn()
@@ -864,6 +873,72 @@ private fun AddonConfigDialog(ctx: android.content.Context, onDismiss: () -> Uni
                 Word("clear", pixel(12.sp, Ink.mid), onClick = { AddonMusic.configure(ctx, "", ""); url = ""; secret = ""; onSave() })
                 Word("cancel", pixel(12.sp, Ink.mid), onClick = onDismiss)
             }
+        }
+    }
+}
+
+
+// Upstream multi-extension settings. Kept separate from the BitChord/Lokal addon configuration above.
+private fun extensionSaid(x: Extensions.Said): String {
+    val why = x.why
+    val words = when {
+        x.found -> "found the last song"
+        why.startsWith("unreachable") -> "couldn't be reached"
+        why.contains("encrypted") -> "had the last song only encrypted"
+        why.contains("not in its search") -> "didn't have the last song"
+        Regex("http (\\d+)").find(why) != null -> "said no (${Regex("http (\\d+)").find(why)!!.groupValues[1]})"
+        else -> why.substringAfter("(").substringBefore(")").ifBlank { why }
+    }
+    val min = ((System.currentTimeMillis() - x.at) / 60_000).toInt()
+    return words + " · " + when { min < 1 -> "just now"; min < 60 -> "$min min ago"; min < 1440 -> "${min / 60} h ago"; else -> "${min / 1440} d ago" }
+}
+
+@Composable
+private fun ExtensionsSetting() {
+    val ctx = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val sources by Extensions.sources.collectAsState()
+    var editing by remember { mutableStateOf<String?>(null) }
+    var url by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var said by remember { mutableStateOf<String?>(null) }
+    val last by Extensions.said.collectAsState()
+    val lossless by Extensions.lossless.collectAsState()
+    LaunchedEffect(Unit) { while (true) { Extensions.refreshSaid(ctx); kotlinx.coroutines.delay(5_000) } }
+    sources.forEach { source ->
+        Column(Modifier.padding(bottom = 12.dp)) {
+            Column(Modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    Extensions.remove(ctx, source.url)
+                    if (editing == source.url) { editing = null; url = ""; name = "" }
+                },
+                onClick = felt { editing = source.url; url = source.url; name = source.name; said = null })) {
+                BasicText(source.name.ifBlank { Uri.parse(source.url).host.orEmpty() }.lowercase(),
+                    style = pixel(14.sp, if (editing == source.url) Ink.ink else Ink.mid))
+                if (source.url in lossless) BasicText("lossless · about a gb an hour", style = pixel(12.sp, Ink.mid))
+                if (source.on) last[source.url]?.let { BasicText(extensionSaid(it), style = pixel(12.sp, if (it.found) Ink.ink else Ink.mid)) }
+            }
+            Spacer(Modifier.height(4.dp))
+            Pick(listOf("on" to source.on, "off" to !source.on)) { Extensions.turn(ctx, source.url, it == 0) }
+        }
+    }
+    BasicText(if (sources.isEmpty()) "paste an addon's link" else "tap to change, hold to remove", style = pixel(12.sp, Ink.mid))
+    Spacer(Modifier.height(14.dp))
+    Field("address", url, { url = it; said = null }, "https://", KeyboardType.Uri)
+    Field("name", name, { name = it }, "", KeyboardType.Text)
+    said?.let { BasicText(it, style = pixel(12.sp, Ink.ink)); Spacer(Modifier.height(10.dp)) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Word(if (editing == null) "ADD" else "SAVE", headline(40.sp, if (url.isBlank()) Ink.mid else Ink.ink),
+            Modifier.padding(end = 26.dp), touch = 10.dp) {
+            if (url.isBlank()) return@Word
+            val old = editing
+            val ok = if (old == null) Extensions.add(ctx, url, name) else Extensions.edit(ctx, old, url, name)
+            if (ok) { editing = null; url = ""; name = ""; said = null }
+            else said = if (Extensions.clean(url) == null) "that isn't an http or https address" else "that address is here already"
+        }
+        if (editing != null) Word("leave it", pixel(14.sp, Ink.mid), touch = 8.dp) {
+            editing = null; url = ""; name = ""; said = null
         }
     }
 }

@@ -106,6 +106,10 @@ fun SettingsPage(onClose: () -> Unit) {
                             val local = Library.songs.collectAsState().value.count { !it.server }
                             SettingRow("YOUR SERVER", a?.name?.lowercase() ?: "sign in", opened) { ServerSetting() }
                             SettingRow("YOUTUBE MUSIC", who?.name?.lowercase() ?: "sign in", opened) { YouTubeSetting() }
+                            remember { Extensions.start() }
+                            val ext by Extensions.sources.collectAsState()
+                            SettingRow("EXTENSIONS", if (ext.isEmpty()) "add one" else "${ext.count { it.on }} of ${ext.size} on", opened,
+                                "your own extension sources, asked first for a song") { ExtensionsSetting() }
                             SettingRow("YOUR FILES", "$local ${if (local == 1) "song" else "songs"}", opened) { FilesSetting() }
                             RowsEnd()
                         }

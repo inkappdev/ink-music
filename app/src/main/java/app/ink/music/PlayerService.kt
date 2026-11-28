@@ -633,7 +633,7 @@ class PlayerService : MediaLibraryService() {
                 // Addon is preferred for every song, no matter which page or library it came from.
                 // If the addon has no match, the full build tries YouTube before the original source.
                 val original = spec.uri
-                val preferredSpec = if (original.scheme != "addon" && AddonMusic.baseUrl(this).isNotBlank()) {
+                val preferredSpec = if (original.scheme != "addon" && (AddonMusic.baseUrl(this).isNotBlank() || Extensions.anyOn(this))) {
                     runCatching {
                         val item = mediaFor(original)
                         if (item == null || item.mediaId.startsWith("s") || item.mediaId.startsWith("e")) null
@@ -651,26 +651,41 @@ class PlayerService : MediaLibraryService() {
                                     val artist = md.artist?.toString().orEmpty()
                                     val album = md.albumTitle?.toString().orEmpty()
                                     val duration = Library.song(item.mediaId)?.duration ?: 0L
-                                    val addonUrl = AddonMusic.findStream(this, title, artist, album, duration / 1000)
+                                    // Keep the existing BitChord/Lokal provider first, including its optional HMAC signing.
+                                    val addonUrl = if (AddonMusic.baseUrl(this).isNotBlank())
+                                        AddonMusic.findStream(this, title, artist, album, duration / 1000) else null
                                     if (addonUrl != null) {
                                         preferred[key] = Preferred(original, title, artist, album, duration, true, addonUrl)
                                         android.util.Log.i("ink-addon", "playing $title from addon")
                                         spec.buildUpon().setUri(Uri.parse(addonUrl))
                                             .setHttpRequestHeaders(spec.httpRequestHeaders + AddonMusic.signedHeaders(this, addonUrl)).build()
-                                    } else if (original.scheme != "ytm" && YouTubeMusic.available) {
-                                        val yt = kotlinx.coroutines.runBlocking(Dispatchers.IO) { youtubeMatch(title, artist, duration) }
-                                        val ytUrl = yt?.let { YouTubeMusic.stream(it.id, false, small = quality() == Quality.SAVER)?.first }
-                                        if (ytUrl != null) {
-                                            preferred[key] = Preferred(original, title, artist, album, duration, false, ytUrl)
-                                            android.util.Log.i("ink-addon", "addon miss; playing $title from YouTube Music")
-                                            spec.withUri(Uri.parse(ytUrl))
+                                    } else {
+                                        // The upstream multi-extension protocol is additive: it never replaces the configured
+                                        // BitChord addon, and only handles YouTube Music / Subsonic song streams.
+                                        val extensionUrl = if (Extensions.anyOn(this) &&
+                                            (original.scheme == "ytm" || original.path?.endsWith("/rest/stream") == true)) {
+                                            Extensions.stream(this, key, Extensions.Track(title, artist, album, duration,
+                                                item.mediaId.removePrefix("y").removePrefix("n")), quality())?.toString()
+                                        } else null
+                                        if (extensionUrl != null) {
+                                            preferred[key] = Preferred(original, title, artist, album, duration, false, extensionUrl)
+                                            android.util.Log.i("ink-extension", "playing $title from extension")
+                                            spec.withUri(Uri.parse(extensionUrl))
+                                        } else if (original.scheme != "ytm" && YouTubeMusic.available) {
+                                            val yt = kotlinx.coroutines.runBlocking(Dispatchers.IO) { youtubeMatch(title, artist, duration) }
+                                            val ytUrl = yt?.let { YouTubeMusic.stream(it.id, false, small = quality() == Quality.SAVER)?.first }
+                                            if (ytUrl != null) {
+                                                preferred[key] = Preferred(original, title, artist, album, duration, false, ytUrl)
+                                                android.util.Log.i("ink-addon", "addon and extensions missed; playing $title from YouTube Music")
+                                                spec.withUri(Uri.parse(ytUrl))
+                                            } else {
+                                                sourceMisses[key] = now + 300_000L
+                                                null
+                                            }
                                         } else {
                                             sourceMisses[key] = now + 300_000L
                                             null
                                         }
-                                    } else {
-                                        sourceMisses[key] = now + 300_000L
-                                        null
                                     }
                                 }
                             }

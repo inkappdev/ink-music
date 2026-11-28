@@ -323,10 +323,22 @@ object Player {
                 }
                 is Mpv.Hook -> {
                     val url = m.get("stream-open-filename").orEmpty()
-                    if (!url.startsWith("ytm://")) m.proceed(e.id)
+                    // An enabled extension may resolve either a YouTube or server song; other sources pass through unchanged.
+                    val extensionSong = if (Extensions.anyOn()) Extensions.songOf(url, _queue.value) else null
+                    if (!url.startsWith("ytm://") && extensionSong == null) m.proceed(e.id)
                     // found on a thread of its own: the events (the clock, the line) go on meanwhile
                     else Thread {
-                        YouTube.stream("y" + url.removePrefix("ytm://"))?.let { m.set("stream-open-filename", it) }
+                        val small = Quality.chosen.value == Quality.SAVER
+                        val own = if (url.startsWith("ytm://") && extensionSong != null && !Extensions.answered(extensionSong))
+                            java.util.concurrent.CompletableFuture.supplyAsync {
+                                YouTube.stream("y" + url.removePrefix("ytm://"), small = small)
+                            } else null
+                        val theirs = extensionSong?.let { runCatching { Extensions.stream(it) }.getOrNull() }
+                        if (theirs != null) m.set("stream-open-filename", theirs)
+                        else if (url.startsWith("ytm://"))
+                            (if (own != null) runCatching { own.get() }.getOrNull()
+                            else YouTube.stream("y" + url.removePrefix("ytm://"), small = small))
+                                ?.let { m.set("stream-open-filename", it) }
                         m.proceed(e.id)
                     }.start()
                 }
@@ -352,6 +364,8 @@ object Player {
      * hands 24-bit FLAC on as 32.
      */
     private fun hear(m: Mpv) {
+        // Resolve the next song while this one plays; the extension's result is reused when it starts.
+        Extensions.askAhead(_queue.value.getOrNull(index + 1))
         val s = _queue.value.getOrNull(index) ?: return
         scope.launch {
             for (wait in listOf(400L, 2_600L)) {
