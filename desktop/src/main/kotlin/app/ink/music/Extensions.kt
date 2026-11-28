@@ -37,7 +37,7 @@ object Extensions {
     fun stream(s: Song): String? {
         if (!asks(s) || !anyOn()) return null
         // at the quality chosen (its "high" or "low" where the extension has them; original, its own default)
-        return core.stream(Home.dir, s.id, YourExtensions.Track(s.title, s.artist, s.album, s.duration, s.id.drop(1)), Quality.chosen.value)
+        return core.stream(Home.dir, s.id, YourExtensions.Track(s.title, s.artist, s.album, s.duration, s.id.drop(1)), 0)
     }
 
     /** Whether the song's answer is known without asking anyone (kept, or none on has it): YouTube's own not looked up alongside then. */
