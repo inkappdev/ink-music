@@ -328,7 +328,7 @@ object Player {
                     if (!url.startsWith("ytm://") && extensionSong == null) m.proceed(e.id)
                     // found on a thread of its own: the events (the clock, the line) go on meanwhile
                     else Thread {
-                        val small = Quality.chosen.value == Quality.SAVER
+                        val small = false
                         val own = if (url.startsWith("ytm://") && extensionSong != null && !Extensions.answered(extensionSong))
                             java.util.concurrent.CompletableFuture.supplyAsync {
                                 YouTube.stream("y" + url.removePrefix("ytm://"), small = small)
