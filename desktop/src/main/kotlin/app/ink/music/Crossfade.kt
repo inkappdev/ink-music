@@ -633,7 +633,10 @@ object Crossfade {
         val plain = listOfNotNull(lastSound - FADE, quiet?.minus(1_000), fading?.minus(500)).minOrNull()!!.coerceAtLeast(start)
         val handover = if (cold) (lastSound - COLD).coerceAtLeast(start) else plain
         val firstSound = head?.let { levels(it) }?.indexOfFirst { it > -50f }?.takeIf { it > 0 }?.let { it * window }?.takeIf { it >= 400 } ?: 0L
-        val tail = beats(endPcm, start); val top = head?.let { beats(it, 0) }
+        // the beat only for automix's matched blends (the model's reading, the costliest part, 2026-11-28); a crossfade never
+        // uses it, and a song measured before automix was chosen just blends plainly
+        val automix = mode.value == AUTOMIX
+        val tail = if (automix) beats(endPcm, start) else null; val top = if (automix) head?.let { beats(it, 0) } else null
         val tailKey = Key.find(endPcm, RATE); val headKey = head?.let { Key.find(it, RATE) }
         Log.d("crossfade: ${s.title}: ${dur / 1000}s, sound to ${lastSound / 1000.0}s, quiet from ${quiet?.div(1000.0)}, ${fading?.let { "fading out from ${it / 1000.0}s, " } ?: ""}hand over at ${handover / 1000.0}s, " +
             "starts ${firstSound}ms in; beat at its end ${tail?.let { "%.1f bpm (%.1f sure)".format(it.bpm, it.sure) }}, at its start ${top?.let { "%.1f bpm (%.1f sure)".format(it.bpm, it.sure) }}")
