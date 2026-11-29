@@ -199,8 +199,8 @@ object Everywhere {
         }
     }
 
-    /** The ink devices paired that listen (a computer, a TV), where the phone's playing can be moved to (play on, #18). */
-    fun places(): List<Sync.Peer> = SyncPhone.kept.peers().filter { it.hub && ':' in it.at }
+    /** The phone's paired computers and TVs, where its playing can be moved to (play on, #18): every pair of a phone's is one. */
+    fun places(): List<Sync.Peer> = SyncPhone.kept.peers().filter { ':' in it.at }
 
     /** What plays here carried on with there from this second, and paused here; false when it couldn't be reached. */
     suspend fun send(p: Sync.Peer): Boolean {
