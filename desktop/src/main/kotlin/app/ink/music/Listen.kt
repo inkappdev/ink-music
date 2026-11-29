@@ -58,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -282,14 +283,22 @@ fun ListenPage(open: (Page) -> Unit) {
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val gap = 20.dp
                     val cols = ((maxWidth + gap) / (160.dp + gap)).toInt().coerceAtLeast(5)
-                    val tile = (maxWidth - gap * (cols - 1)) / cols
                     val beside = cols - 2
+                    // the big cover from the first row's cover tops to the second row's cover feet (2026-11-28, Bronson: it
+                    // stopped short of them): two covers, the gap and a row's words tall, the small ones a little smaller
+                    // to make it room. The words' height (two-line title and its line) measured off a small tile
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    var words by remember { mutableStateOf(64.dp) }
+                    val tile = (maxWidth - gap * (beside + 1) - words) / (beside + 2)
+                    val big = tile * 2 + gap + words
                     Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Top) {
-                        first.firstOrNull()?.let { a -> RecordTile(a, Modifier.width(tile * 2 + gap)) { open(Page.Record(a.id)) } }
+                        first.firstOrNull()?.let { a -> RecordTile(a, Modifier.width(big)) { open(Page.Record(a.id)) } }
                         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                             first.drop(1).take(beside * 2).chunked(beside).forEach { row ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                                    row.forEach { a -> RecordTile(a, Modifier.width(tile)) { open(Page.Record(a.id)) } }
+                                    row.forEach { a -> RecordTile(a, Modifier.width(tile).onSizeChanged { sz ->
+                                        with(density) { (sz.height - sz.width).toDp() }.takeIf { it > 0.dp && it != words }?.let { words = it }
+                                    }) { open(Page.Record(a.id)) } }
                                 }
                             }
                         }
