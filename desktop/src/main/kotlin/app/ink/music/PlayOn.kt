@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,14 @@ fun PlayOnList(onPicked: () -> Unit = {}, small: Boolean = false) {
         Place(if (Home.mac) "THIS MAC" else "THIS COMPUTER", "here", on == null, small) {
             if (on != null) Casting.bringBack()
             onPicked()
+        }
+        // your phones paired (#18): what plays here carries on there, where ink music is open
+        val peers by SyncHub.peers.collectAsState()
+        var handing by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+        if (on == null && Player.now.value != null) peers.filter { !it.hub }.forEach { p ->
+            Place(p.name.uppercase(), if (handing == p.id) "moving it there: ink music open on it takes it" else "ink music", false, small) {
+                handing = p.id; SyncHub.handTo(p.id)
+            }
         }
         speakers.forEach { s ->
             val lit = on?.key == s.key

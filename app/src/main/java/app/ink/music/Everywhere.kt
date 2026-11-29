@@ -86,8 +86,20 @@ object Everywhere {
         if (app != null) return
         app = c.applicationContext
         SyncPhone.start(c)
-        household.changed = { remote.value = pick() }
+        household.changed = { remote.value = pick(); handed() }
         if (isTv(c)) publishing()
+    }
+
+    // a computer handing what it plays to this phone (its play on, #18): carried on here, the computer paused, once a hand
+    @Volatile private var tookAt = 0L
+    private fun handed() {
+        val me = self() ?: return
+        val e = household.entries().firstOrNull { it.optJSONObject("now")?.optString("handTo") == me } ?: return
+        val at = e.getJSONObject("now").optLong("handAt")
+        if (at <= tookAt) return
+        tookAt = at
+        val r = remote.value?.takeIf { it.peer == e.optString("id") } ?: return
+        scope.launch(Dispatchers.Main) { take(r) }
     }
 
     private fun self(): String? = runCatching { SyncPhone.kept.id() }.getOrNull()

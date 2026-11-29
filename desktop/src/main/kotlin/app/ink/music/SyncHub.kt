@@ -117,11 +117,25 @@ object SyncHub {
     }
 
     /** What plays here now, to the household here and every device that listens (a TV the phone introduced). */
+    // what plays here, handed to a phone (its play on, #18): said with what plays for half a minute, the phone (open, waiting on
+    // its /watch) carrying on from that second and pausing this
+    @Volatile private var handTo: Pair<String, Long>? = null
+
+    /** What plays here moved to a paired phone, where ink music is open. */
+    fun handTo(phone: String) {
+        val at = System.currentTimeMillis()
+        handTo = phone to at
+        publish()
+        scope.launch { kotlinx.coroutines.delay(30_000); if (handTo?.second == at) { handTo = null; publish() } }
+    }
+
     fun publish() {
         scope.launch {
+            val hand = handTo?.takeIf { System.currentTimeMillis() - it.second < 30_000 }
             val now = side.now()?.let { n ->
                 Sync.nowOf(n.getJSONArray("queue"), n.optInt("index"), Player.position.value, n.optBoolean("playing"), "", playedAt)
                     .put("sent", System.currentTimeMillis()).put("length", Player.now.value?.duration ?: 0L)
+                    .apply { if (hand != null) put("handTo", hand.first).put("handAt", hand.second) }
             }
             household.put(kept.id(), TubeAccount.name, now)
             for (p in kept.peers().filter { it.hub && ':' in it.at }) post(p.at, "/now", Sync.sealed(kept, p, JSONObject().put("now", now ?: JSONObject.NULL)))
