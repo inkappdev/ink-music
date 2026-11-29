@@ -233,7 +233,8 @@ object Whole {
 @Composable
 fun MineRows(pages: Pages) {
     val mine by MyLists.all.collectAsState()
-    mine.forEach { m -> ListRow(m.name, "${m.songs.size} ${if (m.songs.size == 1) "song" else "songs"}") { pages.open(Page.Mine(m.id)) } }
+    mine.forEach { m -> ListRow(m.name, "${m.songs.size} ${if (m.songs.size == 1) "song" else "songs"}",
+        held = Held.OfList(m.name, "${m.songs.size} songs", m.songs.firstOrNull(), { pages.open(Page.Mine(m.id)) }, { m.songs })) { pages.open(Page.Mine(m.id)) } }
     NewMine(pages)
 }
 

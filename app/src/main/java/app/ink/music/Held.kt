@@ -54,6 +54,11 @@ object Held {
     data class OfTube(val a: TubeAlbum) : What
     /** One of INK's picks (new from your artists, the critics', a genre's): found on YouTube Music when asked for. */
     data class OfPick(val s: Picks.Shown) : What
+    /** An artist: your songs by them. */
+    data class OfArtist(val name: String, val face: Song?) : What
+    /** A list: opened, its songs read when asked for (null: none to read here), hidden (YouTube's, null otherwise). */
+    data class OfList(val name: String, val said: String, val face: Song?, val open: () -> Unit,
+                      val songs: (suspend () -> List<Song>)? = null, val hide: (() -> Unit)? = null) : What
 
     val what = MutableStateFlow<What?>(null)
     /** A YouTube record's songs read after the sheet's gone (its own scope goes with it). */
@@ -62,6 +67,8 @@ object Held {
     fun record(a: Album) { what.value = OfRecord(a) }
     fun tube(a: TubeAlbum) { what.value = OfTube(a) }
     fun pick(s: Picks.Shown) { what.value = OfPick(s) }
+    fun artist(name: String, face: Song?) { what.value = OfArtist(name, face) }
+    fun list(l: OfList) { what.value = l }
     fun close() { what.value = null }
 }
 
@@ -93,6 +100,8 @@ fun HeldSheet(pages: Pages) {
                         is Held.OfRecord -> RecordHeld(w.a, pages)
                         is Held.OfTube -> TubeHeld(w.a, pages)
                         is Held.OfPick -> PickHeld(w.s, pages)
+                        is Held.OfArtist -> ArtistHeld(w, pages)
+                        is Held.OfList -> ListHeld(w)
                     }
                 }
             }
@@ -200,4 +209,33 @@ private fun PickHeld(s: Picks.Shown, pages: Pages) {
     // its page on inkhome.app (2026-11-23); never shown again, its artist further from you (Fresh)
     Option("send", dim = true) { Held.scope.launch { ShareCard.sendPick(ctx, p.title, p.artist, p.record) } }
     Option("not for me", dim = true) { Fresh.notForMe(ctx, p.artist, Fresh.key(p)) }
+}
+
+@Composable
+private fun ArtistHeld(h: Held.OfArtist, pages: Pages) {
+    HeldHead(h.face, h.name, "")
+    val all by Library.songs.collectAsState()
+    val theirs = remember(all, h.name) { all.filter { it.albumArtist == h.name || it.artist.substringBefore(", ") == h.name } }
+    if (theirs.isNotEmpty()) {
+        Option("play") { Playback.play(theirs, 0) }
+        Option("shuffle") { Playback.play(theirs.shuffled(), 0) }
+        Option("similar") { Playback.startRadio(theirs.random()) }
+        Option("play next") { Whole.next(theirs) }
+        Option("add to queue") { Whole.queue(theirs) }
+    }
+    Option("go to artist", dim = true) { pages.open(Page.Artist(h.name)) }
+}
+
+@Composable
+private fun ListHeld(h: Held.OfList) {
+    HeldHead(h.face, h.name, h.said)
+    h.songs?.let { read ->
+        fun songs(then: (List<Song>) -> Unit) = Held.scope.launch { runCatching { read() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let(then) }
+        Option("play") { songs { Playback.play(it, 0) } }
+        Option("shuffle") { songs { Playback.play(it.shuffled(), 0) } }
+        Option("play next") { songs { Whole.next(it) } }
+        Option("add to queue") { songs { Whole.queue(it) } }
+    }
+    Option("open", dim = true) { h.open() }
+    h.hide?.let { Option("hide", dim = true) { it() } }
 }

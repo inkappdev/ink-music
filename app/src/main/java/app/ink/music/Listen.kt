@@ -440,7 +440,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     }
     if (tubeArtists.isNotEmpty()) sections["tubeArtists"] = {
         Label("your artists on youtube music")
-        Shelf(tubeArtists) { a -> Tile(null, a.name, "artist", face = a.face) { pages.open(Page.TubeArtist(a)) } }
+        Shelf(tubeArtists) { a -> Tile(null, a.name, "artist", face = a.face, held = { Held.artist(a.name, a.face?.let { faceSong(a.name, it) }) }) { pages.open(Page.TubeArtist(a)) } }
     }
     if (uTubeRecords.isNotEmpty()) sections["tubeRecords"] = {
         Label("your records on youtube music")
@@ -692,14 +692,17 @@ private fun MixTile(l: TubeList, onClick: () -> Unit) {
 
 /** A tile: a cover (or an artist's photo), a name big, a word small; numbered on a chart. */
 @Composable
-internal fun Tile(song: Song?, name: String, said: String, face: String? = null, number: Int? = null, dither: Boolean = false, onClick: () -> Unit) {
+internal fun Tile(song: Song?, name: String, said: String, face: String? = null, number: Int? = null, dither: Boolean = false,
+                  held: (() -> Unit)? = null, onClick: () -> Unit) {
     // the whole song, not its id: one whose cover arrives later keeps its id (INK's club tracks stayed gray, found)
     val shown = remember(song, face) { if (face != null) faceSong(name, face) else song }
-    // held: a song's options from the foot (Held); an artist's face or a station, nothing
+    // held: a song's or an artist's options from the foot (Held); a station, nothing
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val holdable = song != null && face == null && !song.station && !onTv()
+    val tv = onTv()
+    // held as asked (an artist's face), else a song's own (not a mix's or a list's face, not a station)
+    val hold = held ?: song?.takeIf { face == null && !it.station }?.let { s -> { Held.song(s) } }
     Column(Modifier.width(140.dp).warmOnRest(song).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
-        onLongClick = if (holdable) ({ haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); Held.song(song!!) }) else null,
+        onLongClick = if (hold != null && !tv) ({ haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); hold() }) else null,
         onClick = felt(then = onClick))) {
         // a mix or a playlist: its picture in the dither (YouTube's lettering on it made ink's)
         if (dither && shown?.art != null) Covered(shown, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
