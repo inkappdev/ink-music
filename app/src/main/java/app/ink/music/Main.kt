@@ -1966,7 +1966,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
             item(key = "featured") {
                 Label("on playlists")
                 LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(lists, key = { it.id }) { l -> Box(Modifier.width(130.dp)) { Tile(null, l.name, "youtube music", face = l.art, dither = true) { pages.open(Page.TubeList(l)) } } }
+                    items(lists, key = { it.id }) { l -> Box(Modifier.width(130.dp)) { Tile(null, l.name, "youtube music", face = l.art, dither = true, held = { Held.list(tubeListHeld(l, pages, hide = false)) }) { pages.open(Page.TubeList(l)) } } }
                 }
                 Spacer(Modifier.height(18.dp))
             }
@@ -3603,11 +3603,11 @@ internal fun ListTile(name: String, said: String, onClick: () -> Unit, heart: Bo
 }
 
 /** A YouTube list of yours held: its songs as its page reads them, and hidden from ink music (YouTube untouched). */
-internal fun tubeListHeld(pl: TubeList, pages: Pages) = Held.OfList(pl.name, "youtube music",
+internal fun tubeListHeld(pl: TubeList, pages: Pages, hide: Boolean = true) = Held.OfList(pl.name, "youtube music",
     pl.art?.let { tubeFace(TubeAlbum("https://music.youtube.com/playlist?list=${pl.id}", pl.name, "", it)) },
     { pages.open(Page.TubeList(pl)) },
     { var last = emptyList<Song>(); YouTubeAccount.playlist(pl.id).collect { last = it }; last },
-    { HiddenLists.set(pl.id, true) })
+    if (hide) ({ HiddenLists.set(pl.id, true) }) else null)
 
 /** A list's art from its songs: four of its records' covers, two by two; fewer records, the first; none, its name. */
 @Composable

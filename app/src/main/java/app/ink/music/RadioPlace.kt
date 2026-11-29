@@ -140,7 +140,8 @@ fun RadioPlace(pages: Pages, pad: PaddingValues, grid: LazyGridState) {
             val on = now?.song?.id == s.id
             val has = kept.any { it.song.id == s.id }
             KeepableStation(s, on, now?.playing == true, if (on) "on now" else listOfNotNull(where.ifEmpty { null }, "kept".takeIf { has }).joinToString(" · "),
-                onKeep = { KeptStations.toggle(ctx, s, where) }) { Playback.play(shown.drop(i).map { it.first }, 0) }
+                // held: play, keep or let go, in the sheet (Held); a TV keeps it at once, as before
+                onKeep = { if (Device.tv) KeptStations.toggle(ctx, s, where) else Held.station(s, where) }) { Playback.play(shown.drop(i).map { it.first }, 0) }
         }
         when {
             stream && pastedSong != null -> {

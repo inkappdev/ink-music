@@ -436,7 +436,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     }
     if (tubeLists.isNotEmpty()) sections["tubeLists"] = {
         Label("your playlists")
-        Shelf(tubeLists) { l -> Tile(null, l.name, "playlist", face = l.art, dither = true) { pages.open(Page.TubeList(l)) } }
+        Shelf(tubeLists) { l -> Tile(null, l.name, "playlist", face = l.art, dither = true, held = { Held.list(tubeListHeld(l, pages, hide = false)) }) { pages.open(Page.TubeList(l)) } }
     }
     if (tubeArtists.isNotEmpty()) sections["tubeArtists"] = {
         Label("your artists on youtube music")
@@ -524,7 +524,12 @@ internal fun RadioTile(word: String, on: Boolean, moving: Boolean, said: String?
 /** A station as a tile: its sleeve (framed, its rings moving while it plays), its name, where or what's on. */
 @Composable
 internal fun StationTile(station: Song, on: Boolean, moving: Boolean, said: String, onClick: () -> Unit) {
-    Column(Modifier.width(140.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
+    // held: play, keep or let go (Held)
+    val tv = onTv()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Column(Modifier.width(140.dp).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+        onLongClick = { if (!tv) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); Held.station(station, said) } },
+        onClick = felt(then = onClick))) {
         StationCover(station, Modifier.fillMaxWidth().aspectRatio(1f), moving = on && moving)
         Spacer(Modifier.height(8.dp))
         BasicText(station.title.uppercase(), style = headline(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)

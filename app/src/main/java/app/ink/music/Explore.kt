@@ -974,7 +974,7 @@ fun MoodPage(m: TubeMood, pages: Pages) {
         shelves.orEmpty().forEach { (title, lists) ->
             item(key = title) {
                 Label(title.lowercase())
-                Shelf(lists) { l -> Tile(null, l.name, "youtube music", face = l.art, dither = true) { pages.open(Page.TubeList(l)) } }
+                Shelf(lists) { l -> Tile(null, l.name, "youtube music", face = l.art, dither = true, held = { Held.list(tubeListHeld(l, pages, hide = false)) }) { pages.open(Page.TubeList(l)) } }
             }
         }
     } }
@@ -1517,6 +1517,6 @@ private fun CoolListsShelf(pages: Pages) {
     val lists by CoolLists.lists.collectAsState()
     if (lists.isEmpty()) return
     Heading("playlists", "youtube music's own, the ones with your artists in them")
-    Shelf(lists) { l -> Tile(null, l.list.name, l.why, face = l.list.art, dither = true) { pages.open(Page.TubeList(l.list)) } }
+    Shelf(lists) { l -> Tile(null, l.list.name, l.why, face = l.list.art, dither = true, held = { Held.list(tubeListHeld(l.list, pages, hide = false)) }) { pages.open(Page.TubeList(l.list)) } }
     Spacer(Modifier.height(12.dp))
 }

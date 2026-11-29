@@ -56,6 +56,8 @@ object Held {
     data class OfPick(val s: Picks.Shown) : What
     /** An artist: your songs by them. */
     data class OfArtist(val name: String, val face: Song?) : What
+    /** A station: played, kept among yours or let go (`where` said beside it once kept). */
+    data class OfStation(val s: Song, val where: String) : What
     /** A list: opened, its songs read when asked for (null: none to read here), hidden (YouTube's, null otherwise). */
     data class OfList(val name: String, val said: String, val face: Song?, val open: () -> Unit,
                       val songs: (suspend () -> List<Song>)? = null, val hide: (() -> Unit)? = null) : What
@@ -69,6 +71,7 @@ object Held {
     fun pick(s: Picks.Shown) { what.value = OfPick(s) }
     fun artist(name: String, face: Song?) { what.value = OfArtist(name, face) }
     fun list(l: OfList) { what.value = l }
+    fun station(s: Song, where: String) { what.value = OfStation(s, where) }
     fun close() { what.value = null }
 }
 
@@ -102,6 +105,7 @@ fun HeldSheet(pages: Pages) {
                         is Held.OfPick -> PickHeld(w.s, pages)
                         is Held.OfArtist -> ArtistHeld(w, pages)
                         is Held.OfList -> ListHeld(w)
+                        is Held.OfStation -> StationHeld(w)
                     }
                 }
             }
@@ -238,4 +242,23 @@ private fun ListHeld(h: Held.OfList) {
     }
     Option("open", dim = true) { h.open() }
     h.hide?.let { Option("hide", dim = true) { it() } }
+}
+
+@Composable
+private fun StationHeld(h: Held.OfStation) {
+    val ctx = LocalContext.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StationCover(h.s, Modifier.size(56.dp), moving = false)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            BasicText(h.s.title.uppercase(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (h.where.isNotBlank()) BasicText(h.where.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+        }
+    }
+    Spacer(Modifier.height(14.dp))
+    Option("play") { Playback.play(listOf(h.s), 0) }
+    val kept by KeptStations.all.collectAsState()
+    val has = kept.any { it.song.id == h.s.id }
+    // kept: among yours on radio (it was a hold till now, with nothing said)
+    Option(if (has) "let go" else "keep", dim = has) { KeptStations.toggle(ctx, h.s, h.where) }
 }
