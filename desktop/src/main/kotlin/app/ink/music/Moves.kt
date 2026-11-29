@@ -47,3 +47,17 @@ object Moves {
         }
     }
 }
+
+/**
+ * A frame for something that moves slowly (a title or line filling, a beat counted, a wave): at most `fps` a second. Each
+ * frame waited for redraws the whole window, so a loop of them drew it at the screen's rate, 144 times a second on a
+ * gaming screen, for a line that moves a pixel in half a second (2026-11-28, a tester's fans; measured here: the window
+ * swapping frames the whole time a song played).
+ */
+suspend fun <R> paced(fps: Int, onFrame: (Long) -> R): R {
+    val began = System.nanoTime()
+    val r = androidx.compose.runtime.withFrameMillis(onFrame)
+    val left = 1_000L / fps - (System.nanoTime() - began) / 1_000_000
+    if (left > 0) kotlinx.coroutines.delay(left)
+    return r
+}

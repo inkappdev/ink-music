@@ -81,7 +81,7 @@ private fun Wave(seed: Int, moving: Boolean, colour: Color, modifier: Modifier) 
     LaunchedEffect(moving) {
         if (!moving) return@LaunchedEffect
         val start = withFrameMillis { it } - (t * 1000).toLong()
-        while (true) withFrameMillis { t = (it - start) / 1000f }
+        while (true) paced(30) { t = (it - start) / 1000f }
     }
     val cellDp = LocalDensity.current.run { 2.dp.toPx() }
     Canvas(modifier) {

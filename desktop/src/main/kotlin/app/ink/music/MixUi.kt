@@ -39,7 +39,7 @@ fun MixFinding(st: TempoMixes.State) {
     var t by remember { mutableStateOf(0L) }
     LaunchedEffect(st.bpm) {
         val t0 = System.currentTimeMillis()
-        while (true) androidx.compose.runtime.withFrameMillis { t = System.currentTimeMillis() - t0 }
+        while (true) paced(30) { t = System.currentTimeMillis() - t0 }
     }
     val beats = t / period
     val step = (Math.floor(beats).toLong() % 4).toInt()

@@ -33,7 +33,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -110,8 +109,10 @@ private fun Drift(text: String, style: TextStyle, moving: Boolean, modifier: Mod
         coroutineScope {
             launch { speed.animateTo(if (moving) 1f else 0f, tween(Motion.ENTER, easing = Motion.expo)) }
             var last = -1L
+            // 60 a second at most: a 144 Hz screen drew the whole window 144 times a second for it (2026-11-28)
             while (moving || speed.value > 0f) {
-                withFrameNanos { now ->
+                paced(60) { ms ->
+                    val now = ms * 1_000_000
                     if (last >= 0 && tile > 0f) offset = (offset + (now - last) / 1e9f * width[0] / 22f * speed.value) % tile
                     last = now
                 }

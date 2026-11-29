@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -147,10 +146,8 @@ fun FilmGrain(modifier: Modifier, moving: Boolean = false, tile: ImageBitmap = G
     var at by remember { mutableStateOf(Offset.Zero) }
     if (moving) LaunchedEffect(Unit) {
         val rnd = java.util.Random()
-        var last = 0L
-        while (true) withFrameNanos { t ->
-            if (t - last > 41_000_000L) { last = t; at = Offset(rnd.nextInt(256).toFloat(), rnd.nextInt(256).toFloat()) }
-        }
+        // 24 a second, and no frames asked for between (each one waited for redrew the window, 2026-11-28)
+        while (true) { at = Offset(rnd.nextInt(256).toFloat(), rnd.nextInt(256).toFloat()); kotlinx.coroutines.delay(41) }
     }
     Canvas(modifier.clipToBounds()) {
         translate(-at.x, -at.y) { drawRect(brush, topLeft = Offset.Zero, size = Size(size.width + 256f, size.height + 256f)) }

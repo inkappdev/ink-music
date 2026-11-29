@@ -1509,7 +1509,7 @@ private fun PlayingTitle(title: String, base: Color, accent: Color) {
         }
         if (!playing) return@LaunchedEffect
         var last = withFrameMillis { it }
-        while (true) withFrameMillis { t -> at = (at + (t - last)).coerceAtMost(len.toDouble()); last = t }
+        while (true) paced(20) { t -> at = (at + (t - last)).coerceAtMost(len.toDouble()); last = t }
     }
     val k = if (len > 0) (at / len).toFloat().coerceIn(0f, 1f) else 0f
     val c by androidx.compose.animation.animateColorAsState(accent, tween(Motion.ENTER * 2, easing = Motion.expo), label = "fill")

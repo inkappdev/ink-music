@@ -103,7 +103,7 @@ fun BeatCounter(songId: String, playing: Boolean, modifier: Modifier = Modifier,
     LaunchedEffect(pos) { base = pos; baseAt = System.currentTimeMillis() }
     var t by remember { mutableLongStateOf(pos) }
     LaunchedEffect(playing) {
-        while (true) { androidx.compose.runtime.withFrameMillis { t = if (playing) base + (System.currentTimeMillis() - baseAt) else base }; if (!playing) break }
+        while (true) { paced(30) { t = if (playing) base + (System.currentTimeMillis() - baseAt) else base }; if (!playing) break }
     }
     val late = tail != null && t >= ends.duration - 45_000
     val b = (if (late) tail else head) ?: tail ?: head!!
