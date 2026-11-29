@@ -11,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -424,27 +425,34 @@ class Live(private val c: Context, private val player: () -> androidx.media3.com
         }
     }
 
-    /** Waiting on each computer to carry on with it or steer it, again and again while it plays (and a quarter hour after). */
+    /**
+     * Waiting on each computer to carry on with it or steer it, again and again while it plays (and a quarter hour after):
+     * each its own call at once, so one out of reach (a Mac asleep, a TV off) never holds up another's (#18: waited on in
+     * turn, the PC's continue here went unheard and both played).
+     */
     private suspend fun waitAll() {
+        val list = peers()
+        if (list.isEmpty()) return
+        kotlinx.coroutines.coroutineScope { list.forEach { p -> launch { if (waitOn(p)) this@coroutineScope.cancel() } } }
+    }
+
+    /** One computer waited on; true once it's carried on with what plays here (paused here). */
+    private suspend fun waitOn(p: Sync.Peer): Boolean {
         while (true) {
-            if (!wasPlaying && System.currentTimeMillis() - pausedAt > 15 * 60_000L) return
+            if (!wasPlaying && System.currentTimeMillis() - pausedAt > 15 * 60_000L) return false
             val since = runCatching { resumed.readText().trim().toLong() }.getOrDefault(0L)
-            val list = peers()
-            if (list.isEmpty()) return
-            for (p in list) {
-                val r = runCatching { post(p.at, "/wait", Sync.sealed(kept, p, JSONObject().put("since", since)), 30_000) }.getOrNull()
-                if (r == null) { delay(10_000); continue }
-                val m = runCatching { Sync.replied(p, r) }.getOrNull() ?: continue
-                // steered from the computer's bottom bar: done here (the speaker, if it's casting)
-                m.optString("do").takeIf { it.isNotEmpty() }?.let { what ->
-                    main.post {
-                        player()?.run {
-                            when (what) { "play" -> play(); "pause" -> pause(); "next" -> seekToNextMediaItem(); "previous" -> seekToPrevious(); "seek" -> seekTo(m.optLong("ms")) }
-                        }
+            val r = runCatching { post(p.at, "/wait", Sync.sealed(kept, p, JSONObject().put("since", since)), 30_000) }.getOrNull()
+            if (r == null) { delay(10_000); continue }
+            val m = runCatching { Sync.replied(p, r) }.getOrNull() ?: continue
+            // steered from the computer's bottom bar: done here (the speaker, if it's casting)
+            m.optString("do").takeIf { it.isNotEmpty() }?.let { what ->
+                main.post {
+                    player()?.run {
+                        when (what) { "play" -> play(); "pause" -> pause(); "next" -> seekToNextMediaItem(); "previous" -> seekToPrevious(); "seek" -> seekTo(m.optLong("ms")) }
                     }
                 }
-                if (stopIfHanded(m.optLong("handed"))) return
             }
+            if (stopIfHanded(m.optLong("handed"))) return true
         }
     }
 
