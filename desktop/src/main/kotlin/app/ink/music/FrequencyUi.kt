@@ -4,6 +4,8 @@ package app.ink.music
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -229,9 +231,16 @@ private fun FrequencySide(on: Boolean, coming: Boolean) {
     val stuck by androidx.compose.runtime.produceState<List<String>>(emptyList(), first) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { YourFrequency.stuck() }.getOrDefault(emptyList()) }
     }
-    if (stuck.isNotEmpty()) BasicText(said("found here, now yours: ") +
-        stuck.take(3).joinToString(", ").let { if (Hand.dots) it.uppercase() else it.lowercase() } + if (stuck.size > 3) " and ${stuck.size - 3} more" else "",
-        style = label(Ink.ink), modifier = Modifier.padding(top = if (coming) 32.dp else 18.dp))
+    // each a record of theirs, small, developing in one after another (2026-11-29, Bronson: "more visual"): dots first,
+    // then the cover itself over them; a click, their page
+    if (stuck.isNotEmpty()) Column(Modifier.padding(top = if (coming) 32.dp else 18.dp)) {
+        BasicText(said("found here, now yours"), style = label())
+        val side = if (coming) 88.dp else 64.dp
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            stuck.take(if (coming) 6 else 5).forEachIndexed { k, name -> FoundTile(name, k, side) }
+        }
+        if (stuck.size > (if (coming) 6 else 5)) BasicText(said("and ${stuck.size - if (coming) 6 else 5} more"), style = label(Ink.mid), modifier = Modifier.padding(top = 8.dp))
+    }
     // passed by: what it found and let go unplayed, a click plays one (YourFrequency.passed)
     val passed by YourFrequency.passed.collectAsState()
     if (passed.isNotEmpty()) Column(Modifier.padding(top = 18.dp)) {
@@ -278,5 +287,40 @@ private fun Pixels(tuned: Float, moving: Boolean, needle: Color, newColour: Colo
                 else drawRect(c, Offset(i * sx + sx * .12f, size.height - (k + 1) * sy + sy * .12f), androidx.compose.ui.geometry.Size(sx * .76f, sy * .76f))
             }
         }
+    }
+}
+
+/** One artist it found that stuck: a record of theirs you have, the dots developing first and the cover over them; their name under it. */
+@Composable
+private fun FoundTile(name: String, k: Int, side: androidx.compose.ui.unit.Dp) {
+    val song = remember(name) {
+        val loved = Loved.ids.value
+        (Library.songs.value + TubeAccount.liked.value).filter { it.artist.substringBefore(", ").equals(name, true) }
+            .let { l -> l.firstOrNull { it.id in loved } ?: l.firstOrNull() }
+    }
+    val less by Moves.less.collectAsState()
+    // its turn: one after another, a beat apart
+    var shown by remember { androidx.compose.runtime.mutableStateOf(less) }
+    val clear = remember { androidx.compose.animation.core.Animatable(if (less) 1f else 0f) }
+    val cover = rememberCover(song, 320)
+    LaunchedEffect(cover) {
+        if (less || cover == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(k * 160L); shown = true
+        // the dots develop (450 ms), hold a moment, then the cover comes up through them
+        kotlinx.coroutines.delay(900)
+        clear.animateTo(1f, androidx.compose.animation.core.tween(700, easing = Motion.expo))
+    }
+    Column(Modifier.width(side).pointerHoverIcon(PointerIcon.Hand)
+        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Nav.open(Page.Artist(name)) })) {
+        Box(Modifier.size(side).background(Ink.black)) {
+            if (song == null) NameCover(name, side)
+            else {
+                if (shown && clear.value < 1f) Dithered(song, Modifier.fillMaxSize(), px = 320, print = Print.DITHER, own = true)
+                cover?.let { androidx.compose.foundation.Image(it.image, null, Modifier.fillMaxSize().graphicsLayer { alpha = clear.value },
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+            }
+        }
+        BasicText(said(name.lowercase()), style = label(Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp))
     }
 }
