@@ -326,7 +326,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             if (sleepUp && !episode) SleepChoices { sleepUp = false } else Modes(n, if (episode) (if (sing && notes == null) "no notes" else "notes") else if (none) "no lyrics" else "lyrics",
                 if (episode) notes != null else sing && !none, onQueue = { queueUp = true }, onStop = onStop,
                 added = added, onAdd = if (canAddToList(airedSong ?: n.song)) ({ addUp = true }) else null, episode = episode,
-                lyricsWord = !tv || episode || timed)
+                lyricsWord = !tv || episode || timed, onFind = if (none && !tv) ({ onOpen(Page.Words(n.title, n.artist)) }) else null)
         }
         // a TV: what opens over the player (the queue, the speakers, a list, what's heard) has the remote; the player under it none
         val over = queueUp || addUp || playOnUp || heardUp
@@ -500,7 +500,7 @@ private val SLEEPS = listOf("15m" to 15 * 60_000L, "30m" to 30 * 60_000L, "45m" 
  * top, beside close, since 2026-11-24, its choices in this row's place while they're open).
  */
 @Composable
-private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit, onStop: () -> Unit, added: String? = null, onAdd: (() -> Unit)? = null, episode: Boolean = false, lyricsWord: Boolean = true) {
+private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit, onStop: () -> Unit, added: String? = null, onAdd: (() -> Unit)? = null, episode: Boolean = false, lyricsWord: Boolean = true, onFind: (() -> Unit)? = null) {
     // a size up (2026-11-25, Bronson): 16 sp, the room's least 12 still where they'd not fit
     val style = 16.sp
     // the words with no drawing everyone reads, stop last, away from next (it ends everything and closes the player)
@@ -509,7 +509,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = if (tv) 14.dp else 20.dp),
         horizontalArrangement = if (tv) Arrangement.spacedBy(44.dp) else Arrangement.SpaceBetween) {
         Word("up next", pixel(style, SAID), Modifier.tvLit(), touch = 10.dp, onClick = onQueue)
-        if (lyricsWord) Word(lyrics, pixel(style, if (lyricsOn) Ink.ink else OFF), Modifier.tvLit(), touch = 10.dp) { Lyrics.toggle() }
+        if (lyricsWord) Word(lyrics, pixel(style, if (lyricsOn) Ink.ink else OFF), Modifier.tvLit(), touch = 10.dp) { onFind?.invoke() ?: Lyrics.toggle() }
         // into one of your playlists (lit a moment once it's in)
         if (onAdd != null) Word(if (added != null) "added" else "playlist", pixel(style, if (added != null) Ink.ink else SAID), Modifier.tvLit(), touch = 10.dp, onClick = onAdd)
         // an episode: its pauses skipped, lit when on (one choice for every episode)
@@ -1106,7 +1106,9 @@ fun rememberLines(n: Now?, on: Boolean): List<Line>? {
     // (lrclib's showing while Better Lyrics is asked); off or another song clears them (since 2.1.22 they'd stayed
     // up after the lyrics word was turned off: a listener's report, 2026-11-18)
     val of = remember { arrayOf<String?>(null) }
-    val lines by produceState<List<Line>?>(null, n?.artist, n?.title, on, known) {
+    // words kept by hand (WordsPage) read again at once
+    val changed by Lyrics.changed.collectAsState()
+    val lines by produceState<List<Line>?>(null, n?.artist, n?.title, on, known, changed) {
         val song = "${n?.artist}\u0000${n?.title}"
         if (!known || !on || of[0] != song) value = null
         of[0] = song

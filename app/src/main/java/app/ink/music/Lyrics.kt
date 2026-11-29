@@ -61,11 +61,56 @@ object Lyrics {
         prefs().edit().putBoolean("on", _on.value).apply()
     }
 
+    /** Bumped when you keep or let go of a song's words ([keep]): the player reads its lines again. */
+    val changed = MutableStateFlow(0)
+
+    private fun baseOf(artist: String, title: String) = File(dir, sha1("${artist.split(',').first().trim()}|$title"))
+
+    /**
+     * Words you found or typed for a song (#21): lrc (timed) or plain, shown in place of any found; blank lets them go,
+     * back to what's found.
+     */
+    fun keep(artist: String, title: String, words: String) {
+        val own = File("${baseOf(artist, title).path}.own")
+        runCatching { if (words.isBlank()) own.delete() else { dir.mkdirs(); own.writeText(words.trim()) } }
+        changed.value++
+    }
+
+    /** The words you kept for a song, if you did. */
+    fun own(artist: String, title: String): String? = runCatching { File("${baseOf(artist, title).path}.own").readText() }.getOrNull()
+
+    /** One of lrclib's answers to a search: its song, and its words, timed (lrc) or plain. */
+    data class Hit(val title: String, val artist: String, val album: String, val seconds: Long, val synced: String, val plain: String)
+
+    /** lrclib searched for what's typed (any words of the song's name, its artist's); null: lrclib not reached. */
+    suspend fun search(query: String): List<Hit>? = withContext(Dispatchers.IO) {
+        val body = runCatching { get("https://lrclib.net/api/search?q=" + URLEncoder.encode(query.trim(), "UTF-8")) }.getOrNull() ?: return@withContext null
+        val a = runCatching { JSONArray(body) }.getOrNull() ?: return@withContext null
+        (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o ->
+            fun str(k: String) = o.optString(k).takeIf { it != "null" }.orEmpty()
+            Hit(str("trackName"), str("artistName"), str("albumName"), o.optDouble("duration", 0.0).toLong(), str("syncedLyrics"), str("plainLyrics"))
+        }.filter { it.synced.isNotBlank() || it.plain.isNotBlank() }
+    }
+
     /** The song's lines (synced, or else untimed: at -1); empty when there are none; null when lrclib couldn't be reached. */
     suspend fun of(t: Now): List<Line>? = withContext(Dispatchers.IO) {
+        val base = baseOf(t.artist, t.title)
+        // yours first: words you found or typed for it
+        runCatching { File("${base.path}.own").readText() }.getOrNull()?.let { return@withContext parse(it).ifEmpty { plain(it) } }
+        // then the file's own (#21, #22): the server's (Navidrome reads a song's tags and a .lrc beside it), a phone file's
+        // tags; asked once a song, timed ones before any found online, untimed ones only where none are
+        val file = File("${base.path}.file")
+        if (!file.exists()) t.song?.let { s -> runCatching { TagWords.of(ctx, s) }.getOrNull() }?.let { runCatching { dir.mkdirs(); file.writeText(it) } }
+        val fileWords = runCatching { file.readText() }.getOrNull().orEmpty()
+        parse(fileWords).takeIf { it.isNotEmpty() }?.let { return@withContext it }
+        val found = online(t, base)
+        if (found.isNullOrEmpty() && fileWords.isNotBlank()) plain(fileWords) else found
+    }
+
+    /** Better Lyrics, lrclib, YouTube Music's, in turn. */
+    private suspend fun online(t: Now, base: File): List<Line>? {
         val artist = t.artist.split(',').first().trim()
         val key = "$artist|${t.title}"
-        val base = File(dir, sha1(key))
         val lrc = File("${base.path}.lrc")
         val asked = File("${base.path}.yt")   // YouTube Music asked too (when lrclib had none)
         // Better Lyrics asked (word by word, when it has them); ".bl2" since it's read for each line's English and sound
@@ -95,21 +140,21 @@ object Lyrics {
                         org.json.JSONObject().put("at", it.at).put("en", it.translation).put("ro", it.roman) }).toString())
                 }
                 android.util.Log.d("ink-lyrics", "${t.artist} - ${t.title}: ${lines.size} lines from better lyrics, ${lines.count { it.parts.isNotEmpty() }} word by word")
-                return@withContext lines
+                return lines
             }
         }
         if (lrc.exists()) runCatching { lrc.readText() }.getOrNull()?.let { text ->
             // lrclib had none, and YouTube wasn't asked then (kept before 2026-10-27): asked now, once
-            if (text.isBlank() && !asked.exists() && YouTubeMusic.available) tube(t, lrc, asked)?.takeIf { it.isNotEmpty() }?.let { return@withContext it }
-            return@withContext withUnder(parse(text), underFile).ifEmpty { plain(File("${base.path}.txt")) }
+            if (text.isBlank() && !asked.exists() && YouTubeMusic.available) tube(t, lrc, asked)?.takeIf { it.isNotEmpty() }?.let { return it }
+            return withUnder(parse(text), underFile).ifEmpty { plain(File("${base.path}.txt")) }
         }
-        if ((retry[key] ?: 0L) > SystemClock.elapsedRealtime()) return@withContext null
+        if ((retry[key] ?: 0L) > SystemClock.elapsedRealtime()) return null
         val got = ask(artist, t.title, t.album, t.duration / 1000)
         if (got == null) {
             retry[key] = SystemClock.elapsedRealtime() + 60_000
             // lrclib down (503s, 2026-11-01): YouTube Music's meanwhile, kept if it has some; else lrclib again in a minute
-            if (YouTubeMusic.available) tube(t, lrc, asked)?.takeIf { it.isNotEmpty() }?.let { return@withContext it }
-            return@withContext null
+            if (YouTubeMusic.available) tube(t, lrc, asked)?.takeIf { it.isNotEmpty() }?.let { return it }
+            return null
         }
         // kept, so lrclib isn't asked again (a full disk only means asking again)
         runCatching {
@@ -118,8 +163,8 @@ object Lyrics {
             File("${base.path}.txt").writeText(got.second)
         }
         // none synced on lrclib: YouTube Music's (the full build), timed by Musixmatch
-        if (got.first.isBlank() && YouTubeMusic.available) tube(t, lrc, asked)?.takeIf { it.isNotEmpty() }?.let { return@withContext it }
-        parse(got.first).ifEmpty { plain(got.second) }
+        if (got.first.isBlank() && YouTubeMusic.available) tube(t, lrc, asked)?.takeIf { it.isNotEmpty() }?.let { return it }
+        return parse(got.first).ifEmpty { plain(got.second) }
     }
 
     /** Each line's English and sound put back from where they're kept, by when it's sung. */

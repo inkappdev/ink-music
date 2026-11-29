@@ -56,6 +56,8 @@ object Offline {
         if (!auto) songs.map { it.id }.let { KeepLoved.byHand(it); KeepMost.byHand(it) }
         val tube = songs.filter { it.tube && YouTubeMusic.available && it.id !in _kept.value && it.id !in _keeping.value }
         if (tube.isNotEmpty()) scope.launch { keepTube(c, tube) }
+        // their covers kept too, so a kept song has its picture with no signal (#19)
+        scope.launch { songs.filter { it.art != null && (it.server || it.tube) }.forEach { Covers.keepOnDisk(c, it, 640) } }
         val dm = c.getSystemService(DownloadManager::class.java) ?: return
         val now = _keeping.value.toMutableMap()
         dir(c).mkdirs()

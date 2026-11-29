@@ -69,6 +69,8 @@ object Covers {
                     else runCatching { ctx.contentResolver.loadThumbnail(song.uri, Size(px, px), null) }.getOrNull() ?: found(ctx, song, px)
                     )?.also { if (remote) { android.util.Log.d("ink-covers", "${song.title}: fetched ${System.currentTimeMillis() - t0} ms"); toDisk(ctx, song, px, it) } }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+                // no signal (#19: kept songs with name covers away from the server): the same picture kept at another size
+                ?: (if (remote) anyOnDisk(ctx, song, px) else null)
                 // a cover always comes (2026-11-10, as the computer's): a server's or YouTube's song with no link, or
                 // one that didn't come, from the catalogs by its record's name; else a YouTube song's own video picture
                 // (an artist's face or photo, a song only in shape, is never looked for so)
@@ -157,6 +159,11 @@ object Covers {
         cleared(ctx)
         return diskFile(ctx, song, px).takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.path) }
     }
+
+    /** A network picture kept at any of the sizes the screens ask for, nearest to `px` first. */
+    private fun anyOnDisk(ctx: Context, song: Song, px: Int): Bitmap? =
+        (listOf(640, 1080, 480, 240, ctx.resources.displayMetrics.widthPixels.coerceIn(640, 1440)) - px).distinct()
+            .sortedBy { kotlin.math.abs(it - px) }.firstNotNullOfOrNull { fromDisk(ctx, song, it) }
 
     @Volatile private var clean = false
 

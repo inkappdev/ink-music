@@ -260,6 +260,11 @@ object SyncHub {
                         "next" -> Player.next()
                         "previous" -> Player.previous()
                         "seek" -> Player.seek(m.optLong("ms"))
+                        // its volume from the phone (#18), a step each way
+                        "louder" -> Player.volume(Player.volume.value + 5)
+                        "quieter" -> Player.volume(Player.volume.value - 5)
+                        // the phone's playing moved here (its play on, #18): carried on from where it was
+                        "take" -> m.optJSONObject("now")?.let { Continue.offer(peer.name, it, ::resolve) }?.let(Continue::take)
                     }
                     publish()
                     200 to Sync.reply(peer, JSONObject().put("ok", true))

@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -88,6 +89,15 @@ fun PlayOnPage(onClose: () -> Unit) {
                     if (on != null) Casting.moveTo(ctx, s)
                     else Playback.handover()?.let { (queue, index, at) -> Casting.play(ctx, s, queue, index, at) }
                     onClose()
+                }
+            }
+            // your computers and TV with ink music, paired (#18): what plays here carries on there, and stops here
+            if (!Device.tv) items(Everywhere.places(), key = { "ink:" + it.id }) { p ->
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                var said by remember { androidx.compose.runtime.mutableStateOf("ink music") }
+                Place(p.name, said, lit = false) {
+                    said = "moving it there"
+                    scope.launch { if (Everywhere.send(p)) onClose() else said = "couldn't reach it: is ink music open there?" }
                 }
             }
             item {

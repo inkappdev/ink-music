@@ -199,6 +199,22 @@ object Everywhere {
         }
     }
 
+    /** The ink devices paired that listen (a computer, a TV), where the phone's playing can be moved to (play on, #18). */
+    fun places(): List<Sync.Peer> = SyncPhone.kept.peers().filter { it.hub && ':' in it.at }
+
+    /** What plays here carried on with there from this second, and paused here; false when it couldn't be reached. */
+    suspend fun send(p: Sync.Peer): Boolean {
+        val (songs, index, position) = withContext(Dispatchers.Main) { Playback.handover() } ?: return false
+        return withContext(Dispatchers.IO) {
+            val from = (index - 50).coerceAtLeast(0)
+            val now = Sync.nowOf(JSONArray(songs.subList(from, minOf(songs.size, index + 250)).map(SyncPhone::wire)), index - from,
+                position, false, "", System.currentTimeMillis())
+            val ok = post(p.at, "/do", Sync.sealed(SyncPhone.kept, p, JSONObject().put("do", "take").put("now", now)), 8_000).first == 200
+            if (ok) withContext(Dispatchers.Main) { if (Playback.now.value?.playing == true) Playback.toggle() }
+            ok
+        }
+    }
+
     /** Carried on with here at its very second; the other stops (told to, or at its waiting call, a phone). */
     fun take(r: Remote) {
         val c = app ?: return
@@ -313,9 +329,13 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
                     Pixel(NEXT, "next, there", Ink.ink, cell = 3.dp) { Everywhere.steer(r, "next") }
                 }
             }
-            // the player's second row, as on this phone's own: what plays there after this
+            // the player's second row, as on this phone's own: what plays there after this; its volume there either side (#18)
             Spacer(Modifier.height(10.dp))
-            Word("up next", pixel(14.sp, Ink.ink.copy(alpha = .75f)), Modifier.align(Alignment.CenterHorizontally), touch = 10.dp) { queueUp = true }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly) {
+                if (r.steerable) Word("quieter", pixel(14.sp, Ink.mid), touch = 10.dp) { Everywhere.steer(r, "quieter") }
+                Word("up next", pixel(14.sp, Ink.ink.copy(alpha = .75f)), touch = 10.dp) { queueUp = true }
+                if (r.steerable) Word("louder", pixel(14.sp, Ink.mid), touch = 10.dp) { Everywhere.steer(r, "louder") }
+            }
             Spacer(Modifier.height(14.dp))
             Word("PLAY HERE", headline(26.sp), Modifier.align(Alignment.CenterHorizontally), touch = 10.dp) { Everywhere.take(r); onClose() }
             Spacer(Modifier.height(10.dp))

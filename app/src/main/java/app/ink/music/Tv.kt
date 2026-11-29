@@ -480,6 +480,16 @@ object TvHub {
                         "next" -> Playback.next()
                         "previous" -> Playback.previous()
                         "seek" -> Playback.seek(ms)
+                        // its volume from the phone (#18), a step each way, as the remote's buttons
+                        // a phone's playing moved here (its play on, #18): carried on from where it was
+                        "take" -> m.optJSONObject("now")?.let { o ->
+                            val q = o.optJSONArray("queue") ?: return@let
+                            val songs = ArrayList<Song>(); var at = -1
+                            for (i in 0 until q.length()) { val s = q.optJSONObject(i)?.let(SyncPhone::resolve) ?: continue; if (i == o.optInt("index")) at = songs.size; songs += s }
+                            if (at >= 0) Playback.play(songs, at, o.optLong("position"))
+                        }
+                        "louder", "quieter" -> app?.getSystemService(android.media.AudioManager::class.java)?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                            if (what == "louder") android.media.AudioManager.ADJUST_RAISE else android.media.AudioManager.ADJUST_LOWER, android.media.AudioManager.FLAG_SHOW_UI)
                     }
                 }
                 Everywhere.publish()

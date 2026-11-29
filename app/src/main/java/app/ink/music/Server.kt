@@ -82,6 +82,7 @@ object Server {
         _account.value = a
         scope.launch {
             kept(c)?.let { Library.putServer(it); count.value = it.size }
+            keptLists(c)?.let { if (rawLists.isEmpty()) { rawLists = it; publishLists() } }
             Loved.putServer(c.getSharedPreferences("loved", Context.MODE_PRIVATE).getStringSet("server", emptySet())!!.toSet())
             sync()
         }
@@ -129,6 +130,8 @@ object Server {
         // a paired computer's sign-in isn't put back over this one
         runCatching { SyncPhone.kept.signed("server", System.currentTimeMillis()) }
         songsFile(c).delete()
+        listsFile(c).delete(); File(c.filesDir, "server-playlists").deleteRecursively()
+        rawLists = emptyList(); publishLists()
         _account.value = null
         count.value = 0
         sonic.value = false
@@ -251,6 +254,25 @@ object Server {
         } finally { c.disconnect() }
     }
 
+    /**
+     * A song's own words as the server reads them (OpenSubsonic's getLyricsBySongId: Navidrome's from its tags and a .lrc
+     * beside it), timed ones as lrc; "" for none (or a server that can't say); null when the server's out of reach.
+     */
+    fun lyrics(s: Song): String? {
+        val a = _account.value ?: app?.let(::read) ?: return null
+        val id = idOf(s) ?: return ""
+        val r = try { call(a, "getLyricsBySongId", "id" to id) } catch (e: Exception) { return null } ?: return ""
+        val all = r.optJSONObject("lyricsList")?.optJSONArray("structuredLyrics")?.let { l -> (0 until l.length()).mapNotNull { l.optJSONObject(it) } } ?: return ""
+        val pick = all.firstOrNull { it.optBoolean("synced") } ?: all.firstOrNull() ?: return ""
+        val lines = pick.optJSONArray("line") ?: return ""
+        // a positive offset shows the words that much sooner
+        val offset = pick.optLong("offset")
+        return (0 until lines.length()).mapNotNull { lines.optJSONObject(it) }.joinToString("\n") { l ->
+            val ms = (l.optLong("start") - offset).coerceAtLeast(0)
+            (if (pick.optBoolean("synced")) "[%02d:%05.2f]".format(java.util.Locale.US, ms / 60_000, (ms % 60_000) / 1000.0) else "") + l.optString("value")
+        }
+    }
+
     /** A playlist on the server: its name, how many songs, and whether it's yours (only yours can change). */
     data class Playlist(val id: String, val name: String, val count: Int, val mine: Boolean, val art: String? = null)
 
@@ -272,8 +294,22 @@ object Server {
         scope.launch { readPlaylistsNow(a) }
     }
 
+    // the playlists and each one's songs kept on the phone (#20): away from the server they're still there, their kept songs playable
+    private fun listsFile(c: Context) = File(c.filesDir, "server-playlists.json")
+    private fun listFile(c: Context, id: String) = File(File(c.filesDir, "server-playlists"), id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".json")
+
+    private fun keptLists(c: Context): List<Playlist>? = runCatching {
+        val l = org.json.JSONArray(listsFile(c).readText())
+        (0 until l.length()).map { l.getJSONObject(it) }.map { Playlist(it.getString("id"), it.getString("name"), it.optInt("count"), it.optBoolean("mine"), it.optString("art").ifEmpty { null }) }
+    }.getOrNull()
+
+    private fun keepLists(c: Context, lists: List<Playlist>) = runCatching {
+        listsFile(c).writeText(org.json.JSONArray(lists.map { JSONObject().put("id", it.id).put("name", it.name).put("count", it.count).put("mine", it.mine).put("art", it.art ?: "") }).toString())
+    }
+
     private fun readPlaylistsNow(a: Account) {
-        val list = runCatching { call(a, "getPlaylists")?.optJSONObject("playlists")?.optJSONArray("playlist") }.getOrNull() ?: return
+        val list = runCatching { call(a, "getPlaylists")?.optJSONObject("playlists")?.optJSONArray("playlist") }.getOrNull()
+            ?: return run { if (rawLists.isEmpty()) app?.let(::keptLists)?.let { rawLists = it; publishLists() } }
         val fresh = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
             .map { Playlist(it.optString("id"), it.optString("name").ifEmpty { "untitled" }, it.optInt("songCount"),
                 it.optString("owner").let { o -> o.isEmpty() || o == a.user }, it.optString("coverArt").ifEmpty { null }) }
@@ -285,6 +321,7 @@ object Server {
         pending.keys.retainAll(fresh.mapTo(HashSet()) { it.id })   // a deleted playlist's delta forgotten
         rawLists = fresh
         publishLists()
+        app?.let { keepLists(it, fresh) }
     }
 
     /** The server's playlists, asked now (blocking; the car's lists), else as last read. */
@@ -297,12 +334,16 @@ object Server {
     /** A playlist's songs, in its order (as the library has them, the phone's copy first; one the library hasn't read yet, made from the answer). */
     suspend fun playlist(id: String): List<Song> = withContext(Dispatchers.IO) {
         val a = _account.value ?: return@withContext emptyList()
+        val c = app
         val entries = runCatching { call(a, "getPlaylist", "id" to id)?.optJSONObject("playlist")?.optJSONArray("entry") }.getOrNull()
-            ?: return@withContext emptyList()
+            // no answer: its songs as last read, those the phone still knows
+            ?: return@withContext c?.let { runCatching { org.json.JSONArray(listFile(it, id).readText()) }.getOrNull() }
+                ?.let { l -> (0 until l.length()).mapNotNull { i -> l.optString(i).let { sid -> Library.mine(sid)?.let(Library::song) ?: Library.song(sid) } } }
+                ?: emptyList()
         (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }.map { o ->
             val sid = "n" + o.optString("id")
             Library.mine(sid)?.let(Library::song) ?: Library.song(sid) ?: song(a, o, emptyMap())
-        }
+        }.also { songs -> c?.let { runCatching { listFile(it, id).apply { parentFile?.mkdirs() }.writeText(org.json.JSONArray(songs.map { s -> s.id }).toString()) } } }
     }
 
     /** The id a song goes into a playlist by: the server's, or a phone song's twin there; null when the server hasn't it. */

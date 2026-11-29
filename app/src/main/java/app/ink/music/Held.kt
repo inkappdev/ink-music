@@ -158,6 +158,8 @@ private fun SongHeld(h: Held.OfSong, pages: Pages) {
     h.onRemove?.let { Option("remove") { it() } }
     if (s.album.isNotEmpty() && !s.tube) Option("go to record", dim = true) { pages.open(Page.Record(s.albumId)) }
     if (!s.station) Option("go to artist", dim = true) { pages.open(Page.Artist(s.albumArtist.ifBlank { s.artist.substringBefore(", ") })) }
+    // its words found or typed by hand (WordsPage)
+    if (!s.station && !s.episode) Option("lyrics", dim = true) { pages.open(Page.Words(s.title, s.artist)) }
     // the wrong YouTube version playing (a live take, the video): the right one's link pasted in (Versions)
     if (s.tube && YouTubeMusic.available) Option("youtube version", dim = true) { pages.open(Page.Version(s)) }
     // never suggested again (Blocked), a YouTube song's, last

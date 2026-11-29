@@ -347,6 +347,8 @@ sealed interface Page {
     data object Import : Page
     data object Equalizer : Page
     data object HandOver : Page
+    /** A song's words found or typed by hand (WordsPage). */
+    data class Words(val title: String, val artist: String) : Page
     /** Every song heard in the DJ sets you've played (FromSets). */
     data object FromSets : Page
     data class Mood(val mood: TubeMood) : Page
@@ -530,6 +532,7 @@ private fun App() {
                         Page.Import -> ImportPage(pages)
                         Page.Equalizer -> EqualizerPage(pages)
                         Page.HandOver -> HandOverPage(pages)
+                        is Page.Words -> WordsPage(p.title, p.artist, pages)
                         is Page.Mood -> MoodPage(p.mood, pages)
                         is Page.Festival -> FestivalPage(p.name, pages)
                         is Page.Show -> ShowPage(p.feed, p.first, pages)
