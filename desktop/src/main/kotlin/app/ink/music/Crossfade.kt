@@ -201,13 +201,15 @@ object Crossfade {
     /** The song readied for the next transition, if one is. */
     internal fun readied(): String? = readyFor
     @Volatile private var loaded = false
+    /** The handover a second or so off: looked at every 4 ms to start it on time, else every 40 (the rest of the 12 s it's readied). */
+    @Volatile private var close = false
     @Volatile private var fadingOut: Mpv? = null
     @Volatile private var fadingIn: Mpv? = null
     /** A handover's in hand: the volume's the fade's, not the slider's alone. */
     val fading get() = fadingOut != null
 
     fun start() {
-        Thread({ while (true) { runCatching { look() }.onFailure { Log.d("crossfade: $it") }; Thread.sleep(if (plan != null && readied != null) 4 else 40) } },
+        Thread({ while (true) { runCatching { look() }.onFailure { Log.d("crossfade: $it") }; Thread.sleep(if (close && plan != null && readied != null) 4 else 40) } },
             "crossfade").apply { isDaemon = true; start() }
     }
 
@@ -232,13 +234,18 @@ object Crossfade {
         val nextAt = when { i + 1 < q.size -> i + 1; Player.repeat.value == 1 && q.size > 1 -> 0; else -> return drop() }
         val s = q[i]; val n = q[nextAt]
         if (!allowed(s, n, i, nextAt)) return drop()
-        measure(s); measure(n)
-        val es = ends[s.id] ?: return
-        val en = ends[n.id] ?: return
+        // previewing: a taste's handover needs only the two lengths, so nothing's decoded (2026-11-28, a tester: in preview the
+        // measuring fell behind the 10 s tastes, so the next one came in cold, no transition, and the fans spun)
+        val previewing = Preview.secs.value > 0
+        if (!previewing) { measure(s); measure(n) }
+        fun known(x: Song, d: Long) = ends[x.id] ?: if (previewing && d > 0) Ends(d, d, 0, null, null, d) else { measure(x); null }
+        val es = known(s, Player.length()) ?: return
+        val en = known(n, n.duration) ?: return
         val p = plan?.takeIf { it.from == s.id && it.into == n.id } ?: plan(s, n, es, en).also { drop(); plan = it } ?: return
         // where the old deck is, as heard, to the millisecond (the player's own clock moves in fifths of a second)
         val pos = a.get("time-pos")?.toDoubleOrNull()?.times(1000)?.toLong() ?: Player.position()
         if (pos > p.cut + 1_500) { point.value = null; return }   // past it (a seek): ends as it would
+        close = pos >= p.cut - 1_500
         if (point.value != (s.id to p.cut)) point.value = s.id to p.cut
         val spare = Player.spare() ?: return
         // readied twelve seconds ahead (a YouTube song's stream found meanwhile)
@@ -271,7 +278,7 @@ object Crossfade {
         // tester: from one taste to the next was abrupt). Automix's filter fade, beats not matched mid-song
         Preview.endOf(s, es.duration)?.let { end ->
             val fade = 3_000L
-            return Plan(s.id, n.id, (end - fade / 2).coerceAtLeast(0), Preview.startOf(n.id, en.duration), fade, filter = mode.value == AUTOMIX)
+            return Plan(s.id, n.id, (end - fade / 2).coerceAtLeast(0), Preview.startOf(n.id, en.duration), fade, filter = mode.value == AUTOMIX, v1 = v1On)
         }
         if (mode.value == AUTOMIX) matched(s, n, es, en)?.let { return it }
         // ending cold (the phone's, after LastWave's): the old one held to its last 2 s (half a second when the new one
@@ -443,7 +450,7 @@ object Crossfade {
         a.command("playlist-clear"); a.set("loop-file", "no"); a.set("loop-playlist", "no")
         if (p.matched) a.set("speed", "%.4f".format(java.util.Locale.ROOT, p.speed))
         Player.become(b, nextAt)
-        readied = null; readyFor = null; plan = null
+        readied = null; readyFor = null; plan = null; close = false
         Log.d("crossfade: into ${p.into} at ${p.cut / 1000.0}s over ${p.fade / 1000.0}s, from ${p.start} ms in" + (if (p.matched) ", beats matched" else "") + (if (p.cold) ", ending cold" else "") +
             (if (p.hold > .05) ", the old one held over ${"%.0f".format(p.hold * 100)}%" else "") + (if (p.rideDb < -.5) ", the new one ridden in ${"%.1f".format(p.rideDb)} dB" else ""))
         Thread({ fade(a, b, p) }, "crossfade-fade").apply { isDaemon = true; start() }
@@ -544,7 +551,7 @@ object Crossfade {
 
     private fun drop() {
         val r = readied
-        readied = null; readyFor = null; loaded = false; plan = null
+        readied = null; readyFor = null; loaded = false; plan = null; close = false
         if (point.value != null) point.value = null
         if (r != null && r !== Player.active()) runCatching { r.command("stop") }
     }

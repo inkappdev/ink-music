@@ -371,6 +371,8 @@ private fun MiniSleeve(n: Player.Now) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Controls(n, small = true)
                         Heart(airedSong ?: n.song, 2.dp, Modifier.padding(start = 10.dp))
+                        // stop here too (2026-11-28, a tester): the music over without going back to the window
+                        Word("stop", pixel(12.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 6.dp) { Player.stop() }
                         Spacer(Modifier.weight(1f))
                         if (!n.song.station && n.duration > 0) BeatCounter(n.song.id, n.playing, Modifier.padding(end = 6.dp), key = false)
                     }

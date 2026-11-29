@@ -23,15 +23,25 @@ object Tick {
     /** The needle in concert A's notch. */
     fun a() = play(a)
 
+    /** A tick sounding: one crossed meanwhile is let go, the mouse has moved on. */
+    private val busy = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** Silence after each, so the line ends on nothing. */
+    private val hush = ByteArray(RATE / 25 * 2)
+
     private fun play(pcm: ByteArray) {
-        if (failed) return
+        if (failed || !busy.compareAndSet(false, true)) return
         run.execute {
-            val l = line ?: runCatching {
-                AudioSystem.getSourceDataLine(AudioFormat(RATE.toFloat(), 16, 1, true, false)).apply { open(format, RATE / 10 * 2); start() }
-            }.getOrElse { failed = true; return@execute }.also { line = it }
-            // a tick that would wait behind the last is let go: the mouse has moved on
-            if (l.available() < pcm.size) return@execute
-            l.write(pcm, 0, pcm.size)
+            try {
+                val l = line ?: runCatching {
+                    AudioSystem.getSourceDataLine(AudioFormat(RATE.toFloat(), 16, 1, true, false)).apply { open(format, RATE / 10 * 2) }
+                }.getOrElse { failed = true; return@execute }.also { line = it }
+                // played out and the line stopped after each (2026-11-28, a tester on Windows: a line left running empty
+                // played what was last in its buffer over and over, "like a radiation detector" stuck)
+                l.start()
+                l.write(pcm, 0, pcm.size); l.write(hush, 0, hush.size)
+                l.drain(); l.stop(); l.flush()
+            } catch (_: Exception) {
+            } finally { busy.set(false) }
         }
     }
 

@@ -39,6 +39,24 @@ object YourFrequency {
     private var moodOf = ""
     private var moodSongs: List<Pair<String, String>> = emptyList()
 
+    /**
+     * Passed by: what it found and let go unplayed (a turn of the dial, a song left at once), newest first, still there to
+     * play (2026-11-28, a tester: each new few took the place of the last, and those were gone for good).
+     */
+    val passed = MutableStateFlow<List<Song>>(emptyList())
+    fun passed(songs: List<Song>) {
+        val s = songs.filter { !it.station && !it.episode }
+        if (s.isNotEmpty()) passed.value = (s + passed.value).distinctBy { it.id }.take(24)
+    }
+
+    /** One passed by, played now, inside the frequency (next, then on to it). */
+    fun playPassed(s: Song) {
+        passed.value = passed.value.filter { it.id != s.id }
+        if (!playing()) return Player.play(listOf(s))
+        Player.playNext(s)
+        Player.queue.value.indexOfFirst { it.id == s.id }.takeIf { it >= 0 }?.let(Player::jump)
+    }
+
     /** Whether what's playing is your frequency. */
     fun playing(): Boolean = first.value != null && Player.queue.value.firstOrNull()?.id == first.value
 
@@ -46,7 +64,7 @@ object YourFrequency {
     fun turn(d: FrequencyMix.Dials) {
         dials.value = d
         runCatching { Keep.write(file, JSONObject().put("tuned", d.tuned).put("mood", d.mood).toString()) }
-        if (playing()) Player.frequencyAgain()
+        if (playing()) Player.frequencyRetune()
     }
 
     /** Begun: your songs gathered, the first chosen and played; the player finds the rest. */
@@ -238,8 +256,9 @@ object YourFrequency {
             look.submit {
                 val s = songs[f.key]
                 val title = s?.title ?: beyond[f.key]?.first ?: moodFound.firstOrNull { Radio.key(it.first, it.second) == f.key }?.first ?: return@submit
-                // tempo read from the audio for the first few only (each a second or two)
-                val next = s?.let { sound(it, read = i < 4) } ?: FrequencyFlow.Sound(gain = FrequencyFlow.gain(title, f.artist))
+                // tempo read from the audio for the first two only (each a second or two of decoding; four, on every turn of
+                // the dial and every song left at once, kept a computer's fans going, 2026-11-28), none while previewing
+                val next = s?.let { sound(it, read = i < 2 && Preview.secs.value == 0) } ?: FrequencyFlow.Sound(gain = FrequencyFlow.gain(title, f.artist))
                 var b = FrequencyFlow.follows(nowSound, next)
                 if (f.lane == FrequencyMix.FAR && LastFm.key.isNotBlank()) FrequencyFlow.listeners(title, f.artist, LastFm.key)?.let { l -> listened[f.key] = l; b += FrequencyFlow.aimed(l, aim) }
                 plus[f.key] = b

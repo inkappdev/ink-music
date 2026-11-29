@@ -45,6 +45,9 @@ object Preview {
         return (if (song == s.id) from else startOf(s.id, duration)) + n * 1000L
     }
 
+    /** A seek not preview's own (the listener's, the keys, the lock screen's): where it's put stays, never sought back. */
+    fun moved() { asks = 0 }
+
     /** The player's position as it goes (its own thread): a new song sent to its taste, a song heard long enough left. */
     fun tick(s: Song, ms: Long, duration: Long, paused: Boolean) {
         val n = secs.value
@@ -54,13 +57,14 @@ object Preview {
             from = starts.remove(s.id) ?: fresh(duration)
             // come in by a transition, it's there already
             asks = 0
-            if (ms < from - 1_000) { Player.seek(from); askedAt = System.currentTimeMillis(); asks = 1 }
+            if (ms < from - 1_000) { Player.seekTo(from); askedAt = System.currentTimeMillis(); asks = 1 }
             return
         }
         // the seek let go (2026-11-24, the tester: now and then a song played on from its start, preview as if off for
-        // it): asked again, a second apart, a few times; past that it's taken as the listener's own seek back
-        if (asks in 1..4 && ms < from - 1_000 && System.currentTimeMillis() - askedAt > 1_000) {
-            Player.seek(from); askedAt = System.currentTimeMillis(); asks++
+        // it): asked again, a second apart, till it takes, for 15 s (a YouTube stream can take that long to seek; four
+        // tries let 2.1.36's slower ones play on from the start, 2026-11-28); a seek of the listener's own stops it ([moved])
+        if (asks in 1..15 && ms < from - 1_000 && System.currentTimeMillis() - askedAt > 1_000) {
+            Player.seekTo(from); askedAt = System.currentTimeMillis(); asks++
             return
         }
         if (ms >= from - 1_000) asks = 0

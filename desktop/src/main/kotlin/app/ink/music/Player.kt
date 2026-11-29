@@ -369,7 +369,13 @@ object Player {
                     // put the queue back at its first song while the next one played (2026-11-16, Bronson, and a
                     // listener on reddit: three songs mixed, then the list's first again)
                     "playlist-pos" -> if (synchronized(swap) {
-                            (m === mpv && !rebuilding).also { if (it) index = m.get("playlist-pos")?.toIntOrNull() ?: (e.value as? Long)?.toInt() ?: -1 }
+                            (m === mpv && !rebuilding).also { if (it) {
+                            val was = index
+                            index = m.get("playlist-pos")?.toIntOrNull() ?: (e.value as? Long)?.toInt() ?: -1
+                            // a new song's length isn't the last one's: unknown till mpv says (preview chose a new song's taste
+                            // by the song before's length, and sought past a shorter one's end, 2026-11-28)
+                            if (index != was) duration = ((m.get("duration")?.toDoubleOrNull() ?: 0.0) * 1000).toLong()
+                        } }
                         }) { heard.value = heard.value?.takeIf { it.id == _queue.value.getOrNull(index)?.id }; tell() }
                     "duration" -> { duration = ((e.value as? Double) ?: 0.0).times(1000).toLong(); tell() }
                     "time-pos" -> if (!casting) {
@@ -668,10 +674,30 @@ object Player {
     fun frequencyAgain() {
         if (!YourFrequency.playing() || casting) return
         val keep = index + 2
+        YourFrequency.passed(_queue.value.drop(keep))
         while (_queue.value.size > keep) remove(_queue.value.size - 1)
         radioFrom = null
         topUp()
     }
+
+    /**
+     * Your frequency retuned (its dial clicked, dragged or wheeled while it plays): all that's waiting let go (to passed by),
+     * songs for the new tuning found and the first of them played at once (2026-11-28, a tester: a click on the dial did
+     * nothing they could hear, the song playing played on, and STOP was the only way to the new tuning).
+     */
+    @Volatile private var retuning = false
+    fun frequencyRetune() {
+        if (!YourFrequency.playing() || casting) return
+        YourFrequency.passed(_queue.value.drop(index + 1))
+        while (_queue.value.size > index + 1) remove(_queue.value.size - 1)
+        retuning = true; YourFrequency.starting.value = true; tuning++
+        radioFrom = null
+        topUp()
+        // nothing asked after all (the queue as it was): not left saying FINDING
+        if (retuning) { retuning = false; YourFrequency.starting.value = false }
+    }
+    /** Each retune's count: a round found for the tuning before it is let go. */
+    @Volatile private var tuning = 0
 
     private fun topUp() {
         val q = _queue.value
@@ -692,11 +718,15 @@ object Player {
         val chosen = q.dropLast(1).asReversed().filter { it.id !in fromRadio && it.id != last.id }.distinctBy { it.id }.take(2)
         val seeds = listOf(seed(last)) + chosen.map(::seed)
         val queued = q.flatMap { listOf(it.id, Radio.key(it.title, it.artist)) }.toHashSet()
+        // this round the retune's own (one already under way finds for the old tuning, and lets its songs go)
+        val retuned = retuning.also { retuning = false }
+        val tuned = tuning
         scope.launch {
             // a mix's queue (its first song the mix's): radio keeps to its tempo
             val more = if (frequency) runCatching { YourFrequency.more(q, index, queued) }.onFailure { Log.d("frequency: more: $it") }.getOrDefault(emptyList())
                 else Radio.after(seeds, queued, TempoMixes.keeping(q.firstOrNull()?.id), radioMode.value)
-            if (more.isEmpty() || (!radio.value && !frequency) || _queue.value.lastOrNull()?.id != last.id) return@launch
+            if (retuned) YourFrequency.starting.value = false
+            if (more.isEmpty() || (!radio.value && !frequency) || _queue.value.lastOrNull()?.id != last.id || tuned != tuning) return@launch
             fromRadio += more.map { it.id }
             // on a speaker: to its queue
             if (casting) return@launch javax.swing.SwingUtilities.invokeLater { Casting.extend(more) }
@@ -704,6 +734,8 @@ object Player {
             _queue.value = _queue.value + more
             more.forEach { m.command("loadfile", where(it), "append") }
             keep()
+            // retuned: straight to the first of the new tuning's
+            if (retuned) _queue.value.indexOfFirst { it.id == more.first().id }.takeIf { it > index }?.let { at -> javax.swing.SwingUtilities.invokeLater { jump(at) } }
         }
     }
 
@@ -952,7 +984,10 @@ object Player {
         if (position.value > 3_000 || index <= 0) seek(0) else m.command("playlist-prev")
     }
 
-    fun seek(ms: Long) {
+    fun seek(ms: Long) { Preview.moved(); seekTo(ms) }
+
+    /** A seek of the app's own (preview's taste): not taken as the listener's. */
+    internal fun seekTo(ms: Long) {
         Crossfade.settle()
         position.value = ms
         if (casting) { castPos = ms; castAt = SystemClock.elapsedRealtime(); return Casting.seek(ms) }

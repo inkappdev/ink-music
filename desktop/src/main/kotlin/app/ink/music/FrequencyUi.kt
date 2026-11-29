@@ -170,6 +170,14 @@ fun FrequencyCard() {
         if (stuck.isNotEmpty()) BasicText(said("found here, now yours: ") +
             stuck.take(3).joinToString(", ").let { if (Hand.dots) it.uppercase() else it.lowercase() } + if (stuck.size > 3) " and ${stuck.size - 3} more" else "",
             style = label(Ink.ink), modifier = Modifier.padding(top = 18.dp))
+        // passed by: what it found and let go unplayed, a click plays one (YourFrequency.passed)
+        val passed by YourFrequency.passed.collectAsState()
+        if (passed.isNotEmpty()) Column(Modifier.padding(top = 18.dp)) {
+            BasicText(said("passed by"), style = label())
+            passed.take(8).forEach { s ->
+                Word(said("${s.title} - ${s.artist}".lowercase()), label(Ink.mid), Modifier.padding(top = 6.dp), touch = 3.dp) { YourFrequency.playPassed(s) }
+            }
+        }
         // a mood's picked on the moods page (ink's twelve, each playing this in it): here only said, and put away in a click
         InkMoods.ALL.firstOrNull { it.key == d.mood }?.let { m ->
             Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {

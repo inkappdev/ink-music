@@ -1865,6 +1865,8 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
             if (volume) { Spacer(Modifier.width(12.dp)); Volume(line = 80.dp) }
             if (words) {
                 Word("up next", pixel(14.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 10.dp, onClick = onQueue)
+                // stop in the bar itself (2026-11-28, a tester: in more it was a menu away, and FREQUENCY wants it often)
+                Word("stop", pixel(14.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 10.dp) { Player.stop() }
                 // the rest in one word (2026-11-09: stop, play on and the mini player and full screen pixels made the bar
                 // crowded): its menu over it, as a song's right click is. Lit while on a speaker, as play on was
                 val on by Casting.on.collectAsState()
@@ -1895,8 +1897,6 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
                             else listOf("${Sleep.said()} · off" to { Sleep.set(null) }),
                             // up next kept as a list of yours (saveUpNext)
                             listOfNotNull(("save up next as a list" to { saveUpNext() }).takeIf { Player.queue.value.size > 1 }),
-                            // stop: the music over, the queue let go, this bar gone (the phone's, 2026-11-08)
-                            listOf("stop" to { Player.stop() }),
                         ),
                         cover?.accent ?: Ink.ink,
                     ) { more = false }
