@@ -1,6 +1,7 @@
 package app.ink.music
 
 import kotlinx.coroutines.flow.first
+import androidx.compose.foundation.combinedClickable
 import kotlinx.coroutines.flow.firstOrNull
 import android.content.Context
 import androidx.compose.animation.core.LinearEasing
@@ -694,7 +695,12 @@ private fun MixTile(l: TubeList, onClick: () -> Unit) {
 internal fun Tile(song: Song?, name: String, said: String, face: String? = null, number: Int? = null, dither: Boolean = false, onClick: () -> Unit) {
     // the whole song, not its id: one whose cover arrives later keeps its id (INK's club tracks stayed gray, found)
     val shown = remember(song, face) { if (face != null) faceSong(name, face) else song }
-    Column(Modifier.width(140.dp).warmOnRest(song).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
+    // held: a song's options from the foot (Held); an artist's face or a station, nothing
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val holdable = song != null && face == null && !song.station && !onTv()
+    Column(Modifier.width(140.dp).warmOnRest(song).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+        onLongClick = if (holdable) ({ haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); Held.song(song!!) }) else null,
+        onClick = felt(then = onClick))) {
         // a mix or a playlist: its picture in the dither (YouTube's lettering on it made ink's)
         if (dither && shown?.art != null) Covered(shown, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
         else CoverOf(shown, name, Modifier.fillMaxWidth().aspectRatio(1f), px = TILE_PX)

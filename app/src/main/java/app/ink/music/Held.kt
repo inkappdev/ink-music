@@ -1,0 +1,177 @@
+package app.ink.music
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Held (2026-11-28, Bronson: most people hold a record or a song and expect its options to come up): a song, a record of
+ * yours or a YouTube record held anywhere, its options in a sheet risen from the screen's foot, the page dimmed behind,
+ * a tap outside or back puts it away. A song's are what its row's held words were (those opened in place till now). Not
+ * on a TV: the remote's focus stays in the page, so a song held there opens its words in place as before.
+ */
+object Held {
+    sealed interface What
+    data class OfSong(val s: Song, val onRemove: (() -> Unit)? = null) : What
+    data class OfRecord(val a: Album) : What
+    data class OfTube(val a: TubeAlbum) : What
+
+    val what = MutableStateFlow<What?>(null)
+    /** A YouTube record's songs read after the sheet's gone (its own scope goes with it). */
+    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+    fun song(s: Song, onRemove: (() -> Unit)? = null) { what.value = OfSong(s, onRemove) }
+    fun record(a: Album) { what.value = OfRecord(a) }
+    fun tube(a: TubeAlbum) { what.value = OfTube(a) }
+    fun close() { what.value = null }
+}
+
+@Composable
+fun HeldSheet(pages: Pages) {
+    val held by Held.what.collectAsState()
+    // what was held kept while the sheet goes, so its words don't vanish before it does
+    val shown = remember { arrayOfNulls<Held.What>(1) }
+    held?.let { shown[0] = it }
+    if (held != null) androidx.activity.compose.BackHandler { Held.close() }
+    AnimatedVisibility(held != null, enter = fadeIn(tween(Motion.ENTER, easing = Motion.expo)), exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
+        Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = .6f))
+            .clickable(remember { MutableInteractionSource() }, indication = null) { Held.close() })
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        AnimatedVisibility(held != null,
+            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it } + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
+            val w = shown[0] ?: return@AnimatedVisibility
+            Column(Modifier.fillMaxWidth().background(Ink.black)
+                // a tap on the sheet itself isn't one outside it
+                .clickable(remember { MutableInteractionSource() }, indication = null) {}
+                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.systemBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout)
+                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 16.dp)) {
+                    when (w) {
+                        is Held.OfSong -> SongHeld(w, pages)
+                        is Held.OfRecord -> RecordHeld(w.a, pages)
+                        is Held.OfTube -> TubeHeld(w.a, pages)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The sheet's head: the cover small, the name, the word under it. */
+@Composable
+private fun HeldHead(face: Song?, name: String, said: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CoverOf(face, name, Modifier.size(56.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            BasicText(name.uppercase(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (said.isNotBlank()) BasicText(said.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 3.dp))
+        }
+    }
+    Spacer(Modifier.height(14.dp))
+}
+
+/** One option: a big word, the sheet put away as it's done. */
+@Composable
+private fun Option(word: String, dim: Boolean = false, act: () -> Unit) =
+    Word(word.uppercase(), headline(22.sp, if (dim) Ink.mid else Ink.ink), Modifier.padding(vertical = 7.dp), touch = 6.dp) { Held.close(); act() }
+
+@Composable
+private fun SongHeld(h: Held.OfSong, pages: Pages) {
+    val s = h.s
+    val ctx = LocalContext.current
+    HeldHead(s, s.title, s.artist)
+    Option("play next") { Playback.playNext(s) }
+    Option("add to queue") { Playback.add(s) }
+    Option("similar") { Playback.startRadio(s) }
+    val lovedIds by Loved.ids.collectAsState()
+    Option(if (s.id in lovedIds) "unlove" else "love") { Loved.toggle(s) }
+    // any song: your own playlists on the phone take every kind (MyLists)
+    if (MyLists.fits(s)) Option("add to playlist") { pages.open(Page.AddTo(s)) }
+    // this one picked, and then any others tapped: all of them at once from the bar along the foot (PickBar)
+    Option("pick more") { Picking.toggle(s) }
+    val account by Server.account.collectAsState()
+    val sonic by Server.sonic.collectAsState()
+    if (sonic && account != null && Server.idOf(s) != null) Option("path to") { pages.open(Page.Path(s)) }
+    if (Offline.keepable(s)) {
+        val kept by Offline.kept.collectAsState()
+        if (s.id in kept) Option("not offline", dim = true) { Offline.remove(ctx, listOf(s.id)) }
+        else Option("keep offline") { Offline.keep(ctx, listOf(s)) }
+    }
+    h.onRemove?.let { Option("remove") { it() } }
+    if (s.album.isNotEmpty() && !s.tube) Option("go to record", dim = true) { pages.open(Page.Record(s.albumId)) }
+    if (!s.station) Option("go to artist", dim = true) { pages.open(Page.Artist(s.albumArtist.ifBlank { s.artist.substringBefore(", ") })) }
+    // the wrong YouTube version playing (a live take, the video): the right one's link pasted in (Versions)
+    if (s.tube && YouTubeMusic.available) Option("youtube version", dim = true) { pages.open(Page.Version(s)) }
+    // never suggested again (Blocked), a YouTube song's, last
+    if (s.tube && !s.station && !s.episode) {
+        if (s.artist.isNotBlank() && s.artist != "unknown") Option("block artist", dim = true) { Blocked.blockArtist(ctx, s.artist) }
+        Option("block song", dim = true) { Blocked.blockSong(ctx, s) }
+    }
+    // its family (the original, its covers, samples, remixes), as its row showed it held
+    if (!s.station && !s.episode) SongFamily(s, pages, Modifier.padding(top = 8.dp))
+}
+
+@Composable
+private fun RecordHeld(a: Album, pages: Pages) {
+    HeldHead(a.songs.firstOrNull(), a.title, a.artist)
+    Option("play") { Playback.play(a.songs, 0) }
+    Option("play next") { Whole.next(a.songs) }
+    Option("add to queue") { Whole.queue(a.songs) }
+    Option("go to record", dim = true) { pages.open(Page.Record(a.id)) }
+    Option("go to artist", dim = true) { pages.open(Page.Artist(a.artist)) }
+}
+
+@Composable
+private fun TubeHeld(a: TubeAlbum, pages: Pages) {
+    HeldHead(remember(a.url) { tubeFace(a) }, a.title, a.artist)
+    // its songs read when asked for (as its page reads them)
+    fun songs(then: (List<Song>) -> Unit) = Held.scope.launch { YouTubeMusic.album(a).takeIf { it.isNotEmpty() }?.let(then) }
+    if (YouTubeMusic.available) {
+        Option("play") { songs { Playback.play(it, 0) } }
+        Option("play next") { songs { Whole.next(it) } }
+        Option("add to queue") { songs { Whole.queue(it) } }
+    }
+    Option("open", dim = true) { pages.open(Page.Tube(a)) }
+    if (a.artist.isNotBlank()) Option("go to artist", dim = true) { pages.open(Page.Artist(a.artist.substringBefore(", "))) }
+}

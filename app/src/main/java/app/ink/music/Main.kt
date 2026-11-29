@@ -574,6 +574,8 @@ private fun App() {
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
             exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
         ) { remote?.let { RemotePlayerPage(it) { remoteUp = false } } }
+        // a song or a record held anywhere: its options from the foot (Held)
+        if (!onTv()) HeldSheet(pages)
     }
 }
 
@@ -1151,8 +1153,9 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, onClick: (
     LaunchedEffect(held, done) { if (done != null) { delay(1_400); done = null; held = false } else if (held) { delay(5_000); held = false } }
     val haptic = LocalHapticFeedback.current
     val tap = felt(then = onClick)
+    val tv = onTv()
     Column(modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
-        onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); held = !held },
+        onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (tv) held = !held else Held.record(a) },
         onClick = { if (held) held = false else tap() })) {
         CoverOf(a.songs.first(), a.title, Modifier.fillMaxWidth().aspectRatio(1f))
         Spacer(Modifier.height(8.dp))
@@ -1183,6 +1186,7 @@ internal fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRe
     val picking = pickedNow.isNotEmpty()
     val picked = picking && pickedNow.any { it.id == s.id }
     LaunchedEffect(picking) { if (picking) open = false }
+    val tv = onTv()
     val haptic = LocalHapticFeedback.current
     val tap = felt(then = onClick)
     val scope = rememberCoroutineScope()
@@ -1201,7 +1205,7 @@ internal fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRe
         Modifier.fillMaxWidth().offset { IntOffset(slid.value.roundToInt(), 0) }.background(Ink.black).warmOnRest(s)
             // a tap and a hold the remote gives too (OK, OK held): a finger-only gesture left a TV's songs unreachable
             .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
-                onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (picking) Picking.toggle(s) else { open = !open; Hints.did(Hints.SWIPE) } },
+                onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (picking) Picking.toggle(s) else if (pages != null && !tv) { Held.song(s, onRemove); Hints.did(Hints.SWIPE) } else { open = !open; Hints.did(Hints.SWIPE) } },
                 onClick = { if (picking) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); Picking.toggle(s) } else if (open) open = false else tap() })
             .then(if (!swipe || picking) Modifier else Modifier.pointerInput(s.id) {
             var pulled = 0f
@@ -2862,7 +2866,10 @@ private fun FoundList(name: String, said: String, onClick: () -> Unit) {
 @Composable
 fun TubeTile(a: TubeAlbum, modifier: Modifier, said: String = a.artist, onClick: () -> Unit) {
     val face = remember(a.url) { tubeFace(a) }
-    Column(modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
+    val haptic = LocalHapticFeedback.current
+    val tv = onTv()
+    Column(modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+        onLongClick = { if (!tv) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.tube(a) } }, onClick = felt(then = onClick))) {
         // YouTube's own playlists (its mixes, charts, editors' lists) in the dither, its lettering made ink's
         if (Curation.tubeBranded(a.url, a.artist) && a.art != null) Covered(face, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
         else CoverOf(face, a.title, Modifier.fillMaxWidth().aspectRatio(1f))
