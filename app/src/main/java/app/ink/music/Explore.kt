@@ -436,8 +436,11 @@ internal fun PickTile(s: Picks.Shown, pages: Pages, reason: String? = null, near
     var asking by remember(s) { mutableStateOf(false) }
     LaunchedEffect(asking) { if (asking) { kotlinx.coroutines.delay(4_000); asking = false } }
     LaunchedEffect(s) { if (Fresh.ready) Fresh.seen.shown(Fresh.key(s.pick)) }
-    Column(Modifier.width(150.dp).combinedClickable(remember { MutableInteractionSource() }, indication = null,
-        onLongClick = { asking = true }) {
+    // held: its options from the foot (Held), send and not for me among them; a TV keeps the two words under it
+    val tv = onTv()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Column(Modifier.width(150.dp).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+        onLongClick = { if (tv) asking = true else { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); Held.pick(s) } }) {
         Fresh.tapped(Fresh.key(s.pick))
         // the play build has no YouTube Music: the review is all there is to open
         if (!YouTubeMusic.available) { if (s.pick.link.isNotBlank()) runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.pick.link))) } }

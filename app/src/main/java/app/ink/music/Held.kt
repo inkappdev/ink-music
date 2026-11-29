@@ -52,6 +52,8 @@ object Held {
     data class OfSong(val s: Song, val onRemove: (() -> Unit)? = null) : What
     data class OfRecord(val a: Album) : What
     data class OfTube(val a: TubeAlbum) : What
+    /** One of INK's picks (new from your artists, the critics', a genre's): found on YouTube Music when asked for. */
+    data class OfPick(val s: Picks.Shown) : What
 
     val what = MutableStateFlow<What?>(null)
     /** A YouTube record's songs read after the sheet's gone (its own scope goes with it). */
@@ -59,6 +61,7 @@ object Held {
     fun song(s: Song, onRemove: (() -> Unit)? = null) { what.value = OfSong(s, onRemove) }
     fun record(a: Album) { what.value = OfRecord(a) }
     fun tube(a: TubeAlbum) { what.value = OfTube(a) }
+    fun pick(s: Picks.Shown) { what.value = OfPick(s) }
     fun close() { what.value = null }
 }
 
@@ -89,6 +92,7 @@ fun HeldSheet(pages: Pages) {
                         is Held.OfSong -> SongHeld(w, pages)
                         is Held.OfRecord -> RecordHeld(w.a, pages)
                         is Held.OfTube -> TubeHeld(w.a, pages)
+                        is Held.OfPick -> PickHeld(w.s, pages)
                     }
                 }
             }
@@ -174,4 +178,26 @@ private fun TubeHeld(a: TubeAlbum, pages: Pages) {
     }
     Option("open", dim = true) { pages.open(Page.Tube(a)) }
     if (a.artist.isNotBlank()) Option("go to artist", dim = true) { pages.open(Page.Artist(a.artist.substringBefore(", "))) }
+}
+
+@Composable
+private fun PickHeld(s: Picks.Shown, pages: Pages) {
+    val ctx = LocalContext.current
+    val p = s.pick
+    HeldHead(s.face, p.title, p.artist)
+    // a record picked: its songs; a song: it (found on YouTube Music as the tile's tap finds them)
+    fun songs(then: (List<Song>) -> Unit) = Held.scope.launch {
+        val found = if (p.record) Picks.record(p)?.let { YouTubeMusic.album(it) } else Picks.song(p.title, p.artist)?.let { listOf(it) }
+        found?.takeIf { it.isNotEmpty() }?.let(then)
+    }
+    if (YouTubeMusic.available) {
+        Option("play") { songs { Playback.play(it, 0) } }
+        Option("play next") { songs { Whole.next(it) } }
+        Option("add to queue") { songs { Whole.queue(it) } }
+        if (p.record) Option("open", dim = true) { Held.scope.launch { Picks.record(p)?.let { pages.open(Page.Tube(it)) } } }
+    }
+    if (p.artist.isNotBlank()) Option("go to artist", dim = true) { pages.open(Page.Artist(p.artist.substringBefore(", "))) }
+    // its page on inkhome.app (2026-11-23); never shown again, its artist further from you (Fresh)
+    Option("send", dim = true) { Held.scope.launch { ShareCard.sendPick(ctx, p.title, p.artist, p.record) } }
+    Option("not for me", dim = true) { Fresh.notForMe(ctx, p.artist, Fresh.key(p)) }
 }
