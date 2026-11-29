@@ -214,7 +214,9 @@ private fun FrequencySide(on: Boolean, coming: Boolean) {
         BasicText(said("coming up"), style = label())
         val at = now?.index ?: -1
         val next = if (on && at >= 0) queue.drop(at + 1).take(8) else emptyList()
-        if (next.isEmpty()) BasicText(said(if (on) "finding the next ones" else "play, and what it finds shows here"), style = label(Ink.dim), modifier = Modifier.padding(top = 14.dp))
+        val starting by YourFrequency.starting.collectAsState()
+        if (next.isEmpty() && (on || starting)) Finding()
+        else if (next.isEmpty()) BasicText(said("play, and what it finds shows here"), style = label(Ink.dim), modifier = Modifier.padding(top = 14.dp))
         next.forEachIndexed { k, s ->
             Row(Modifier.fillMaxWidth().padding(top = 14.dp).pointerHoverIcon(PointerIcon.Hand)
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.jump(at + 1 + k) }),
@@ -322,5 +324,44 @@ private fun FoundTile(name: String, k: Int, side: androidx.compose.ui.unit.Dp) {
         }
         BasicText(said(name.lowercase()), style = label(Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/**
+ * What's coming up while it's being found (2026-11-29, Bronson: a cooler wait): rows in the dial's pixels, each a cover of
+ * static and its words as bars of dots changing length, a brighter sweep going down them as a tuner scanning. Still with
+ * less motion (Moves).
+ */
+@Composable
+private fun Finding(rows: Int = 5) {
+    val less by Moves.less.collectAsState()
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(less) { if (!less) while (true) { kotlinx.coroutines.delay(90); tick++ } }
+    Column {
+        repeat(rows) { r ->
+            // the sweep: a row a step brighter as it passes, a row every 4 ticks, a pause after the last
+            val lit = !less && (tick / 4) % (rows + 2) == r
+            val on = if (lit) Ink.mid else OFF
+            Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Canvas(Modifier.size(36.dp)) {
+                    val n = 6; val c = size.width / n
+                    val rnd = java.util.Random(tick * 31L + r * 7L)
+                    for (i in 0 until n) for (j in 0 until n) {
+                        val dot = if (rnd.nextInt(3) == 0) (if (lit) Ink.ink else Ink.mid) else OFF
+                        drawRect(dot, Offset(i * c + c * .12f, j * c + c * .12f), androidx.compose.ui.geometry.Size(c * .76f, c * .76f))
+                    }
+                }
+                Column(Modifier.padding(start = 14.dp)) {
+                    // the title and artist as bars of dots, their lengths wandering as names come and go
+                    listOf(18 to 10, 11 to 6).forEachIndexed { line, (most, least) ->
+                        val wander = if (less) 0 else ((kotlin.math.sin(tick * .21 + r * 1.7 + line * 2.3) + 1) * (most - least) / 2).toInt()
+                        Row(Modifier.padding(top = if (line == 0) 0.dp else 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            repeat(least + wander) { Box(Modifier.size(if (line == 0) 6.dp else 4.dp).background(if (line == 0) on else OFF)) }
+                        }
+                    }
+                }
+            }
+        }
+        BasicText(said("finding the next ones"), style = label(Ink.dim), modifier = Modifier.padding(top = 14.dp))
     }
 }
