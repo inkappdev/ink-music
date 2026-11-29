@@ -1809,7 +1809,6 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
         beatOn = maxWidth >= BAR_BEAT
         val volume = maxWidth >= BAR_VOLUME
         val words = maxWidth >= BAR_WORDS
-        val modes = maxWidth >= BAR_MODES
         // nothing behind it: the artist's name big and faint, as the mini player has, made the small words and the
         // controls over it hard to read (tried and taken out the same day, 2026-11-09)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1845,65 +1844,60 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
                     }
                 }
             }
-            Controls(n, small = true, both = words)
+            // three parts (2026-11-29, Bronson: the bar needed work, its arrow read as more's): the song at the left, the
+            // controls in the middle, the heart, the volume, now and more at the right; the modes, up next and stop in more
+            Controls(n, Modifier.padding(horizontal = 16.dp), small = true, both = words)
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             // a station's: the song it's playing, found, to love (the heart) or put in a list (add)
             val airedSong = rememberAiredSong(n)
             if (airedSong != null) {
-                Heart(airedSong, 3.dp, Modifier.padding(start = 12.dp))
+                Heart(airedSong, 3.dp)
                 Word("add", pixel(14.sp, Ink.mid), Modifier.padding(start = 10.dp), touch = 10.dp) { Nav.open(Page.AddTo(airedSong)) }
-            } else Heart(n.song, 3.dp, Modifier.padding(start = 12.dp))
-            // similar by the controls: lit, up next goes on with songs like these when it runs out; a click turns it on
-            // or off (where they come from is settings', 2026-11-12, Bronson: one control, the same as up next's)
-            if (modes) SimilarWord(pixel(14.sp), Modifier.padding(start = 14.dp), "similar")
-            // how one song turns into the next, beside the volume (2026-11-15, a tester: "switch more easily between
-            // different mixing modes"; it took them "quite a while" to find it changes how everything plays); preview
-            // beside it, switched the same way (2026-11-17, the tester: it was hidden in more)
-            if (modes) TransitionWord(Modifier.padding(start = 14.dp))
-            // preview on changes what's heard: said in the bar however narrow it is
-            if (modes) PreviewWord(Modifier.padding(start = 14.dp))
-            else { val previewing by Preview.secs.collectAsState(); if (previewing > 0) PreviewWord(Modifier.padding(start = 14.dp)) }
-            if (volume) { Spacer(Modifier.width(12.dp)); Volume(line = 80.dp) }
-            if (words) {
-                Word("up next", pixel(14.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 10.dp, onClick = onQueue)
-                // stop in the bar itself (2026-11-28, a tester: in more it was a menu away, and FREQUENCY wants it often)
-                Word("stop", pixel(14.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 10.dp) { Player.stop() }
-                // the rest in one word (2026-11-09: stop, play on and the mini player and full screen pixels made the bar
-                // crowded): its menu over it, as a song's right click is. Lit while on a speaker, as play on was
-                val on by Casting.on.collectAsState()
-                var more by remember { mutableStateOf(false) }
-                Box {
-                    Word("more", pixel(14.sp, if (on != null || more) Ink.ink else Ink.mid), Modifier.padding(start = 12.dp), touch = 10.dp) { more = !more }
-                    if (more) BarMenu(
-                        listOfNotNull(
-                            // the bar too narrow for them: similar, the transition and preview here, each a click to the next
-                            if (modes) null else listOf(
-                                "similar: ${if (Player.radio.value) "on" else "off"}" to { Player.radio(!Player.radio.value) },
-                                "transition: ${Crossfade.mode.value.let { if (it == Crossfade.OFF) "no fades" else it }}" to {
-                                    val all = TRANSITIONS.map { it.first }
-                                    Crossfade.set(all[(all.indexOf(Crossfade.mode.value) + 1) % all.size])
-                                },
-                                "preview: ${Preview.secs.value.let { if (it == 0) "off" else "$it s" }}" to { Preview.next() },
-                            ),
-                            listOf(
-                                // where it plays, the speaker's name while on one
-                                (on?.let { "play on ${it.name.lowercase()}" } ?: "play on") to onPlayOn,
-                                // the mini player, over every window
-                                "mini player" to { Mini.open() },
-                                "full screen" to { Win.full(true); onOpen() },
-                            ),
-                            // sleep: set, or how long's left and off
-                            if (Sleep.at.value == 0L) Sleep.CHOICES.filter { it in setOf(15, 30, 60) }.map { m -> "sleep in $m min" to { Sleep.set(m) } } +
-                                listOf("sleep at the song's end" to { Sleep.set(0) })
-                            else listOf("${Sleep.said()} · off" to { Sleep.set(null) }),
-                            // up next kept as a list of yours (saveUpNext)
-                            listOfNotNull(("save up next as a list" to { saveUpNext() }).takeIf { Player.queue.value.size > 1 }),
+            } else Heart(n.song, 3.dp)
+            // preview on changes what's heard: said in the bar while it's on
+            val previewing by Preview.secs.collectAsState()
+            if (previewing > 0) PreviewWord(Modifier.padding(start = 14.dp))
+            if (volume) { Spacer(Modifier.width(16.dp)); Volume(line = 80.dp) }
+            // the now column, brought back out: a word, as the rest are (its arrow read as more's)
+            if (words) onUntuck?.let { Word("now", pixel(14.sp, Ink.mid), Modifier.padding(start = 14.dp), touch = 10.dp, onClick = it) }
+            // the rest in one word: its menu over it, as a song's right click is. Lit while on a speaker
+            val on by Casting.on.collectAsState()
+            var more by remember { mutableStateOf(false) }
+            Box {
+                Word("more", pixel(14.sp, if (on != null || more) Ink.ink else Ink.mid), Modifier.padding(start = 14.dp), touch = 10.dp) { more = !more }
+                if (more) BarMenu(
+                    listOfNotNull(
+                        listOf(
+                            "up next" to onQueue,
+                            "stop" to { Player.stop() },
                         ),
-                        cover?.accent ?: Ink.ink,
-                    ) { more = false }
-                }
+                        // similar, the transition and preview, each a click to the next
+                        listOf(
+                            "similar: ${if (Player.radio.value) "on" else "off"}" to { Player.radio(!Player.radio.value) },
+                            "transition: ${Crossfade.mode.value.let { if (it == Crossfade.OFF) "no fades" else it }}" to {
+                                val all = TRANSITIONS.map { it.first }
+                                Crossfade.set(all[(all.indexOf(Crossfade.mode.value) + 1) % all.size])
+                            },
+                            "preview: ${Preview.secs.value.let { if (it == 0) "off" else "$it s" }}" to { Preview.next() },
+                        ),
+                        listOf(
+                            // where it plays, the speaker's name while on one
+                            (on?.let { "play on ${it.name.lowercase()}" } ?: "play on") to onPlayOn,
+                            // the mini player, over every window
+                            "mini player" to { Mini.open() },
+                            "full screen" to { Win.full(true); onOpen() },
+                        ),
+                        // sleep: set, or how long's left and off
+                        if (Sleep.at.value == 0L) Sleep.CHOICES.filter { it in setOf(15, 30, 60) }.map { m -> "sleep in $m min" to { Sleep.set(m) } } +
+                            listOf("sleep at the song's end" to { Sleep.set(0) })
+                        else listOf("${Sleep.said()} · off" to { Sleep.set(null) }),
+                        // up next kept as a list of yours (saveUpNext)
+                        listOfNotNull(("save up next as a list" to { saveUpNext() }).takeIf { Player.queue.value.size > 1 }),
+                    ),
+                    cover?.accent ?: Ink.ink,
+                ) { more = false }
             }
-            // the now column, brought back out
-            onUntuck?.let { Pixel(UNTUCK, "up beside the page", Ink.mid, onClick = it) }
+            }
         }
         }
     }
@@ -1949,13 +1943,11 @@ private fun BarEdge(modifier: Modifier = Modifier) {
 
 /**
  * How wide the bar along the foot is before it shows each of these too (under [BAR_WORDS]: the cover, the song, back /
- * play / next; the times always, on the line). The beat is on the line, between the times. [BAR_MODES]: similar, the
- * transition and preview as words beside the controls (narrower, they're in more). Raised 2026-11-17 (840 for the
- * volume had been set before those three came, and they took the cover's room).
+ * play / next; the times always, on the line). The beat is on the line, between the times. Similar, the transition and
+ * preview are in more since 2026-11-29.
  */
 private val BAR_WORDS = 580.dp
 private val BAR_VOLUME = 860.dp
-private val BAR_MODES = 1240.dp
 private val BAR_BEAT = 640.dp
 
 /** The line filling with the song in the cover's colour, to go anywhere in it ([SeekLine]). */

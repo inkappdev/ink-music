@@ -58,6 +58,9 @@ object YourFrequency {
     }
 
     /** Whether what's playing is your frequency. */
+    /** How a song it found came (yours, near, new), as said beside what's coming up; null for one it didn't give. */
+    fun laneOf(s: Song): String? = synchronized(this) { given[Radio.key(s.title, s.artist)]?.first }?.let { if (it == FrequencyMix.FAR) "new" else it }
+
     fun playing(): Boolean = first.value != null && Player.queue.value.firstOrNull()?.id == first.value
 
     /** A dial turned: kept, and if it's playing, the songs waiting dropped and found again. */

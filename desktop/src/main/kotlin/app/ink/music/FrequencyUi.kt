@@ -106,7 +106,11 @@ fun FrequencyCard() {
     // near concert A the readout settles on 440, a notch to find
     val (hz, unit) = if (DotMatrix.isA(FrequencyMix.hzOf(t))) "440" to "Hz" else FrequencyMix.hz(t)
 
-    Column(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
+    // a wide window (2026-11-29, Bronson: blank to its right): the dial at its width, what's coming up beside it
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val two = maxWidth >= 1080.dp
+    Row {
+    Column(if (two) Modifier.width(620.dp) else Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             BasicText(said("frequency"), style = label())
             if (playing && Hand.dots) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,21 +167,7 @@ fun FrequencyCard() {
                 }
             }
         }
-        // what stuck (FrequencyMemory): the artists it brought you that you've since loved or played away from it
-        val stuck by androidx.compose.runtime.produceState<List<String>>(emptyList(), first) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { YourFrequency.stuck() }.getOrDefault(emptyList()) }
-        }
-        if (stuck.isNotEmpty()) BasicText(said("found here, now yours: ") +
-            stuck.take(3).joinToString(", ").let { if (Hand.dots) it.uppercase() else it.lowercase() } + if (stuck.size > 3) " and ${stuck.size - 3} more" else "",
-            style = label(Ink.ink), modifier = Modifier.padding(top = 18.dp))
-        // passed by: what it found and let go unplayed, a click plays one (YourFrequency.passed)
-        val passed by YourFrequency.passed.collectAsState()
-        if (passed.isNotEmpty()) Column(Modifier.padding(top = 18.dp)) {
-            BasicText(said("passed by"), style = label())
-            passed.take(8).forEach { s ->
-                Word(said("${s.title} - ${s.artist}".lowercase()), label(Ink.mid), Modifier.padding(top = 6.dp), touch = 3.dp) { YourFrequency.playPassed(s) }
-            }
-        }
+        if (!two) FrequencySide(on, coming = false)
         // a mood's picked on the moods page (ink's twelve, each playing this in it): here only said, and put away in a click
         InkMoods.ALL.firstOrNull { it.key == d.mood }?.let { m ->
             Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -202,6 +192,52 @@ fun FrequencyCard() {
         else Word(when { starting -> "FINDING"; playing -> "PAUSE"; else -> "PLAY" }, headline(40.sp, if (starting) Ink.dim else Ink.ink),
             Modifier.padding(top = 20.dp), touch = 8.dp) {
             if (!starting) { if (!on) YourFrequency.start() else Player.toggle() }
+        }
+    }
+    if (two) Column(Modifier.weight(1f).padding(start = 72.dp)) { FrequencySide(on, coming = true) }
+    }
+    }
+}
+
+/**
+ * Beside the dial on a wide window (under it on a narrow one, without what's coming): what it plays next, each said as
+ * yours, near or new, a click playing it; then what stuck, and what it passed by.
+ */
+@Composable
+private fun FrequencySide(on: Boolean, coming: Boolean) {
+    val first by YourFrequency.first.collectAsState()
+    if (coming) {
+        val queue by Player.queue.collectAsState()
+        val now by Player.now.collectAsState()
+        BasicText(said("coming up"), style = label())
+        val at = now?.index ?: -1
+        val next = if (on && at >= 0) queue.drop(at + 1).take(8) else emptyList()
+        if (next.isEmpty()) BasicText(said(if (on) "finding the next ones" else "play, and what it finds shows here"), style = label(Ink.dim), modifier = Modifier.padding(top = 14.dp))
+        next.forEachIndexed { k, s ->
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp).pointerHoverIcon(PointerIcon.Hand)
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.jump(at + 1 + k) }),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    BasicText(s.title.uppercase(), style = headline(18.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    BasicText(said(s.artist.lowercase()), style = label(Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                YourFrequency.laneOf(s)?.let { BasicText(said(it), style = label(if (it == "yours") Ink.ink else Ink.mid), modifier = Modifier.padding(start = 16.dp)) }
+            }
+        }
+    }
+    // what stuck (FrequencyMemory): the artists it brought you that you've since loved or played away from it
+    val stuck by androidx.compose.runtime.produceState<List<String>>(emptyList(), first) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { YourFrequency.stuck() }.getOrDefault(emptyList()) }
+    }
+    if (stuck.isNotEmpty()) BasicText(said("found here, now yours: ") +
+        stuck.take(3).joinToString(", ").let { if (Hand.dots) it.uppercase() else it.lowercase() } + if (stuck.size > 3) " and ${stuck.size - 3} more" else "",
+        style = label(Ink.ink), modifier = Modifier.padding(top = if (coming) 32.dp else 18.dp))
+    // passed by: what it found and let go unplayed, a click plays one (YourFrequency.passed)
+    val passed by YourFrequency.passed.collectAsState()
+    if (passed.isNotEmpty()) Column(Modifier.padding(top = 18.dp)) {
+        BasicText(said("passed by"), style = label())
+        passed.take(8).forEach { s ->
+            Word(said("${s.title} - ${s.artist}".lowercase()), label(Ink.mid), Modifier.padding(top = 6.dp), touch = 3.dp) { YourFrequency.playPassed(s) }
         }
     }
 }
