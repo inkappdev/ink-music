@@ -59,6 +59,9 @@ fun PlayOnPage(onClose: () -> Unit) {
         onDispose { Casting.stopFinding() }
     }
     val phone = remember { connectedTo(ctx) }
+    // what's moved to a computer or TV of yours (#18): this phone's row brings it back, theirs is lit
+    val remote by Everywhere.remote.collectAsState()
+    val away = remote?.takeIf { r -> r.playing && Everywhere.places().any { it.id == r.peer } }
 
     Column(
         Modifier.fillMaxSize().background(Ink.black)
@@ -77,7 +80,10 @@ fun PlayOnPage(onClose: () -> Unit) {
         Spacer(Modifier.height(26.dp))
         LazyColumn(Modifier.weight(1f)) {
             item {
-                Place("this ${Device.word}", phone ?: if (Device.tv) "its own sound" else "its own speaker", lit = on == null) { if (on != null) Casting.bringBack(); onClose() }
+                Place("this ${Device.word}", if (away != null) "bring it back here" else phone ?: if (Device.tv) "its own sound" else "its own speaker", lit = on == null && away == null) {
+                    if (away != null) Everywhere.take(away) else if (on != null) Casting.bringBack()
+                    onClose()
+                }
             }
             items(speakers, key = { it.key }) { s ->
                 val here = on?.key == s.key
@@ -95,7 +101,9 @@ fun PlayOnPage(onClose: () -> Unit) {
             if (!Device.tv) items(Everywhere.places(), key = { "ink:" + it.id }) { p ->
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
                 var said by remember { androidx.compose.runtime.mutableStateOf("ink music") }
-                Place(p.name, said, lit = false) {
+                val there = away?.peer == p.id
+                Place(p.name, if (there) "playing here" else said, lit = there) {
+                    if (there) return@Place
                     said = "moving it there"
                     scope.launch { if (Everywhere.send(p)) onClose() else said = "couldn't reach it: is ink music open there?" }
                 }
