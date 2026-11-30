@@ -672,7 +672,10 @@ fun linuxWindow() {
         val toolkit = java.awt.Toolkit.getDefaultToolkit()
         if (toolkit.javaClass.name != "sun.awt.X11.XToolkit") return
         toolkit.javaClass.getDeclaredField("awtAppClassName").apply { isAccessible = true }.set(null, "ink-music-ink_music")
-        if (System.getenv("_JAVA_AWT_WM_NONREPARENTING") == null && desktop.isNotEmpty() && framed.none { it in desktop })
-            Class.forName("sun.awt.X11.XWM").getDeclaredField("awtWMNonReparenting").apply { isAccessible = true }.setInt(null, 1)
+        // and the other way: a session's _JAVA_AWT_WM_NONREPARENTING left from niri on KDE brought the window back from
+        // minimised as a bare title, its page black, and the dock couldn't raise or close it (2026-11-30)
+        if (desktop.isNotEmpty())
+            Class.forName("sun.awt.X11.XWM").getDeclaredField("awtWMNonReparenting").apply { isAccessible = true }
+                .setInt(null, if (framed.any { it in desktop }) 0 else 1)
     }
 }
