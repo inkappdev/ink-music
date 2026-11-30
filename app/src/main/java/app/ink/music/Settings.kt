@@ -507,6 +507,27 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     val fm by LastFm.account.collectAsState()
                     SettingRow("LAST.FM", fm?.name?.lowercase() ?: "connect", opened) { LastFmSetting(head = false) }
                 }
+                // a backup (#22): everything of yours in one zip, and put back from it (Backup)
+                var told by remember { mutableStateOf<String?>(null) }
+                val io = kotlinx.coroutines.Dispatchers.IO
+                val saveTo = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip"),
+                ) { uri -> uri?.let { scope.launch { told = kotlinx.coroutines.withContext(io) { runCatching { "saved, ${Backup.save(ctx, it)} files" }.getOrElse { "couldn't save it" } } } } }
+                val putBack = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                ) { uri ->
+                    uri?.let {
+                        scope.launch {
+                            val n = kotlinx.coroutines.withContext(io) { runCatching { Backup.restore(ctx, it) }.getOrElse { -1 } }
+                            told = when (n) { null -> "that isn't an ink music backup"; -1 -> "couldn't read it"; else -> "put back. ink music closes now: open it again" }
+                            if (n != null && n >= 0) { kotlinx.coroutines.delay(1800); Backup.end(ctx) }
+                        }
+                    }
+                }
+                SettingRow("BACKUP", told ?: "save or put back", opened, "your settings, sign-ins, loves, lists and what you've heard, in one file. it holds your sign-ins: keep it somewhere safe") {
+                    Word("save a backup", pixel(14.sp), Modifier.padding(bottom = 6.dp), touch = 6.dp) { runCatching { saveTo.launch(Backup.name()) } }
+                    Word("put one back", pixel(14.sp, Ink.mid), touch = 8.dp) { runCatching { putBack.launch(arrayOf("application/zip", "application/octet-stream")) } }
+                }
                 RowsEnd()
             }
 
