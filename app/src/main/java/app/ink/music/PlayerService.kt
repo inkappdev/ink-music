@@ -891,7 +891,7 @@ class PlayerService : MediaLibraryService() {
                             val c = this@PlayerService
                             // at the network's quality; found, downloaded whole while this one plays (an extension's host
                             // may send a song no faster than it plays): on wifi, or on mobile data chosen as original
-                            if (Extensions.stream(c, next.toString(), t, Quality.now(c)) != null && (!Quality.metered(c) || Quality.now(c) == Quality.ORIGINAL))
+                            if (Extensions.stream(c, next.toString(), t, Quality.now(c), ahead = true) != null && (!Quality.metered(c) || Quality.now(c) == Quality.ORIGINAL))
                                 Extensions.keepAhead(c, next.toString())
                         }
                     }

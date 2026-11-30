@@ -162,9 +162,11 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
     /**
      * The song's stream from the first extension on that has it, or null (the song plays as it would have). Run on
      * the player's loading thread: it waits at most 5 s an address. [key] is the song as the player knows it (its
-     * address on the phone, its id on the computer): the same key, the same stream for an hour.
+     * address on the phone, its id on the computer): the same key, the same stream for an hour. [ahead]: asked while the
+     * song before it plays, so each address is given 30 s (a debrid one, TorBox's, fetches a song it hasn't yet as it's
+     * asked, and took longer than 5 s, 2026-11-30): ready by the time it starts.
      */
-    fun stream(dir: File, key: String, t: Track, level: Int = 0): String? {
+    fun stream(dir: File, key: String, t: Track, level: Int = 0, ahead: Boolean = false): String? {
         // downloaded ahead (keepAhead): played from here, nothing waited on
         kept(dir, key)?.let { return "file://" + it.absolutePath }
         // (found at another quality than the network's now, asked again)
@@ -176,7 +178,7 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
         val mine = java.util.concurrent.CompletableFuture<String?>()
         val theirs = asking.putIfAbsent(key, mine)
         if (theirs != null) return runCatching { theirs.get(TIMEOUT * 3L, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrNull()
-        try { mine.complete(find(dir, key, t, level)) } catch (e: Throwable) { mine.complete(null) } finally { asking.remove(key) }
+        try { mine.complete(find(dir, key, t, level, if (ahead) AHEAD else TIMEOUT)) } catch (e: Throwable) { mine.complete(null) } finally { asking.remove(key) }
         return mine.getNow(null)
     }
     private val asking = ConcurrentHashMap<String, java.util.concurrent.CompletableFuture<String?>>()
@@ -261,7 +263,7 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
 
     private val foundAt = ConcurrentHashMap<String, Int>()
 
-    private fun find(dir: File, key: String, t: Track, level: Int): String? {
+    private fun find(dir: File, key: String, t: Track, level: Int, timeout: Int): String? {
         for (s in current(dir).filter { it.on }) {
             val host = runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty()
             if (recent(down, s.url) || recent(missed, s.url + "\n" + key)) continue
@@ -269,8 +271,8 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
             val target = address(s.url, t)
             val p = when {
                 kind == null -> Probe(Answer.UNREACHABLE, "unreachable (no manifest answer)")
-                kind.searches -> searchProbe(s.url, kind.at(level), t)
-                else -> probe(target)
+                kind.searches -> searchProbe(s.url, kind.at(level), t, timeout)
+                else -> probe(target, timeout)
             }
             log("$host: ${p.why}")
             tell(dir, s.url, p)
@@ -311,6 +313,7 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
     // what's the same for everyone: the asking and the reading of answers, plain Java, so tested on the JVM
     companion object {
         private const val TIMEOUT = 5_000
+        private const val AHEAD = 30_000
         private const val FORGET = 5 * 60_000L
         private const val MOST = 64 * 1024
         private val plain = Kind(false)

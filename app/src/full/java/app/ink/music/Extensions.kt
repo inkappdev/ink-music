@@ -41,7 +41,7 @@ object Extensions {
     fun by(key: String): String? = core.by(key)
 
     /** The song's stream from the first extension on that has it, or null; run on the player's loading thread (5 s an address at most). */
-    fun stream(ctx: Context, key: String, t: Track, level: Int = 0): Uri? = core.stream(dir(ctx), key, t, level)?.let(Uri::parse)
+    fun stream(ctx: Context, key: String, t: Track, level: Int = 0, ahead: Boolean = false): Uri? = core.stream(dir(ctx), key, t, level, ahead)?.let(Uri::parse)
 
     /** The song, found already, downloaded whole while another plays (its host may send it no faster than it plays). */
     fun keepAhead(ctx: Context, key: String) = core.keepAhead(dir(ctx), key)
