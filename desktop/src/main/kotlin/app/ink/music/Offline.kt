@@ -52,12 +52,17 @@ object Offline {
 
     private fun fetch(s: Song) {
         if (s.id !in keeping.value) return   // let go before its turn
+        // an extension's first, when one's on and has it (given 30 s, as a song asked ahead: a debrid one fetches it as
+        // it's asked); not when kept smaller (an extension's is often lossless)
+        val ext = if (!small.value) Extensions.stream(s, ahead = true) else null
         // an episode: its file as the show gives it
-        val url = (if (s.episode) s.path else if (s.server) Server.stream(s, mp3 = small.value) else YouTube.stream(s.id, small = small.value))?.takeIf { it.isNotEmpty() } ?: return
+        val url = (ext ?: if (s.episode) s.path else if (s.server) Server.stream(s, mp3 = small.value) else YouTube.stream(s.id, small = small.value))?.takeIf { it.isNotEmpty() } ?: return
         File(dir, "${s.id}.json").writeText(s.json().toString())
         val part = File(dir, "${s.id}.dl")
         part.delete()
-        var at = 0L; var total = -1L
+        // (downloaded ahead already: that file copied)
+        if (url.startsWith("file://")) runCatching { File(java.net.URI(url)).copyTo(part, overwrite = true) }
+        var at = part.length(); var total = if (at > 0) at else -1L
         // in pieces (YouTube's streams slow a long single read to playing speed)
         while (total < 0 || at < total) {
             if (s.id !in keeping.value) { part.delete(); return }
