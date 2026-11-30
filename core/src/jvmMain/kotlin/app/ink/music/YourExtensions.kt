@@ -177,7 +177,9 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
         // before it played), rather than asking again
         val mine = java.util.concurrent.CompletableFuture<String?>()
         val theirs = asking.putIfAbsent(key, mine)
-        if (theirs != null) return runCatching { theirs.get(TIMEOUT * 3L, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrNull()
+        // (5 s at most: an ask ahead may take 30, and the song isn't held up for it; it plays from where it would have,
+        // and the extension's answer is kept for next time)
+        if (theirs != null) return runCatching { theirs.get(TIMEOUT.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrNull()
         try { mine.complete(find(dir, key, t, level, if (ahead) AHEAD else TIMEOUT)) } catch (e: Throwable) { mine.complete(null) } finally { asking.remove(key) }
         return mine.getNow(null)
     }
