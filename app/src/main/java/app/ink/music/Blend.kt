@@ -174,6 +174,10 @@ class Blend : BaseAudioProcessor() {
     // beats matched (after LastWave's, 2026-11-24): the new one comes in on its mids, its top held under a low-pass that
     // opens from 2.5 kHz to the full range by the middle (its lows held out till the swap, as before)
     private var lpNewK = DoubleArray(5); private val lpNew = DoubleArray(8 * 4)
+    // echo-out (#13, 2026-11-30): now and then on a beats-matched blend (a song in four, the same one each time; every one
+    // with a file "echo" in the blends folder, to listen), the old one sent into a one-beat echo from the middle, its own
+    // sound dropping away after, the echoes ringing out (each a little under half the last) and gone before the blend ends
+    private var echo: FloatArray? = null; private var echoLen = 0; private var echoAt = 0
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
@@ -273,6 +277,12 @@ class Blend : BaseAudioProcessor() {
                 lp = lowPass(150.0, format.sampleRate)
                 lowNew.fill(0.0); lowOld.fill(0.0)
             }
+            val beat = stretched?.periodMs ?: 0.0
+            val echoing = stretched != null && !p.tail.v1 && !p.tail.cold && beat in 250.0..1_000.0 &&
+                (dumpDir?.let { java.io.File(it, "echo").exists() } == true || (id.hashCode() and 3) == 0)
+            echoLen = if (echoing) (beat * format.sampleRate / 1000).toInt().coerceAtLeast(1) else 0
+            echo = if (echoing) FloatArray(echoLen * format.channelCount) else null; echoAt = 0
+            if (echoing) android.util.Log.d("ink-crossfade", "blend: echo-out, a beat of ${beat.toInt()} ms")
             val i0 = at.toInt() * p.tail.channels; val i1 = (i0 + (fadeFrames * step).toInt() * p.tail.channels).coerceAtMost(p.tail.pcm.size)
             var e = 0.0; for (i in i0 until i1) e += p.tail.pcm[i] * p.tail.pcm[i]
             android.util.Log.d("ink-crossfade", "blend: into $id over ${p.tail.fadeMs / 1000.0}s, the end mixed in at ${"%.1f".format(if (i1 > i0) 10 * Math.log10(e / (i1 - i0) + 1e-12) else -999.0)} dBFS")
@@ -405,7 +415,13 @@ class Blend : BaseAudioProcessor() {
                         val ln = filter(lowNew, c, s); s = (s - ln) + ln * swap
                         val lo = filter(lowOld, c, old); old = (old - lo) + lo * (1 - swap)
                     }
-                    val sum = s * gNew + old * gOld
+                    var sum = s * gNew + old * gOld
+                    echo?.let { b ->
+                        val i = echoAt * ch + c
+                        val wet = b[i].toDouble()
+                        b[i] = (old * gOld * ((k - .4) / .1).coerceIn(0.0, 1.0) + wet * .45).toFloat()
+                        sum = s * gNew + old * gOld * (1 - ((k - .5) / .15).coerceIn(0.0, 1.0)) + wet * (1 - ((k - .85) / .15).coerceIn(0.0, 1.0))
+                    }
                     if (c < 2) { eo += old * old; en += s * s; es += sum * sum }
                     var v = limit(sum * mg)
                     if (c < 8) {
@@ -424,6 +440,7 @@ class Blend : BaseAudioProcessor() {
                         if (mixed < 256) jumpHead = maxOf(jumpHead, step) else if (mixed < 4096) { jumpSum += step; jumpN++ }
                     }
                 }
+                if (echo != null) echoAt = (echoAt + 1) % echoLen
                 pOld += (eo - pOld) * env; pNew += (en - pNew) * env; pSum += (es - pSum) * env
                 val kk = k.coerceIn(0.0, 1.0)
                 val ref = pOld * (1 - kk) + pNew * kk
@@ -447,7 +464,7 @@ class Blend : BaseAudioProcessor() {
                         sAt += d; nudgeLeft -= d
                     }
                 }
-                if (++mixed >= fadeFrames) { said(); tail = null; stretched = null; filtering = false }
+                if (++mixed >= fadeFrames) { said(); tail = null; stretched = null; filtering = false; echo = null }
             }
         }
         frame += frames
@@ -482,7 +499,7 @@ class Blend : BaseAudioProcessor() {
     }
 
     // the ends kept: Crossfade lets them go (a reset here, with a song still cut short, would leave it ending on nothing)
-    override fun onReset() { tail = null; stretched = null; filtering = false; song = null }
+    override fun onReset() { tail = null; stretched = null; filtering = false; echo = null; song = null }
 
     /** A blend's measures, logged as it ends: the kicks' offset, the loudness apart, the join's step. */
     /**
