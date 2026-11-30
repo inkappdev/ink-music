@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.sp
  * Android's (apps may not choose the route): "bluetooth" opens its switcher.
  */
 @Composable
-fun PlayOnPage(onClose: () -> Unit) {
+fun PlayOnPage(onClose: () -> Unit, onPair: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val speakers by Casting.speakers.collectAsState()
     val on by Casting.on.collectAsState()
@@ -107,6 +107,10 @@ fun PlayOnPage(onClose: () -> Unit) {
                     said = "moving it there"
                     scope.launch { if (Everywhere.send(p)) onClose() else said = "couldn't reach it: is ink music open there?" }
                 }
+            }
+            // none paired yet (#18): where to pair one, as a computer's never offered here unpaired (pairing keeps the wifi's others out)
+            if (!Device.tv && onPair != null && Everywhere.places().isEmpty()) item(key = "ink:pair") {
+                Place("your computer", "pair one, and what plays here can move there", lit = false) { onPair() }
             }
             item {
                 if (speakers.isEmpty()) BasicText(

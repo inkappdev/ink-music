@@ -449,7 +449,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             playOnUp,
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
             exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
-        ) { PlayOnPage(onClose = { playOnUp = false }) }
+        ) { PlayOnPage(onClose = { playOnUp = false }, onPair = { playOnUp = false; onOpen(Page.HandOver) }) }
         androidx.compose.animation.AnimatedVisibility(
             heardUp && (n.heard != null || n.device.isNotEmpty()),
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
