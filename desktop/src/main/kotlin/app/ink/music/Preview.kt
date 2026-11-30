@@ -52,6 +52,8 @@ object Preview {
     fun tick(s: Song, ms: Long, duration: Long, paused: Boolean) {
         val n = secs.value
         if (n <= 0 || s.station || duration <= 0) return
+        // the queue's last song, left: nothing after it to go to (it had been taken as new and sent on again, every tick)
+        if (song == "done:" + s.id && Player.index() == Player.queue.value.lastIndex) return
         if (song != s.id) {
             song = s.id
             from = starts.remove(s.id) ?: fresh(duration)

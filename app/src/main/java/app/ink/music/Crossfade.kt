@@ -1289,7 +1289,8 @@ class Crossfade(
     }
 
     /** The beat over a stretch (BeatNet's model, 2026-11-26; `model` false, Beat's own quick reading), as automix keeps it. */
-    private fun beats(p: Pcm, model: Boolean = true): Beats? = Beat.find(p.mono, p.rate, p.start, model)?.let { Beats(it.period, it.first, it.sure, it.downbeat, it.bars) }
+    // automix v1 reads beats as 2.1.26 did, with Beat's own reading: no model, its seconds of work at each song (2026-11-29, a tester's fans)
+    private fun beats(p: Pcm, model: Boolean = !(mode(c) == AUTOMIX && v1(c))): Beats? = Beat.find(p.mono, p.rate, p.start, model)?.let { Beats(it.period, it.first, it.sure, it.downbeat, it.bars) }
 
     /** A stretch decoded, its channels averaged to one (blocking; `wait` at most). */
     private fun decode(x: MediaExtractor, track: Int, fromMs: Long, toMs: Long, keep: Boolean = false, wait: Long = 12_000): Pcm? {

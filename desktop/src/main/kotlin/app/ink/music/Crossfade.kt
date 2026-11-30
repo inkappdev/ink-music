@@ -277,7 +277,9 @@ object Crossfade {
         // previewing (Preview): handed over at this taste's end, a short fade, the next from its own taste (2026-11-17, a
         // tester: from one taste to the next was abrupt). Automix's filter fade, beats not matched mid-song
         Preview.endOf(s, es.duration)?.let { end ->
-            val fade = 3_000L
+            // the blend's length as chosen (settings, how long each blend), at most 60% of a taste; else 3 s (2026-11-29, the
+            // tester: tastes that only faded out and in, never heard over each other)
+            val fade = if (chosen > 0) minOf(chosen, Preview.secs.value * 600L) else 3_000L
             return Plan(s.id, n.id, (end - fade / 2).coerceAtLeast(0), Preview.startOf(n.id, en.duration), fade, filter = mode.value == AUTOMIX, v1 = v1On)
         }
         if (mode.value == AUTOMIX) matched(s, n, es, en)?.let { return it }
@@ -695,5 +697,6 @@ object Crossfade {
     }
 
     /** The beat over a stretch (Beat, shared with the phone: Prism's way, 2026-11-08). */
-    private fun beats(p: FloatArray, startMs: Long): Beats? = Beat.find(p, RATE, startMs)?.let { Beats(it.period, it.first, it.sure, it.downbeat, it.bars) }
+    // automix v1 reads beats as 2.1.26 did, with Beat's own reading: no model, its seconds of work at each song (2026-11-29, a tester's fans)
+    private fun beats(p: FloatArray, startMs: Long): Beats? = Beat.find(p, RATE, startMs, model = !v1On)?.let { Beats(it.period, it.first, it.sure, it.downbeat, it.bars) }
 }

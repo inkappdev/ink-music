@@ -479,7 +479,12 @@ private fun App() {
     var place by Nav::place
     val focus = remember { FocusRequester() }
     // the keys the window's: given back to it as pages change (find's field had them, and closing it left them nowhere)
-    LaunchedEffect(pages.lastOrNull()) { if (pages.lastOrNull() != Page.Find) runCatching { focus.requestFocus() } }
+    LaunchedEffect(pages.lastOrNull()) {
+        if (pages.lastOrNull() != Page.Find) runCatching { focus.requestFocus() }
+        // back on find from a page over it: its field given the keys again once laid out, so esc goes on back (2026-11-29, a
+        // tester: nothing had them there, and esc did nothing till the field was clicked)
+        else { kotlinx.coroutines.delay(60); Finding.asked.value++ }
+    }
     Box(
         Modifier.fillMaxSize().background(Ink.black).takesDrops().focusRequester(focus).focusable()
             // ctrl (⌘) and the wheel: bigger or smaller, before anything under the mouse scrolls (2026-11-10, after Limusic's)
@@ -1793,7 +1798,10 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
     var beatOn by remember { mutableStateOf(true) }
     // a right click anywhere on the bar, its cover too: the song's menu (2026-11-12, a tester: right click everywhere)
     var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
-    Column(Modifier.fillMaxWidth().background(Ink.black).rightClick { menuAt = it }.padding(start = SIDE, end = SIDE, bottom = 14.dp)) {
+    // a click anywhere on it not on a word or the line opens the player (2026-11-29, a tester: its black between the parts did nothing)
+    Column(Modifier.fillMaxWidth().background(Ink.black).rightClick { menuAt = it }
+        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
+        .padding(start = SIDE, end = SIDE, bottom = 14.dp)) {
         menuAt?.let { SongMenu(n.song, null, null, it, playing = true) { menuAt = null } }
         // the bar's top edge over the line's reach: dragged up, the bar taller and its cover bigger (BarEdge)
         Box(Modifier.fillMaxWidth()) {
@@ -1812,10 +1820,7 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
         // nothing behind it: the artist's name big and faint, as the mini player has, made the small words and the
         // controls over it hard to read (tried and taken out the same day, 2026-11-09)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Opens(Modifier.size(side), onOpen) { CoverOf(n.song, n.song.album.ifEmpty { n.song.title }, Modifier.fillMaxSize()) }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
