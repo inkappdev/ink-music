@@ -672,10 +672,12 @@ fun linuxWindow() {
         val toolkit = java.awt.Toolkit.getDefaultToolkit()
         if (toolkit.javaClass.name != "sun.awt.X11.XToolkit") return
         toolkit.javaClass.getDeclaredField("awtAppClassName").apply { isAccessible = true }.set(null, "ink-music-ink_music")
-        // and the other way: a session's _JAVA_AWT_WM_NONREPARENTING left from niri on KDE brought the window back from
-        // minimised as a bare title, its page black, and the dock couldn't raise or close it (2026-11-30)
+        // and the other way on a desktop that frames its windows, a session's _JAVA_AWT_WM_NONREPARENTING let go. Not KDE on
+        // Wayland: KWin's X11 windows there want it set, or a window grown or maximised kept its page at the old size (the
+        // same with Java's default; tried by KWin's scripts, 2026-11-30). With it, maximise, minimise and back all held
+        val wayland = System.getenv("XDG_SESSION_TYPE") == "wayland" || System.getenv("WAYLAND_DISPLAY") != null
         if (desktop.isNotEmpty())
             Class.forName("sun.awt.X11.XWM").getDeclaredField("awtWMNonReparenting").apply { isAccessible = true }
-                .setInt(null, if (framed.any { it in desktop }) 0 else 1)
+                .setInt(null, if (framed.any { it in desktop } && !("KDE" in desktop && wayland)) 0 else 1)
     }
 }
