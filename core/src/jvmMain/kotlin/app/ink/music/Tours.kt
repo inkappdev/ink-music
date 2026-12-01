@@ -102,23 +102,12 @@ object Tours {
     // the web player's artist page (its query's hash read from the player's scripts, again when stale); the artist
     // found by name through its song search (the player's own artist search is only loaded with its search page)
     private const val OVERVIEW = "queryArtistOverview"
-    // its hash as the web player had it (2026-11-23): the phone's player doesn't always carry it in the scripts read
-    // (the canvas keeps its own so too); read afresh from them once Spotify says it's stale
-    // (asked from several artists at once: a map that's safe so)
-    private val hashes = java.util.concurrent.ConcurrentHashMap<String, String>(mapOf(OVERVIEW to "eafb1620d783ece118e72fbfede2b0064483e029d3c1aafafa1c2de0e25a89e7"))
     /** Told of what Spotify's answers look like (the phone's log), so the reading can be checked against them. */
     @Volatile var trace: ((String) -> Unit)? = null
     @Volatile private var traced = false
 
-    private fun ask(operation: String, vars: JSONObject, pass: SpotifyCanvas.Pass): JSONObject {
-        val hash = hashes[operation] ?: SpotifyCanvas.hashOf(operation, pass)?.also { hashes[operation] = it } ?: error("$operation: no hash")
-        return runCatching { SpotifyCanvas.ask(operation, hash, vars, pass) }.getOrElse { e ->
-            if ("PersistedQuery" !in e.message.orEmpty()) throw e
-            val fresh = SpotifyCanvas.hashOf(operation, pass) ?: throw e
-            hashes[operation] = fresh
-            SpotifyCanvas.ask(operation, fresh, vars, pass)
-        }
-    }
+    // its hash kept with the rest ([SpotifyQueries]), read again from the player's scripts once stale
+    private fun ask(operation: String, vars: JSONObject, pass: SpotifyCanvas.Pass): JSONObject = SpotifyQueries.ask(operation, vars, pass)
 
     /** The artist's Spotify uri: the songs found by their name, the artist of that very name on them. */
     private fun spotifyArtist(artist: String, pass: SpotifyCanvas.Pass): String? {

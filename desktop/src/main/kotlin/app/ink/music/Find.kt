@@ -126,6 +126,14 @@ fun FindTab(open: (Page) -> Unit) {
     val tube by androidx.compose.runtime.produceState<TubeFound?>(TubeFound(), ask) {
         value = ask?.let { tubeFound(it.text) } ?: TubeFound()
     }
+    // Spotify's songs too, signed in on the phone (its passes handed over): its cleaner answer, each played from YouTube
+    // Music (SpotifyFind)
+    val spotifyPass by SpotifyHanded.pass.collectAsState()
+    val spotify by androidx.compose.runtime.produceState(emptyList<Song>(), ask, spotifyPass != null) {
+        value = emptyList()
+        val p = spotifyPass ?: return@produceState
+        value = ask?.let { SpotifyFind.songs(it.text, p) }.orEmpty()
+    }
     // radio's stations by that name (ink radio's own first)
     val stations by androidx.compose.runtime.produceState(emptyList<Song>(), ask) {
         value = ask?.let { Stations.search(it.text) }.orEmpty()
@@ -144,7 +152,8 @@ fun FindTab(open: (Page) -> Unit) {
     // a stream's own link pasted: played as a station, kept as yours
     val streamed = remember(raw) { if (!pasted && RadioBrowser.isStream(raw)) Stations.of(RadioBrowser.pasted(raw)) else null }
     val found = tube ?: TubeFound()
-    val tubeSongs = found.songs.filter { it.id != byId?.id }
+    // YouTube Music's songs, less those Spotify's found already (the same song shown once, as Spotify said it)
+    val tubeSongs = remember(found, byId, spotify) { val shown = spotify.map { it.id }.toSet(); found.songs.filter { it.id != byId?.id && it.id !in shown } }
     val tubeVideos = remember(tubeVideosAll, tubeSongs, byId) {
         val have = (tubeSongs.flatMap { listOf(it.id, Radio.key(it.title, it.artist)) } + listOfNotNull(byId?.id)).toSet()
         tubeVideosAll.filter { it.id !in have && Radio.key(it.title, it.artist) !in have }.take(12)
@@ -195,7 +204,7 @@ fun FindTab(open: (Page) -> Unit) {
         Spacer(Modifier.height(if (big) 8.dp else 18.dp))
         if (ask != null && tube == null) BasicText("couldn't reach youtube music; enter asks again", style = pixel(12.sp, Ink.mid))
         else if (ask != null && foundArtists.isEmpty() && foundRecords.isEmpty() && foundSongs.isEmpty() && foundLists.isEmpty() && byId == null && streamed == null &&
-            foundTubeLists.isEmpty() && stations.isEmpty() && tubeSongs.isEmpty() && tubeVideos.isEmpty() && tubeRecords.isEmpty() && tubeArtists.isEmpty() && tubePlaylists.isEmpty())
+            foundTubeLists.isEmpty() && stations.isEmpty() && spotify.isEmpty() && tubeSongs.isEmpty() && tubeVideos.isEmpty() && tubeRecords.isEmpty() && tubeArtists.isEmpty() && tubePlaylists.isEmpty())
             BasicText("nothing called that", style = pixel(12.sp, Ink.mid))
         else if (big) BasicText(
             if (online.isEmpty()) "your artists, records, songs and playlists, radio's stations, and youtube music's; enter looks; shift enter plays the songs found; esc clears"
@@ -299,6 +308,10 @@ fun FindTab(open: (Page) -> Unit) {
                 Spacer(Modifier.width(40.dp))
                 val theirs = rememberLazyListState()
                 LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(theirs), theirs, contentPadding = PaddingValues(bottom = 32.dp)) {
+                    if (spotify.isNotEmpty()) {
+                        item { Label("songs on spotify") }
+                        itemsIndexed(spotify, key = { _, s -> "p" + s.id }) { i, s -> SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open) { Player.play(spotify, i) } }
+                    }
                     if (tubeArtists.isNotEmpty()) item { Label("artists on youtube music"); faces() }
                     if (tubeRecords.isNotEmpty()) item { Label("records on youtube music"); records(emptyList(), tubeRecords) }
                     if (tubeSongs.isNotEmpty()) {
@@ -334,7 +347,11 @@ fun FindTab(open: (Page) -> Unit) {
                     }
                 }
                 if (stations.isNotEmpty()) item { Label("radio"); radio() }
-                // what YouTube Music has: its artists, records, songs, then playlists
+                // Spotify's songs (signed in), then what YouTube Music has: its artists, records, songs, then playlists
+                if (spotify.isNotEmpty()) item { Label("songs on spotify") }
+                itemsIndexed(spotify, key = { _, s -> "p" + s.id }) { i, s ->
+                    SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open) { Player.play(spotify, i) }
+                }
                 if (tubeArtists.isNotEmpty()) item { Label("artists on youtube music"); faces() }
                 if (tubeRecords.isNotEmpty()) item { Label("records on youtube music"); records(emptyList(), tubeRecords) }
                 if (tubeSongs.isNotEmpty()) item { Label("songs on youtube music") }

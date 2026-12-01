@@ -153,6 +153,10 @@ fun main() {
     ListenBrainz.start(Home.dir)
     // ListenBrainz's similar artists kept with the rest that may be fetched again (Similar.artists)
     Similar.dir = File(Home.cache, "similar")
+    // Spotify's query hashes as last read from its web player (SpotifyQueries)
+    SpotifyQueries.keepIn(File(Home.cache, "spotify-queries.json"))
+    // which YouTube song each of Spotify's found plays as (SpotifyFind)
+    SpotifyFind.start()
     LastFm.start(Home.dir)
     Listened.read()
     Loved.start()
@@ -358,6 +362,8 @@ sealed interface Page {
     /** A song's words found or typed by hand (WordsPage). */
     data class Words(val title: String, val artist: String) : Page
     data class AddTo(val song: Song) : Page
+    /** A YouTube song's version chosen by hand ([VersionPage]). */
+    data class Version(val song: Song) : Page
     /** Several songs picked (Picking), into a playlist. */
     data class AddToMany(val songs: kotlin.collections.List<Song>) : Page
     /** A smart playlist (SmartLists): its songs, filled from its rules as it opens. */
@@ -643,6 +649,7 @@ private fun App() {
                         // done, back where it was added from; closed, only itself (not the trail under it)
                         is Page.Words -> WordsPage(page.title, page.artist) { Nav.back() }
                         is Page.AddTo -> AddToPage(page.song, { Nav.back() }) { Nav.back() }
+                        is Page.Version -> VersionPage(page.song) { Nav.back() }
                         is Page.AddToMany -> AddToPage(page.songs, { Nav.back(); Picking.clear() }) { Nav.back() }
                         is Page.Smart -> SmartPage(page.id, { pages += it }) { Nav.close() }
                         is Page.SmartEdit -> SmartEditPage(page.id, { pages += it }) { Nav.back() }
@@ -1321,6 +1328,8 @@ internal fun SongMenu(s: Song, open: ((Page) -> Unit)?, onRemove: (() -> Unit)?,
             ("artist" to { go(Page.Artist(s.albumArtist)) }).takeIf { open != null && !s.episode },
             // its words found or typed by hand (WordsPage)
             ("lyrics" to { go(Page.Words(s.title, s.artist)) }).takeIf { !s.station && !s.episode },
+            // the wrong YouTube song playing for it: the right one's link pasted (Versions, the phone's)
+            ("youtube version" to { go(Page.Version(s)) }).takeIf { s.tube && !s.station && !s.episode },
             // a file of yours: shown where it is (Explorer, the Finder)
             file?.let { f -> (if (Home.mac) "show in finder" else "show in folder") to { SongLink.reveal(f) } },
             // its name to paste anywhere, a search or a message (2026-11-12, a tester)

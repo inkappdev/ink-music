@@ -199,6 +199,10 @@ open class Main : ComponentActivity() {
         SongsFrom.start(this)
         MyLists.start(this)
         TubeInLibrary.start(this)
+        // Spotify's query hashes as last read from its web player (SpotifyQueries); which YouTube song each of its
+        // search's songs plays as (SpotifyFind)
+        SpotifyQueries.keepIn(java.io.File(cacheDir, "spotify-queries.json"))
+        SpotifyFind.start(this)
         // INK's whole lists through a Spotify sign-in; the curator's phone given its key by adb (CuratorLists)
         CuratorLists.start(this)
         intent?.getStringExtra("curatorKey")?.let { CuratorLists.setKey(this, it) }
@@ -2686,6 +2690,12 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
         val text = ask?.first
         value = if (!YouTubeMusic.available || text == null) TubeFound() else tubeFound(text)
     }
+    // Spotify's songs too, signed in to it (the full build): its cleaner answer, each played from YouTube Music (SpotifyFind)
+    val spotify by androidx.compose.runtime.produceState(emptyList<Song>(), ask) {
+        value = emptyList()
+        val text = ask?.first ?: return@produceState
+        if (!JustYours.on) value = SpotifyFind.songs(ctx, text)
+    }
     // radio's stations by that name (ink radio's own first)
     val stations by androidx.compose.runtime.produceState(emptyList<Song>(), ask) {
         // (just your music: your library and server only)
@@ -2703,7 +2713,8 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
     val byId by androidx.compose.runtime.produceState<Song?>(null, tubeId) {
         value = tubeId?.let { id -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { YouTubeMusic.byId(id) } }
     }
-    val tube = tubeAll.copy(songs = tubeAll.songs.filter { it.id != byId?.id })
+    // YouTube Music's songs, less those Spotify's found already (the same song shown once, as Spotify said it)
+    val tube = remember(tubeAll, byId, spotify) { val shown = spotify.map { it.id }.toSet(); tubeAll.copy(songs = tubeAll.songs.filter { it.id != byId?.id && it.id !in shown }) }
     // a stream's own link pasted (not a service's): a station
     val streamed = remember(raw) { if (!pasted && RadioBrowser.isStream(raw)) Stations.of(RadioBrowser.pasted(raw)) else null }
     LaunchedEffect(Unit) { KeptStations.load(ctx) }
@@ -2758,7 +2769,7 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
             Spacer(Modifier.height(18.dp))
             // nothing anywhere: here, nor on YouTube Music (once it's had its moment to answer)
             if (ask != null && foundArtists.isEmpty() && foundRecords.isEmpty() && foundSongs.isEmpty() && foundLists.isEmpty() && byId == null && streamed == null &&
-                foundTubeLists.isEmpty() && stations.isEmpty() && tube.songs.isEmpty() && videos.isEmpty() && tube.albums.isEmpty() && tubeArtists.isEmpty() && tube.lists.isEmpty())
+                foundTubeLists.isEmpty() && stations.isEmpty() && spotify.isEmpty() && tube.songs.isEmpty() && videos.isEmpty() && tube.albums.isEmpty() && tubeArtists.isEmpty() && tube.lists.isEmpty())
                 BasicText("nothing called that", style = pixel(12.sp, Ink.mid), modifier = row)
             // what you looked for lately, a tap to look again
             if (q.isEmpty() && recent.isNotEmpty()) FlowRow(row, horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2824,7 +2835,11 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
             Word("more stations", pixel(13.sp, Ink.mid), row.padding(top = 8.dp), touch = 8.dp) { RadioAsk.look(online); pages.close() }
             Spacer(Modifier.height(10.dp))
         }
-        // what YouTube Music has: its artists, records, songs, then playlists
+        // Spotify's songs (signed in to it), then what YouTube Music has: its artists, records, songs, then playlists
+        if (spotify.isNotEmpty()) item { Label("songs on spotify") }
+        itemsIndexed(spotify, key = { _, s -> "p" + s.id }) { i, s ->
+            Box(row) { SongRow(s, pages = pages) { Playback.play(spotify, i) } }
+        }
         if (tubeArtists.isNotEmpty()) item {
             Label("artists on youtube music")
             LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

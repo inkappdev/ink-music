@@ -203,7 +203,11 @@ object YouTube {
     }.getOrNull()
 
     /** YouTube Music's song by these words, if it has one (blocking). */
-    fun find(title: String, artist: String): Song? = if (Local.on) null else runCatching {
+    fun find(title: String, artist: String): Song? = if (Local.on) null else Versions.byWords(title, artist)?.let { v ->
+        // a version chosen by hand for these words (Versions): that one
+        Song(id = "y$v", path = "", title = title, artist = artist, album = "", albumId = "y$v", albumArtist = artist.substringBefore(", "),
+            duration = 0, disc = 1, track = 0, year = 0, format = "youtube").also(::remember)
+    } ?: runCatching {
         Pipe.init()
         SearchInfo.getInfo(yt, yt.searchQHFactory.fromQuery("$artist $title", listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")).relatedItems
             .filterIsInstance<StreamInfoItem>().take(8).map { song(it) }
@@ -214,7 +218,9 @@ object YouTube {
      * A song's audio stream (blocking: the player's load hook, a speaker's ask): the best there is, or for a speaker the m4a.
      * One of your uploads signed in first (it's private: no other way has it); anything no other way has, signed in last.
      */
-    fun stream(id: String, forSpeaker: Boolean = false, small: Boolean = false): String? {
+    fun stream(asked: String, forSpeaker: Boolean = false, small: Boolean = false): String? {
+        // the version chosen by hand for this song, if one is (Versions)
+        val id = Versions.of(asked)?.let { "y$it" } ?: asked
         val key = id + (if (forSpeaker) ":s" else "") + (if (small) ":small" else "")
         streams[key]?.takeIf { it.second > System.currentTimeMillis() }?.let { return it.first }
         val url = (if (TubeAccount.uploaded(id)) signed(id) else null)

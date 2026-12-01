@@ -17,9 +17,6 @@ object SpotifyLibrary {
     data class Listed(val name: String, val songs: List<Said>)
 
     const val LIKED_ID = "liked"
-    private const val LIBRARY = "973e511ca44261fda7eebac8b653155e7caee3675abb4fb110cc1b8c78b091c3"
-    private const val PLAYLIST = "346811f856fb0b7e4f6c59f8ebea78dd081c6e2fb01b77c954b26259d5fc6763"
-    private const val LIKED = "087278b20b743578a6262c2b0b4bcd20d879c503cc359a2285baf083ef944240"
 
     /** Your playlists, liked songs first; throws when Spotify wouldn't say. Blocking. */
     fun playlists(pass: SpotifyCanvas.Pass): List<Theirs> {
@@ -30,7 +27,7 @@ object SpotifyLibrary {
                 .put("features", JSONArray(listOf("LIKED_SONGS", "YOUR_EPISODES_V2", "PRERELEASES", "EVENTS")))
                 .put("limit", 50).put("offset", offset).put("flatten", true).put("expandedFolders", JSONArray())
                 .put("folderUri", JSONObject.NULL).put("includeFoldersWhenFlattening", false)
-            val lib = SpotifyCanvas.ask("libraryV3", LIBRARY, vars, pass).getJSONObject("data").getJSONObject("me").getJSONObject("libraryV3")
+            val lib = SpotifyQueries.ask("libraryV3", vars, pass).getJSONObject("data").getJSONObject("me").getJSONObject("libraryV3")
             val items = lib.optJSONArray("items") ?: JSONArray()
             for (i in 0 until items.length()) {
                 val w = items.optJSONObject(i)?.optJSONObject("item") ?: continue
@@ -51,11 +48,11 @@ object SpotifyLibrary {
         var offset = 0
         while (true) {
             val (items, total) = if (id == LIKED_ID) {
-                val t = SpotifyCanvas.ask("fetchLibraryTracks", LIKED, JSONObject().put("offset", offset).put("limit", 100), pass)
+                val t = SpotifyQueries.ask("fetchLibraryTracks", JSONObject().put("offset", offset).put("limit", 100), pass)
                     .getJSONObject("data").getJSONObject("me").getJSONObject("library").getJSONObject("tracks")
                 (t.optJSONArray("items") ?: JSONArray()).let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optJSONObject("track")?.optJSONObject("data") } } to t.optInt("totalCount")
             } else {
-                val c = SpotifyCanvas.ask("fetchPlaylist", PLAYLIST, JSONObject().put("uri", "spotify:playlist:$id").put("offset", offset).put("limit", 100)
+                val c = SpotifyQueries.ask("fetchPlaylist", JSONObject().put("uri", "spotify:playlist:$id").put("offset", offset).put("limit", 100)
                     .put("enableWatchFeedEntrypoint", false), pass).getJSONObject("data").getJSONObject("playlistV2").getJSONObject("content")
                 (c.optJSONArray("items") ?: JSONArray()).let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optJSONObject("itemV2")?.optJSONObject("data") } } to c.optInt("totalCount")
             }
