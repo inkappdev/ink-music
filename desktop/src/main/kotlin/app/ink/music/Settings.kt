@@ -186,6 +186,7 @@ fun SettingsPage(onClose: () -> Unit) {
                             SettingRow("DISCORD", if (discord) "on" else "off", opened) { DiscordSetting() }
                             SettingRow("LISTENBRAINZ", lb?.user?.lowercase() ?: "connect", opened) { ListenBrainzSetting() }
                             if (LastFm.available) SettingRow("LAST.FM", fm?.name?.lowercase() ?: "connect", opened) { LastFmSetting() }
+                            SettingRow("BACKUP", "save or put back", opened) { BackupSetting() }
                             RowsEnd()
                         }
                         "keys" -> KeysSetting()
@@ -520,6 +521,32 @@ private fun ListenBrainzSetting() {
         Spacer(Modifier.height(6.dp))
         Word("let them go", pixel(14.sp, Ink.mid), touch = 8.dp) { ListenBrainz.forget(Home.dir); brought = null; Fresh.build() }
     }
+}
+
+/** A backup (Backup): saved to a zip, or put back from one. */
+@Composable
+private fun BackupSetting() {
+    val scope = rememberCoroutineScope()
+    var said by remember { mutableStateOf<String?>(null) }
+    SettingHead("BACKUP")
+    BasicText("your settings, sign-ins, loves, lists and what you've heard, in one file. it holds your sign-ins: keep it somewhere safe", style = pixel(12.sp, Ink.mid))
+    Spacer(Modifier.height(10.dp))
+    Row {
+        Word("save a backup", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) {
+            val f = Backup.choose(saving = true) ?: return@Word
+            said = runCatching { Backup.save(f) }.fold({ "saved, $it files" }, { "couldn't save it there" })
+        }
+        Word("put one back", pixel(14.sp), touch = 8.dp) {
+            val f = Backup.choose(saving = false) ?: return@Word
+            said = when (val b = runCatching { Backup.restore(f) }.getOrNull()) {
+                null -> "couldn't read it"
+                Backup.Back.NotOurs -> "that isn't an ink music backup"
+                Backup.Back.Phone -> "that's a phone's backup: put it back on the phone"
+                is Backup.Back.Done -> { scope.launch { kotlinx.coroutines.delay(1_800); Backup.end() }; "put back. ink music closes now: open it again" }
+            }
+        }
+    }
+    said?.let { BasicText(it, style = pixel(12.sp, Ink.ink), modifier = Modifier.padding(top = 10.dp)) }
 }
 
 /** Last.fm: your name and password swapped for a session (the password not kept); then whose it is. */
