@@ -67,6 +67,7 @@ object Server {
         _account.value = a
         scope.launch {
             kept()?.let { Library.putServer(it); count.value = it.size }
+            keptLists()?.let { if (_playlists.value.isEmpty()) _playlists.value = it }
             sync()
         }
     }
@@ -94,6 +95,7 @@ object Server {
         // a paired phone's sign-in isn't put back over this one
         SyncHub.kept.signed("server", System.currentTimeMillis())
         songsFile.delete()
+        listsFile.delete(); listsDir.deleteRecursively(); _playlists.value = emptyList()
         _account.value = null
         count.value = 0
         Library.putServer(emptyList())
@@ -260,11 +262,46 @@ object Server {
     fun readPlaylists() {
         val a = _account.value ?: return
         scope.launch {
-            val list = runCatching { call(a, "getPlaylists")?.optJSONObject("playlists")?.optJSONArray("playlist") }.getOrNull() ?: return@launch
+            val list = runCatching { call(a, "getPlaylists")?.optJSONObject("playlists")?.optJSONArray("playlist") }.getOrNull()
+                ?: return@launch run { if (_playlists.value.isEmpty()) keptLists()?.let { _playlists.value = it } }
             _playlists.value = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
                 .map { Playlist(it.optString("id"), it.optString("name").ifEmpty { "untitled" }, it.optInt("songCount"),
                     it.optString("owner").let { o -> o.isEmpty() || o == a.user }, it.optString("coverArt").ifEmpty { null }) }
                 .sortedBy { Library.sortName(it.name) }
+            keepLists(_playlists.value)
+        }
+    }
+
+    // the playlists and each one's songs kept here (#20, the phone's): away from the server they're still there, their kept songs playable
+    private val listsFile = File(Home.dir, "server-playlists.json")
+    private val listsDir = File(Home.dir, "server-playlists")
+    private fun listFile(id: String) = File(listsDir, id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".json")
+
+    private fun keptLists(): List<Playlist>? = runCatching {
+        val l = org.json.JSONArray(listsFile.readText())
+        (0 until l.length()).map { l.getJSONObject(it) }.map { Playlist(it.getString("id"), it.getString("name"), it.optInt("count"), it.optBoolean("mine"), it.optString("art").ifEmpty { null }) }
+    }.getOrNull()
+
+    private fun keepLists(lists: List<Playlist>) = runCatching {
+        listsFile.writeText(org.json.JSONArray(lists.map { JSONObject().put("id", it.id).put("name", it.name).put("count", it.count).put("mine", it.mine).put("art", it.art ?: "") }).toString())
+    }
+
+    /**
+     * A song's own words as the server reads them (OpenSubsonic's getLyricsBySongId: Navidrome's from its tags and a .lrc
+     * beside it; the phone's), timed ones as lrc; "" for none (or a server that can't say); null when the server's out of reach.
+     */
+    fun lyrics(s: Song): String? {
+        val a = _account.value ?: return null
+        val id = idOf(s) ?: return ""
+        val r = try { call(a, "getLyricsBySongId", "id" to id) } catch (e: Exception) { return null } ?: return ""
+        val all = r.optJSONObject("lyricsList")?.optJSONArray("structuredLyrics")?.let { l -> (0 until l.length()).mapNotNull { l.optJSONObject(it) } } ?: return ""
+        val pick = all.firstOrNull { it.optBoolean("synced") } ?: all.firstOrNull() ?: return ""
+        val lines = pick.optJSONArray("line") ?: return ""
+        // a positive offset shows the words that much sooner
+        val offset = pick.optLong("offset")
+        return (0 until lines.length()).mapNotNull { lines.optJSONObject(it) }.joinToString("\n") { l ->
+            val ms = (l.optLong("start") - offset).coerceAtLeast(0)
+            (if (pick.optBoolean("synced")) "[%02d:%05.2f]".format(java.util.Locale.US, ms / 60_000, (ms % 60_000) / 1000.0) else "") + l.optString("value")
         }
     }
 
@@ -272,8 +309,11 @@ object Server {
     suspend fun playlist(id: String): List<Song> = withContext(Dispatchers.IO) {
         val a = _account.value ?: return@withContext emptyList()
         val entries = runCatching { call(a, "getPlaylist", "id" to id)?.optJSONObject("playlist")?.optJSONArray("entry") }.getOrNull()
-            ?: return@withContext emptyList()
+            // no answer: its songs as last read, those the library still knows
+            ?: return@withContext runCatching { org.json.JSONArray(listFile(id).readText()) }.getOrNull()
+                ?.let { l -> (0 until l.length()).mapNotNull { Library.song(l.optString(it)) } }.orEmpty()
         (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }.map { o -> Library.song("n" + o.optString("id")) ?: song(a, o, emptyMap()) }
+            .also { songs -> runCatching { listsDir.mkdirs(); listFile(id).writeText(org.json.JSONArray(songs.map { it.id }).toString()) } }
     }
 
     /**

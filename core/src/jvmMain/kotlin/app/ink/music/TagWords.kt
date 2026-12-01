@@ -1,22 +1,13 @@
 package app.ink.music
 
-import android.content.Context
 import java.io.DataInputStream
 import java.io.InputStream
 
 /**
- * A song's own words, as its file holds them (#21, #22): a server song's as the server reads them (Navidrome: its tags,
- * a .lrc beside it), or from the kept copy away from it; a phone file's tags: an MP3's USLT, a FLAC's LYRICS (or
+ * A song's own words as its file's tags hold them (#21, #22; both apps): an MP3's USLT, a FLAC's LYRICS (or
  * UNSYNCEDLYRICS). Words kept timed in a tag (lrc in USLT is common) come back timed.
  */
 object TagWords {
-    /** The words; "" for none; null when they couldn't be asked (the server out of reach), so they're asked again. */
-    fun of(c: Context, s: Song): String? = when {
-        s.station || s.episode || s.tube -> ""
-        s.server -> Server.lyrics(s) ?: Offline.file(c, s.id)?.inputStream()?.buffered()?.use(::read)
-        else -> runCatching { c.contentResolver.openInputStream(s.uri)?.buffered()?.use(::read) }.getOrNull() ?: ""
-    }
-
     // shortcut: MP4 (©lyr) and Ogg/Opus aren't read, nor an ID3 tag written unsynchronised; add them if someone asks
     fun read(input: InputStream): String = runCatching {
         val d = DataInputStream(input)

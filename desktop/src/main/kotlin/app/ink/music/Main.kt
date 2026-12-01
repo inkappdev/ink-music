@@ -355,6 +355,8 @@ sealed interface Page {
     /** A music video, watched. */
     data class Watch(val clip: MusicVideos.Clip, val list: kotlin.collections.List<MusicVideos.Clip> = emptyList()) : Page
     /** A song into one of your playlists. */
+    /** A song's words found or typed by hand (WordsPage). */
+    data class Words(val title: String, val artist: String) : Page
     data class AddTo(val song: Song) : Page
     /** Several songs picked (Picking), into a playlist. */
     data class AddToMany(val songs: kotlin.collections.List<Song>) : Page
@@ -639,6 +641,7 @@ private fun App() {
                         is Page.List -> ListPage(page.id, page.name, { pages += it }) { Nav.close() }
                         is Page.Show -> ShowPage(page.feed, page.first, { pages += it }) { Nav.close() }
                         // done, back where it was added from; closed, only itself (not the trail under it)
+                        is Page.Words -> WordsPage(page.title, page.artist) { Nav.back() }
                         is Page.AddTo -> AddToPage(page.song, { Nav.back() }) { Nav.back() }
                         is Page.AddToMany -> AddToPage(page.songs, { Nav.back(); Picking.clear() }) { Nav.back() }
                         is Page.Smart -> SmartPage(page.id, { pages += it }) { Nav.close() }
@@ -1316,6 +1319,8 @@ internal fun SongMenu(s: Song, open: ((Page) -> Unit)?, onRemove: (() -> Unit)?,
             Pods.page(s)?.let { p -> "show" to { go(p) } }?.takeIf { open != null && s.episode },
             ("record" to { go(Page.Record(s.albumId, s)) }).takeIf { open != null && s.album.isNotEmpty() && !s.episode },
             ("artist" to { go(Page.Artist(s.albumArtist)) }).takeIf { open != null && !s.episode },
+            // its words found or typed by hand (WordsPage)
+            ("lyrics" to { go(Page.Words(s.title, s.artist)) }).takeIf { !s.station && !s.episode },
             // a file of yours: shown where it is (Explorer, the Finder)
             file?.let { f -> (if (Home.mac) "show in finder" else "show in folder") to { SongLink.reveal(f) } },
             // its name to paste anywhere, a search or a message (2026-11-12, a tester)
@@ -2125,7 +2130,9 @@ fun QueueList(open: (Page) -> Unit, list: androidx.compose.foundation.lazy.LazyL
 @Composable
 fun rememberLyrics(song: Song): List<Line>? {
     val on by Lyrics.on.collectAsState()
-    val lines by androidx.compose.runtime.produceState<List<Line>?>(null, song.id, on) {
+    // words kept by hand (WordsPage) read again at once
+    val changed by Lyrics.changed.collectAsState()
+    val lines by androidx.compose.runtime.produceState<List<Line>?>(null, song.id, on, changed) {
         value = null
         if (on && (song.station || song.episode)) { value = emptyList(); return@produceState }
         while (on) { Lyrics.of(song)?.let { value = it; return@produceState }; kotlinx.coroutines.delay(61_000) }

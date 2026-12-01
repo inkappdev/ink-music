@@ -355,7 +355,11 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                                 // one song's words fading out and the next's in (the phone's)
                                 "lyrics" -> androidx.compose.animation.Crossfade(n.song.id to lines, Modifier.fillMaxSize(), tween(Motion.ENTER, easing = Motion.expo), label = "lyrics") { (_, all) ->
                                     val pos by Player.position.collectAsState()
-                                    if (all.isNullOrEmpty()) BasicText(lyricsSaid(all), style = pixel(13.sp, Ink.mid))
+                                    if (all.isNullOrEmpty()) Column {
+                                        BasicText(lyricsSaid(all), style = pixel(13.sp, Ink.mid))
+                                        // none found: looked for by hand, or typed (WordsPage)
+                                        if (all != null && !n.song.station && !n.song.episode) Word("find them", pixel(13.sp), Modifier.padding(top = 10.dp), touch = 8.dp) { Nav.open(Page.Words(n.song.title, n.song.artist)) }
+                                    }
                                     else LyricsBlock(all, all.indexOfLast { it.at <= pos + Lyrics.LEAD }, Modifier.fillMaxSize(), big = true, onSeek = Player::seek, position = pos)
                                 }
                                 "up next" -> Column {
@@ -890,7 +894,11 @@ fun RemotePlayerPage(o: Continue.Offer, open: (Page) -> Unit, onClose: () -> Uni
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             if (panel == "lyrics") {
                                 val all = lines
-                                if (all.isNullOrEmpty()) BasicText(lyricsSaid(all), style = pixel(13.sp, Ink.mid))
+                                if (all.isNullOrEmpty()) Column {
+                                    BasicText(lyricsSaid(all), style = pixel(13.sp, Ink.mid))
+                                    // none found: looked for by hand, or typed (WordsPage)
+                                    if (all != null && !o.song.station && !o.song.episode) Word("find them", pixel(13.sp), Modifier.padding(top = 10.dp), touch = 8.dp) { Nav.open(Page.Words(o.song.title, o.song.artist)) }
+                                }
                                 else LyricsBlock(all, all.indexOfLast { it.at <= pos + Lyrics.LEAD }, Modifier.fillMaxSize(), big = true)
                             } else {
                                 val n = remember(o.song.id) { Player.Now(o.song, 0, o.playing, o.length) }

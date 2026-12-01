@@ -100,7 +100,7 @@ object Lyrics {
         // then the file's own (#21, #22): the server's (Navidrome reads a song's tags and a .lrc beside it), a phone file's
         // tags; asked once a song, timed ones before any found online, untimed ones only where none are
         val file = File("${base.path}.file")
-        if (!file.exists()) t.song?.let { s -> runCatching { TagWords.of(ctx, s) }.getOrNull() }?.let { runCatching { dir.mkdirs(); file.writeText(it) } }
+        if (!file.exists()) t.song?.let { s -> runCatching { FileWords.of(ctx, s) }.getOrNull() }?.let { runCatching { dir.mkdirs(); file.writeText(it) } }
         val fileWords = runCatching { file.readText() }.getOrNull().orEmpty()
         parse(fileWords).takeIf { it.isNotEmpty() }?.let { return@withContext it }
         val found = online(t, base)
