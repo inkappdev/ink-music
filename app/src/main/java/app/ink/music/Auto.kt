@@ -48,7 +48,8 @@ object Auto {
                 folder(RECORDS, "records", MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS, grid = true),
                 folder(ARTISTS, "artists", MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS),
                 // lists once there's one (an empty folder in the car looks broken)
-                folder(LISTS, "lists", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS).takeIf { loved().isNotEmpty() || Server.playlistsNow(c).isNotEmpty() },
+                folder(LISTS, "lists", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)
+                    .takeIf { loved().isNotEmpty() || mine(c).isNotEmpty() || Server.playlistsNow(c).isNotEmpty() },
             )
             parent == RECORDS -> Library.albums.value.map { a ->
                 folder("r:" + a.id, a.title, MediaMetadata.MEDIA_TYPE_ALBUM, subtitle = a.artist, art = a.songs.first().id)
@@ -59,7 +60,12 @@ object Auto {
             }
             parent == LISTS -> buildList {
                 if (loved().isNotEmpty()) add(folder(LOVED, "loved", MediaMetadata.MEDIA_TYPE_PLAYLIST, subtitle = "${loved().size} songs"))
-                Server.playlistsNow(c).forEach { add(folder("p:" + it.id, it.name, MediaMetadata.MEDIA_TYPE_PLAYLIST, subtitle = "${it.count} songs")) }
+                // your own playlists (MyLists), then the server's
+                mine(c).forEach { m ->
+                    val songs = playable(m.songs)
+                    add(folder("m:" + m.id, m.name, MediaMetadata.MEDIA_TYPE_PLAYLIST, subtitle = count(songs.size)))
+                }
+                Server.playlistsNow(c).forEach { add(folder("p:" + it.id, it.name, MediaMetadata.MEDIA_TYPE_PLAYLIST, subtitle = count(it.count))) }
             }
             else -> songsIn(c, parent).map { song(parent, it) }
         }
@@ -72,10 +78,19 @@ object Auto {
             Library.songs.value.filter { name in it.artist.split(", ") || it.albumArtist == name }
         }
         list == LOVED -> loved()
+        list.startsWith("m:") -> list.removePrefix("m:").let { id -> mine(c).firstOrNull { it.id == id }?.songs?.let(::playable).orEmpty() }
         list.startsWith("p:") -> Server.playlist(list.removePrefix("p:"))
         list.startsWith("s:") -> found(list.removePrefix("s:"))
         else -> emptyList()
     }
+
+    /** Your own playlists, read from their file each time (the screens change them in another process), empty ones left out. */
+    private fun mine(c: Context) = MyLists.fresh(c).filter { playable(it.songs).isNotEmpty() }
+
+    /** A list's songs the phone can play: not one only the computer has (kept by name, nowhere to play from). */
+    private fun playable(songs: List<Song>) = songs.filter { it.tube || it.uri != android.net.Uri.EMPTY }
+
+    private fun count(n: Int) = "$n ${if (n == 1) "song" else "songs"}"
 
     private fun loved(): List<Song> {
         val ids = Loved.ids.value

@@ -158,6 +158,14 @@ object MyLists {
         }
     }
 
+    /**
+     * The lists as the file has them now, for the player's process (the car): the screens write them in theirs, so
+     * the copy [start] read once there would go stale.
+     */
+    fun fresh(c: android.content.Context): List<ListsFile.Mine<Song>> =
+        runCatching { ListsFile.read(File(c.filesDir, "lists.json").readText(), ::songOf) }.getOrDefault(emptyList())
+            .also { l -> l.forEach { m -> m.songs.filter { it.tube }.forEach(YouTubeMusic::remember) } }
+
     /** A change made here: the lists it touched stamped now, a deleted one's id marked (lists-gone.json), for the sync. */
     @Synchronized private fun keep(v: List<ListsFile.Mine<Song>>) {
         val now = System.currentTimeMillis()
