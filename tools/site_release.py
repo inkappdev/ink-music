@@ -53,8 +53,9 @@ def main():
     notes = (ROOT / f"fastlane/metadata/android/en-US/changelogs/{code}.txt").read_text().strip()
 
     built = {kind(p.name)[1]: p for p in (ROOT / "build/release").glob("ink-music-*") if kind(p.name)[0] == version}
-    if ".apk" not in built:
-        sys.exit(f"no ink-music-{version}.apk in build/release: run tools/release.sh first")
+    # a release may be the computers' alone (2.1.39, Linux only): the phone's last apk stays offered as it was
+    if not built:
+        sys.exit(f"no ink-music-{version} builds in build/release: run tools/release.sh or the computers' first")
     # the source of what was built: this commit's tracked files (nothing uncommitted, nothing ignored)
     if subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout.strip():
         sys.exit("uncommitted changes: commit them, so the source beside the build is what was built")
