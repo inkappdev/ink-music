@@ -9,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import org.json.JSONObject
 import java.io.File
 
@@ -96,7 +97,8 @@ object Offline {
         val r = DownloadManager.Request(u).setTitle(s.title).setDescription("ink music · keeping it on the phone")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE).setDestinationUri(Uri.fromFile(part))
         val id = runCatching { dm.enqueue(r) }.getOrNull() ?: return false
-        _keeping.value = _keeping.value + (s.id to id); save(c)
+        // several asked at once: each added without losing another's
+        _keeping.update { it + (s.id to id) }; save(c)
         return true
     }
 
