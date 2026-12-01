@@ -638,7 +638,7 @@ object Crossfade {
         // the beat only for automix's matched blends (the model's reading, the costliest part, 2026-11-28); a crossfade never
         // uses it, and a song measured before automix was chosen just blends plainly
         val automix = mode.value == AUTOMIX
-        val tail = if (automix) beats(endPcm, start) else null; val top = if (automix) head?.let { beats(it, 0) } else null
+        val tail = if (automix) beats(s.id, endPcm, start) else null; val top = if (automix) head?.let { beats(s.id, it, 0) } else null
         val tailKey = Key.find(endPcm, RATE); val headKey = head?.let { Key.find(it, RATE) }
         Log.d("crossfade: ${s.title}: ${dur / 1000}s, sound to ${lastSound / 1000.0}s, quiet from ${quiet?.div(1000.0)}, ${fading?.let { "fading out from ${it / 1000.0}s, " } ?: ""}hand over at ${handover / 1000.0}s, " +
             "starts ${firstSound}ms in; beat at its end ${tail?.let { "%.1f bpm (%.1f sure)".format(it.bpm, it.sure) }}, at its start ${top?.let { "%.1f bpm (%.1f sure)".format(it.bpm, it.sure) }}")
@@ -698,5 +698,24 @@ object Crossfade {
 
     /** The beat over a stretch (Beat, shared with the phone: Prism's way, 2026-11-08). */
     // automix v1 reads beats as 2.1.26 did, with Beat's own reading: no model, its seconds of work at each song (2026-11-29, a tester's fans)
-    private fun beats(p: FloatArray, startMs: Long): Beats? = Beat.find(p, RATE, startMs, model = !v1On)?.let { Beats(it.period, it.first, it.sure, it.downbeat, it.bars) }
+    // the model's reading kept on disk, by song and stretch: a song heard again costs nothing (2026-11-30, a tester: 38% CPU
+    // and fans at each song change in automix; the model's ~4 CPU-seconds a stretch here, two stretches a song, far more on a
+    // slower machine)
+    private fun beats(id: String, p: FloatArray, startMs: Long): Beats? {
+        if (v1On) return Beat.find(p, RATE, startMs, model = false)?.let { Beats(it.period, it.first, it.sure, it.downbeat, it.bars) }
+        val f = File(File(Home.cache, "beats"), "${java.util.UUID.nameUUIDFromBytes(id.toByteArray())}-$startMs")
+        runCatching { f.readText() }.getOrNull()?.let { t -> return readBeats(t) }
+        val b = Beat.find(p, RATE, startMs)?.let { Beats(it.period, it.first, it.sure, it.downbeat, it.bars) }
+        // a reading made before the model was loaded isn't the model's: not kept
+        if (BeatNet.ready) runCatching { f.parentFile.mkdirs(); f.writeText(writeBeats(b)) }
+        return b
+    }
+
+    internal fun writeBeats(b: Beats?) = b?.run { "$period $first $sure $downbeat\n" + bars.joinToString(" ") { "${it.at}:${it.loud}" } } ?: "none"
+    internal fun readBeats(t: String): Beats? {
+        if (t == "none") return null
+        val (head, bars) = t.split("\n", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+        val (a, b, c, d) = head.split(" ").map { it.toDouble() }
+        return Beats(a, b, c, d, bars.split(" ").filter { ':' in it }.map { it.split(":").let { (x, y) -> Beat.Bar(x.toDouble(), y.toFloat()) } })
+    }
 }
