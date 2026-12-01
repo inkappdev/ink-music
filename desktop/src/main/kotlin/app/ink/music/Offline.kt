@@ -48,6 +48,8 @@ object Offline {
         if (todo.isEmpty()) return
         keeping.value = keeping.value + todo.associate { it.id to 0f }
         todo.forEach { s -> scope.launch { runCatching { fetch(s) }.onFailure { Log.d("offline ${s.id}: $it") }; keeping.value = keeping.value - s.id } }
+        // their covers kept too, so a kept song has its picture with no signal (#19, the phone's)
+        scope.launch { todo.filter { it.art != null && (it.server || it.tube) }.forEach { runCatching { Covers.of(it, 640) } } }
     }
 
     private fun fetch(s: Song) {

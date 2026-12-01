@@ -227,8 +227,16 @@ object Covers {
         val art = song.art ?: return null
         // a station with its own picture (NTS's mixtapes) as YouTube's: a link
         if (!song.server && !song.tube && !song.episode && !(song.station && art.startsWith("http"))) return null
-        return fromDisk(art, px) ?: (if (song.server) Server.cover(art, px) else fetch(art, px))?.also { toDisk(art, px, it) }
+        fromDisk(art, px)?.let { return it }
+        // no signal (#19, the phone's: kept songs with name covers away from the server): the same picture kept at another size
+        val got = try { (if (song.server) Server.cover(art, px) else fetch(art, px))?.also { toDisk(art, px, it) } }
+            catch (e: Server.Busy) { anyOnDisk(art, px) ?: throw e }
+        return got ?: anyOnDisk(art, px)
     }
+
+    /** A picture kept at any of the sizes the pages ask for, nearest to `px` first. */
+    private fun anyOnDisk(art: String, px: Int): ByteArray? =
+        (listOf(640, 800, 480, 400, 600, 1200, 320, 300, 720, 240, 200, 160) - px).sortedBy { kotlin.math.abs(it - px) }.firstNotNullOfOrNull { fromDisk(art, it) }
 
     /**
      * A picture at a link (YouTube Music's covers), about `px` across. Its square art is asked for at that size
