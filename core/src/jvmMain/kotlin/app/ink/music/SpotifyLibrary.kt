@@ -42,8 +42,8 @@ object SpotifyLibrary {
         return out
     }
 
-    /** A playlist's songs (or your liked ones), all of them, [got] told how many as each page comes. Throws when Spotify wouldn't say. Blocking. */
-    fun songs(id: String, pass: SpotifyCanvas.Pass, got: (Int) -> Unit = {}): List<Said> {
+    /** A playlist's songs (or your liked ones), all of them (or the first [max]), [got] told how many as each page comes. Throws when Spotify wouldn't say. Blocking. */
+    fun songs(id: String, pass: SpotifyCanvas.Pass, max: Int = Int.MAX_VALUE, got: (Int) -> Unit = {}): List<Said> {
         val out = mutableListOf<Said>()
         var offset = 0
         while (true) {
@@ -63,7 +63,7 @@ object SpotifyLibrary {
             }
             offset += 100
             got(out.size)
-            if (items.isEmpty() || offset >= total) break
+            if (items.isEmpty() || offset >= total || out.size >= max) break
         }
         return out
     }

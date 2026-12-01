@@ -195,7 +195,7 @@ object Radio {
         if (artist.isBlank()) tube?.let { YouTube.known(it)?.artist?.substringBefore(", ")?.let { a -> artist = a } }
 
         // the three, asked at once
-        val pool = java.util.concurrent.Executors.newFixedThreadPool(3)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
         val fromTube = pool.submit<List<Song>> { tube?.let { YouTube.related(it) }.orEmpty() }
         val fromDeezer = pool.submit<List<Similar.Track>> { if (artist.isNotBlank()) Similar.deezerRadio(artist) else emptyList() }
         val fromLastFm = pool.submit<List<Similar.Track>> {
@@ -204,13 +204,16 @@ object Radio {
         }
         val yt = runCatching { fromTube.get(20, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(emptyList())
         val dz = runCatching { fromDeezer.get(20, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(emptyList())
+        // signed in to Spotify on the phone (its passes handed over): a fourth ear, its "fans also like" (SpotifyRadio)
+        val fromSpotify = pool.submit<List<Similar.Track>> { SpotifyHanded.pass.value?.takeIf { artist.isNotBlank() }?.let { p -> SpotifyRadio.ear(artist, p) }.orEmpty() }
         val lf = runCatching { fromLastFm.get(25, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(emptyList())
+        val sp = runCatching { fromSpotify.get(25, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(emptyList())
         pool.shutdownNow()
 
         fun who(a: String) = a.lowercase().substringBefore(",").substringBefore(" & ").trim()
         // which artists each ear names: one named by more than one is surely near
         val named = HashMap<String, Int>()
-        listOf(yt.map { who(it.artist) }, dz.map { who(it.artist) }, lf.map { who(it.artist) }).forEach { l -> l.toSet().forEach { named[it] = (named[it] ?: 0) + 1 } }
+        listOf(yt.map { who(it.artist) }, dz.map { who(it.artist) }, lf.map { who(it.artist) }, sp.map { who(it.artist) }).forEach { l -> l.toSet().forEach { named[it] = (named[it] ?: 0) + 1 } }
         class Pick(val title: String, val artist: String, var score: Double, var song: Song? = null)
         val picks = LinkedHashMap<String, Pick>()
         fun add(title: String, a: String, w: Double, song: Song?) {
@@ -220,7 +223,9 @@ object Radio {
         yt.forEachIndexed { i, x -> add(x.title, x.artist, 1.0 - i.toDouble() / (yt.size + 1), x) }
         dz.forEach { add(it.title, it.artist, it.weight, null) }
         lf.forEach { add(it.title, it.artist, it.weight * .9, null) }
-        picks.values.forEach { p -> p.score += .5 * ((named[who(p.artist)] ?: 1) - 1) }
+        sp.forEach { add(it.title, it.artist, it.weight * .9, null) }
+        // leant toward who you play on Spotify (SpotifyRadio.lean: nothing when there's no taste read)
+        picks.values.forEach { p -> p.score += .5 * ((named[who(p.artist)] ?: 1) - 1) + SpotifyRadio.lean(p.artist) }
         val me = who(artist)
         val by = HashMap<String, Int>()
         val chosen = picks.values.sortedByDescending { it.score }.filter { p ->

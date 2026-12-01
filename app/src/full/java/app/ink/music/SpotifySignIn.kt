@@ -237,7 +237,7 @@ object Spotify {
 
     /** A playlist's songs (or your liked ones), all of them, [got] told how many as each page comes. */
     suspend fun songs(id: String, got: (Int) -> Unit = {}): List<SpotifyLibrary.Said>? = withContext(Dispatchers.IO) {
-        runCatching { SpotifyLibrary.songs(id, pass() ?: error("not signed in"), got) }.onFailure { android.util.Log.w("ink-spotify", "songs: $it") }.getOrNull()
+        runCatching { SpotifyLibrary.songs(id, pass() ?: error("not signed in"), got = got) }.onFailure { android.util.Log.w("ink-spotify", "songs: $it") }.getOrNull()
     }
 
 }

@@ -26,6 +26,8 @@ object SpotifyFind {
     suspend fun songs(c: Context, text: String): List<Song> {
         if (!YouTubeMusic.available || !Spotify.signedIn()) return emptyList()
         val pass = Spotify.passFor(c) ?: return emptyList()
+        // the passes kept for the player's radio too (SpotifyPassKept)
+        SpotifyPassKept.write(c.filesDir, pass)
         return withContext(Dispatchers.IO) {
             val hits = runCatching { SpotifySearch.songs(text, pass) }
                 .onFailure { android.util.Log.d("ink-spotify", "search: ${it.message}") }.getOrNull() ?: return@withContext emptyList()

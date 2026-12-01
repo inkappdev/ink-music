@@ -109,8 +109,8 @@ object Tours {
     // its hash kept with the rest ([SpotifyQueries]), read again from the player's scripts once stale
     private fun ask(operation: String, vars: JSONObject, pass: SpotifyCanvas.Pass): JSONObject = SpotifyQueries.ask(operation, vars, pass)
 
-    /** The artist's Spotify uri: the songs found by their name, the artist of that very name on them. */
-    private fun spotifyArtist(artist: String, pass: SpotifyCanvas.Pass): String? {
+    /** The artist's Spotify uri: the songs found by their name, the artist of that very name on them (radio's too: SpotifyTaste). */
+    fun spotifyArtist(artist: String, pass: SpotifyCanvas.Pass): String? {
         val items = SpotifyCanvas.searchTracks(artist, pass).optJSONObject("data")?.optJSONObject("searchV2")?.optJSONObject("tracksV2")?.optJSONArray("items") ?: return null
         for (i in 0 until items.length()) {
             val artists = items.optJSONObject(i)?.optJSONObject("item")?.optJSONObject("data")?.optJSONObject("artists")?.optJSONArray("items") ?: continue

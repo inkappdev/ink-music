@@ -171,7 +171,7 @@ object Radio {
         if (!s.id.startsWith("y")) Server.similar(c, s.id, s.title, s.artist).takeIf { it.isNotEmpty() }?.let { return it }
         // where ListenBrainz's similar artists are kept (Similar.artists, beside Last.fm's)
         if (Similar.dir == null) Similar.dir = java.io.File(c.cacheDir, "similar")
-        runCatching { blended(s) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
+        runCatching { blended(c, s) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
         return if (s.id.startsWith("y")) YouTubeMusic.related(s.id)
             else YouTubeMusic.find(s.title, s.artist)?.takeIf { s.ms <= 0 || it.duration <= 0 || kotlin.math.abs(it.duration - s.ms) <= maxOf(20_000L, s.ms * 12 / 100) }
                 ?.let { YouTubeMusic.related(it.id) }.orEmpty()
@@ -180,9 +180,11 @@ object Radio {
     /**
      * The three blended, as the computer's online radio: a song more than one names, or by an artist more than one names,
      * first; the seed's own artist once at most, none other more than twice; the picks found on YouTube Music to play.
-     * Empty in the play build (no YouTube Music) and offline.
+     * Empty in the play build (no YouTube Music) and offline. Signed in to Spotify (its passes kept by the screens:
+     * SpotifyPassKept), a fourth ear, Spotify's "fans also like" for the artist, and what's found leant toward who you
+     * play there (SpotifyTaste).
      */
-    private fun blended(s: Seed): List<Song> {
+    private fun blended(c: Context, s: Seed): List<Song> {
         // the player's process may not have set it yet (Scrobbling sets it as a song's first told)
         if (LastFm.key.isBlank()) LastFm.key = BuildConfig.LASTFM_KEY
         val artist = s.artist.substringBefore(", ").trim()
@@ -191,7 +193,9 @@ object Radio {
         // length is another song, and its radio wanders off)
         fun fits(x: Song) = s.ms <= 0 || x.duration <= 0 || kotlin.math.abs(x.duration - s.ms) <= maxOf(20_000L, s.ms * 12 / 100)
         val tube = if (s.id.startsWith("y")) s.id else YouTubeMusic.find(s.title, artist)?.takeIf(::fits)?.id
-        val pool = java.util.concurrent.Executors.newFixedThreadPool(3)
+        SpotifyTaste.keepIn(c.filesDir); SpotifyTaste.read()
+        val spotify = SpotifyPassKept.read(c.filesDir)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
         val fromTube = pool.submit<List<Song>> { tube?.let { YouTubeMusic.related(it) }.orEmpty() }
         val fromDeezer = pool.submit<List<Similar.Track>> { Similar.deezerRadio(artist) }
         val fromLastFm = pool.submit<List<Similar.Track>> {
@@ -199,13 +203,15 @@ object Radio {
         }
         val yt = runCatching { fromTube.get(20, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(emptyList())
         val dz = runCatching { fromDeezer.get(20, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(emptyList())
+        val fromSpotify = pool.submit<List<Similar.Track>> { spotify?.let { p -> SpotifyRadio.ear(artist, p) }.orEmpty() }
         val lf = runCatching { fromLastFm.get(25, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(emptyList())
+        val sp = runCatching { fromSpotify.get(25, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(emptyList())
         pool.shutdownNow()
         // without YouTube Music nothing found can be played
         if (yt.isEmpty() && tube == null) return emptyList()
         fun who(a: String) = a.lowercase().substringBefore(",").substringBefore(" & ").trim()
         val named = HashMap<String, Int>()
-        listOf(yt.map { who(it.artist) }, dz.map { who(it.artist) }, lf.map { who(it.artist) }).forEach { l -> l.toSet().forEach { named[it] = (named[it] ?: 0) + 1 } }
+        listOf(yt.map { who(it.artist) }, dz.map { who(it.artist) }, lf.map { who(it.artist) }, sp.map { who(it.artist) }).forEach { l -> l.toSet().forEach { named[it] = (named[it] ?: 0) + 1 } }
         class Pick(val title: String, val artist: String, var score: Double, var song: Song?)
         val picks = LinkedHashMap<String, Pick>()
         fun add(title: String, a: String, w: Double, song: Song?) {
@@ -215,7 +221,8 @@ object Radio {
         yt.forEachIndexed { i, x -> add(x.title, x.artist, 1.0 - i.toDouble() / (yt.size + 1), x) }
         dz.forEach { add(it.title, it.artist, it.weight, null) }
         lf.forEach { add(it.title, it.artist, it.weight * .9, null) }
-        picks.values.forEach { p -> p.score += .5 * ((named[who(p.artist)] ?: 1) - 1) }
+        sp.forEach { add(it.title, it.artist, it.weight * .9, null) }
+        picks.values.forEach { p -> p.score += .5 * ((named[who(p.artist)] ?: 1) - 1) + SpotifyRadio.lean(p.artist) }
         val me = who(artist)
         val by = HashMap<String, Int>()
         val chosen = picks.values.sortedByDescending { it.score }.filter { p ->

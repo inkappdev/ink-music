@@ -36,10 +36,13 @@ object SpotifyShelves {
     /** The thing whose songs are being found, so its tile can say so. */
     val finding = MutableStateFlow<String?>(null)
 
-    fun start() = SpotifyHome.keepIn(File(Home.cache, "spotify-home.json"))
+    fun start() {
+        SpotifyHome.keepIn(File(Home.cache, "spotify-home.json"))
+        SpotifyTaste.keepIn(Home.dir)
+    }
 
-    /** Read again if it's due (six hours), with the passes there are. */
-    fun refresh(pass: SpotifyCanvas.Pass) = scope.launch { SpotifyHome.refresh(pass) }
+    /** Read again if it's due (home six hours, your taste for similar a day: SpotifyTaste), with the passes there are. */
+    fun refresh(pass: SpotifyCanvas.Pass) = scope.launch { SpotifyHome.refresh(pass); SpotifyTaste.refresh(pass) }
 
     /** A playlist's or record's songs, found on YouTube Music, played (shuffled, or next). */
     fun play(item: SpotifyHome.Item, shuffle: Boolean = false, next: Boolean = false) {
