@@ -70,9 +70,9 @@ object BeatNet {
         return if (s == 1) -v else v
     }
 
-    // two at most (four had a computer's fans going through each song change, 2026-11-28: ~40 s of all four, measured); a
-    // song's read as it starts, minutes before its blend, so there's time
-    private val threads = max(1, min(2, Runtime.getRuntime().availableProcessors() - 1))
+    // one (four had a computer's fans going through each song change, 2026-11-28: ~40 s of all four, measured; two still
+    // spun a tester's at 38%, 2026-11-30): a song's read as it starts, minutes before its blend, so there's time
+    private val threads = 1
     private val pool = Executors.newFixedThreadPool(threads, ThreadFactory { r ->
         Thread(r, "ink-beatnet").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
     })
