@@ -52,12 +52,21 @@ object Offline {
      * found first. `auto`: kept because they're loved or played most ([KeepLoved], [KeepMost]); by hand, they're
      * yours to let go, not theirs.
      */
-    fun keep(c: Context, songs: List<Song>, auto: Boolean = false) {
+    fun keep(c: Context, songs: List<Song>, auto: Boolean = false, ext: Boolean = true) {
         if (!auto) songs.map { it.id }.let { KeepLoved.byHand(it); KeepMost.byHand(it) }
+        // their covers kept too, so a kept song has its picture with no signal (#19)
+        if (ext) scope.launch { songs.filter { it.art != null && (it.server || it.tube) }.forEach { Covers.keepOnDisk(c, it, 640) } }
+        // an extension's first, when one's on and has it (the computer's, given its 30 s as a song asked ahead: a debrid one
+        // fetches it as it's asked); not when kept smaller (an extension's is often lossless). The rest as before
+        if (ext && !mp3(c) && Extensions.anyOn(c) && songs.any { it.server || it.tube }) {
+            // each song its own ask (as the computer's): one that never answers holds up no other
+            val (asked, rest) = songs.partition { (it.server || it.tube) && it.id !in _kept.value && it.id !in _keeping.value }
+            asked.forEach { s -> scope.launch { if (!fromExtension(c, s)) keep(c, listOf(s), auto = true, ext = false) } }
+            if (rest.isNotEmpty()) keep(c, rest, auto = true, ext = false)
+            return
+        }
         val tube = songs.filter { it.tube && YouTubeMusic.available && it.id !in _kept.value && it.id !in _keeping.value }
         if (tube.isNotEmpty()) scope.launch { keepTube(c, tube) }
-        // their covers kept too, so a kept song has its picture with no signal (#19)
-        scope.launch { songs.filter { it.art != null && (it.server || it.tube) }.forEach { Covers.keepOnDisk(c, it, 640) } }
         val dm = c.getSystemService(DownloadManager::class.java) ?: return
         val now = _keeping.value.toMutableMap()
         dir(c).mkdirs()
@@ -74,6 +83,29 @@ object Offline {
         _keeping.value = now; save(c)
     }
 
+    /** A song kept from an extension: true when one had it (copied, if it was fetched ahead already; else on its way). */
+    private fun fromExtension(c: Context, s: Song): Boolean {
+        val t = Extensions.Track(s.title, s.artist, s.album, s.duration, s.id.drop(1))
+        val u = runCatching { Extensions.stream(c, s.uri.toString(), t, Quality.ORIGINAL, ahead = true) }.getOrNull() ?: return false
+        dir(c).mkdirs()
+        if (s.tube) describe(c, s)
+        val part = File(dir(c), "${s.id}.dl")
+        if (u.scheme == "file") return runCatching { File(u.path!!).copyTo(part, overwrite = true); part.renameTo(File(dir(c), s.id)) }.getOrDefault(false)
+            .also { if (it) refresh(c) }
+        val dm = c.getSystemService(DownloadManager::class.java) ?: return false
+        val r = DownloadManager.Request(u).setTitle(s.title).setDescription("ink music · keeping it on the phone")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE).setDestinationUri(Uri.fromFile(part))
+        val id = runCatching { dm.enqueue(r) }.getOrNull() ?: return false
+        _keeping.value = _keeping.value + (s.id to id); save(c)
+        return true
+    }
+
+    /** A YouTube song's words kept beside it, so it's listed with no signal. */
+    private fun describe(c: Context, s: Song) = runCatching {
+        File(dir(c), "${s.id}.json").writeText(JSONObject().put("id", s.id).put("title", s.title).put("artist", s.artist).put("album", s.album)
+            .put("albumId", s.albumId).put("albumArtist", s.albumArtist).put("duration", s.duration).put("art", s.art ?: "").toString())
+    }
+
     // YouTube songs kept one lot at a time, under a lock of their own: finding each one's stream is a network call, and
     // under Offline's own (refresh's, which the main thread takes as a download finishes) a bulk keep of loves froze the
     // screen until every stream was found (2026-11-11, an ANR)
@@ -86,10 +118,7 @@ object Offline {
         for (s in songs) {
             if (s.id in _kept.value || s.id in _keeping.value) continue
             val url = runCatching { YouTubeMusic.stream(s.id, forSpeaker = true, small = mp3(c))?.first }.getOrNull() ?: continue
-            runCatching {
-                File(dir(c), "${s.id}.json").writeText(JSONObject().put("id", s.id).put("title", s.title).put("artist", s.artist).put("album", s.album)
-                    .put("albumId", s.albumId).put("albumArtist", s.albumArtist).put("duration", s.duration).put("art", s.art ?: "").toString())
-            }
+            describe(c, s)
             // the whole file asked for at once (its length is in the link): YouTube slows a plain long read to playing speed
             val whole = Regex("[?&]clen=(\\d+)").find(url)?.groupValues?.get(1)?.toLongOrNull()
                 ?.takeIf { "range=" !in url }?.let { "$url&range=0-${it - 1}" } ?: url
