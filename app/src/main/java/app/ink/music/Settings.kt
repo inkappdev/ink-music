@@ -304,9 +304,9 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     if (mode == Crossfade.AUTOMIX) {
                         var v1 by remember { mutableStateOf(Crossfade.v1(ctx)) }
                         PickLabel("which automix")
-                        Pick(listOf("the newest" to !v1, "automix v1" to v1)) { v1 = it == 1; Crossfade.v1(ctx, v1) }
-                        BasicText(if (v1) "as it was till 2.1.31: long blends, the two songs over each other, endings faded out"
-                            else "endings that stop sharp kept whole, a blend ended where the new song lifts, voices kept apart",
+                        Pick(listOf("automix v1" to v1, "automix v2" to !v1)) { v1 = it == 0; Crossfade.v1(ctx, v1) }
+                        BasicText(if (v1) "long blends, the two songs over each other, endings faded out"
+                            else "endings that stop sharp kept whole, a blend ended where the new song lifts, voices kept apart. heavier: a few seconds of hard work for your phone as each new song starts, more battery",
                             style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 8.dp))
                     }
                     var wifi by remember { mutableStateOf(Tempos.wifiOnly(ctx)) }

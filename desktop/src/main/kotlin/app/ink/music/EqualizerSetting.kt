@@ -87,11 +87,11 @@ fun TransitionsSetting() {
         BasicText("which automix", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(6.dp))
         Row(Modifier.padding(bottom = 6.dp)) {
-            Word("the newest", pixel(14.sp, if (!v1) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 8.dp) { Crossfade.v1(false) }
-            Word("automix v1", pixel(14.sp, if (v1) Ink.ink else Ink.dim), touch = 8.dp) { Crossfade.v1(true) }
+            Word("automix v1", pixel(14.sp, if (v1) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 8.dp) { Crossfade.v1(true) }
+            Word("automix v2", pixel(14.sp, if (!v1) Ink.ink else Ink.dim), touch = 8.dp) { Crossfade.v1(false) }
         }
-        BasicText(if (v1) "as it was till 2.1.31: long blends, the two songs over each other, endings faded out"
-            else "endings that stop sharp kept whole, a blend ended where the new song lifts, voices kept apart",
+        BasicText(if (v1) "long blends, the two songs over each other, endings faded out"
+            else "endings that stop sharp kept whole, a blend ended where the new song lifts, voices kept apart. heavier: a few seconds of hard work for your processor as each new song starts",
             style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 12.dp))
     }
     if (mode != Crossfade.OFF && sound.exclusive) {

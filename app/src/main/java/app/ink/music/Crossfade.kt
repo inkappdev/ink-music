@@ -202,8 +202,9 @@ class Crossfade(
          * plain blend cut short for voices, beats matched on the old curve with the new one's top unfiltered. A file,
          * read by both processes.
          */
-        fun v1(c: Context) = File(c.filesDir, "automix-v1").exists()
-        fun v1(c: Context, on: Boolean) { runCatching { File(c.filesDir, "automix-v1").let { if (on) it.createNewFile() else it.delete() } } }
+        // v1 the one automix begins in since 2026-11-30 (a tester's fans: v2's beat model is far heavier); v2 kept by a file of its own
+        fun v1(c: Context) = !File(c.filesDir, "automix-v2").exists()
+        fun v1(c: Context, on: Boolean) { runCatching { File(c.filesDir, "automix-v2").let { if (on) it.delete() else it.createNewFile() } } }
         /** How long a blend lasts, chosen: seconds (0, as each pair of songs makes it). The crossfade's and automix's. */
         val LENGTHS = listOf(0, 6, 12, 20)
         fun length(c: Context): Long = runCatching { File(c.filesDir, "crossfade-length").readText().trim().toLong() }.getOrNull()

@@ -58,9 +58,10 @@ object Crossfade {
      * as before LastWave's: no cold ending held to its last 2 s, no blend ended where the new one rises, no plain blend
      * cut short for voices, beats matched on the old curve with the new one's top unfiltered.
      */
-    private val v1File = File(Home.dir, "automix-v1")
-    val v1 = MutableStateFlow(v1File.exists())
-    fun v1(on: Boolean) { runCatching { if (on) v1File.createNewFile() else v1File.delete() }; v1.value = on }
+    // v1 the one automix begins in since 2026-11-30 (a tester's fans: v2's beat model is far heavier); v2 kept by a file of its own
+    private val v2File = File(Home.dir, "automix-v2")
+    val v1 = MutableStateFlow(!v2File.exists())
+    fun v1(on: Boolean) { runCatching { if (on) v2File.delete() else v2File.createNewFile() }; v1.value = on }
     /** How long a blend lasts, chosen: seconds (0, as each pair of songs makes it). The crossfade's and automix's. */
     val LENGTHS = listOf(0, 6, 12, 20)
     private val lengthFile = File(Home.dir, "crossfade-length")
