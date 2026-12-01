@@ -128,6 +128,20 @@
             <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" android:resource="@xml/usb_audio" />
         </activity>
 
+        <!-- "play ... on ink music" from the Assistant, on the phone and in the car: asking for it is what makes ink
+             music a music app the Assistant hands songs to (VoiceSearch: shows nothing) -->
+        <activity
+            android:name=".VoiceSearch"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Spotify's passes kept fresh on a paired computer while the app's closed (PassJob) -->
         <service
             android:name=".PassJob"
