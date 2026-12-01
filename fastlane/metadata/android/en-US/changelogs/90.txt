@@ -1,0 +1,3 @@
+- Linux: maximizing on KDE fills the window again
+- We measured twice and cut once. Then we measured again
+- Hold the door for whoever is carrying the most bags
