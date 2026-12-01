@@ -46,7 +46,11 @@ object SpotifyShelves {
         SpotifyTaste.refresh(pass)
     }
 
-    /** A playlist's or record's songs, found on YouTube Music, played (shuffled). */
+    /**
+     * A playlist's or record's songs, found on YouTube Music, played (shuffled), as the computer's: played as soon as the
+     * first are found (the first two looked for alone), the rest added to the queue in their order as they're found;
+     * something else played meanwhile, no more added.
+     */
     fun play(c: Context, item: SpotifyHome.Item, shuffle: Boolean = false) {
         if (finding.value != null) return
         finding.value = item.uri
@@ -55,9 +59,24 @@ object SpotifyShelves {
                 val pass = Spotify.passFor(c) ?: return@launch
                 val said = runCatching { SpotifyHome.songs(item, pass) }
                     .onFailure { android.util.Log.d("ink-spotify", "home: ${item.name}: ${it.message}") }.getOrDefault(emptyList())
-                val songs = Import.match(said).filterNotNull().distinctBy { it.id }.let { if (shuffle) it.shuffled() else it }
-                if (songs.isNotEmpty()) withContext(Dispatchers.Main) { Playback.play(songs, 0) }
-            } finally { finding.value = null }
+                    .let { if (shuffle) it.shuffled() else it }
+                val seen = HashSet<String>()
+                var first: String? = null
+                for (part in listOf(said.take(2)) + said.drop(2).chunked(8)) {
+                    val songs = Import.match(part).filterNotNull().filter { seen.add(it.id) }
+                    if (songs.isEmpty()) continue
+                    if (first == null) {
+                        first = songs.first().id
+                        withContext(Dispatchers.Main) { Playback.play(songs, 0) }
+                        finding.value = null
+                    } else {
+                        // you've played something else since: it isn't added to
+                        // (a queue not told yet is no sign: the player's tells the screens a moment after)
+                        Playback.queue.value.let { q -> if (q.isNotEmpty() && q.none { it.song?.id == first }) return@launch }
+                        withContext(Dispatchers.Main) { songs.forEach(Playback::add) }
+                    }
+                }
+            } finally { if (finding.value == item.uri) finding.value = null }
         }
     }
 }

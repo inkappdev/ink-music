@@ -127,7 +127,8 @@ object SpotifyHome {
         return (0 until tracks.length()).mapNotNull { i ->
             val t = tracks.optJSONObject(i)?.optJSONObject("track") ?: return@mapNotNull null
             val title = t.optString("name").ifBlank { return@mapNotNull null }
-            SpotifyLibrary.Said(title, artistsOf(t.optJSONObject("artists")).ifEmpty { return@mapNotNull null }, album)
+            SpotifyLibrary.Said(title, artistsOf(t.optJSONObject("artists")).ifEmpty { return@mapNotNull null }, album,
+                t.optJSONObject("duration")?.optLong("totalMilliseconds") ?: 0L)
         }
     }
 

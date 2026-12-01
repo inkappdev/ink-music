@@ -44,17 +44,41 @@ object SpotifyShelves {
     /** Read again if it's due (home six hours, your taste for similar a day: SpotifyTaste), with the passes there are. */
     fun refresh(pass: SpotifyCanvas.Pass) = scope.launch { SpotifyHome.refresh(pass); SpotifyTaste.refresh(pass) }
 
-    /** A playlist's or record's songs, found on YouTube Music, played (shuffled, or next). */
+    /**
+     * A playlist's or record's songs, found on YouTube Music, played (shuffled, or next). Played as soon as the first are
+     * found (the first two looked for alone, so it starts in a moment, not once all fifty are), the rest added to the
+     * queue in their order as they're found; something else played meanwhile, no more added. Next waits for them all
+     * (they go in together, in order).
+     */
     fun play(item: SpotifyHome.Item, shuffle: Boolean = false, next: Boolean = false) {
         val pass = SpotifyHanded.pass.value ?: return
         if (finding.value != null) return
         finding.value = item.uri
         scope.launch {
             try {
-                val said = runCatching { SpotifyHome.songs(item, pass) }.onFailure { Log.d("spotify home: ${item.name}: ${it.message}") }.getOrDefault(emptyList())
-                val songs = Import.match(said).filterNotNull().distinctBy { it.id }.let { if (shuffle) it.shuffled() else it }
-                if (songs.isNotEmpty()) javax.swing.SwingUtilities.invokeLater { if (next) songs.reversed().forEach { Player.playNext(it) } else Player.play(songs) }
-            } finally { finding.value = null }
+                val said = runCatching { SpotifyHome.songs(item, pass) }.onFailure { Log.d("spotify home: ${item.name}: ${it.message}") }
+                    .getOrDefault(emptyList()).let { if (shuffle) it.shuffled() else it }
+                if (next) {
+                    val songs = Import.match(said).filterNotNull().distinctBy { it.id }
+                    if (songs.isNotEmpty()) javax.swing.SwingUtilities.invokeLater { songs.reversed().forEach { Player.playNext(it) } }
+                    return@launch
+                }
+                val seen = HashSet<String>()
+                var first: String? = null
+                for (part in listOf(said.take(2)) + said.drop(2).chunked(8)) {
+                    val songs = Import.match(part).filterNotNull().filter { seen.add(it.id) }
+                    if (songs.isEmpty()) continue
+                    if (first == null) {
+                        first = songs.first().id
+                        javax.swing.SwingUtilities.invokeAndWait { Player.play(songs) }
+                        finding.value = null
+                    } else {
+                        // you've played something else since: it isn't added to
+                        Player.queue.value.let { q -> if (q.isNotEmpty() && q.none { it.id == first }) return@launch }
+                        javax.swing.SwingUtilities.invokeLater { songs.forEach(Player::add) }
+                    }
+                }
+            } finally { if (finding.value == item.uri) finding.value = null }
         }
     }
 }

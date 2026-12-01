@@ -9,8 +9,14 @@ import org.json.JSONObject
  * the computer), and the files Spotify's songs come in otherwise (Exportify's CSV, Spotify's own data download).
  */
 object SpotifyLibrary {
-    /** A song as Spotify or a file says it. */
-    data class Said(val title: String, val artist: String, val album: String)
+    /** A song as Spotify or a file says it; its length where it's said (0: not), so its match is held to it. */
+    data class Said(val title: String, val artist: String, val album: String, val ms: Long = 0)
+
+    /**
+     * Whether a song found elsewhere is as long as the one asked for (within a fifth of a minute, or an eighth of the
+     * song): a live take, an extended mix or the video with its intro isn't. Either length not known: it is.
+     */
+    fun sameLength(want: Long, got: Long) = want <= 0 || got <= 0 || kotlin.math.abs(got - want) <= maxOf(20_000L, want / 8)
     /** One of your playlists on Spotify: its id ("liked" for your liked songs), its name, whose it is. */
     data class Theirs(val id: String, val name: String, val by: String)
     /** A playlist as a file has it. */
@@ -59,7 +65,8 @@ object SpotifyLibrary {
             items.forEach { d ->
                 val title = d.optString("name").ifBlank { return@forEach }
                 val artist = d.optJSONObject("artists")?.optJSONArray("items")?.optJSONObject(0)?.optJSONObject("profile")?.optString("name").orEmpty()
-                out += Said(title, artist, d.optJSONObject("albumOfTrack")?.optString("name").orEmpty())
+                out += Said(title, artist, d.optJSONObject("albumOfTrack")?.optString("name").orEmpty(),
+                    d.optJSONObject("duration")?.optLong("totalMilliseconds") ?: d.optJSONObject("trackDuration")?.optLong("totalMilliseconds") ?: 0L)
             }
             offset += 100
             got(out.size)

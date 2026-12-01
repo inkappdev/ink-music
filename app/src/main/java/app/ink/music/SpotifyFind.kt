@@ -39,7 +39,7 @@ object SpotifyFind {
     private fun song(c: Context, h: SpotifySearch.Hit): Song? {
         Versions.byWords(c, h.title, h.artist)?.let { v -> return of(TubeMatches.Match("y$v", h.title, h.artist, h.album, h.ms, h.art)) }
         TubeMatches.of(h.title, h.artist)?.let { return of(it) }
-        val t = YouTubeMusic.find(h.title, h.artist.substringBefore(", ")) ?: return null
+        val t = YouTubeMusic.find(h.title, h.artist.substringBefore(", "), h.ms) ?: return null
         val m = TubeMatches.Match(t.id, h.title, h.artist, h.album.ifEmpty { t.album }, h.ms.takeIf { it > 0 } ?: t.duration, h.art ?: t.art)
         TubeMatches.found(h.title, h.artist, m)
         return of(m)

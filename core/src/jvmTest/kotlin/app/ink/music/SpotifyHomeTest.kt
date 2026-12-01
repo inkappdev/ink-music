@@ -60,6 +60,18 @@ class SpotifyHomeTest {
         assertNull(SpotifyHome.releasesOf(JSONObject()))
     }
 
+    @Test fun aLiveTakeIsntTheSameLength() {
+        // a four-minute song: a few seconds off is it, a nine-minute live take isn't; not known either side, it is
+        assertEquals(true, SpotifyLibrary.sameLength(240_000, 236_000))
+        assertEquals(true, SpotifyLibrary.sameLength(240_000, 259_000))
+        assertEquals(false, SpotifyLibrary.sameLength(240_000, 540_000))
+        assertEquals(false, SpotifyLibrary.sameLength(240_000, 190_000))
+        // a long one: an eighth of it (twelve minutes: ninety seconds)
+        assertEquals(true, SpotifyLibrary.sameLength(720_000, 800_000))
+        assertEquals(true, SpotifyLibrary.sameLength(0, 540_000))
+        assertEquals(true, SpotifyLibrary.sameLength(240_000, 0))
+    }
+
     @Test fun readsARecordsSongs() {
         fun track(name: String, vararg by: String) = JSONObject().put("track", JSONObject().put("name", name).put("artists", artists(*by)))
         val root = JSONObject().put("data", JSONObject().put("albumUnion", JSONObject().put("tracksV2", JSONObject().put("items", JSONArray()

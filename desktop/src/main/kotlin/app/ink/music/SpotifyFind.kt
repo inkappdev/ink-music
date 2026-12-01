@@ -30,7 +30,7 @@ object SpotifyFind {
     /** A Spotify song as it plays here: the one kept for it, else found on YouTube Music now (and kept); null: not there. */
     fun song(h: SpotifySearch.Hit): Song? {
         TubeMatches.of(h.title, h.artist)?.let { return of(it) }
-        val t = YouTube.find(h.title, h.artist.substringBefore(", ")) ?: return null
+        val t = YouTube.find(h.title, h.artist.substringBefore(", "), h.ms) ?: return null
         val m = TubeMatches.Match(t.id, h.title, h.artist, h.album.ifEmpty { t.album }, h.ms.takeIf { it > 0 } ?: t.duration, h.art ?: t.art)
         TubeMatches.found(h.title, h.artist, m)
         return of(m)

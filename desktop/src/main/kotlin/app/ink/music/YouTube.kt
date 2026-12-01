@@ -202,8 +202,11 @@ object YouTube {
             format = "youtube", art = Pipe.best(info.thumbnails)).also(::remember)
     }.getOrNull()
 
-    /** YouTube Music's song by these words, if it has one (blocking). */
-    fun find(title: String, artist: String): Song? = if (Local.on) null else Versions.byWords(title, artist)?.let { v ->
+    /**
+     * YouTube Music's song by these words, if it has one (blocking): of those by that name, one as long as [ms] first
+     * where it's said (SpotifyLibrary.sameLength: a live take or the video isn't), else the first, as before.
+     */
+    fun find(title: String, artist: String, ms: Long = 0): Song? = if (Local.on) null else Versions.byWords(title, artist)?.let { v ->
         // a version chosen by hand for these words (Versions): that one
         Song(id = "y$v", path = "", title = title, artist = artist, album = "", albumId = "y$v", albumArtist = artist.substringBefore(", "),
             duration = 0, disc = 1, track = 0, year = 0, format = "youtube").also(::remember)
@@ -211,7 +214,7 @@ object YouTube {
         Pipe.init()
         SearchInfo.getInfo(yt, yt.searchQHFactory.fromQuery("$artist $title", listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")).relatedItems
             .filterIsInstance<StreamInfoItem>().take(8).map { song(it) }
-                .firstOrNull { Pipe.same(it.title, it.artist, title, artist) }
+                .filter { Pipe.same(it.title, it.artist, title, artist) }.let { same -> same.firstOrNull { SpotifyLibrary.sameLength(ms, it.duration) } ?: same.firstOrNull() }
     }.getOrNull()
 
     /**

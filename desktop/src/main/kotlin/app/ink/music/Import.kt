@@ -54,7 +54,7 @@ object Import {
         songs.chunked(8).flatMap { batch ->
             batch.map { s ->
                 async(Dispatchers.IO) {
-                    (mine[Radio.key(s.title, s.artist)] ?: YouTube.find(s.title, s.artist)?.takeIf { SpotifyLibrary.sameArtist(it.artist, s.artist) })
+                    (mine[Radio.key(s.title, s.artist)] ?: YouTube.find(s.title, s.artist, s.ms)?.takeIf { SpotifyLibrary.sameArtist(it.artist, s.artist) })
                         .also { synchronized(this@Import) { done++; found(done) } }
                 }
             }.awaitAll()
