@@ -157,6 +157,8 @@ fun main() {
     SpotifyQueries.keepIn(File(Home.cache, "spotify-queries.json"))
     // which YouTube song each of Spotify's found plays as (SpotifyFind)
     SpotifyFind.start()
+    // Spotify's home on listen, as last read (SpotifyShelves)
+    SpotifyShelves.start()
     LastFm.start(Home.dir)
     Listened.read()
     Loved.start()

@@ -203,6 +203,8 @@ open class Main : ComponentActivity() {
         // search's songs plays as (SpotifyFind)
         SpotifyQueries.keepIn(java.io.File(cacheDir, "spotify-queries.json"))
         SpotifyFind.start(this)
+        // Spotify's home on listen, as last read (SpotifyShelves)
+        SpotifyShelves.start(this)
         // INK's whole lists through a Spotify sign-in; the curator's phone given its key by adb (CuratorLists)
         CuratorLists.start(this)
         intent?.getStringExtra("curatorKey")?.let { CuratorLists.setKey(this, it) }

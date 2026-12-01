@@ -78,7 +78,7 @@ private fun Modifier.moving(scope: androidx.compose.foundation.lazy.LazyItemScop
 /** Listen's shelves in their usual order (Fresh.order moves them for the moment). */
 // listen is you, INK is the world (2026-11-12, Bronson): live sets, ink radio, the indie chart and stations are INK's;
 // your mix (your own music at a tempo) is here
-val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "videos", "tuner", "forYou", "dialedIn", "madeForYou", "jumpBack", "kept", "episodes", "tubeMixes", "mixes", "yourMix", "nts", "because", "newToYou",
+val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "videos", "tuner", "forYou", "dialedIn", "madeForYou", "jumpBack", "kept", "episodes", "tubeMixes", "spotify", "mixes", "yourMix", "nts", "because", "newToYou",
     "onRepeat", "fresh", "forgotten", "uploads", "tubeLists", "tubeArtists", "tubeRecords", "records", "newest", "yours")
 
 /** The shelves made of yours alone: all listen shows with just your music (JustYours). */
@@ -225,6 +225,9 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     val tubeRecords by YouTubeAccount.records.collectAsState()
     val tubeArtists by YouTubeAccount.artists.collectAsState()
     val tubeMixes by YouTubeAccount.mixes.collectAsState()
+    // Spotify's home (signed in to it): shown as last read, read again when it's due (SpotifyShelves)
+    val spotifyHome by SpotifyHome.sections.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Listen.visit) { SpotifyShelves.refresh(ctx) }
     val fresh = YouTubeAccount.fresh.collectAsState().value.unblocked { it.title to it.artist }
     val tubeLists by YouTubeAccount.playlists.collectAsState()
     val uploads by YouTubeAccount.uploads.collectAsState()
@@ -402,6 +405,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         Label("your mixes on youtube music")
         Shelf(tubeMixes) { l -> MixTile(l) { pages.open(Page.TubeList(l)) } }
     }
+    if (spotifyHome.isNotEmpty()) sections["spotify"] = { SpotifyShelvesShown(spotifyHome) { pages.open(it) } }
     if (mixes.isNotEmpty()) sections["mixes"] = {
         Label("mixes for you")
         Shelf(mixes) { a -> Tile(a.hit, a.name, "mix", face = a.face, dither = true) { scope.launch { Listen.mix(a.hit!!) } } }
