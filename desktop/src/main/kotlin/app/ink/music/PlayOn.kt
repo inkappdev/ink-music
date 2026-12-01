@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -65,6 +66,18 @@ fun PlayOnList(onPicked: () -> Unit = {}, small: Boolean = false) {
         if (on == null && Player.now.value != null) peers.filter { !it.hub }.forEach { p ->
             Place(p.name.uppercase(), if (handing == p.id) "moving it there: ink music open on it takes it" else "ink music", false, small) {
                 handing = p.id; SyncHub.handTo(p.id)
+            }
+        }
+        // none paired (#18, the phone's): pairing offered here, its code and QR shown in place
+        if (on == null && peers.none { !it.hub }) {
+            val code by TubeAccount.code.collectAsState()
+            val link by TubeAccount.link.collectAsState()
+            val c = code
+            if (c == null) Place("YOUR PHONE", "pair one, and what plays here can move there", false, small) { TubeAccount.await() }
+            else Column(Modifier.padding(vertical = 10.dp)) {
+                BasicText("PAIR YOUR PHONE", style = headline(16.sp), modifier = Modifier.padding(bottom = 10.dp))
+                link?.let { QrCode(it, Modifier.size(140.dp)) }
+                BasicText(c, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 8.dp))
             }
         }
         speakers.forEach { s ->
