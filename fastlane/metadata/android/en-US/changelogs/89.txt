@@ -1,0 +1,8 @@
+- Automix v1 is the default again, easy on your processor. v2 is one tap away
+- Back up everything in one file and put it back: settings, sign-ins, loves, lists
+- A song's own lyrics from its tags or your server, or search and type them yourself
+- Server playlists and covers stay with you offline
+- Automix v2 now and then echoes out on the beat
+- Linux: the window comes back on KDE
+- Your laptop fan has asked for some time off
+- Lend someone a record and never ask for it back
