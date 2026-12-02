@@ -25,7 +25,7 @@
   &nbsp;
   <a href="https://github.com/inkappdev/ink-music/releases/latest"><img src="https://img.shields.io/badge/Windows-msi-f2f0eb?style=for-the-badge&logo=windows&logoColor=000000&labelColor=f2f0eb" alt="Download for Windows" height="40" /></a>
   &nbsp;
-  <a href="https://github.com/inkappdev/ink-music/releases/latest"><img src="https://img.shields.io/badge/Linux-deb%20%C2%B7%20rpm-f2f0eb?style=for-the-badge&logo=linux&logoColor=000000&labelColor=f2f0eb" alt="Download for Linux" height="40" /></a>
+  <a href="https://github.com/inkappdev/ink-music/releases/latest"><img src="https://img.shields.io/badge/Linux-deb%20%C2%B7%20rpm%20%C2%B7%20AppImage-f2f0eb?style=for-the-badge&logo=linux&logoColor=000000&labelColor=f2f0eb" alt="Download for Linux" height="40" /></a>
   &nbsp;
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/inkappdev/ink-music"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="40" /></a>
 </p>
@@ -48,21 +48,34 @@
   <img src=".github/shots/artist-toro.gif" width="34%" alt="Toro y Moi's page with his moving photo in the dither: a silhouette on red, his own color" />
 </p>
 
-An artist's page opens on their own moving photo where Apple Music has one: as it is, or in the dither, in their
-own color. New in 2.1.11, with songs you share getting a page of their own and pull down to find anything.
+An artist's page opens on their own moving photo where Apple Music has one: as it is, in the dither or in x-ray, in
+their own color. New in 2.1.11, with songs you share getting a page of their own and pull down to find anything.
 
 ## New in 2.1
 
 <p align="center">
+  <img src=".github/shots/frequency.gif" width="32%" alt="FREQUENCY: the endless station, its dial between yours, near and new, the bars moving" />
   <img src=".github/shots/automix.jpg" width="32%" alt="Automix: the progress line a crossfader, the two songs' beats ticking on it" />
-  <img src=".github/shots/signal.jpg" width="32%" alt="The signal path: bit-perfect to a USB DAC, the DAC's own clock read back" />
   <img src=".github/shots/lyrics.gif" width="32%" alt="Lyrics word by word, each word lit as it's sung" />
 </p>
 
+- **FREQUENCY.** An endless station made from you. Drag the dial from yours to new; it learns who you skip,
+  what you keep, and how one song flows into the next. Moods are ink's own now, each one played as FREQUENCY.
 - **Automix.** Songs run into each other, measured from each one. Where both beats are clear, the tempos and
-  beats are matched and the bass handed across halfway; the progress line turns into a crossfader.
+  beats are matched and the bass handed across halfway; the progress line turns into a crossfader. The gentle
+  one is the default, the other is a tap away.
 - **Bit-perfect to your USB DAC, on any phone.** ink music drives the DAC itself, past Android's mixer: every
   sample as in the file, at its own rate, the DAC's own volume. 24 bit kept 24 bit.
+- **Hold anything**: a song, record, artist, list or station, and its options come up. Your own playlists too:
+  add to a playlist from any song, kept in step between phone and computer.
+- **Only what you love**: a *loved* word on albums, artists and songs shows just those. Find inside any playlist.
+- **On tour**: your artists' shows in your city, and what they're playing live, one tap to play the set.
+- **Live sessions, NTS mixtapes and a record club**: KEXP, Tiny Desk, COLORS and more; sixteen endless NTS
+  stations; one record a week, start to finish.
+- **TUNER**: swipe through new music videos on INK; it learns as you go.
+- **Extensions**: your own addresses that a song's stream is asked of first, lossless ones too. Each is off until
+  you turn it on.
+- **Back up everything in one file**: settings, sign-ins, loves and lists.
 - **Podcasts** on phone and computer, your place kept on both; offline and skip silence on the phone.
 - **Lyrics word by word**: drag to read them all, tap a line to play from there.
 - **The right YouTube version** of a song, and **an equalizer in two layers**: your headphones, a shape on top.
@@ -77,6 +90,12 @@ Tap the format over any cover and ink music shows the sound's whole way to your 
 even volume and the equalizer, what Android does to it, and where it plays. Casting, it asks the receiver itself:
 a Denon in Direct says so, and the page says **exact: yes**. On the computer, the same path as mpv plays it
 (Core Audio, WASAPI, PipeWire), exclusive if you like.
+
+<p align="center">
+  <img src=".github/shots/lossless.gif" width="30%" alt="B77's Cycle: LOSSLESS types across the cover with 16 bit, then settles to FLAC 16/44.1 above it" />
+  &nbsp;&nbsp;
+  <img src=".github/shots/signal.jpg" width="30%" alt="The signal path: bit-perfect to a USB DAC, the DAC's own clock read back" />
+</p>
 
 ## Your music, from wherever it lives
 
@@ -101,7 +120,7 @@ week, and every Friday **ink weekly**, picked by real people. **INK** gathers wh
 - **Your phone and computer in step** over your wifi: what you've heard, loves, sign-ins, and **continue here**.
 - **Radio** when the queue runs out; **a path** from one song to another with [AudioMuse-AI](https://github.com/NeptuneHub/AudioMuse-AI).
 - **Made for you**, from your listening only; **your year**, any day of it, shared as a poster.
-- **Android Auto**, a **widget**, a **mini player** on the computer, Now Playing and media keys on a Mac.
+- **Android Auto** (shuffle on every record, artist and list, and a Spotify tab), a **widget**, a **mini player** on the computer, Now Playing and media keys on a Mac.
 - **Scrobbling** to [ListenBrainz](https://listenbrainz.org) and Last.fm; **private listening** when you'd rather not.
 
 ## Download
@@ -131,8 +150,9 @@ System Settings, Privacy & Security, **Open Anyway**.
 doesn't know it yet: **More info**, then **Run anyway**. To pair your phone, Windows' firewall has to let
 it in: ink music asks, in settings under your phone.
 
-**Linux**: the `.deb` (Debian, Ubuntu) or `.rpm` (Fedora). It plays through your system's libmpv
-(`libmpv2` on Debian and Ubuntu, `mpv-libs` on Fedora).
+**Linux**: the `.deb` (Debian, Ubuntu) or `.rpm` (Fedora). They play through your system's libmpv
+(`libmpv2` on Debian and Ubuntu, `mpv-libs` on Fedora). Or the `.AppImage`, which runs as it is
+(`chmod +x` first).
 
 ## Privacy
 
@@ -155,6 +175,10 @@ them except to your own server, your other devices on your own wifi, and the ser
 | [radio-browser.info](https://www.radio-browser.info) | Nothing personal | The station list |
 | The stations' own playlists | Nothing personal | The indie chart, what's on air |
 | Your paired phone or computer, on your wifi | What you've heard, loves, sign-ins (Spotify's an hour's pass), what's playing, sealed with a key only the two of them have | Keeping them in step |
+| Ticketmaster (builds with its key) | An artist's name, and where the city you chose is | On tour |
+| [Open-Meteo](https://open-meteo.com) | The city name you type | Finding your city |
+| [setlist.fm](https://www.setlist.fm) and [MusicBrainz](https://musicbrainz.org) | An artist's name | What they're playing live, the right artist, where to support them |
+| Addresses you add as extensions | A song's title, artist, record and length, only once you turn that address on | Streams from your own sources |
 | Apple Music's catalog | A record's artist and title | Moving covers |
 | Spotify, if you sign in (`full` build) | Your sign-in, a song's artist and title; your playlists when you import one | The Canvas behind a song, importing playlists |
 | Publications' and stations' own feeds (Pitchfork, Bandcamp Daily, NPR and others) | Nothing personal | INK's picks |
