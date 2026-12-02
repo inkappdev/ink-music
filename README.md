@@ -35,7 +35,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/hero.png" width="100%" alt="ink music on a computer and a phone: Deftones' My Mind Is a Mountain full screen, the lyrics big beside the snake cover; on the phone, Max Chapman's Lost in You mid-automix, 125 to 130 BPM, mixing" />
+  <img src=".github/hero.png" width="100%" alt="ink music: a black hand holding a phone playing Stevie Bill's Pieces, beside the name ink music, on ink's dotted paper" />
 </p>
 
 ---
