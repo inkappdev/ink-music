@@ -46,12 +46,18 @@ object SpotifyShelves {
         SpotifyTaste.refresh(pass)
     }
 
+    /** All of a playlist's or record's songs as ones that play (for the sheet: play next, add to queue, keep). */
+    suspend fun matched(c: Context, item: SpotifyHome.Item): List<Song> = withContext(Dispatchers.IO) {
+        val pass = Spotify.passFor(c) ?: return@withContext emptyList()
+        Import.match(SpotifyHome.songs(item, pass)).filterNotNull().distinctBy { it.id }
+    }
+
     /**
      * A playlist's or record's songs, found on YouTube Music, played (shuffled), as the computer's: played as soon as the
      * first are found (the first two looked for alone), the rest added to the queue in their order as they're found;
      * something else played meanwhile, no more added.
      */
-    fun play(c: Context, item: SpotifyHome.Item, shuffle: Boolean = false) {
+    fun play(c: Context, item: SpotifyHome.Item, shuffle: Boolean = false, startAt: Int = 0) {
         if (finding.value != null) return
         finding.value = item.uri
         scope.launch {
@@ -59,7 +65,7 @@ object SpotifyShelves {
                 val pass = Spotify.passFor(c) ?: return@launch
                 val said = runCatching { SpotifyHome.songs(item, pass) }
                     .onFailure { android.util.Log.d("ink-spotify", "home: ${item.name}: ${it.message}") }.getOrDefault(emptyList())
-                    .let { if (shuffle) it.shuffled() else it }
+                    .let { if (shuffle) it.shuffled() else it.drop(startAt) + it.take(startAt) }
                 val seen = HashSet<String>()
                 var first: String? = null
                 for (part in listOf(said.take(2)) + said.drop(2).chunked(8)) {
@@ -90,9 +96,12 @@ fun SpotifyShelvesShown(sections: List<SpotifyHome.Section>, open: (Page) -> Uni
         sections.forEachIndexed { i, sec ->
             if (i == 0) Heading(sec.title.lowercase(), "spotify's, made for you, played from youtube music") else Label(sec.title.lowercase())
             Shelf(sec.items) { item ->
-                Tile(null, item.name, if (finding == item.uri) "finding it on youtube music" else item.said, face = item.art,
-                    held = if (item.kind == SpotifyHome.Kind.ARTIST) null else ({ SpotifyShelves.play(ctx, item, shuffle = true) })) {
-                    if (item.kind == SpotifyHome.Kind.ARTIST) open(Page.Artist(item.name)) else SpotifyShelves.play(ctx, item)
+                val artist = item.kind == SpotifyHome.Kind.ARTIST
+                // a playlist or record: a playlist dithered as YouTube's mixes are (a record as it is), opened by a tap, its options held; an artist their page
+                Tile(null, item.name, if (finding == item.uri) "finding it on youtube music" else item.said, face = item.art, dither = item.kind == SpotifyHome.Kind.PLAYLIST,
+                    held = if (artist) null else ({ Held.list(Held.OfList(item.name, item.said, item.art?.let { faceSong(item.name, it) }, { open(Page.SpotifyList(item)) },
+                        songs = { SpotifyShelves.matched(ctx, item) }, keep = true)) })) {
+                    open(if (artist) Page.Artist(item.name) else Page.SpotifyList(item))
                 }
             }
         }

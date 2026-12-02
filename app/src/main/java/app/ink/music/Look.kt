@@ -204,10 +204,10 @@ internal fun boxBlur(px: IntArray, n: Int, r: Int, rows: Boolean) {
 /** How mixes and lists are drawn from their covers (settings, the look, COVERS): the dither, tiles or grain. */
 // tiles unless chosen otherwise (2026-11-15, Bronson: tiles the default)
 object CoverPrint {
-    private val _on = MutableStateFlow(Print.TILES)
+    private val _on = MutableStateFlow(Print.XRAY)
     val on: StateFlow<Print> = _on
     private fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
-    fun start(c: Context) { _on.value = Print.entries.firstOrNull { it.name == prefs(c).getString("print", null) } ?: Print.TILES }
+    fun start(c: Context) { _on.value = Print.entries.firstOrNull { it.name == prefs(c).getString("print", null) } ?: Print.XRAY }
     fun set(c: Context, print: Print) { _on.value = print; prefs(c).edit().putString("print", print.name).apply() }
 }
 

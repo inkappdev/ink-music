@@ -81,6 +81,19 @@ object SpotifyHome {
         return true
     }
 
+    /**
+     * Shelves to show: sections with one thing each ("more like mildred", "made for you", "for fans of...": Spotify
+     * sends nineteen of them) gathered into one shelf, each saying which it was ("more like mildred"); the rest as they are.
+     */
+    fun shelves(all: List<Section>): List<Section> {
+        val (one, many) = all.partition { it.items.size == 1 }
+        val seen = HashSet<String>()
+        val picks = one.mapNotNull { s -> s.items[0].takeIf { seen.add(it.uri) }?.copy(said = s.title.lowercase()) }
+        if (picks.size < 2) return all
+        val at = many.indexOfFirst { it.title.startsWith("new from") }.let { if (it < 0) many.size else it }
+        return many.take(at) + Section("picked for you", picks) + many.drop(at)
+    }
+
     /** A playlist's or record's songs, as Spotify says them, in order (blocking; throws as [SpotifyCanvas.ask] does). An artist has none. */
     fun songs(item: Item, pass: SpotifyCanvas.Pass): List<SpotifyLibrary.Said> = when (item.kind) {
         Kind.PLAYLIST -> SpotifyLibrary.songs(item.id, pass)

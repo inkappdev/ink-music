@@ -321,6 +321,8 @@ sealed interface Page {
     /** One of your own playlists, kept on the phone ([MyLists]). */
     data class Mine(val id: String) : Page
     data class Tube(val album: TubeAlbum) : Page
+    /** One of Spotify's playlists or records from listen's shelves ([SpotifyListPage]). */
+    data class SpotifyList(val item: SpotifyHome.Item) : Page
     data class AddTo(val song: Song) : Page
     /** Several songs picked (Picking), into a playlist. */
     data class AddToMany(val songs: List<Song>) : Page
@@ -513,6 +515,7 @@ private fun App() {
                         is Page.Playlist -> PlaylistPage(p.id, p.name, pages)
                         is Page.Mine -> MinePage(p.id, pages)
                         is Page.Tube -> TubeAlbumPage(p.album, pages)
+                        is Page.SpotifyList -> SpotifyListPage(p.item, pages)
                         is Page.AddTo -> AddToPage(p.song, pages)
                         is Page.AddToMany -> AddToList(p.songs, onDone = { pages.back(); Picking.clear() }, onClose = { pages.close() })
                         is Page.Watch -> WatchPage(p.clip, p.list, pages)

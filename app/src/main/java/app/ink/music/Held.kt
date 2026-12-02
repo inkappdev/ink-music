@@ -60,7 +60,8 @@ object Held {
     data class OfStation(val s: Song, val where: String) : What
     /** A list: opened, its songs read when asked for (null: none to read here), hidden (YouTube's, null otherwise). */
     data class OfList(val name: String, val said: String, val face: Song?, val open: () -> Unit,
-                      val songs: (suspend () -> List<Song>)? = null, val hide: (() -> Unit)? = null) : What
+                      val songs: (suspend () -> List<Song>)? = null, val hide: (() -> Unit)? = null,
+                      /** Offers keeping its songs as a list of yours. */ val keep: Boolean = false) : What
 
     val what = MutableStateFlow<What?>(null)
     /** A YouTube record's songs read after the sheet's gone (its own scope goes with it). */
@@ -241,6 +242,7 @@ private fun ListHeld(h: Held.OfList) {
         Option("shuffle") { songs { Playback.play(it.shuffled(), 0) } }
         Option("play next") { songs { Whole.next(it) } }
         Option("add to queue") { songs { Whole.queue(it) } }
+        if (h.keep) Option("keep as a list") { songs { MyLists.make(h.name, it) } }
     }
     Option("open", dim = true) { h.open() }
     h.hide?.let { Option("hide", dim = true) { it() } }

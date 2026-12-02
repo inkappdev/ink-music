@@ -315,7 +315,7 @@ fun ListenPage(open: (Page) -> Unit) {
             // made from your listening: fresh finds, deep cuts and the rest (Discover.kt)
             if (made.isNotEmpty()) item { MadeForYou() }
         }
-        shelf["spotify"] = { if (spotifyPass != null) spotifyShelves(spotifyHome, open) }
+        shelf["spotify"] = { if (spotifyPass != null) spotifyShelves(SpotifyHome.shelves(spotifyHome), open) }
         shelf["tubeMixes"] = {
             // YouTube Music's own mixes for you (signed in): supermix, discover, new release, replay
             if (tubeMixes.isNotEmpty()) item {

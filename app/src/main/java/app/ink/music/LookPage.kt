@@ -274,7 +274,7 @@ private fun LooksGrid() {
             (listOf("as it is" to { Moving.set(ctx, cover = null) }) + asLook.map { (w, l) -> w to { Moving.set(ctx, cover = l) } }).toMap()),
         Place("behind\nit", lookWord(behind),
             (listOf("as it is" to { Looks.set(ctx, Look.AS_IS) }) + asLook.map { (w, l) -> w to { Looks.set(ctx, l) } } + listOf("black" to { Looks.set(ctx, Look.PLAIN) })).toMap()),
-        Place("mixes,\nlists", asPrint.entries.firstOrNull { it.value == print }?.key ?: "tiles", asPrint.mapValues { (_, p) -> { CoverPrint.set(ctx, p) } }),
+        Place("mixes,\nlists", asPrint.entries.firstOrNull { it.value == print }?.key ?: "x-ray", asPrint.mapValues { (_, p) -> { CoverPrint.set(ctx, p) } }),
         Place("artist\npages", if (artistExtra.isNotEmpty()) artistExtra else if (xray) "x-ray" else if (grain) "blur" else if (dithered) "dither" else "as it is",
             listOf("as it is", "dither", "tiles", "dots", "soft dots", "blur", "x-ray").associateWith { w -> { artist(w) } }),
     )

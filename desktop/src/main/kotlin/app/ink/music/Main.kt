@@ -357,6 +357,8 @@ sealed interface Page {
     data object Queue : Page
     data object PlayOn : Page
     data class Tube(val album: TubeAlbum) : Page
+    /** One of Spotify's playlists or records from listen's shelves (SpotifyListPage). */
+    data class SpotifyList(val item: SpotifyHome.Item) : Page
     data class List(val id: String, val name: String) : Page
     /** A music video, watched. */
     data class Watch(val clip: MusicVideos.Clip, val list: kotlin.collections.List<MusicVideos.Clip> = emptyList()) : Page
@@ -645,6 +647,7 @@ private fun App() {
                         Page.Queue -> QueuePage({ pages += it }) { Nav.close() }
                         Page.PlayOn -> PlayOnPage { Nav.close() }
                         is Page.Tube -> TubeRecordPage(page.album, { pages += it }) { Nav.close() }
+                        is Page.SpotifyList -> SpotifyListPage(page.item) { Nav.close() }
                         is Page.Import -> ImportPage { pages += it }
                         is Page.List -> ListPage(page.id, page.name, { pages += it }) { Nav.close() }
                         is Page.Show -> ShowPage(page.feed, page.first, { pages += it }) { Nav.close() }

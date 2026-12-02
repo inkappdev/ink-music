@@ -405,7 +405,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         Label("your mixes on youtube music")
         Shelf(tubeMixes) { l -> MixTile(l) { pages.open(Page.TubeList(l)) } }
     }
-    if (spotifyHome.isNotEmpty()) sections["spotify"] = { SpotifyShelvesShown(spotifyHome) { pages.open(it) } }
+    if (spotifyHome.isNotEmpty()) sections["spotify"] = { SpotifyShelvesShown(SpotifyHome.shelves(spotifyHome)) { pages.open(it) } }
     if (mixes.isNotEmpty()) sections["mixes"] = {
         Label("mixes for you")
         Shelf(mixes) { a -> Tile(a.hit, a.name, "mix", face = a.face, dither = true) { scope.launch { Listen.mix(a.hit!!) } } }

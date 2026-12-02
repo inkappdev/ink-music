@@ -1,5 +1,17 @@
 package app.ink.music
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.withContext
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
@@ -44,20 +56,35 @@ object SpotifyShelves {
     /** Read again if it's due (home six hours, your taste for similar a day: SpotifyTaste), with the passes there are. */
     fun refresh(pass: SpotifyCanvas.Pass) = scope.launch { SpotifyHome.refresh(pass); SpotifyTaste.refresh(pass) }
 
+    /** A playlist's or record's songs, found on YouTube Music, kept as a list of yours (named as it is). */
+    fun keep(item: SpotifyHome.Item) {
+        val pass = SpotifyHanded.pass.value ?: return
+        scope.launch {
+            val said = runCatching { SpotifyHome.songs(item, pass) }.getOrDefault(emptyList())
+            val songs = Import.match(said).filterNotNull().distinctBy { it.id }
+            if (songs.isNotEmpty()) HereLists.make(item.name, songs)
+        }
+    }
+
     /**
      * A playlist's or record's songs, found on YouTube Music, played (shuffled, or next). Played as soon as the first are
      * found (the first two looked for alone, so it starts in a moment, not once all fifty are), the rest added to the
      * queue in their order as they're found; something else played meanwhile, no more added. Next waits for them all
      * (they go in together, in order).
      */
-    fun play(item: SpotifyHome.Item, shuffle: Boolean = false, next: Boolean = false) {
+    fun play(item: SpotifyHome.Item, shuffle: Boolean = false, next: Boolean = false, queue: Boolean = false, startAt: Int = 0) {
         val pass = SpotifyHanded.pass.value ?: return
         if (finding.value != null) return
         finding.value = item.uri
         scope.launch {
             try {
                 val said = runCatching { SpotifyHome.songs(item, pass) }.onFailure { Log.d("spotify home: ${item.name}: ${it.message}") }
-                    .getOrDefault(emptyList()).let { if (shuffle) it.shuffled() else it }
+                    .getOrDefault(emptyList()).let { if (shuffle) it.shuffled() else it.drop(startAt) + it.take(startAt) }
+                if (queue) {
+                    val songs = Import.match(said).filterNotNull().distinctBy { it.id }
+                    if (songs.isNotEmpty()) javax.swing.SwingUtilities.invokeLater { songs.forEach(Player::add) }
+                    return@launch
+                }
                 if (next) {
                     val songs = Import.match(said).filterNotNull().distinctBy { it.id }
                     if (songs.isNotEmpty()) javax.swing.SwingUtilities.invokeLater { songs.reversed().forEach { Player.playNext(it) } }
@@ -99,23 +126,79 @@ fun LazyListScope.spotifyShelves(sections: List<SpotifyHome.Section>, open: (Pag
 @Composable
 private fun SpotifyTile(item: SpotifyHome.Item, open: (Page) -> Unit) {
     val finding by SpotifyShelves.finding.collectAsState()
-    // its picture as a face (a link, never looked up in the catalogs by its name)
-    val face = remember(item) {
-        item.art?.let { Song(id = "yface:" + item.uri, path = "", title = item.name, artist = item.said, album = item.name, albumId = "face:" + item.uri,
-            albumArtist = item.said, duration = 0, disc = 1, track = 0, year = 0, art = it) }
-    }
-    val go = { if (item.kind == SpotifyHome.Kind.ARTIST) open(Page.Artist(item.name)) else SpotifyShelves.play(item) }
+    val face = remember(item) { item.face() }
+    val go = { open(if (item.kind == SpotifyHome.Kind.ARTIST) Page.Artist(item.name) else Page.SpotifyList(item)) }
     WithMenu({
         if (item.kind == SpotifyHome.Kind.ARTIST) listOf(listOf("open" to { open(Page.Artist(item.name)) }))
         else listOf(listOf("play" to { SpotifyShelves.play(item) }, "shuffle" to { SpotifyShelves.play(item, shuffle = true) },
-            "play next" to { SpotifyShelves.play(item, next = true) }))
+            "play next" to { SpotifyShelves.play(item, next = true) }, "add to queue" to { SpotifyShelves.play(item, queue = true) },
+            "keep as a list" to { SpotifyShelves.keep(item) }, "open" to { open(Page.SpotifyList(item)) }))
     }) {
         Column(Modifier.width(170.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = go))) {
-            CoverOf(face, item.name, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
+            // a playlist in the print chosen for lists, a record as it is
+            if (item.kind == SpotifyHome.Kind.PLAYLIST && face != null) Covered(face, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
+            else CoverOf(face, item.name, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
             Spacer(Modifier.height(8.dp))
             BasicText(item.name.uppercase(), style = headline(14.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             BasicText(if (finding == item.uri) "finding it on youtube music" else item.said, style = pixel(12.sp, if (finding == item.uri) Ink.ink else Ink.mid),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+/** Its picture as a face (a link, never looked up in the catalogs by its name). */
+fun SpotifyHome.Item.face(): Song? = art?.let {
+    Song(id = "yface:$uri", path = "", title = name, artist = said, album = name, albumId = "face:$uri",
+        albumArtist = said, duration = 0, disc = 1, track = 0, year = 0, art = it)
+}
+
+/** One of Spotify's playlists or records opened: its songs as Spotify says them, a click on one played from there. */
+@Composable
+fun SpotifyListPage(item: SpotifyHome.Item, onClose: () -> Unit) {
+    val songs by produceState<List<SpotifyLibrary.Said>?>(null, item.uri) {
+        value = withContext(Dispatchers.IO) {
+            val pass = SpotifyHanded.pass.value
+            if (pass == null) emptyList() else runCatching { SpotifyHome.songs(item, pass) }.getOrDefault(emptyList())
+        }
+    }
+    val finding by SpotifyShelves.finding.collectAsState()
+    val face = remember(item) { item.face() }
+    val list = pageList()
+    Column(Modifier.fillMaxSize()) {
+        Close(onClose)
+        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = 32.dp)) { cascading {
+            item {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    if (face != null) {
+                        val m = Modifier.size(200.dp)
+                        if (item.kind == SpotifyHome.Kind.PLAYLIST) Covered(face, m, px = 600) else CoverOf(face, item.name, m, px = 600)
+                        Spacer(Modifier.width(24.dp))
+                    }
+                    BasicText(item.name.uppercase(), style = headline(56.sp), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+                val all = songs
+                BasicText(
+                    if (all == null) "reading it from spotify" else listOf(item.said.takeIf { it.isNotBlank() },
+                        "${all.size} ${if (all.size == 1) "song" else "songs"}", "played from youtube music").filterNotNull().joinToString(" · "),
+                    style = pixel(12.sp, Ink.mid),
+                )
+                Spacer(Modifier.height(14.dp))
+                if (!all.isNullOrEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Word("play", pixel(14.sp), touch = 8.dp) { SpotifyShelves.play(item) }
+                    Word("shuffle", pixel(14.sp, Ink.mid), touch = 8.dp) { SpotifyShelves.play(item, shuffle = true) }
+                    Word("keep as a list", pixel(14.sp, Ink.mid), touch = 8.dp) { SpotifyShelves.keep(item) }
+                    if (finding == item.uri) BasicText("finding it on youtube music", style = pixel(12.sp, Ink.ink))
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+            itemsIndexed(songs.orEmpty()) { i, s ->
+                Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = { SpotifyShelves.play(item, startAt = i) }))
+                    .padding(vertical = 8.dp)) {
+                    BasicText(s.title, style = pixel(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(s.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }}
     }
 }
