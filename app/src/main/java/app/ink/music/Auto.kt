@@ -30,6 +30,8 @@ object Shelf {
     suspend fun ready(c: Context) {
         load(c)
         withTimeoutOrNull(5_000) { Library.read.first { it } }
+        // what the screens have loved since the player started
+        Loved.reread(c)
     }
 }
 

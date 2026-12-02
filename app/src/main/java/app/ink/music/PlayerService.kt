@@ -281,6 +281,7 @@ class PlayerService : MediaLibraryService() {
     }
 
     /** The car's controllers (Android Auto), each told the buttons beside the now playing. */
+    private var carWatch: android.os.FileObserver? = null   // held: an observer let go stops watching
     private val car: MutableSet<MediaSession.ControllerInfo> = java.util.Collections.synchronizedSet(HashSet())
 
     /** Shuffle and radio beside the car's now playing, each saying what it is now; the screens' and notification's own are left as they were. */
@@ -979,6 +980,14 @@ class PlayerService : MediaLibraryService() {
             s.sendCustomCommand(c, SessionCommand(CAST_ASK, Bundle.EMPTY), b)
         }.also { onSpeaker = it; val o = it; UsbDac.onChange = { o.dacChanged() } }
         Auto.changed = { id, n -> session?.notifyChildrenChanged(id, n, null) }
+        // the car's lists follow the screens' loves and playlists (their files change in the other process)
+        @Suppress("DEPRECATION")
+        carWatch = object : android.os.FileObserver(filesDir.path, CLOSE_WRITE or MOVED_TO) {
+            override fun onEvent(event: Int, path: String?) {
+                val parents = when (path) { "lists.json" -> listOf("lists"); "loved.json" -> listOf("lists", "l:loved"); else -> return }
+                parents.forEach { session?.notifyChildrenChanged(it, 0, null) }
+            }
+        }.also { it.startWatching() }
         session = MediaLibrarySession.Builder(this, onSpeaker, object : MediaLibrarySession.Callback {
                 // Android Auto's library: records, artists, lists ([Auto])
                 override fun onGetLibraryRoot(

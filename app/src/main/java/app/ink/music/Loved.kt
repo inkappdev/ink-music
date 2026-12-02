@@ -33,6 +33,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -74,6 +75,23 @@ object Loved {
         _tube.value.forEach(YouTubeMusic::remember)
         publish()
         scope.launch { YouTubeAccount.liked.collect { publish() } }
+    }
+
+    /** The loves kept here as a file too (the car reads them in the player's process, whose prefs are its own copy). */
+    private fun writeFile(c: Context) = runCatching {
+        File(c.filesDir, "loved.json").writeText(JSONObject().put("ids", JSONArray(local.toList()))
+            .put("tube", JSONArray().apply { _tube.value.forEach { put(it.json()) } }).toString())
+    }
+
+    /** Read again from that file (the player's, before the car lists them): what the screens have loved since it started. */
+    fun reread(c: Context) {
+        runCatching {
+            val o = JSONObject(File(c.filesDir, "loved.json").readText())
+            val ids = o.getJSONArray("ids"); val tube = o.getJSONArray("tube")
+            local = (0 until ids.length()).map { ids.getString(it) }.toSet()
+            _tube.value = (0 until tube.length()).map { songOf(tube.getJSONObject(it)) }
+            publish()
+        }
     }
 
     /** The server's stars, as it last said (a sync). */
@@ -125,6 +143,7 @@ object Loved {
         app?.let { prefs(it).edit().putStringSet("ids", local)
             .putString("tube", JSONArray().apply { _tube.value.forEach { put(it.json()) } }.toString()).apply() }
         publish()
+        app?.let { writeFile(it) }
         // and on Last.fm, beside the scrobbles (not a station's or an episode's)
         if (!s.station && !s.episode) app?.let { c -> scope.launch { LastFm.love(c, s, on) } }
         // told to a paired computer soon
