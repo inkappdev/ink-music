@@ -230,6 +230,12 @@ object Colours {
     )
 }
 
+/** Which tabs show only what's loved (#24): "loved" at the end of the orders; a record or an artist counts with a loved song in it. */
+object LovedOnly {
+    val tabs = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    fun flip(tab: String) { tabs.value = if (tab in tabs.value) tabs.value - tab else tabs.value + tab }
+}
+
 /** The row of orders at a tab's top: lit is the one in use (a pixel arrow beside it says which way; tapped, it turns). */
 @Composable
 fun SortRow(tab: String, sorts: List<Sort>, modifier: Modifier = Modifier, end: @Composable () -> Unit = {}) {
@@ -251,6 +257,8 @@ fun SortRow(tab: String, sorts: List<Sort>, modifier: Modifier = Modifier, end: 
                 if (on && s.turns && s != Sort.AZ) Sprite(if (c.turned) UP else DOWN, Ink.ink, 2.dp, Modifier.padding(start = 2.dp))
             }
         }
+        val only by LovedOnly.tabs.collectAsState()
+        Word("loved", pixel(13.sp, if (tab in only) Ink.ink else Ink.dim), touch = 8.dp) { LovedOnly.flip(tab) }
         end()
     }
     if (slid.value < slid.maxValue) androidx.compose.foundation.layout.Box(

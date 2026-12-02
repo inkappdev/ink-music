@@ -681,8 +681,11 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     val sc = chosen["songs"] ?: Sorts.Chosen()
     val now = remember(chosen, heard) { System.currentTimeMillis() }
     val minute = remember(chosen, heard) { Listening.minuteOfWeek(now) }
-    val artists = remember(albums, songs, ac, seed, heard) {
-        Sorts.order(artistsOf(albums, songs), ac, seed, { it.name }) { a ->
+    val lovedOnly by LovedOnly.tabs.collectAsState()
+    val lovedNow by Loved.ids.collectAsState()
+    val lovedArtists = remember(songs, lovedNow) { songs.filter { it.id in lovedNow }.flatMapTo(HashSet()) { listOf(it.artist, it.albumArtist) } }
+    val artists = remember(albums, songs, ac, seed, heard, lovedOnly, lovedArtists) {
+        Sorts.order(artistsOf(albums, songs).filter { "artists" !in lovedOnly || it.name in lovedArtists }, ac, seed, { it.name }) { a ->
             val k = "a:" + a.name.lowercase()
             when (ac.sort) { Sort.MOST -> heard.most(k); Sort.LATELY -> heard.lately(k); Sort.FORGOTTEN -> heard.forgotten(k, now); else -> null }
         }
@@ -702,9 +705,10 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
         albums.filter { it.songs.isNotEmpty() }.groupingBy { SongsFrom.of(it.songs.first()) }.eachCount() +
             (albums.count { a -> a.songs.any { it.id in keptNow } }.takeIf { it > 0 }?.let { mapOf("kept" to it) } ?: emptyMap())
     }
-    val records = remember(albums, rc, seed, heard, colours, recordsFrom, keptNow) {
-        val shown = if (recordsFrom == "all" || recordsFrom !in recordCounts) albums
+    val records = remember(albums, rc, seed, heard, colours, recordsFrom, keptNow, lovedOnly, lovedNow) {
+        val from = if (recordsFrom == "all" || recordsFrom !in recordCounts) albums
             else albums.filter { a -> if (recordsFrom == "kept") a.songs.any { it.id in keptNow } else a.songs.firstOrNull()?.let(SongsFrom::of) == recordsFrom }
+        val shown = if ("albums" in lovedOnly) from.filter { a -> a.songs.any { it.id in lovedNow } } else from
         Sorts.order(shown, rc, seed, { it.id },
             compareBy<Album>({ Library.sortName(it.artist) }, { it.year }, { Library.sortName(it.title) })) { a ->
             when (rc.sort) {
@@ -741,8 +745,9 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     }
     val from by SongsFrom.chosen.collectAsState()
     val genre by SongsFrom.genre.collectAsState()
-    val everySong = remember(pool, from, genre, keptIds, tagged, sc, seed, heard, minute) {
+    val everySong = remember(pool, from, genre, keptIds, tagged, sc, seed, heard, minute, lovedOnly, lovedNow) {
         val shown = pool.filter { s ->
+            ("songs" !in lovedOnly || s.id in lovedNow) &&
             (from == "all" || from !in counts || (if (from == "kept") s.id in keptIds else SongsFrom.of(s) == from)) &&
                 (genre.isEmpty() || Genres.fits(s.artist, genre))
         }

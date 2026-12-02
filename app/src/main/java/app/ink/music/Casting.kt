@@ -86,8 +86,9 @@ object Casting {
         return when {
             p?.getStringSet("refused", emptySet())?.contains(s.name) == true -> false
             s.model.lowercase() in HI_RES_MODELS -> true
-            // HEOS (Denon, Marantz): lossless up to 24-bit / 192 kHz, the maker's spec
-            s.kind == "dlna" && s.maker.lowercase().let { "denon" in it || "marantz" in it } -> true
+            // HEOS (Denon, Marantz) and Yamaha's receivers (MusicCast): lossless up to 24-bit / 192 kHz, the maker's spec
+            // (a Yamaha N-R600A plays flac: #25)
+            s.kind == "dlna" && s.maker.lowercase().let { "denon" in it || "marantz" in it || "yamaha" in it } -> true
             p?.getStringSet("proven", emptySet())?.contains(s.name) == true -> true
             else -> null
         }
