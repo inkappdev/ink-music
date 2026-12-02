@@ -28,8 +28,14 @@ object SpotifyFind {
         val pass = Spotify.passFor(c) ?: return emptyList()
         // the passes kept for the player's radio too (SpotifyPassKept)
         SpotifyPassKept.write(c.filesDir, pass)
+        return songsWith(text, pass, c)
+    }
+
+    /** As [songs], with the passes in hand (the player's, from what the screens kept). */
+    suspend fun songsWith(text: String, pass: SpotifyCanvas.Pass, c: Context, max: Int = 10): List<Song> {
+        if (!YouTubeMusic.available) return emptyList()
         return withContext(Dispatchers.IO) {
-            val hits = runCatching { SpotifySearch.songs(text, pass) }
+            val hits = runCatching { SpotifySearch.songs(text, pass, max) }
                 .onFailure { android.util.Log.d("ink-spotify", "search: ${it.message}") }.getOrNull() ?: return@withContext emptyList()
             coroutineScope { hits.map { h -> async { gate.withPermit { song(c, h) } } }.awaitAll() }.filterNotNull().distinctBy { it.id }
         }

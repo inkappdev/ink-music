@@ -137,6 +137,17 @@ object Auto {
             .sortedBy { it.first }.map { it.second }.take(50)
     }
 
+    /**
+     * "Play ... on ink music" for what the library hasn't: Spotify's search (the passes the screens kept, an hour
+     * at most), each song played from YouTube Music. Nothing found, or no passes, nothing.
+     */
+    suspend fun foundOrSpotify(c: Context, q: String): List<Song> {
+        found(q).takeIf { it.isNotEmpty() }?.let { return it }
+        val pass = SpotifyPassKept.read(c.filesDir) ?: return emptyList()
+        SpotifyFind.start(c)
+        return runCatching { SpotifyFind.songsWith(q, pass, c, max = 5) }.getOrDefault(emptyList())
+    }
+
     fun searchResults(q: String): List<MediaItem> = found(q).map { song("s:$q", it) }
 
     private fun folder(id: String, title: String, type: Int, subtitle: String? = null, art: String? = null, grid: Boolean = false) =

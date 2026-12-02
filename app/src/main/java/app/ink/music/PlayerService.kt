@@ -1024,7 +1024,7 @@ class PlayerService : MediaLibraryService() {
                     val asked = one?.requestMetadata?.searchQuery
                     val tapped = one?.takeIf { it.requestMetadata.mediaUri == null }?.let { Auto.play(this@PlayerService, it.mediaId) }
                     when {
-                        asked != null -> { Shelf.ready(this@PlayerService); Auto.found(asked).let { MediaSession.MediaItemsWithStartPosition(it.map(Playback::item), 0, 0) } }
+                        asked != null -> { Shelf.ready(this@PlayerService); Auto.foundOrSpotify(this@PlayerService, asked).let { MediaSession.MediaItemsWithStartPosition(it.map(Playback::item), 0, 0) } }
                         tapped != null -> MediaSession.MediaItemsWithStartPosition(tapped.first.map(Playback::item), tapped.second, startPositionMs.coerceAtLeast(0))
                         // the song begun on cut where it was measured before, so it too goes into the next (Crossfade)
                         // (one never heard, on the phone, measured first: a moment at most)
