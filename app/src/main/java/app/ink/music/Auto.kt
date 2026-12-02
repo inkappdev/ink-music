@@ -5,7 +5,14 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaConstants
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
+import java.io.File
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -38,6 +45,17 @@ object Auto {
     private const val ARTISTS = "artists"
     private const val LISTS = "lists"
     private const val LOVED = "l:loved"
+    private const val SPOTIFY = "spotify"
+
+    /** Told when a Spotify list's songs have grown (its browse id, its count now): the player tells the car. */
+    @Volatile var changed: (String, Int) -> Unit = { _, _ -> }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** A Spotify list's songs as found on YouTube Music so far, and the lists whose songs are all found. */
+    private val spotify = java.util.concurrent.ConcurrentHashMap<String, List<Song>>()
+    private val spotifyDone: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Spotify's home as the screens last kept it (shelves as listen shows them), read each time. */
+    private fun shelves(c: Context) = SpotifyHome.shelves(SpotifyHome.kept(File(c.cacheDir, "spotify-home.json")))
 
     fun root(): MediaItem = folder(ROOT, "ink music", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
 
@@ -50,7 +68,15 @@ object Auto {
                 // lists once there's one (an empty folder in the car looks broken)
                 folder(LISTS, "lists", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)
                     .takeIf { loved().isNotEmpty() || mine(c).isNotEmpty() || Server.playlistsNow(c).isNotEmpty() },
+                // Spotify's home (signed in on the phone), its songs played from YouTube Music
+                folder(SPOTIFY, "spotify", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED).takeIf { shelves(c).isNotEmpty() },
             )
+            parent == SPOTIFY -> shelves(c).mapIndexed { i, s -> folder("spx:$i", s.title.lowercase(), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, subtitle = count(s.items.size).replace("song", "thing")) }
+            parent.startsWith("spx:") -> shelves(c).getOrNull(parent.removePrefix("spx:").toIntOrNull() ?: -1)?.items.orEmpty()
+                .filter { it.kind != SpotifyHome.Kind.ARTIST }.map {
+                    folder("sp:" + it.uri, it.name, if (it.kind == SpotifyHome.Kind.ALBUM) MediaMetadata.MEDIA_TYPE_ALBUM else MediaMetadata.MEDIA_TYPE_PLAYLIST,
+                        subtitle = it.said, url = it.art)
+                }
             parent == RECORDS -> Library.albums.value.map { a ->
                 folder("r:" + a.id, a.title, MediaMetadata.MEDIA_TYPE_ALBUM, subtitle = a.artist, art = a.songs.first().id)
             }
@@ -81,7 +107,8 @@ object Auto {
     ).build()
 
     /** The songs a browsable item holds, in its order. */
-    private suspend fun songsIn(c: Context, list: String): List<Song> = when {
+    private suspend fun songsIn(c: Context, list: String, whole: Boolean = false): List<Song> = when {
+        list.startsWith("sp:") -> spotifySongs(c, list.removePrefix("sp:"), whole)
         list.startsWith("r:") -> Library.albums.value.firstOrNull { it.id == list.removePrefix("r:") }?.songs.orEmpty()
         list.startsWith("a:") -> list.removePrefix("a:").let { name ->
             Library.songs.value.filter { name in it.artist.split(", ") || it.albumArtist == name }
@@ -90,7 +117,36 @@ object Auto {
         list.startsWith("m:") -> list.removePrefix("m:").let { id -> mine(c).firstOrNull { it.id == id }?.songs?.let(::playable).orEmpty() }
         list.startsWith("p:") -> Server.playlist(list.removePrefix("p:"))
         list.startsWith("s:") -> found(list.removePrefix("s:"))
+        list.startsWith("x:") -> songsIn(c, list.removePrefix("x:"), whole)
         else -> emptyList()
+    }
+
+    /**
+     * A Spotify playlist's or record's songs as YouTube Music has them: the first two found at once (the car waits on
+     * a browse), the rest in the background and the car told as they come ([changed]). Played, it waits for them all
+     * (half a minute at most). The passes are what the screens kept; none fresh, none.
+     */
+    private suspend fun spotifySongs(c: Context, uri: String, whole: Boolean): List<Song> {
+        if (!spotify.containsKey(uri)) {
+            val item = shelves(c).flatMap { it.items }.firstOrNull { it.uri == uri } ?: return emptyList()
+            val pass = SpotifyPassKept.read(c.filesDir) ?: return emptyList()
+            val said = withContext(Dispatchers.IO) { runCatching { SpotifyHome.songs(item, pass) }.getOrDefault(emptyList()) }
+            if (said.isEmpty()) return emptyList()
+            val seen = HashSet<String>()
+            val first = withContext(Dispatchers.IO) { Import.match(said.take(2)).filterNotNull().filter { seen.add(it.id) } }
+            spotify[uri] = first
+            scope.launch {
+                var all = first
+                said.drop(2).chunked(8).forEach { part ->
+                    all = all + Import.match(part).filterNotNull().filter { seen.add(it.id) }
+                    spotify[uri] = all
+                    changed("sp:$uri", all.size + 1)
+                }
+                spotifyDone.add(uri)
+            }
+        }
+        if (whole) { var waited = 0; while (uri !in spotifyDone && waited < 30_000) { delay(300); waited += 300 } }
+        return spotify[uri].orEmpty()
     }
 
     /** Your own playlists, read from their file each time (the screens change them in another process), empty ones left out. */
@@ -116,8 +172,8 @@ object Auto {
         val songId = id.substringAfter('|')
         if (list.isEmpty()) return Library.song(id)?.let { listOf(it) to 0 }
         // the shuffle row: its list's songs, shuffled, from the first
-        if (list.startsWith("x:")) return songsIn(c, list.removePrefix("x:")).shuffled().takeIf { it.isNotEmpty() }?.let { it to 0 }
-        val songs = songsIn(c, list)
+        if (list.startsWith("x:")) return songsIn(c, list.removePrefix("x:"), whole = true).shuffled().takeIf { it.isNotEmpty() }?.let { it to 0 }
+        val songs = songsIn(c, list, whole = true)
         // a playlist can hold a song twice: the first is as good as any
         val at = songs.indexOfFirst { it.id == songId }
         return if (at >= 0) songs to at else Library.song(songId)?.let { listOf(it) to 0 }
@@ -150,10 +206,11 @@ object Auto {
 
     fun searchResults(q: String): List<MediaItem> = found(q).map { song("s:$q", it) }
 
-    private fun folder(id: String, title: String, type: Int, subtitle: String? = null, art: String? = null, grid: Boolean = false) =
+    private fun folder(id: String, title: String, type: Int, subtitle: String? = null, art: String? = null, grid: Boolean = false, url: String? = null) =
         MediaItem.Builder().setMediaId(id).setMediaMetadata(
             MediaMetadata.Builder().setTitle(title).setSubtitle(subtitle).setIsBrowsable(true).setIsPlayable(false).setMediaType(type)
                 .apply { art?.let { setArtworkUri(CoverProvider.of(it)) } }
+                .apply { url?.let { setArtworkUri(android.net.Uri.parse(it)) } }
                 .apply {
                     // records as a grid of covers, as the library shows them
                     if (grid) setExtras(Bundle().apply {

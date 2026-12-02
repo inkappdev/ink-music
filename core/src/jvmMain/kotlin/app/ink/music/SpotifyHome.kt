@@ -55,6 +55,9 @@ object SpotifyHome {
         }
     }
 
+    /** What's kept in a file, read afresh (the car's, in the player's process: the screens write it). Empty: none. */
+    fun kept(f: File): List<Section> = runCatching { fromJson(JSONObject(f.readText()).optJSONArray("sections") ?: JSONArray()) }.getOrDefault(emptyList())
+
     /** Nothing kept: signed out of Spotify, so its home isn't shown (or kept) for someone else. */
     @Synchronized fun forget() {
         _sections.value = emptyList(); readAt = 0L

@@ -978,6 +978,7 @@ class PlayerService : MediaLibraryService() {
             val c = caster ?: return@OnSpeaker
             s.sendCustomCommand(c, SessionCommand(CAST_ASK, Bundle.EMPTY), b)
         }.also { onSpeaker = it; val o = it; UsbDac.onChange = { o.dacChanged() } }
+        Auto.changed = { id, n -> session?.notifyChildrenChanged(id, n, null) }
         session = MediaLibrarySession.Builder(this, onSpeaker, object : MediaLibrarySession.Callback {
                 // Android Auto's library: records, artists, lists ([Auto])
                 override fun onGetLibraryRoot(
