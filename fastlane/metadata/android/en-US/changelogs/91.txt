@@ -1,0 +1,8 @@
+- Android Auto: shuffle on every record, artist and list; shuffle and radio beside now playing
+- A Spotify tab in the car, and "play ... on ink music" falls back to Spotify's search
+- The car's loved list follows what you love on the phone
+- Yamaha receivers get FLAC over DLNA (#25)
+- A "loved" word ends the orders: only loved albums, artists or songs (#24)
+- New readers: The Wire and Dead Oceans
+- We taught the receiver to say yes to FLAC
+- Tell someone the song that got you through this year
