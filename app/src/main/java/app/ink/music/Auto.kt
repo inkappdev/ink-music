@@ -46,6 +46,11 @@ object Auto {
     private const val LISTS = "lists"
     private const val LOVED = "l:loved"
     private const val SPOTIFY = "spotify"
+    private const val RADIO = "radio"
+    /** The car's "recent" root (its resume suggestion): the last songs heard. */
+    const val RECENT = "recent"
+    /** How many top tabs this car allows (EXTRAS_KEY_ROOT_CHILDREN_LIMIT, as the root was last asked; four where it doesn't say). */
+    @Volatile var limit = 4
 
     /** Told when a Spotify list's songs have grown (its browse id, its count now): the player tells the car. */
     @Volatile var changed: (String, Int) -> Unit = { _, _ -> }
@@ -56,6 +61,8 @@ object Auto {
 
     /** Spotify's home as the screens last kept it (shelves as listen shows them), read each time. */
     private fun shelves(c: Context) = SpotifyHome.shelves(SpotifyHome.kept(File(c.cacheDir, "spotify-home.json")))
+
+    fun recentRoot(): MediaItem = folder(RECENT, "recent", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
 
     fun root(): MediaItem = folder(ROOT, "ink music", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
 
@@ -70,7 +77,11 @@ object Auto {
                     .takeIf { loved().isNotEmpty() || mine(c).isNotEmpty() || Server.playlistsNow(c).isNotEmpty() },
                 // Spotify's home (signed in on the phone), its songs played from YouTube Music
                 folder(SPOTIFY, "spotify", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED).takeIf { shelves(c).isNotEmpty() },
-            )
+                // kept stations: a tab only where the car has room for more than the four
+                folder(RADIO, "radio", MediaMetadata.MEDIA_TYPE_FOLDER_RADIO_STATIONS).takeIf { KeptStations.fresh(c).isNotEmpty() },
+            ).take(limit)
+            parent == RECENT -> recent(c).map { song(RECENT, it) }
+            parent == RADIO -> KeptStations.fresh(c).map { song(RADIO, it) }
             parent == SPOTIFY -> shelves(c).mapIndexed { i, s -> folder("spx:$i", s.title.lowercase(), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, subtitle = count(s.items.size).replace("song", "thing")) }
             parent.startsWith("spx:") -> shelves(c).getOrNull(parent.removePrefix("spx:").toIntOrNull() ?: -1)?.items.orEmpty()
                 .filter { it.kind != SpotifyHome.Kind.ARTIST }.map {
@@ -108,6 +119,8 @@ object Auto {
 
     /** The songs a browsable item holds, in its order. */
     private suspend fun songsIn(c: Context, list: String, whole: Boolean = false): List<Song> = when {
+        list == RECENT -> recent(c)
+        list == RADIO -> KeptStations.fresh(c)
         list.startsWith("sp:") -> spotifySongs(c, list.removePrefix("sp:"), whole)
         list.startsWith("r:") -> Library.albums.value.firstOrNull { it.id == list.removePrefix("r:") }?.songs.orEmpty()
         list.startsWith("a:") -> list.removePrefix("a:").let { name ->
@@ -148,6 +161,10 @@ object Auto {
         if (whole) { var waited = 0; while (uri !in spotifyDone && waited < 30_000) { delay(300); waited += 300 } }
         return spotify[uri].orEmpty()
     }
+
+    /** The last five songs heard (each once, the newest first) that the phone can play again. */
+    private fun recent(c: Context): List<Song> =
+        History.read(c).asReversed().mapNotNull { Library.song(it.id) }.distinctBy { it.id }.take(5)
 
     /** Your own playlists, read from their file each time (the screens change them in another process), empty ones left out. */
     private fun mine(c: Context) = MyLists.fresh(c).filter { playable(it.songs).isNotEmpty() }

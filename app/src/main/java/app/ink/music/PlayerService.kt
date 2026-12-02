@@ -983,7 +983,11 @@ class PlayerService : MediaLibraryService() {
                 // Android Auto's library: records, artists, lists ([Auto])
                 override fun onGetLibraryRoot(
                     session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?,
-                ): ListenableFuture<LibraryResult<MediaItem>> = Futures.immediateFuture(LibraryResult.ofItem(Auto.root(), params))
+                ): ListenableFuture<LibraryResult<MediaItem>> {
+                    // how many tabs this car allows; its resume suggestion asks for the recent root
+                    Auto.limit = params?.extras?.getInt(androidx.media3.session.MediaConstants.EXTRAS_KEY_ROOT_CHILDREN_LIMIT, 4)?.takeIf { it > 0 } ?: 4
+                    return Futures.immediateFuture(LibraryResult.ofItem(if (params?.isRecent == true) Auto.recentRoot() else Auto.root(), params))
+                }
 
                 override fun onGetChildren(
                     session: MediaLibrarySession, browser: MediaSession.ControllerInfo, parentId: String, page: Int, pageSize: Int, params: LibraryParams?,

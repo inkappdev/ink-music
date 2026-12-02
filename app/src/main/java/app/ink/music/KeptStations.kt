@@ -27,6 +27,12 @@ object KeptStations {
         }.getOrDefault(emptyList())
     }
 
+    /** The kept stations read afresh from their file (the screens change it; the car, in the player's process, asks each time). */
+    fun fresh(c: Context): List<Song> = runCatching {
+        val a = JSONArray(File(c.filesDir, FILE).readText())
+        (0 until a.length()).map { songOf(a.getJSONObject(it).getJSONObject("song")) }
+    }.getOrDefault(emptyList())
+
     fun has(id: String) = all.value.any { it.song.id == id }
 
     fun toggle(c: Context, s: Song, said: String) {
