@@ -43,9 +43,7 @@
 ## Artist pages that move
 
 <p align="center">
-  <img src=".github/shots/artist-as-it-is.gif" width="34%" alt="The Marías' page on the phone opening on their own moving photo, as it is" />
-  &nbsp;&nbsp;
-  <img src=".github/shots/artist-toro.gif" width="34%" alt="Toro y Moi's page with his moving photo in the dither: a silhouette on red, his own color" />
+  <img src=".github/shots/artist.gif" width="34%" alt="The Marías' page on the phone: their own moving photo in x-ray, their name across it, their songs under it" />
 </p>
 
 An artist's page opens on their own moving photo where Apple Music has one: as it is, in the dither or in x-ray, in
@@ -55,8 +53,8 @@ their own color. New in 2.1.11, with songs you share getting a page of their own
 
 <p align="center">
   <img src=".github/shots/frequency.gif" width="32%" alt="FREQUENCY: the endless station, its dial between yours, near and new, the bars moving" />
-  <img src=".github/shots/automix.jpg" width="32%" alt="Automix: the progress line a crossfader, the two songs' beats ticking on it" />
-  <img src=".github/shots/lyrics.gif" width="32%" alt="Lyrics word by word, each word lit as it's sung" />
+  <img src=".github/shots/onair.jpg" width="32%" alt="INK: what's on the air now on KEXP, KCRW and more, then live sessions and live DJ sets" />
+  <img src=".github/shots/lyrics.gif" width="32%" alt="Lyrics big over the cover, each word lit as it's sung" />
 </p>
 
 - **FREQUENCY.** An endless station made from you. Drag the dial from yours to new; it learns who you skip,
@@ -93,8 +91,6 @@ a Denon in Direct says so, and the page says **exact: yes**. On the computer, th
 
 <p align="center">
   <img src=".github/shots/lossless.gif" width="30%" alt="B77's Cycle: LOSSLESS types across the cover with 16 bit, then settles to FLAC 16/44.1 above it" />
-  &nbsp;&nbsp;
-  <img src=".github/shots/signal.jpg" width="30%" alt="The signal path: bit-perfect to a USB DAC, the DAC's own clock read back" />
 </p>
 
 ## Your music, from wherever it lives
