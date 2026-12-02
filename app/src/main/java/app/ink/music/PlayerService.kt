@@ -16,6 +16,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.CommandButton
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionError
@@ -279,7 +280,22 @@ class PlayerService : MediaLibraryService() {
         }
     }
 
+    /** The car's controllers (Android Auto), each told the buttons beside the now playing. */
+    private val car: MutableSet<MediaSession.ControllerInfo> = java.util.Collections.synchronizedSet(HashSet())
+
+    /** Shuffle and radio beside the car's now playing, each saying what it is now; the screens' and notification's own are left as they were. */
+    private fun carButtons(): com.google.common.collect.ImmutableList<CommandButton> {
+        val shuffled = session?.player?.shuffleModeEnabled == true
+        return com.google.common.collect.ImmutableList.of(
+            CommandButton.Builder(if (shuffled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
+                .setSessionCommand(SessionCommand(CAR_SHUFFLE, Bundle.EMPTY)).setDisplayName(if (shuffled) "shuffle on" else "shuffle off").build(),
+            CommandButton.Builder(CommandButton.ICON_RADIO)
+                .setSessionCommand(SessionCommand(CAR_RADIO, Bundle.EMPTY)).setDisplayName(if (radio) "radio on" else "radio off").build(),
+        )
+    }
+
     private fun tell() {
+        synchronized(car) { car.forEach { c -> session?.setMediaButtonPreferences(c, carButtons()) } }
         val heard = nowHeard()?.json().orEmpty()
         val audio = exo?.audioSessionId ?: 0
         session?.setSessionExtras(Bundle().apply {
@@ -927,6 +943,7 @@ class PlayerService : MediaLibraryService() {
                         Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) topUp(p)
                 if (events.containsAny(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED))
                     prefs.edit().putBoolean("shuffle", p.shuffleModeEnabled).putInt("repeat", p.repeatMode).apply()
+                if (events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) tell()
             }
 
             // leaving an episode: where it was left kept, or heard through when it played to its end
@@ -1025,12 +1042,19 @@ class PlayerService : MediaLibraryService() {
                             MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(SessionCommand(SLEEP, Bundle.EMPTY))
                                 .add(SessionCommand(LEVEL, Bundle.EMPTY)).add(SessionCommand(RADIO, Bundle.EMPTY)).add(SessionCommand(FREQUENCY, Bundle.EMPTY))
                                 .add(SessionCommand(WARM, Bundle.EMPTY)).add(SessionCommand(EQ, Bundle.EMPTY))
-                                .add(SessionCommand(CAST, Bundle.EMPTY)).build(),
+                                .add(SessionCommand(CAST, Bundle.EMPTY)).add(SessionCommand(CAR_SHUFFLE, Bundle.EMPTY)).add(SessionCommand(CAR_RADIO, Bundle.EMPTY)).build(),
                         )
+                        .apply {
+                            // the car's own buttons (Android Auto on the phone, or a car's own system)
+                            if (session.isAutoCompanionController(controller) || session.isAutomotiveController(controller)) {
+                                car.add(controller); setMediaButtonPreferences(carButtons())
+                            }
+                        }
                         .build()
 
                 // the screens gone while casting (closed, or killed): the session the phone's own again
                 override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+                    car.remove(controller)
                     if (controller == caster) { android.util.Log.d("ink-cast", "player: the screens gone"); caster = null; onSpeaker?.speaker(null) }
                 }
 
@@ -1038,6 +1062,15 @@ class PlayerService : MediaLibraryService() {
                     session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle,
                 ): ListenableFuture<SessionResult> {
                     if (customCommand.customAction == SLEEP) setSleep(session.player, args.getLong(SLEEP_MS))
+                    // the car's buttons: shuffle turned over, radio on or off (the screens told by tell, as theirs are)
+                    if (customCommand.customAction == CAR_SHUFFLE) { session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled; tell() }
+                    if (customCommand.customAction == CAR_RADIO) {
+                        radio = !radio
+                        prefs.edit().putBoolean("radio", radio).apply()
+                        radioFrom = null
+                        tell()
+                        topUp(session.player)
+                    }
                     // casting: what the speaker does (OnSpeaker), or casting over
                     if (customCommand.customAction == CAST) {
                         // (and radio looked at again: the speaker's song may be the list's last, no song change here)
@@ -1111,6 +1144,8 @@ class PlayerService : MediaLibraryService() {
         /** In an item's request extras: it was asked to play next (for [Shuffle]). */
         const val NEXT = "app.ink.music.NEXT"
         const val RADIO = "app.ink.music.RADIO"
+        const val CAR_SHUFFLE = "app.ink.music.CAR_SHUFFLE"
+        const val CAR_RADIO = "app.ink.music.CAR_RADIO"
         /** Your frequency's dials turned: its waiting songs found again (YourFrequency). */
         const val FREQUENCY = "app.ink.music.FREQUENCY"
         const val FINDING = "finding"
