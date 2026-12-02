@@ -30,7 +30,7 @@ object Shelf {
  * ink music in the car (Android Auto, through the player's MediaLibrarySession): records as a grid
  * of covers, artists, and lists (loved, your playlists); search, and "play ... on ink music". A
  * song is listed with where it was found ("r:<record>|<song>"), so tapped, the record (or artist,
- * or list) plays from there.
+ * or list) plays from there; each opens on a shuffle row.
  */
 object Auto {
     const val ROOT = "root"
@@ -67,9 +67,18 @@ object Auto {
                 }
                 Server.playlistsNow(c).forEach { add(folder("p:" + it.id, it.name, MediaMetadata.MEDIA_TYPE_PLAYLIST, subtitle = count(it.count))) }
             }
-            else -> songsIn(c, parent).map { song(parent, it) }
+            else -> songsIn(c, parent).let { songs ->
+                // a record, artist or list: shuffle first, then its songs in order (Metrolist's row); a single song needs none
+                (if (songs.size > 1) listOf(shuffleRow(parent, songs.size)) else emptyList()) + songs.map { song(parent, it) }
+            }
         }
     }
+
+    /** Tapped, the list's songs played shuffled ("x:<list>|shuffle": [play] reads the list after the "x:"). */
+    private fun shuffleRow(list: String, n: Int) = MediaItem.Builder().setMediaId("x:$list|shuffle").setMediaMetadata(
+        MediaMetadata.Builder().setTitle("shuffle").setSubtitle(count(n))
+            .setIsBrowsable(false).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).build(),
+    ).build()
 
     /** The songs a browsable item holds, in its order. */
     private suspend fun songsIn(c: Context, list: String): List<Song> = when {
@@ -106,6 +115,8 @@ object Auto {
         val list = id.substringBefore('|', "")
         val songId = id.substringAfter('|')
         if (list.isEmpty()) return Library.song(id)?.let { listOf(it) to 0 }
+        // the shuffle row: its list's songs, shuffled, from the first
+        if (list.startsWith("x:")) return songsIn(c, list.removePrefix("x:")).shuffled().takeIf { it.isNotEmpty() }?.let { it to 0 }
         val songs = songsIn(c, list)
         // a playlist can hold a song twice: the first is as good as any
         val at = songs.indexOfFirst { it.id == songId }
