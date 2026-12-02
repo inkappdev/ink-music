@@ -42,7 +42,7 @@ object Curation {
 
     /** Every pick from every feed, the newest first (a feed that won't answer is passed over). */
     fun picks(): List<Pick> = listOf(::pitchforkRecords, ::pitchforkSongs, ::stereogum, ::bandcamp, ::nme, ::quietus, ::aquarium, ::gorilla, ::npr, ::dusted, ::stereofox, ::fader,
-        ::bestFit, ::diy)
+        ::bestFit, ::diy, ::wire, ::deadOceans)
         .flatMap { f -> runCatching { f() }.getOrDefault(emptyList()) }
         .filter { it.title.isNotBlank() && it.artist.isNotBlank() }
         .sortedByDescending { it.at }
@@ -69,6 +69,36 @@ object Curation {
             Pick(true, m.groupValues[2].trim(), m.groupValues[1].trim(), "the line of best fit", i.text, i.link, i.at, i.thumb)
         }
         return records + headlineSongs("https://www.thelineofbestfit.com/feed", "the line of best fit")
+    }
+
+    /**
+     * The Wire's reviews: "“A weathered and productive artist refining his craft”: Mike Ladd reviewed", the record in its
+     * blurb (artist in bold, record in italics, then the label); what the critic said is the quote.
+     */
+    private fun wire() = items("https://www.thewire.co.uk/rss").filter { it.title.endsWith(" reviewed") }.mapNotNull { i ->
+        val m = Regex("""<strong>\s*(.+?)\s*<br>\s*</strong>\s*<em>\s*(.+?)\s*<br>\s*</em>""", RegexOption.DOT_MATCHES_ALL)
+            .find(i.raw.replace("&lt;", "<").replace("&gt;", ">")) ?: return@mapNotNull null
+        val said = Regex("""^[“"](.+)[”"]:""").find(i.title)?.groupValues?.get(1).orEmpty()
+        Pick(true, plain(m.groupValues[2]), plain(m.groupValues[1]), "the wire", said, i.link, i.at, i.thumb)
+    }
+
+    /** Dead Oceans' own news: its new songs ("Phoebe Bridgers Releases Holiday Track “Anything”") and albums ("CLAUD RELEASES NEW ALBUM ‘ME AND THE MUSIC’"). */
+    private fun deadOceans(): List<Pick> {
+        val all = items("https://deadoceans.com/feed/")
+        val records = all.mapNotNull { i ->
+            val m = Regex("""^(.{1,50}?)\s+releases?\s+(?:a\s+)?(?:new\s+)?album\s+[‘'“"](.{1,80}?)[’'”"](?:\s|$)""", RegexOption.IGNORE_CASE).find(i.title) ?: return@mapNotNull null
+            Pick(true, m.groupValues[2].trim(), m.groupValues[1].trim(), "dead oceans", "", i.link, i.at, i.thumb)
+        }
+        // its headlines are in capitals ("Releases"), which HEADLINE's doing words don't match; a song is in double quotes,
+        // a record or EP in single ones; its blurbs only repeat the headline
+        val headline = Regex("""^(.{1,60}?)\s+(?:releases?|shares?|signs?|announces?|premieres?)\b.*?[“"]([^”"]{1,80})[”"]""", RegexOption.IGNORE_CASE)
+        val songs = all.mapNotNull { i ->
+            val m = headline.find(i.title) ?: return@mapNotNull null
+            val artist = m.groupValues[1].trim().trimEnd(',')
+            if (artist.split(' ').size > 6) return@mapNotNull null
+            Pick(false, m.groupValues[2].trim(), artist, "dead oceans", "", i.link, i.at, i.thumb)
+        }
+        return records + songs
     }
 
     /** DIY: the new songs its news says (its own new bands, Neu, among them). */
