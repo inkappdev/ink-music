@@ -84,8 +84,19 @@ fun MixBar(mix: Mix, k: Float, old: Color, new: Color, line: Dp, modifier: Modif
         val y = size.height - line.toPx()
         val w = size.width
         val x = w * k
-        drawRect(new, Offset(0f, y), Size(x, line.toPx()))
-        drawRect(old, Offset(x, y), Size(w - x, line.toPx()))
+        // DOT MATRIX: the same round dots as the plain line, the new song's behind the knob, the old one's ahead of it
+        val dots = Hand.dots
+        val d = maxOf(line.toPx(), 3.dp.toPx())
+        if (dots) {
+            val r = d / 2; val step = d * 1.8f
+            for (i in 0..(w / step).toInt().coerceAtLeast(1)) {
+                val dx = (i * step + r).coerceAtMost(w - r)
+                drawCircle(if (dx <= x) new else old, r, Offset(dx, size.height - r))
+            }
+        } else {
+            drawRect(new, Offset(0f, y), Size(x, line.toPx()))
+            drawRect(old, Offset(x, y), Size(w - x, line.toPx()))
+        }
         // the beats (automix): a tick at each, lit as the knob passes it and fading after
         if (mix.beatPeriod > 0) {
             val nowMs = k * mix.length
@@ -99,8 +110,11 @@ fun MixBar(mix: Mix, k: Float, old: Color, new: Color, line: Dp, modifier: Modif
             }
         }
         // the knob: a small block on the line
-        val kw = 6.dp.toPx(); val kh = 6.dp.toPx() + line.toPx()
-        drawRect(Ink.ink, Offset((x - kw / 2).coerceIn(0f, w - kw), y + line.toPx() / 2 - kh / 2), Size(kw, kh))
+        if (dots) drawCircle(Ink.ink, 4.dp.toPx(), Offset(x.coerceIn(4.dp.toPx(), w - 4.dp.toPx()), size.height - d / 2))
+        else {
+            val kw = 6.dp.toPx(); val kh = 6.dp.toPx() + line.toPx()
+            drawRect(Ink.ink, Offset((x - kw / 2).coerceIn(0f, w - kw), y + line.toPx() / 2 - kh / 2), Size(kw, kh))
+        }
     }
 }
 
