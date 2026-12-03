@@ -132,7 +132,7 @@ fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: 
  * tempo drifts a little). Less motion: still, the words alone lit.
  */
 @Composable
-fun BeatCounter(mix: Mix, n: Now, modifier: Modifier = Modifier) {
+fun BeatCounter(mix: Mix, n: Now, modifier: Modifier = Modifier, short: Boolean = false) {
     val less by Moves.less.collectAsState()
     var t by remember { mutableLongStateOf(n.positionNow()) }
     LaunchedEffect(n, less) {
@@ -150,7 +150,7 @@ fun BeatCounter(mix: Mix, n: Now, modifier: Modifier = Modifier) {
     val within = (beats - Math.floor(beats)).toFloat()
     androidx.compose.foundation.layout.Row(modifier, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Canvas(Modifier.width(52.dp).height(7.dp)) {
+        Canvas(Modifier.width(if (short) 40.dp else 52.dp).height(7.dp)) {
             val sq = 7.dp.toPx(); val gap = (size.width - 4 * sq) / 3
             for (i in 0 until 4) {
                 val lit = if (less || !n.moving) 0f else if (i == step) 1f - within * .7f else 0f
@@ -158,7 +158,7 @@ fun BeatCounter(mix: Mix, n: Now, modifier: Modifier = Modifier) {
                 cell(lerp(base, Ink.ink, lit), Offset(i * (sq + gap), 0f), Size(sq, sq))
             }
         }
-        androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
-        androidx.compose.foundation.text.BasicText("${Math.round(60_000 / period)} BPM" + if (key.isNotEmpty()) "  ·  $key" else "", style = pixel(12.sp, Ink.mid))
+        androidx.compose.foundation.layout.Spacer(Modifier.width(if (short) 6.dp else 10.dp))
+        androidx.compose.foundation.text.BasicText("${Math.round(60_000 / period)} BPM" + if (key.isNotEmpty() && !short) "  ·  $key" else "", style = pixel(12.sp, Ink.mid))
     }
 }

@@ -827,9 +827,11 @@ private fun Scrubber(
                 BasicText(clock(shown), style = pixel(SMALL, times), modifier = Modifier.align(androidx.compose.ui.Alignment.CenterStart))
                 Box(Modifier.align(androidx.compose.ui.Alignment.Center)
                     .onGloballyPositioned { hole = it.boundsInParent().inflate(margin).translate(0f, reach) }) {
-                    // automix: the song's beat (BeatCounter) takes the middle's place while it has one, not in a blend (the line is the
+                    // automix: the song's beat (BeatCounter, tempo only) beside the middle's word while it has one, not in a blend (the line is the
                     // crossfader then); the row's height the same either way, so nothing moves and the cover keeps its width
-                    if (mix != null && mix.songId == n.song?.id && (mix.headPeriod > 0 || mix.tailPeriod > 0)) BeatCounter(mix, n) else middle()
+                    if (mix != null && mix.songId == n.song?.id && (mix.headPeriod > 0 || mix.tailPeriod > 0)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        middle(); BeatCounter(mix, n, short = true)
+                    } else middle()
                 }
                 // to the mix point where there is one (the next song comes in there)
                 BasicText(if (n.duration > 0) "-" + clock(n.duration - shown) else "", style = pixel(SMALL, times),
