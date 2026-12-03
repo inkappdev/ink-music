@@ -517,7 +517,7 @@ object TvHub {
         val first = line().split(" ")
         var length = 0
         while (true) { val h = line(); if (h.isEmpty()) break; if (h.lowercase().startsWith("content-length:")) length = h.substringAfter(":").trim().toIntOrNull() ?: 0 }
-        val body = String(input.readNBytes(length.coerceIn(0, most)))
+        val body = String(ByteArray(length.coerceIn(0, most)).also { b -> var n = 0; while (n < b.size) { val r = input.read(b, n, b.size - n); if (r < 0) break; n += r } })
         val (status, reply) = answer(first.getOrNull(0).orEmpty(), first.getOrNull(1).orEmpty(), body)
         val out = reply.toByteArray()
         k.getOutputStream().apply {

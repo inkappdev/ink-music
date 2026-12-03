@@ -229,6 +229,10 @@ object PlayerRoom {
     val SIZES = listOf(SMALL, MEDIUM, LARGE)
     private val _full = MutableStateFlow(false)
     val full: StateFlow<Boolean> = _full
+    private val _low = MutableStateFlow(false)
+    /** The progress line and its times down in the bar with the controls, not on the cover's top edge (2026-12-03). */
+    val low: StateFlow<Boolean> = _low
+    fun setLow(c: Context, on: Boolean) { _low.value = on; prefs(c).edit().putBoolean("line-low", on).apply() }
     private val _lyrics = MutableStateFlow(MEDIUM)
     val lyrics: StateFlow<String> = _lyrics
     private val _name = MutableStateFlow(LARGE)
@@ -237,6 +241,7 @@ object PlayerRoom {
     fun start(c: Context) {
         val p = prefs(c)
         _full.value = p.getBoolean("player-full", false)
+        _low.value = p.getBoolean("line-low", false)
         _lyrics.value = p.getString("lyrics-size", null)?.takeIf { it in SIZES } ?: MEDIUM
         _name.value = p.getString("name-size", null)?.takeIf { it in SIZES } ?: LARGE
     }

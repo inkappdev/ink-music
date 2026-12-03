@@ -43,6 +43,11 @@ object Lyrics {
     /** The words under a line, as chosen ("" for none). */
     fun underOf(l: Line): String = when (under.value) { UNDER_ENGLISH -> l.translation; UNDER_SOUND -> l.roman; else -> "" }.let { if (it.equals(l.words, true)) "" else it }
 
+    /** Where the words come from (2026-12-03, a listener's ask): as it finds them, or one source first (the others still follow when it has none). */
+    val source = MutableStateFlow(AUTO)
+    const val AUTO = "automatic"; const val LRCLIB = "lrclib"; const val BETTER = "better lyrics"; const val YOUTUBE = "youtube music"
+    fun source(c: Context, what: String) { source.value = what; c.getSharedPreferences("lyrics", Context.MODE_PRIVATE).edit().putString("source", what).apply(); changed.value++ }
+
     private lateinit var dir: File
     private lateinit var ctx: Context
     private val retry = mutableMapOf<String, Long>()   // key -> when lrclib may be asked again
@@ -52,6 +57,7 @@ object Lyrics {
         dir = File(ctx.filesDir, "lyrics")
         _on.value = prefs().getBoolean("on", true)
         under.value = prefs().getString("under", UNDER_NOTHING) ?: UNDER_NOTHING
+        source.value = prefs().getString("source", AUTO)?.takeIf { it in listOf(AUTO, LRCLIB, BETTER, YOUTUBE) } ?: AUTO
     }
 
     private fun prefs() = ctx.getSharedPreferences("lyrics", Context.MODE_PRIVATE)
@@ -111,6 +117,7 @@ object Lyrics {
     private suspend fun online(t: Now, base: File): List<Line>? {
         val artist = t.artist.split(',').first().trim()
         val key = "$artist|${t.title}"
+        if (source.value != AUTO) preferred(t, base, artist)?.let { return it }
         val lrc = File("${base.path}.lrc")
         val asked = File("${base.path}.yt")   // YouTube Music asked too (when lrclib had none)
         // Better Lyrics asked (word by word, when it has them); ".bl2" since it's read for each line's English and sound
@@ -165,6 +172,24 @@ object Lyrics {
         // none synced on lrclib: YouTube Music's (the full build), timed by Musixmatch
         if (got.first.isBlank() && YouTubeMusic.available) tube(t, lrc, asked)?.takeIf { it.isNotEmpty() }?.let { return it }
         return parse(got.first).ifEmpty { plain(got.second) }
+    }
+
+    /** The chosen source's lines, kept beside the others; null when it has none (or can't be asked): the usual way then. */
+    private suspend fun preferred(t: Now, base: File, artist: String): List<Line>? {
+        val src = source.value
+        val kept = File("${base.path}.${src.replace(' ', '-')}")
+        if (kept.exists()) return runCatching { parse(kept.readText()) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        val lines: List<Line>? = when (src) {
+            LRCLIB -> ask(artist, t.title, t.album, t.duration / 1000)?.let { parse(it.first).ifEmpty { plain(it.second) } }
+            BETTER -> (t.song?.duration ?: t.duration).div(1000).takeIf { it > 0 }?.let { s ->
+                BetterLyrics.of(t.title, artist, s, AGENT)?.map { Line(it.at, it.words, it.parts, it.translation, it.roman) }
+            }
+            YOUTUBE -> if (YouTubeMusic.available) YouTubeMusic.lyrics(t.song?.id.orEmpty(), t.title, artist) else null
+            else -> null
+        }
+        if (lines.isNullOrEmpty()) return null
+        runCatching { dir.mkdirs(); kept.writeText(if (lines.any { it.at >= 0 }) lrcOf(lines) else lines.joinToString("\n") { it.words }) }
+        return lines
     }
 
     /** Each line's English and sound put back from where they're kept, by when it's sung. */

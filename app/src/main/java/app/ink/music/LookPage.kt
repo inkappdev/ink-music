@@ -116,7 +116,16 @@ fun LookPage(pages: Pages) {
                     Pick(listOf("video" to video, "photo" to !video)) { Moving.set(ctx, artistVideo = it == 0) }
                 }
             }
+            val low by PlayerRoom.low.collectAsState()
+            SettingRow("PROGRESS LINE", if (low) "bottom" else "cover", opened, "on the cover's top edge, or at the bottom with the controls") {
+                Pick(listOf("cover" to !low, "bottom" to low)) { PlayerRoom.setLow(ctx, it == 1) }
+            }
             Group("LYRICS")
+            val source by Lyrics.source.collectAsState()
+            SettingRow("SOURCE", source, opened, "where the words are looked for first; the others follow when it has none") {
+                val all = listOfNotNull(Lyrics.AUTO, Lyrics.LRCLIB, Lyrics.BETTER, Lyrics.YOUTUBE.takeIf { YouTubeMusic.available })
+                Pick(all.map { it to (it == source) }) { Lyrics.source(ctx, all[it]) }
+            }
             // how big the sung lines are (#11)
             val lyricsSize by PlayerRoom.lyrics.collectAsState()
             SettingRow("SIZE", lyricsSize, opened, "how big the lines are; a tap on them folds the controls away") {

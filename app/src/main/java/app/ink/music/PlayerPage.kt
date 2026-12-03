@@ -268,6 +268,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
         // nothing, the grain's overlay blend came out lighter, a light strip over the bar)
         Box(Modifier.fillMaxSize().hazeSource(frost).background(Ink.black)) { Backdrop(cover, n) }
         val sing by Lyrics.on.collectAsState()
+        val lineLow by PlayerRoom.low.collectAsState()
         // a TV looks them up with lyrics off too: its lyrics word is there only for a song with timed lines (2026-11-10)
         val tv = onTv()
         val lines = rememberLines(n, sing || tv)
@@ -372,7 +373,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                             label = "words",
                         ) { l -> LyricsBlock(l, Modifier.fillMaxSize().padding(top = 8.dp, bottom = if (fold) 12.dp else 20.dp), fill = fold) { folded = !folded } }
                         // lyrics up: the line a little heavier over the small cover (1 dp read as faint there)
-                        Scrubber(line, accent, scrub, line = 2.dp, k = mixK, old = oldAccent, new = newAccent) { HeardWord(n, typing) { heardUp = true } }
+                        if (!lineLow) Scrubber(line, accent, scrub, line = 2.dp, k = mixK, old = oldAccent, new = newAccent) { HeardWord(n, typing) { heardUp = true } }
                         // folded (#11): a tap on the cover or the names brings the controls back, never a page opened
                         Box {
                             Song(n, dir, small = true, scrub, onOpen, share, onHeard = { heardUp = true }, onPoster = poster)
@@ -389,7 +390,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                               // with it (2026-11-12, Bronson: "the album art is shorter on the right side")
                               BoxWithConstraints {
                                 Column(Modifier.width(minOf(maxWidth, coverCap(), room))) {
-                                    Scrubber(line, accent, scrub, k = mixK, old = oldAccent, new = newAccent) { HeardWord(n, typing) { heardUp = true } }
+                                    if (!lineLow) Scrubber(line, accent, scrub, k = mixK, old = oldAccent, new = newAccent) { HeardWord(n, typing) { heardUp = true } }
                                     Song(n, dir, small = false, scrub, onOpen, share, onHeard = { heardUp = true }, onPoster = poster) { t -> Moment(t) { typing = it }; if (SetHeard.isSet(t)) SetSleeve(t.artist, t.title, onOpen) }
                                 }
                               }
@@ -424,6 +425,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             Column {
             Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
             Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(top = 6.dp)) {
+            if (lineLow) Scrubber(line, accent, scrub, line = 2.dp, k = mixK, old = oldAccent, new = newAccent) { HeardWord(n, typing) { heardUp = true } }
             controls()
             Spacer(Modifier.height(12.dp))
             // the artist's name, big, a way to their page too (its size as chosen: settings, the look)
