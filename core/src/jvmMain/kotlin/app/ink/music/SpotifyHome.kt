@@ -149,7 +149,7 @@ object SpotifyHome {
     }
 
     /** One of a section's things ({__typename: "…ResponseWrapper", data}); null for what isn't shown (an episode, a show). */
-    private fun itemOf(content: JSONObject): Item? {
+    internal fun itemOf(content: JSONObject): Item? {
         val d = content.optJSONObject("data") ?: return null
         val uri = d.optString("uri").ifEmpty { return null }
         val name = d.optString("name").ifBlank { d.optJSONObject("profile")?.optString("name").orEmpty() }.ifBlank { return null }

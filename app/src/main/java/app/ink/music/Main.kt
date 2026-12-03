@@ -1673,7 +1673,7 @@ private fun PlaylistPage(id: String, name: String, pages: Pages) {
     var find by remember { mutableStateOf("") }
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> ListPageBody(frost, top, list, head = { Column(Modifier.cascade(0)) {
-            BasicText(name.uppercase(), style = headline(if (Device.tv) 30.sp else 44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            ListTitle(name)
             Spacer(Modifier.height(8.dp))
             val all = songs
             BasicText(
@@ -1682,19 +1682,20 @@ private fun PlaylistPage(id: String, name: String, pages: Pages) {
                 style = pixel(12.sp, Ink.mid),
             )
             Spacer(Modifier.height(16.dp))
-            if (!all.isNullOrEmpty()) FlowRow {
+            if (!all.isNullOrEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                 Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(all, 0, from = "server:$id" to name) }
                 Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all.shuffled(), 0, from = "server:$id" to name) }
                 MixWord(name, all, Modifier.padding(end = 26.dp))
-                CoversWord(Modifier.padding(end = 26.dp))
-                KeepOffline(all)
             }
             MixProgress(name)
-            // a copy of a Spotify playlist: kept in step with it (InStep)
-            if (mine) InStepLine("server", id, name)
-            // deleting asks once more: the word says so, lit, for a moment
-            if (mine) Word(if (sure) "delete it" else "delete", pixel(12.sp, if (sure) Ink.ink else Ink.mid), Modifier.padding(top = 10.dp), touch = 8.dp) {
-                if (!sure) sure = true else scope.launch { if (Server.deletePlaylist(id)) pages.back() }
+            if (!all.isNullOrEmpty() || mine) MoreWords {
+                if (!all.isNullOrEmpty()) FlowRow { CoversWord(Modifier.padding(end = 26.dp), size = 12.sp); KeepOffline(all, 12.sp) }
+                // a copy of a Spotify playlist: kept in step with it (InStep)
+                if (mine) InStepLine("server", id, name)
+                // deleting asks once more: the word says so, lit, for a moment
+                if (mine) Word(if (sure) "delete it" else "delete", pixel(12.sp, if (sure) Ink.ink else Ink.mid), Modifier.padding(top = 10.dp), touch = 8.dp) {
+                    if (!sure) sure = true else scope.launch { if (Server.deletePlaylist(id)) pages.back() }
+                }
             }
             Spacer(Modifier.height(14.dp))
         }}) {
@@ -1710,6 +1711,19 @@ private fun PlaylistPage(id: String, name: String, pages: Pages) {
             }) else null) { Playback.play(shown.map { it.value }, k, from = "server:$id" to name) }
         }}
     } }
+}
+
+/** The playlists an artist is on at Spotify ("discovered on"), read once for the name; none signed out or in the play build. */
+@Composable
+private fun spotifyOnLists(artist: String): List<SpotifyHome.Item> {
+    val ctx = LocalContext.current
+    val lists by androidx.compose.runtime.produceState(emptyList<SpotifyHome.Item>(), artist) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val pass = runCatching { Spotify.passFor(ctx) }.getOrNull()
+            if (pass == null) emptyList() else runCatching { SpotifyTaste.discoveredOn(artist, pass) }.getOrDefault(emptyList())
+        }
+    }
+    return lists
 }
 
 /** An artist's page: the name big, their records as covers, every song they're on. */
@@ -1728,6 +1742,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
     val ctx = LocalContext.current
     LaunchedEffect(i?.id) { i?.like?.take(5)?.forEach { YouTubeAccount.warm(ctx, it.name, it.id) } }
     // fans also like as Last.fm's and ListenBrainz's listeners hear it too (FansAlsoLike): YouTube's at once, theirs when found
+    val spotifyLists = spotifyOnLists(i?.name?.ifBlank { null } ?: name)
     val alsoLike by androidx.compose.runtime.produceState(i?.like.orEmpty(), i?.name, i?.like) {
         val like = i?.like.orEmpty()
         value = like
@@ -1979,15 +1994,22 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                 }
             }
         }
-        // the playlists they're on (YouTube Music's "featured on", and their own), each opening as any list
-        i?.featured?.takeIf { it.isNotEmpty() }?.let { lists ->
-            item(key = "featured") {
-                Label("on playlists")
-                LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(lists, key = { it.id }) { l -> Box(Modifier.width(130.dp)) { Tile(null, l.name, "youtube music", face = l.art, dither = true, held = { Held.list(tubeListHeld(l, pages, hide = false)) }) { pages.open(Page.TubeList(l)) } } }
+        // the playlists they're on (YouTube Music's "featured on", and their own; Spotify's "discovered on" after, the
+        // full build signed in to Spotify), each opening as any list
+        val onLists = i?.featured.orEmpty()
+        if (onLists.isNotEmpty() || spotifyLists.isNotEmpty()) item(key = "featured") {
+            Label("on playlists")
+            LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // one of each in turn (youtube first), so neither pushes the other off the first screen
+                val both = buildList<Pair<TubeList?, SpotifyHome.Item?>> {
+                    for (k in 0 until maxOf(onLists.size, spotifyLists.size)) { onLists.getOrNull(k)?.let { add(it to null) }; spotifyLists.getOrNull(k)?.let { add(null to it) } }
                 }
-                Spacer(Modifier.height(18.dp))
+                items(both, key = { (y, sp) -> y?.id ?: sp?.uri.orEmpty() }) { (y, sp) -> Box(Modifier.width(130.dp)) {
+                    if (y != null) Tile(null, y.name, "youtube music", face = y.art, dither = true, held = { Held.list(tubeListHeld(y, pages, hide = false)) }) { pages.open(Page.TubeList(y)) }
+                    else if (sp != null) SpotifyTile(sp) { pages.open(it) }
+                } }
             }
+            Spacer(Modifier.height(18.dp))
         }
         alsoLike.takeIf { it.isNotEmpty() }?.let { like ->
             item {
@@ -2005,6 +2027,35 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
             }
         }
     } }
+}
+
+/**
+ * A list page's top: its cover small at the left, its name at the right. A playlist's own cover often carries its title,
+ * so the name never goes over it (2026-12-03, Bronson: the page needed a new design; the name on the cover's foot read as one blur).
+ */
+@Composable
+internal fun ListTitle(name: String, face: Song? = null, dither: Boolean = true) {
+    if (face != null) {
+        // a small cover at the left, the name at its right and down at its foot (2026-12-03, Bronson: the full-width cover
+        // was too much for a list; the name never goes over a cover, which often carries its own title)
+        Row(verticalAlignment = Alignment.Bottom) {
+            val side = if (Device.tv) 168.dp else 128.dp
+            Box(Modifier.size(side)) {
+                // a playlist in the print chosen for lists, a record as it is
+                if (dither) Covered(face, Modifier.fillMaxSize(), px = 600) else CoverOf(face, name, Modifier.fillMaxSize(), px = 600)
+            }
+            Spacer(Modifier.width(16.dp))
+            BasicText(name.uppercase(), style = headline(if (Device.tv) 26.sp else 28.sp), maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        }
+    } else BasicText(name.uppercase(), style = headline(if (Device.tv) 30.sp else 36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+}
+
+/** The words a list page keeps out of the way (keep offline, covers, hide...): one small word that unfolds them. */
+@Composable
+internal fun MoreWords(content: @Composable () -> Unit) {
+    var more by remember { mutableStateOf(false) }
+    Word(if (more) "less" else "more", pixel(12.sp, Ink.mid), Modifier.padding(top = 4.dp), touch = 8.dp) { more = !more }
+    if (more) { Spacer(Modifier.height(6.dp)); content() }
 }
 
 /** A heading over a TV page's list, at the list's own left. */
@@ -3010,15 +3061,7 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
     var find by remember { mutableStateOf("") }
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> ListPageBody(frost, top, list, head = { Column(Modifier.cascade(0)) {
-            // its cover, small, at the left, the name running over its foot (2026-11-25, Bronson: the top needed a design
-            // pass; a full-width cover was too much for a list, YouTube's covers are small, and blew up blocky)
-            val name = pl.name.uppercase()
-            val nameStyle = headline(if (Device.tv) 30.sp else 36.sp)
-            if (pl.art != null && !Device.tv) Box {
-                val face = remember(pl.id) { tubeFace(TubeAlbum("https://music.youtube.com/playlist?list=${pl.id}", pl.name, "", pl.art)) }
-                Covered(face, Modifier.size(168.dp), px = 600)
-                BasicText(name, style = nameStyle, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 128.dp))
-            } else BasicText(name, style = nameStyle, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            ListTitle(pl.name, pl.art?.let { art -> remember(pl.id) { tubeFace(TubeAlbum("https://music.youtube.com/playlist?list=${pl.id}", pl.name, "", art)) } })
             Spacer(Modifier.height(8.dp))
             val all = songs
             BasicText(
@@ -3044,7 +3087,7 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
             var sure by remember { mutableStateOf(false) }
             LaunchedEffect(sure) { if (sure) { delay(3_000); sure = false } }
             val scope = rememberCoroutineScope()
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            MoreWords { Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!all.isNullOrEmpty()) { Box(Modifier.padding(end = 26.dp)) { KeepOffline(all, 12.sp) }; CoversWord(Modifier.padding(end = 26.dp), size = 12.sp) }
                 val off = pl.id in hidden
                 Word(if (off) "show in ink music" else "hide", pixel(12.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) {
@@ -3053,7 +3096,7 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
                 if (mine) Word(if (sure) "delete it from youtube" else "delete from youtube", pixel(12.sp, if (sure) Ink.ink else Ink.mid), touch = 8.dp) {
                     if (!sure) sure = true else scope.launch { if (YouTubeAccount.deletePlaylist(pl.id)) pages.back() }
                 }
-            }
+            } }
             // a copy of a Spotify playlist: kept in step with it (InStep)
             if (mine) InStepLine("youtube", pl.id, pl.name)
             Spacer(Modifier.height(14.dp))

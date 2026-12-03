@@ -41,4 +41,19 @@ class SpotifyTasteTest {
         assertEquals(listOf("Alvvays", "Snail Mail"), SpotifyTaste.nearOf(root))
         assertEquals(emptyList(), SpotifyTaste.nearOf(JSONObject()))
     }
+
+    @Test fun readsDiscoveredOn() {
+        fun list(uri: String, name: String, owner: String) = JSONObject().put("__typename", "PlaylistResponseWrapper").put("data", JSONObject()
+            .put("uri", uri).put("name", name).put("ownerV2", JSONObject().put("data", JSONObject().put("name", owner))))
+        val root = JSONObject().put("data", JSONObject().put("artistUnion", JSONObject().put("relatedContent", JSONObject()
+            .put("discoveredOnV2", JSONObject().put("items", JSONArray()
+                .put(list("spotify:playlist:a", "Indie Pop", "Spotify"))
+                .put(list("spotify:playlist:a", "Indie Pop", "Spotify"))
+                .put(list("spotify:album:b", "Not a list", "x"))
+                .put(list("spotify:playlist:c", "Bedroom", "Someone")))))))
+        val got = SpotifyTaste.discoveredOf(root)
+        assertEquals(listOf("Indie Pop", "Bedroom"), got.map { it.name })
+        assertEquals(listOf("playlist", "by someone"), got.map { it.said })
+        assertEquals(emptyList(), SpotifyTaste.discoveredOf(JSONObject()))
+    }
 }

@@ -610,7 +610,7 @@ class Crossfade(
         if (e != null) {
             ends[id] = e; asked += id; keepCut(id, e)
             android.util.Log.d("ink-crossfade", "$id: measured before it began, in ${SystemClock.uptimeMillis() - t0} ms")
-            work.execute { runCatching { reread(id) } }
+            if (modelOn()) work.execute { runCatching { reread(id) } }
         } else {
             android.util.Log.d("ink-crossfade", "$id: not measured in ${FIRST_WAIT} ms, begins uncut")
             f.thenAccept { late -> if (late != null) keepCut(id, late); unbeaten.remove(id) }
@@ -1139,7 +1139,7 @@ class Crossfade(
         val (endPcm, headPcm) = unbeaten.remove(id) ?: return
         val e = ends[id] ?: return
         val t0 = SystemClock.uptimeMillis()
-        val tail = beats(endPcm); val head = headPcm?.let { beats(it) }
+        val tail = beats(id, endPcm); val head = headPcm?.let { beats(id, it) }
         ends[id] = e.copy(tail = tail, head = head)
         android.util.Log.d("ink-crossfade", "$id: its beats read again by the model in ${SystemClock.uptimeMillis() - t0} ms: " +
             "at its end ${tail?.let { "%.1f bpm (%.1f sure)".format(it.bpm, it.sure) }}, at its start ${head?.let { "%.1f bpm (%.1f sure)".format(it.bpm, it.sure) }}")
@@ -1210,8 +1210,8 @@ class Crossfade(
         val plain = listOfNotNull(lastSound - FADE, quiet?.minus(1_000), fading?.minus(500)).minOrNull()!!.coerceAtLeast(dur - 25_000)
         val handover = if (cold) (lastSound - COLD).coerceAtLeast(dur - 25_000) else plain
         val firstSound = headPcm?.let { levels(it) }?.indexOfFirst { it > -50f }?.takeIf { it > 0 }?.let { it * window }?.takeIf { it >= 400 } ?: 0L
-        val tail = beats(endPcm, model = !quick); val head = headPcm?.let { beats(it, model = !quick) }
-        if (quick) unbeaten[id] = Pcm(endPcm.start, endPcm.mono, endPcm.rate) to headPcm?.let { Pcm(it.start, it.mono, it.rate) }
+        val tail = beats(id, endPcm, model = !quick && modelOn()); val head = headPcm?.let { beats(id, it, model = !quick && modelOn()) }
+        if (quick && modelOn()) unbeaten[id] = Pcm(endPcm.start, endPcm.mono, endPcm.rate) to headPcm?.let { Pcm(it.start, it.mono, it.rate) }
         val tailKey = Key.find(endPcm.mono, endPcm.rate); val headKey = headPcm?.let { Key.find(it.mono, it.rate) }
         val lufs = loudness(listOfNotNull(headPcm, endPcm))
         // its intro: a second's level (in 50 ms steps) first within 6 dB of its usual (the loud tenth of its first 20 s)
@@ -1291,7 +1291,28 @@ class Crossfade(
 
     /** The beat over a stretch (BeatNet's model, 2026-11-26; `model` false, Beat's own quick reading), as automix keeps it. */
     // automix v1 reads beats as 2.1.26 did, with Beat's own reading: no model, its seconds of work at each song (2026-11-29, a tester's fans)
-    private fun beats(p: Pcm, model: Boolean = !(mode(c) == AUTOMIX && v1(c))): Beats? = Beat.find(p.mono, p.rate, p.start, model)?.let { Beats(it.period, it.first, it.sure, it.downbeat, it.bars) }
+    // the model only for automix v2 (2026-12-03: the measuring passed it explicitly, so v1 and the plain crossfade ran it on
+    // every song all the same: a core at 100% for ~24 s a song, a hot phone). The crossfade and v1 need no more than Beat's own reading.
+    private fun modelOn() = mode(c) == AUTOMIX && !v1(c)
+    // the model's reading kept on disk, by song and stretch, as the computer's: a song heard again, skipped back to or
+    // measured again after a restart costs nothing (2026-12-03: ~25 s of a core a song on the S26, every time)
+    private fun beats(id: String, p: Pcm, model: Boolean = modelOn()): Beats? {
+        if (!model) return Beat.find(p.mono, p.rate, p.start, false)?.let { Beats(it.period, it.first, it.sure, it.downbeat, it.bars) }
+        val f = File(File(c.cacheDir, "beats"), "${java.util.UUID.nameUUIDFromBytes(id.toByteArray())}-${p.start}")
+        runCatching { f.readText() }.getOrNull()?.let { t -> if (t == "none") return null; readBeats(t)?.let { return it } }
+        val b = Beat.find(p.mono, p.rate, p.start, true)?.let { Beats(it.period, it.first, it.sure, it.downbeat, it.bars) }
+        // a reading made before the model was loaded isn't the model's: not kept
+        if (BeatNet.ready) runCatching { f.parentFile?.mkdirs(); f.writeText(writeBeats(b)) }
+        return b
+    }
+
+    private fun writeBeats(b: Beats?) = b?.run { "$period $first $sure $downbeat\n" + bars.joinToString(" ") { "${it.at}:${it.loud}" } } ?: "none"
+    private fun readBeats(t: String): Beats? = runCatching {
+        if (t == "none") return null
+        val (head, bars) = t.split("\n", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+        val (a, b, c, d) = head.split(" ").map { it.toDouble() }
+        Beats(a, b, c, d, bars.split(" ").filter { ':' in it }.map { it.split(":").let { (x, y) -> Beat.Bar(x.toDouble(), y.toFloat()) } })
+    }.getOrNull()
 
     /** A stretch decoded, its channels averaged to one (blocking; `wait` at most). */
     private fun decode(x: MediaExtractor, track: Int, fromMs: Long, toMs: Long, keep: Boolean = false, wait: Long = 12_000): Pcm? {

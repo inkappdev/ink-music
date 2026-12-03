@@ -41,14 +41,7 @@ fun SpotifyListPage(item: SpotifyHome.Item, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top ->
         ListPageBody(frost, top, list, head = { Column(Modifier.cascade(0)) {
-            val name = item.name.uppercase()
-            item.art?.let { art -> Box {
-                val face = remember(item.uri) { faceSong(item.name, art) }
-                // a playlist in the print chosen for lists, a record as it is
-                if (item.kind == SpotifyHome.Kind.PLAYLIST) Covered(face, Modifier.size(168.dp), px = 600)
-                else CoverOf(face, item.name, Modifier.size(168.dp), px = 600)
-                BasicText(name, style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 128.dp))
-            } } ?: BasicText(name, style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            ListTitle(item.name, item.art?.let { art -> remember(item.uri) { faceSong(item.name, art) } }, dither = item.kind == SpotifyHome.Kind.PLAYLIST)
             Spacer(Modifier.height(8.dp))
             val all = songs
             BasicText(

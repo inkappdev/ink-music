@@ -90,6 +90,46 @@ object SpotifyTaste {
         return names
     }
 
+    private val discovered = java.util.concurrent.ConcurrentHashMap<String, Pair<List<SpotifyHome.Item>, Long>>()
+
+    /**
+     * The playlists an artist is on, "discovered on" on their Spotify page (kept in memory a day; blocking). Empty when
+     * Spotify hasn't them or couldn't be asked.
+     */
+    fun discoveredOn(artist: String, pass: SpotifyCanvas.Pass): List<SpotifyHome.Item> {
+        val k = who(artist)
+        if (k.isEmpty()) return emptyList()
+        discovered[k]?.takeIf { System.currentTimeMillis() - it.second < DAY }?.let { return it.first }
+        val lists = runCatching {
+            val uri = Tours.spotifyArtist(artist, pass) ?: return@runCatching emptyList()
+            discoveredOf(SpotifyQueries.ask("queryArtistOverview", JSONObject().put("uri", uri).put("locale", "").put("includePrerelease", false), pass))
+        }.getOrNull() ?: return emptyList()
+        discovered[k] = lists to System.currentTimeMillis()
+        return lists
+    }
+
+    /** "Discovered on" on an artist's page (queryArtistOverview's answer), wherever it sits under that name: its playlists. */
+    fun discoveredOf(root: JSONObject): List<SpotifyHome.Item> {
+        val seen = HashSet<String>()
+        fun walk(o: Any?, out: MutableList<SpotifyHome.Item>) {
+            when (o) {
+                is JSONObject -> o.keys().forEach { key ->
+                    val v = o.opt(key)
+                    if (key.startsWith("discoveredOn") && v is JSONObject) v.optJSONArray("items")?.let { a ->
+                        for (i in 0 until a.length()) {
+                            val w = a.optJSONObject(i) ?: continue
+                            // a wrapper with its type, or just the playlist's data
+                            val wrapped = if (w.has("__typename") && w.has("data")) w else JSONObject().put("__typename", "PlaylistResponseWrapper").put("data", w.optJSONObject("data") ?: w)
+                            SpotifyHome.itemOf(wrapped)?.takeIf { it.kind == SpotifyHome.Kind.PLAYLIST && it.uri.startsWith("spotify:playlist:") && seen.add(it.uri) }?.let(out::add)
+                        }
+                    } else walk(v, out)
+                }
+                is JSONArray -> for (i in 0 until o.length()) walk(o.opt(i), out)
+            }
+        }
+        return ArrayList<SpotifyHome.Item>().also { walk(root, it) }
+    }
+
     // ---- worked out here (and tried on their own: SpotifyTasteTest) ----
 
     /** An artist's name as compared: lowercase, the first of several, no "the". */

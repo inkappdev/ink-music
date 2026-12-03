@@ -90,20 +90,23 @@ object SpotifyShelves {
 /** Spotify's sections, one shelf each (the first saying where it's from). */
 @Composable
 fun SpotifyShelvesShown(sections: List<SpotifyHome.Section>, open: (Page) -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val finding by SpotifyShelves.finding.collectAsState()
     Column {
         sections.forEachIndexed { i, sec ->
             if (i == 0) Heading(sec.title.lowercase(), "spotify's, made for you, played from youtube music") else Label(sec.title.lowercase())
-            Shelf(sec.items) { item ->
-                val artist = item.kind == SpotifyHome.Kind.ARTIST
-                // a playlist or record: a playlist dithered as YouTube's mixes are (a record as it is), opened by a tap, its options held; an artist their page
-                Tile(null, item.name, if (finding == item.uri) "finding it on youtube music" else item.said, face = item.art, dither = item.kind == SpotifyHome.Kind.PLAYLIST,
-                    held = if (artist) null else ({ Held.list(Held.OfList(item.name, item.said, item.art?.let { faceSong(item.name, it) }, { open(Page.SpotifyList(item)) },
-                        songs = { SpotifyShelves.matched(ctx, item) }, keep = true)) })) {
-                    open(if (artist) Page.Artist(item.name) else Page.SpotifyList(item))
-                }
-            }
+            Shelf(sec.items) { item -> SpotifyTile(item, open) }
         }
+    }
+}
+
+/** One of Spotify's playlists, records or artists as a tile: a playlist dithered as YouTube's mixes are, opened by a tap, its options held; an artist their page. */
+@Composable
+fun SpotifyTile(item: SpotifyHome.Item, open: (Page) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val finding by SpotifyShelves.finding.collectAsState()
+    val artist = item.kind == SpotifyHome.Kind.ARTIST
+    Tile(null, item.name, if (finding == item.uri) "finding it on youtube music" else item.said, face = item.art, dither = item.kind == SpotifyHome.Kind.PLAYLIST,
+        held = if (artist) null else ({ Held.list(Held.OfList(item.name, item.said, item.art?.let { faceSong(item.name, it) }, { open(Page.SpotifyList(item)) },
+            songs = { SpotifyShelves.matched(ctx, item) }, keep = true)) })) {
+        open(if (artist) Page.Artist(item.name) else Page.SpotifyList(item))
     }
 }
