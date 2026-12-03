@@ -1,0 +1,10 @@
+- A white look: settings, the look, background (phone and computer)
+- The progress line can sit at the bottom, with a grab you can feel
+- Choose where lyrics come from first
+- A "loved" word on the lists tab (#24)
+- DOT MATRIX: the progress lines are dots
+- TV pairing works on Android 11 (#27)
+- Artist pages with an apostrophe open in full
+- Radio skips a song only one source suggests
+- We turned the lights on. Nobody was in the dark about it.
+- Wish a stranger happy holidays
