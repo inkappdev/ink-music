@@ -856,7 +856,8 @@ private fun Scrubber(
             }
             if (low && !blend) {
                 val grab by animateDpAsState(if (held) 24.dp else 14.dp, tween(if (held) Motion.ENTER else Motion.EXIT, easing = Motion.expo), label = "grab")
-                Row(Modifier.fillMaxWidth().wrapContentHeight(androidx.compose.ui.Alignment.CenterVertically, unbounded = true)) {
+                // bottom-aligned as the line is, then dropped half the difference: centred on the line wherever the box's room falls
+                Row(Modifier.fillMaxWidth().wrapContentHeight(androidx.compose.ui.Alignment.Bottom, unbounded = true).offset(y = (grab - thick) / 2)) {
                     if (frac > 0f) Spacer(Modifier.weight(frac))
                     Box(Modifier.width(3.dp).height(grab).background(Ink.ink))
                     if (frac < 1f) Spacer(Modifier.weight(1f - frac))
