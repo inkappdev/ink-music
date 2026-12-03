@@ -425,7 +425,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             Column {
             Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
             Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(top = 6.dp)) {
-            if (lineLow) Scrubber(line, accent, scrub, line = 2.dp, k = mixK, old = oldAccent, new = newAccent) { HeardWord(n, typing) { heardUp = true } }
+            if (lineLow) Scrubber(line, accent, scrub, line = 2.dp, k = mixK, old = oldAccent, new = newAccent, low = true) { HeardWord(n, typing) { heardUp = true } }
             controls()
             Spacer(Modifier.height(12.dp))
             // the artist's name, big, a way to their page too (its size as chosen: settings, the look)
@@ -762,9 +762,13 @@ private fun Grain() {
 @Composable
 private fun Scrubber(
     n: Now, accent: Color, scrub: Scrub, line: androidx.compose.ui.unit.Dp = 1.dp,
-    k: Float? = null, old: Color = accent, new: Color = accent, middle: @Composable () -> Unit = {},
+    k: Float? = null, old: Color = accent, new: Color = accent, low: Boolean = false, middle: @Composable () -> Unit = {},
 ) {
     val mix = n.mix
+    // down with the controls (settings, the look): a grab at the line's end, and a tick under the thumb every 5 s of moving it
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    LaunchedEffect(scrub.at != null) { if (low && scrub.at != null) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
+    LaunchedEffect(low, scrub.at?.div(5_000)) { if (low && scrub.at != null) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
     // this song's mix point: the line its whole length, the mix point marked, past it dotted (heard under the next)
     val point = mix?.takeIf { k == null && it.cutId == n.song?.id && it.cutAt > 0 && it.full > it.cutAt }
     // where the middle word sits: a tap there is the word's, not a seek
@@ -836,7 +840,7 @@ private fun Scrubber(
         val thick by animateDpAsState(if (held) maxOf(line, 4.dp) else line,
             tween(if (held) Motion.ENTER else Motion.EXIT, easing = Motion.expo), label = "line")
         val blend = k != null && mix != null
-        Box(Modifier.fillMaxWidth().height(line + if (blend || point != null) 8.dp else 0.dp)) {
+        Box(Modifier.fillMaxWidth().padding(top = if (low) 6.dp else 0.dp, bottom = if (low) 14.dp else 0.dp).height(line + if (blend || point != null) 8.dp else 0.dp)) {
             val grow = Modifier.align(androidx.compose.ui.Alignment.BottomStart)
                 .wrapContentHeight(androidx.compose.ui.Alignment.Bottom, unbounded = true)
             if (k != null && mix != null) MixBar(mix, k, old, new, thick, grow)
@@ -844,6 +848,14 @@ private fun Scrubber(
             else if (Hand.dots) DotLine(frac, accent, thick, grow)
             else Box(grow.fillMaxWidth().height(thick).background(Ink.line)) {
                 Box(Modifier.fillMaxWidth(frac).height(thick).background(accent))
+            }
+            if (low && !blend && point == null) {
+                val grab by animateDpAsState(if (held) 24.dp else 14.dp, tween(if (held) Motion.ENTER else Motion.EXIT, easing = Motion.expo), label = "grab")
+                Row(Modifier.fillMaxWidth().wrapContentHeight(androidx.compose.ui.Alignment.CenterVertically, unbounded = true)) {
+                    if (frac > 0f) Spacer(Modifier.weight(frac))
+                    Box(Modifier.width(3.dp).height(grab).background(Ink.ink))
+                    if (frac < 1f) Spacer(Modifier.weight(1f - frac))
+                }
             }
         }
     }
