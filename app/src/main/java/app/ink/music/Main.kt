@@ -336,7 +336,6 @@ sealed interface Page {
     data class Path(val song: Song) : Page
     data object Loved : Page
     data object Year : Page
-    data object Mapped : Page
     /** The charts (ChartsPage), and one of them. */
     data object ChartsAll : Page
     data class Chart(val chart: Charts.Chart) : Page
@@ -526,7 +525,6 @@ private fun App() {
                         is Page.Path -> PathPage(p.song, pages)
                         Page.Loved -> LovedPage(pages)
                         Page.Year -> YearPage(pages)
-                        Page.Mapped -> MappedPage(pages)
                         Page.ChartsAll -> ChartsPage(pages)
                         is Page.Chart -> ChartPage(p.chart, pages)
                         Page.NewReleases -> NewReleasesPage(pages)
@@ -898,7 +896,6 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                                 (Library.songs.value.filter { it.id in Loved.ids.value } + Loved.tube.value + YouTubeAccount.liked.value).distinctBy { it.id }
                             })) { pages.open(Page.Loved) }
                         if (!tv) ListRow("your year", minutes?.let { if (it > 0) "%,d minutes so far".format(it) else "starts now" } ?: "") { pages.open(Page.Year) }
-                        if (!tv) ListRow("ink mapped", if (Mapped.SOON) "coming soon" else "your listening as land, these days") { pages.open(Page.Mapped) }
                         // what's on the phone to play with no signal (your server's, YouTube's)
                         val keptIds by Offline.kept.collectAsState()
                         if (keptIds.isNotEmpty()) ListRow("kept on this phone", "${keptIds.size} ${if (keptIds.size == 1) "song" else "songs"}, offline",
@@ -1050,7 +1047,6 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
             Spacer(Modifier.height(24.dp))
             Word("settings", pixel(14.sp, Ink.mid), Modifier.arrive(tabs.size, menu), touch = 8.dp) { menu = false; pages.open(Page.Settings) }
             Word("your year", pixel(14.sp, Ink.mid), Modifier.arrive(tabs.size + 1, menu), touch = 8.dp) { menu = false; pages.open(Page.Year) }
-            Word("ink mapped", pixel(14.sp, Ink.mid), Modifier.arrive(tabs.size + 2, menu), touch = 8.dp) { menu = false; pages.open(Page.Mapped) }
             // pairing a computer a tap from anywhere, not deep in settings; once one's paired, its name opens its setting
             if (!tv) {
                 val peers by SyncPhone.peers.collectAsState()
@@ -3723,10 +3719,6 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
             ListTile("your year", minutes?.let { if (it > 0) "%,d minutes so far".format(it) else "starts now" } ?: "", { pages.open(Page.Year) }) {
                 YearArt(minutes ?: 0)
             }
-        }
-        // ink mapped beside it: your listening as land (2026-11-11)
-        if (!Device.tv) item(key = "mapped") {
-            ListTile("ink mapped", if (Mapped.SOON) "coming soon" else "your listening as land", { pages.open(Page.Mapped) }) { MappedArt() }
         }
         if (kept.isNotEmpty()) item(key = "kept") {
             ListTile("kept on this phone", "${kept.size} ${if (kept.size == 1) "song" else "songs"}, offline", { pages.open(Page.Kept) },

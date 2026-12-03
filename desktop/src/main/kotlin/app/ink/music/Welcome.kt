@@ -234,8 +234,7 @@ private val GENRE_WORDS = listOf("indie" to "Indie & alternative", "electronic" 
 
 /**
  * What you like: kinds of music as words, then artists as faces (your library's most-kept first, then well-loved ones
- * across kinds of music, the phone's offer); beside them your ink mapped land rising as you pick (InkMap: a hill for
- * each, placed by its sound). Done follows the artists (their mixes lead listen) and leans the genres to the front.
+ * across kinds of music, the phone's offer); Done follows the artists (their mixes lead listen) and leans the genres to the front.
  */
 @Composable
 private fun LikeStep(onBack: () -> Unit, onDone: () -> Unit) {
@@ -247,16 +246,6 @@ private fun LikeStep(onBack: () -> Unit, onDone: () -> Unit) {
     val offered = remember(mine) { (mine + OFFERED).distinctBy { it.lowercase() }.take(24) }
     val picked = remember { mutableStateListOf<String>() }
     val genres = remember { mutableStateListOf<String>() }
-    // the picked artists' tags read (Last.fm's), so their hills stand where their sound is; a bump redraws the map
-    var tagsRead by remember { mutableStateOf(0) }
-    LaunchedEffect(picked.toList()) {
-        val now = System.currentTimeMillis()
-        val missing = picked.filter { Genres.tags(it) == null }
-        if (missing.isNotEmpty() && LastFm.key.isNotEmpty()) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            missing.forEach { runCatching { Genres.read(it, LastFm.key, now) } }
-        }
-        tagsRead++
-    }
     StepFrame("WHAT DO YOU LIKE?", onBack, fill = true, foot = {
         BasicText(if (picked.isEmpty() && genres.isEmpty()) "" else "${picked.size + genres.size}", style = pixel(13.sp, Ink.mid), modifier = Modifier.weight(1f))
         Word("skip", pixel(14.sp, Ink.mid), Modifier.padding(end = 28.dp), touch = 8.dp, onClick = onDone)
@@ -287,69 +276,9 @@ private fun LikeStep(onBack: () -> Unit, onDone: () -> Unit) {
                     }
                 }
             }
-            if (!Mapped.SOON) Spacer(Modifier.width(48.dp))
-            // your land, as it grows: each pick a hill (artists highest, the genres a little lower), placed by its sound
-            val hills = remember(picked.toList(), genres.toList(), tagsRead) {
-                picked.mapIndexed { i, n -> n to (1.0 - i * .02).coerceAtLeast(.6) } +
-                    genres.mapNotNull { w -> GENRE_WORDS.firstOrNull { it.first == w }?.let { it.first to .75 } }
-            }
-            val genreTags = remember(genres.toList()) { genres.associateWith { w -> GENRE_WORDS.first { it.first == w }.second.let { g -> listOfNotNull(Genres.tagOf(g)) } } }
-            // ink mapped's land beside the picks, while it's not held back (Mapped.SOON)
-            if (!Mapped.SOON) Column(Modifier.width(420.dp).fillMaxHeight()) {
-                LandOf(hills, { n -> genreTags[n] ?: Genres.tags(n) }, Modifier.fillMaxWidth().aspectRatio(1f), version = tagsRead)
-                Spacer(Modifier.height(12.dp))
-                BasicText(if (hills.isEmpty()) "your ink, mapped: pick and it rises" else "your ink, mapped", style = pixel(12.sp, Ink.mid))
-            }
         }
     }
 }
-
-/**
- * Ink mapped's land drawn from `hills` (a name and how near, nearest first), in ink on black, its highest named; each
- * new drawing faded in over the last. Nothing yet: black.
- */
-@Composable
-fun LandOf(hills: List<Pair<String, Double>>, tags: (String) -> List<String>?, modifier: Modifier, accent: androidx.compose.ui.graphics.Color = Ink.ink, named: Int = 3, version: Any? = null) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    BoxWithConstraints(modifier) {
-        val px = with(density) { maxWidth.toPx() }.toInt().coerceIn(200, 1100)
-        val drawn by produceState<Pair<androidx.compose.ui.graphics.ImageBitmap, InkMap.Drawn>?>(null, hills, px, accent, version) {
-            if (hills.isEmpty()) { value = null; return@produceState }
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                val d = InkMap.draw(hills, .5, accent.toArgbInt(), px, named = named, tags = tags)
-                val img = java.awt.image.BufferedImage(d.side, d.side, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-                img.setRGB(0, 0, d.side, d.side, d.pixels, 0, d.side)
-                img.toComposeImageBitmap() to d
-            }
-        }
-        val w = maxWidth
-        AnimatedContent(drawn, transitionSpec = { fadeIn(tween(600, easing = Motion.expo)) togetherWith fadeOut(tween(600)) }, label = "land") { m ->
-            Box(Modifier.fillMaxSize()) {
-                m?.let { (img, d) ->
-                    androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                    // each summit a dot, a short hairline up to its name on a black tab, read over any line (ink mapped's page)
-                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                        d.peaks.forEach { p ->
-                            val x = p.x * size.width; val y = p.y * size.height; val s6 = 5.dp.toPx(); val up = 14.dp.toPx()
-                            drawRect(Ink.ink, androidx.compose.ui.geometry.Offset(x - s6 / 2, y - s6 / 2), androidx.compose.ui.geometry.Size(s6, s6))
-                            drawLine(Ink.mid, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Offset(x + up, y - up), strokeWidth = 1f)
-                        }
-                    }
-                    // kept inside the map: a name near its right edge moved in (about 9 dp a letter at 12 sp)
-                    d.peaks.forEach { p ->
-                        val x = (w * p.x + 16.dp).coerceAtMost((w - 9.dp * p.name.length - 8.dp).coerceAtLeast(0.dp))
-                        Box(Modifier.offset(x = x, y = w * p.y - 26.dp).background(Ink.black).padding(horizontal = 4.dp, vertical = 1.dp)) {
-                            BasicText(p.name.lowercase(), style = pixel(12.sp, Ink.ink), maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun androidx.compose.ui.graphics.Color.toArgbInt(): Int =
-    ((alpha * 255).toInt() shl 24) or ((red * 255).toInt() shl 16) or ((green * 255).toInt() shl 8) or (blue * 255).toInt()
 
 /** An artist's face (found by name; ink's sleeve with the name till then), the name under it; dimmed till picked. */
 @Composable

@@ -343,7 +343,6 @@ sealed interface Page {
     data object Playing : Page
     data object Settings : Page
     data object Year : Page
-    data object Mapped : Page
     /** The charts (ChartsPage), and one of them. */
     data object ChartsAll : Page
     data class Chart(val chart: Charts.Chart) : Page
@@ -637,7 +636,6 @@ private fun App() {
                         Page.Playing -> {}
                         Page.Settings -> SettingsPage { Nav.close() }
                         Page.Year -> YearPage({ pages += it }) { Nav.close() }
-                        Page.Mapped -> MappedPage { Nav.close() }
                         Page.ChartsAll -> ChartsPage({ pages += it }) { Nav.close() }
                         is Page.Chart -> ChartPage(page.chart, { pages += it }) { Nav.close() }
                         Page.NewReleases -> NewReleasesPage({ pages += it }) { Nav.close() }
@@ -943,7 +941,6 @@ private fun PlaceMenu(tab: String, shown: Boolean, modifier: Modifier, onFold: (
                 MenuPlace(i, shown) { Word(t.uppercase(), headline(40.sp, if (t == tab) Ink.ink else Ink.mid), touch = 4.dp) { onPlace(t) } }
             }
             Spacer(Modifier.height(24.dp))
-            // ink mapped held back for now (2026-11-12, Bronson): its page kept, nothing opens it
             MenuPlace(PLACES.size, shown) { Word("your year", pixel(14.sp, Ink.mid), touch = 8.dp) { open(Page.Year) } }
             MenuPlace(PLACES.size + 1, shown) { Word("settings", pixel(14.sp, Ink.mid), touch = 8.dp) { open(Page.Settings) } }
             // made by ink, its heart (the rail's, which a narrow window hasn't): the quiet funnel
