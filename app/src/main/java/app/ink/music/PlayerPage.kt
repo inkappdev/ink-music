@@ -425,7 +425,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             Column {
             Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
             Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(top = 6.dp)) {
-            if (lineLow) Scrubber(line, accent, scrub, line = 2.dp, k = mixK, old = oldAccent, new = newAccent, low = true) { HeardWord(n, typing) { heardUp = true } }
+            if (lineLow) Scrubber(line, accent, scrub, line = 3.dp, k = mixK, old = oldAccent, new = newAccent, low = true) { HeardWord(n, typing) { heardUp = true } }
             controls()
             Spacer(Modifier.height(12.dp))
             // the artist's name, big, a way to their page too (its size as chosen: settings, the look)
@@ -797,6 +797,7 @@ private fun Scrubber(
     fun where(x: Float, width: Int) = ((x / width).coerceIn(0f, 1f) * spanNow).toLong().coerceAtMost((duration - 500).coerceAtLeast(0))
     Column(
         Modifier
+            .padding(horizontal = if (low) 20.dp else 0.dp)   // down with the controls: the cover's margin, not the screen's edge
             .pointerInput(Unit) {
                 detectTapGestures(onPress = { o ->
                     if (duration <= 0 || hole?.contains(o) == true) return@detectTapGestures
@@ -812,7 +813,7 @@ private fun Scrubber(
                     onDragCancel = { scrub.at = null },
                 ) { c, _ -> c.consume(); if (duration > 0) scrub.at = where(c.position.x, size.width) }
             }
-            .padding(top = REACH),
+            .padding(top = if (low) REACH + 10.dp else REACH),
     ) {
         // automix: the song's beat over it all (BeatCounter), not in a blend (the line is the crossfader then)
         // the counter's room kept while automix has beats on, whether this song shows one or not: it coming and going moved the page
@@ -844,7 +845,7 @@ private fun Scrubber(
         val thick by animateDpAsState(if (held) maxOf(line, 4.dp) else line,
             tween(if (held) Motion.ENTER else Motion.EXIT, easing = Motion.expo), label = "line")
         val blend = k != null && mix != null
-        Box(Modifier.fillMaxWidth().padding(top = if (low) 6.dp else 0.dp, bottom = if (low) 14.dp else 0.dp).height(line + if (blend || point != null) 8.dp else 0.dp)) {
+        Box(Modifier.fillMaxWidth().padding(top = if (low) 6.dp else 0.dp, bottom = if (low) 8.dp else 0.dp).height(line + if (blend || point != null) 8.dp else 0.dp)) {
             val grow = Modifier.align(androidx.compose.ui.Alignment.BottomStart)
                 .wrapContentHeight(androidx.compose.ui.Alignment.Bottom, unbounded = true)
             if (k != null && mix != null) MixBar(mix, k, old, new, thick, grow)
@@ -853,7 +854,7 @@ private fun Scrubber(
             else Box(grow.fillMaxWidth().height(thick).background(Ink.line)) {
                 Box(Modifier.fillMaxWidth(frac).height(thick).background(accent))
             }
-            if (low && !blend && point == null) {
+            if (low && !blend) {
                 val grab by animateDpAsState(if (held) 24.dp else 14.dp, tween(if (held) Motion.ENTER else Motion.EXIT, easing = Motion.expo), label = "grab")
                 Row(Modifier.fillMaxWidth().wrapContentHeight(androidx.compose.ui.Alignment.CenterVertically, unbounded = true)) {
                     if (frac > 0f) Spacer(Modifier.weight(frac))
