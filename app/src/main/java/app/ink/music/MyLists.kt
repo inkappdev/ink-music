@@ -239,9 +239,9 @@ object Whole {
 
 /** In lists: your own playlists (a tap opens one), then "new playlist": named there, it opens. */
 @Composable
-fun MineRows(pages: Pages) {
+fun MineRows(pages: Pages, lovedOnly: Set<String>? = null) {
     val mine by MyLists.all.collectAsState()
-    mine.forEach { m -> ListRow(m.name, "${m.songs.size} ${if (m.songs.size == 1) "song" else "songs"}",
+    mine.filter { m -> lovedOnly == null || m.songs.any { it.id in lovedOnly } }.forEach { m -> ListRow(m.name, "${m.songs.size} ${if (m.songs.size == 1) "song" else "songs"}",
         held = Held.OfList(m.name, "${m.songs.size} songs", m.songs.firstOrNull(), { pages.open(Page.Mine(m.id)) }, { m.songs })) { pages.open(Page.Mine(m.id)) } }
     NewMine(pages)
 }

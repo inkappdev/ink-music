@@ -884,6 +884,8 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                     value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Year.of(History.read(ctx)).minutes }
                 }
                 val gridded by ListsGrid.on.collectAsState()
+                val onlyLoved = "lists" in LovedOnly.tabs.collectAsState().value
+                val withLoved = lovedLists(lists, lovedIds, onlyLoved)
                 if (gridded) ListsTiles(pages, pad, minutes) else
                 LazyColumn(state = listsList, contentPadding = pad) {
                     item { ListsView() }
@@ -904,13 +906,13 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                         if (fromSets.isNotEmpty()) ListRow("from dj sets", "${fromSets.size} ${if (fromSets.size == 1) "song" else "songs"}, heard in the sets you played",
                             held = Held.OfList("from dj sets", "${fromSets.size} songs", fromSets.firstOrNull(), { pages.open(Page.FromSets) }, { fromSets })) { pages.open(Page.FromSets) }
                         // your own playlists, kept on the phone (MyLists), and a new one
-                        MineRows(pages)
+                        MineRows(pages, if (onlyLoved) lovedIds else null)
                         // lists that fill themselves from rules (SmartLists), and a new one
-                        SmartRows(pages)
+                        if (!onlyLoved) SmartRows(pages)
                         Spacer(Modifier.height(10.dp))
                         if (account != null) { NewPlaylist(null) {}; Spacer(Modifier.height(10.dp)) }
                     }
-                    items(lists, key = { it.id }) { pl ->
+                    items(if (onlyLoved) lists.filter { it.id in withLoved } else lists, key = { it.id }) { pl ->
                         ListRow(pl.name, "${pl.count} ${if (pl.count == 1) "song" else "songs"}",
                             held = Held.OfList(pl.name, "${pl.count} songs", null, { pages.open(Page.Playlist(pl.id, pl.name)) }, { Server.playlist(pl.id) })) {
                             pages.open(Page.Playlist(pl.id, pl.name))
@@ -919,19 +921,19 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                     // YouTube Music playlists you follow (FollowedLists), but those already among yours there
                     item {
                         val followed by FollowedLists.lists.collectAsState()
-                        followed.filter { f -> tubeLists.none { it.id == FollowedLists.idOf(f) } }.forEach { t ->
+                        if (!onlyLoved) followed.filter { f -> tubeLists.none { it.id == FollowedLists.idOf(f) } }.forEach { t ->
                             ListRow(t.title, "following   youtube music",
                                 held = Held.OfList(t.title, "following", tubeFace(t), { pages.open(Page.Tube(t)) }, if (YouTubeMusic.available) ({ YouTubeMusic.album(t) }) else null)) { pages.open(Page.Tube(t)) }
                         }
                     }
                     // your youtube music: its playlists, liked music first as YouTube lists them (read only); the ones
                     // you've hidden after the rest, dim, only once asked for (#1)
-                    items(tubeLists.filter { it.id !in hidden }, key = { "y" + it.id }) { pl ->
+                    items(if (onlyLoved) emptyList() else tubeLists.filter { it.id !in hidden }, key = { "y" + it.id }) { pl ->
                         ListRow(pl.name, listOf("youtube music", pl.said.lowercase()).filter { it.isNotEmpty() }.joinToString("   "), held = tubeListHeld(pl, pages)) {
                             pages.open(Page.TubeList(pl))
                         }
                     }
-                    val hiddenLists = tubeLists.filter { it.id in hidden }
+                    val hiddenLists = if (onlyLoved) emptyList() else tubeLists.filter { it.id in hidden }
                     if (hiddenLists.isNotEmpty()) item {
                         Word(if (showHidden) "hide them again" else "${hiddenLists.size} hidden", pixel(12.sp, Ink.dim), Modifier.padding(vertical = 12.dp), touch = 8.dp) { showHidden = !showHidden }
                     }
@@ -3600,14 +3602,25 @@ private fun ArtistTile(a: ArtistEntry, record: Song?, onClick: () -> Unit) {
     }
 }
 
-/** Lists as a list or a grid: two words, the one chosen lit. */
+/**
+ * "loved" on the lists tab (#24): the server lists holding a loved song, read as they're asked for (so a moment after the word
+ * is tapped); empty while it's off.
+ */
+@Composable
+private fun lovedLists(lists: List<Server.Playlist>, lovedIds: Set<String>, only: Boolean): Set<String> =
+    androidx.compose.runtime.produceState(emptySet<String>(), lists, lovedIds, only) {
+        if (only) value = lists.filter { pl -> runCatching { Server.playlist(pl.id) }.getOrDefault(emptyList()).any { it.id in lovedIds } }.map { it.id }.toSet()
+    }.value
+
+/** Lists as a list or a grid, and "loved": three words, the ones chosen lit. */
 @Composable
 private fun ListsView() {
     val ctx = LocalContext.current
     val grid by ListsGrid.on.collectAsState()
     Row(Modifier.padding(bottom = 10.dp)) {
         Word("list", pixel(14.sp, if (!grid) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 8.dp) { ListsGrid.set(ctx, false) }
-        Word("grid", pixel(14.sp, if (grid) Ink.ink else Ink.dim), touch = 8.dp) { ListsGrid.set(ctx, true) }
+        Word("grid", pixel(14.sp, if (grid) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 8.dp) { ListsGrid.set(ctx, true) }
+        Word("loved", pixel(14.sp, if ("lists" in LovedOnly.tabs.collectAsState().value) Ink.ink else Ink.dim), touch = 8.dp) { LovedOnly.flip("lists") }
     }
 }
 
@@ -3672,6 +3685,8 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
     val hidden by HiddenLists.ids.collectAsState()
     var showHidden by remember { mutableStateOf(false) }
     val account by Server.account.collectAsState()
+    val onlyLoved = "lists" in LovedOnly.tabs.collectAsState().value
+    val withLoved = lovedLists(lists, lovedIds, onlyLoved)
     val loved = remember(songs, lovedIds, lovedTube, liked) {
         (songs.filter { it.id in lovedIds } + lovedTube + liked).distinctBy { it.id }.sortedByDescending { Loved.lovedAt(it) ?: Long.MIN_VALUE }
     }
@@ -3705,13 +3720,13 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
                 held = Held.OfList("kept on this phone", "${kept.size} songs", kept.firstOrNull(), { pages.open(Page.Kept) }, { kept })) { Mosaic(kept, "kept") }
         }
         // your own playlists, kept on the phone (MyLists): mosaics of their records, and a new one
-        items(mine, key = { it.id }) { m ->
+        items(if (onlyLoved) mine.filter { m -> m.songs.any { it.id in lovedIds } } else mine, key = { it.id }) { m ->
             ListTile(m.name, "${m.songs.size} ${if (m.songs.size == 1) "song" else "songs"}", { pages.open(Page.Mine(m.id)) },
                 held = Held.OfList(m.name, "${m.songs.size} songs", m.songs.firstOrNull(), { pages.open(Page.Mine(m.id)) }, { m.songs })) { Mosaic(m.songs, m.name) }
         }
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "newMine") { NewMine(pages) }
         if (account != null) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "new") { NewPlaylist(null) {} }
-        items(lists, key = { it.id }) { pl ->
+        items(if (onlyLoved) lists.filter { it.id in withLoved } else lists, key = { it.id }) { pl ->
             ListTile(pl.name, "${pl.count} ${if (pl.count == 1) "song" else "songs"}", { pages.open(Page.Playlist(pl.id, pl.name)) },
                 held = Held.OfList(pl.name, "${pl.count} songs", pl.art?.let { Song("npl" + pl.id, android.net.Uri.EMPTY, pl.name, "", pl.name, "npl" + pl.id, "", 0, 1, 0, 0, art = it) },
                     { pages.open(Page.Playlist(pl.id, pl.name)) }, { Server.playlist(pl.id) })) {
@@ -3721,7 +3736,7 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
             }
         }
         // followed ones (FollowedLists), then yours on YouTube Music
-        items(followed.filter { f -> tubeLists.none { it.id == FollowedLists.idOf(f) } }, key = { "f" + it.url }) { t ->
+        items(if (onlyLoved) emptyList() else followed.filter { f -> tubeLists.none { it.id == FollowedLists.idOf(f) } }, key = { "f" + it.url }) { t ->
             ListTile(t.title, "following   youtube music", { pages.open(Page.Tube(t)) },
                 held = Held.OfList(t.title, "following", remember(t.url) { tubeFace(t) }, { pages.open(Page.Tube(t)) }, if (YouTubeMusic.available) ({ YouTubeMusic.album(t) }) else null)) {
                 val face = remember(t.url) { tubeFace(t) }
@@ -3730,7 +3745,7 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
                 else CoverOf(face, t.title, Modifier.fillMaxSize(), px = 480)
             }
         }
-        items(tubeLists.filter { it.id !in hidden }, key = { "y" + it.id }) { pl ->
+        items(if (onlyLoved) emptyList() else tubeLists.filter { it.id !in hidden }, key = { "y" + it.id }) { pl ->
             ListTile(pl.name, listOf("youtube music", pl.said.lowercase()).filter { it.isNotEmpty() }.joinToString("   "), { pages.open(Page.TubeList(pl)) },
                 held = tubeListHeld(pl, pages)) {
                 val a = remember(pl.id) { TubeAlbum("https://music.youtube.com/playlist?list=${pl.id}", pl.name, "", pl.art) }
@@ -3742,7 +3757,7 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
         }
         // the ones you've hidden, as the list view has them (2026-11-23: in the grid there was no way back to one): a dim
         // word at the foot, then them, dim, once asked for
-        val hiddenLists = tubeLists.filter { it.id in hidden }
+        val hiddenLists = if (onlyLoved) emptyList() else tubeLists.filter { it.id in hidden }
         if (hiddenLists.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "hidden") {
             Word(if (showHidden) "hide them again" else "${hiddenLists.size} hidden", pixel(12.sp, Ink.dim), Modifier.padding(vertical = 12.dp), touch = 8.dp) { showHidden = !showHidden }
         }
