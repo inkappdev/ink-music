@@ -420,11 +420,12 @@ private fun MixTile(a: TubeAlbum, onClick: () -> Unit) {
     val mark = remember(a) { TubeMixes.mark(a.title, a.art) }
     WithMenu({ listOf(listOf("open" to onClick, "play" to { playTube(a); Unit }, "shuffle" to { playTube(a, shuffle = true); Unit })) }) {
         Column(Modifier.width(170.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Ink.black)) {
+            // art, in the white look too: black behind it and its words light (a cover is as it is)
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).background(androidx.compose.ui.graphics.Color.Black)) {
                 pic?.let { Mono(it, Modifier.fillMaxSize()) }
-                BasicText(mark, style = headline(when { mark.length <= 2 -> 68.sp; mark.length <= 5 -> 36.sp; mark.length <= 7 -> 26.sp; else -> 22.sp }),
+                BasicText(mark, style = headline(when { mark.length <= 2 -> 68.sp; mark.length <= 5 -> 36.sp; mark.length <= 7 -> 26.sp; else -> 22.sp }, ON_ART),
                     modifier = Modifier.padding(start = 10.dp, top = 8.dp))
-                BasicText(a.title.uppercase(), style = headline(16.sp), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                BasicText(a.title.uppercase(), style = headline(16.sp, ON_ART), maxLines = 3, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
             }
             Spacer(Modifier.height(8.dp))
@@ -1218,3 +1219,6 @@ private fun FindsShelf(k: Finds.Kind, week: Finds.Week) {
         }
     }
 }
+
+/** Words over a cover: ink's own light, whatever the look. */
+private val ON_ART = androidx.compose.ui.graphics.Color(0xFFF1F0EC)
