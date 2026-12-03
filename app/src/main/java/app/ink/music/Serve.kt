@@ -62,7 +62,7 @@ object Serve {
     fun type(s: Song, lossless: Boolean): String = when {
         s.station -> s.mime
         s.episode -> s.mime.ifEmpty { "audio/mpeg" }
-        s.tube -> "audio/mp4"   // a speaker's is always the m4a (YouTubeMusic.stream)
+        s.tube -> Plain.cached(s.id.removePrefix("y"))?.mime ?: "audio/mp4"   // a speaker's is the m4a (YouTubeMusic.stream), or the lossless file an extension had
         s.server && lossless -> s.mime.ifEmpty { "audio/flac" }
         s.server -> "audio/mpeg"
         else -> runCatching { app?.contentResolver?.getType(s.uri) }.getOrNull() ?: "audio/flac"
@@ -72,7 +72,7 @@ object Serve {
     fun quality(s: Song, lossless: Boolean): String = when {
         s.station -> "radio"
         s.episode -> "podcast"
-        s.tube -> "aac"
+        s.tube -> Plain.cached(s.id.removePrefix("y"))?.label ?: "aac"
         s.server && !lossless -> "mp3 320"
         s.quality.isNotEmpty() -> s.quality
         else -> (runCatching { app?.contentResolver?.getType(s.uri) }.getOrNull() ?: "").substringAfter('/').removePrefix("x-")
@@ -126,8 +126,10 @@ object Serve {
     private fun plain(out: OutputStream, video: String, range: String?, head: Boolean) {
         if (!video.all { it.isLetterOrDigit() || it == '-' || it == '_' }) return status(out, 404)
         val c = app ?: return status(out, 404)
-        val f = Plain.of(c, video) ?: return status(out, 404)
-        android.util.Log.d("ink-cast", "serve: $video plain, ${f.length() / 1024} kB, ${range ?: "whole"}")
+        // the lossless file an extension had, where one was found for this receiver (Plain.resolve), else the m4a made here
+        val better = Plain.cached(video)
+        val f = better?.file ?: Plain.of(c, video) ?: return status(out, 404)
+        android.util.Log.d("ink-cast", "serve: $video ${better?.label ?: "plain"}, ${f.length() / 1024} kB, ${range ?: "whole"}")
         var from = 0L
         var to = f.length() - 1
         val partial = range?.startsWith("bytes=") == true
@@ -140,7 +142,7 @@ object Serve {
         val length = to - from + 1
         val h = StringBuilder()
             .append(if (partial) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")
-            .append("Content-Type: audio/mp4\r\nAccept-Ranges: bytes\r\nContent-Length: $length\r\n")
+            .append("Content-Type: ${better?.mime ?: "audio/mp4"}\r\nAccept-Ranges: bytes\r\nContent-Length: $length\r\n")
             .append("Access-Control-Allow-Origin: *\r\nConnection: close\r\n")
         if (partial) h.append("Content-Range: bytes $from-$to/${f.length()}\r\n")
         out.write(h.append("\r\n").toString().toByteArray())

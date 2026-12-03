@@ -22,6 +22,75 @@ import java.util.concurrent.ConcurrentHashMap
 object Plain {
     private val making = ConcurrentHashMap<String, Any>()
 
+    /** A lossless file an extension had for a song, kept for a receiver that plays lossless: what it is, and how to say it. */
+    class Found(val file: File, val mime: String, val label: String)
+    private val found = ConcurrentHashMap<String, Found>()
+    private val tried = ConcurrentHashMap.newKeySet<String>()
+
+    /** The lossless file found for a YouTube song (by its video id), if one was and it's still kept. */
+    fun cached(video: String): Found? = found[video]?.takeIf { it.file.length() > 0 }
+
+    /** Whether looking for a lossless file for this song hasn't been done yet. */
+    fun untried(s: Song) = s.tube && Extensions.available && s.id.removePrefix("y") !in tried
+
+    /**
+     * What a file is, if it's lossless: FLAC (said with its bits and kHz, "flac 24/96"), WAV, or ALAC in an MP4 (from the
+     * head of the file); null for anything else (an mp3 or AAC from an extension is no better than YouTube's own).
+     */
+    fun sniff(h: ByteArray): Pair<String, String>? {
+        fun at(i: Int, t: String) = h.size >= i + t.length && t.indices.all { h[i + it] == t[it].code.toByte() }
+        return when {
+            at(0, "fLaC") -> {
+                var label = "flac"
+                if (h.size >= 22) {
+                    fun b(i: Int) = h[i].toInt() and 0xFF
+                    val rate = (b(18) shl 12) or (b(19) shl 4) or (b(20) shr 4)
+                    val bits = (((b(20) and 1) shl 4) or (b(21) shr 4)) + 1
+                    if (rate > 0) label = "flac $bits/" + (if (rate % 1000 == 0) "${rate / 1000}" else "%.1f".format(rate / 1000.0))
+                }
+                "audio/flac" to label
+            }
+            at(0, "RIFF") && at(8, "WAVE") -> "audio/wav" to "wav"
+            at(4, "ftyp") && String(h, Charsets.ISO_8859_1).contains("alac") -> "audio/mp4" to "alac"
+            else -> null
+        }
+    }
+
+    /**
+     * A YouTube song's lossless file, if an extension has one (the same ask the player makes, at the original quality),
+     * fetched whole and kept (the last dozen) for a receiver that plays it. Blocking: the first ask finds and downloads;
+     * asked twice at once, done once; a song not found isn't looked for again. Null: none (it goes as the plain m4a).
+     */
+    fun resolve(c: Context, s: Song): Found? {
+        if (!s.tube || !Extensions.available || !Extensions.anyOn(c)) return null
+        val video = s.id.removePrefix("y")
+        cached(video)?.let { return it }
+        synchronized(making.getOrPut("x$video") { Any() }) {
+            cached(video)?.let { return it }
+            if (!tried.add(video)) return null
+            val file = File(dir(c), "$video.ext")
+            try {
+                val t0 = System.currentTimeMillis()
+                val u = Extensions.stream(c, s.uri.toString(), Extensions.Track(s.title, s.artist, s.album, s.duration, video), Quality.ORIGINAL, ahead = true)
+                    ?: return null
+                if (u.scheme == "file") File(u.path!!).copyTo(file, overwrite = true)
+                else {
+                    val conn = URL(u.toString()).openConnection() as HttpURLConnection
+                    conn.connectTimeout = 10_000; conn.readTimeout = 20_000
+                    if (conn.responseCode !in 200..299) return null
+                    conn.inputStream.use { i -> file.outputStream().use { o -> i.copyTo(o, 64 * 1024) } }
+                }
+                val head = file.inputStream().use { i -> ByteArray(4096).let { b -> b.copyOf(i.read(b).coerceAtLeast(0)) } }
+                val (mime, label) = sniff(head) ?: run { file.delete(); android.util.Log.d("ink-cast", "lossless $video: not lossless, sent as the m4a"); return null }
+                android.util.Log.d("ink-cast", "lossless $video: $label, ${file.length() / 1024} kB in ${System.currentTimeMillis() - t0} ms")
+                dir(c).listFiles { f -> f.name.endsWith(".ext") }?.sortedByDescending { it.lastModified() }?.drop(12)?.forEach { it.delete() }
+                return Found(file, mime, label).also { found[video] = it }
+            } catch (e: Exception) {
+                android.util.Log.w("ink-cast", "lossless $video: $e"); file.delete(); return null
+            }
+        }
+    }
+
     private fun dir(c: Context) = File(c.cacheDir, "speaker").apply { mkdirs() }
 
     /** Made ahead, out of sight. */

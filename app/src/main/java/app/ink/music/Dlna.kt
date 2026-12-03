@@ -113,9 +113,20 @@ object Dlna {
         override fun open() {
             Thread({
                 if (!start(0, at)) return@Thread
+                // let go only after a receiver's gone quiet a minute (not six asks: a Denon busy fetching a big lossless file
+                // answered nothing for a few seconds and the screens lost it while it kept playing, 2026-12-03)
+                var lastAnswer = SystemClock.elapsedRealtime()
                 while (open) {
                     SystemClock.sleep(1_000)
-                    if (open) runCatching { poll() }.onFailure { if (++misses > 5) { open = false; Casting.lost(this) } }
+                    if (!open) break
+                    runCatching { poll(); lastAnswer = SystemClock.elapsedRealtime() }.onFailure { e ->
+                        val quiet = SystemClock.elapsedRealtime() - lastAnswer
+                        if (++misses == 1 || misses % 15 == 0) android.util.Log.d("ink-cast", "${to.name}: no answer for ${quiet / 1000} s ($e)")
+                        if (quiet > 60_000) {
+                            android.util.Log.d("ink-cast", "${to.name}: let go, quiet for ${quiet / 1000} s")
+                            open = false; Casting.lost(this)
+                        }
+                    }
                 }
             }, "dlna ${to.name}").apply { isDaemon = true }.start()
         }
@@ -161,9 +172,16 @@ object Dlna {
             }
             if (nextSet == n) return
             nextSet = n
-            // a YouTube song's plain file made now, while this one plays (the receiver may ask for it at once: [Plain])
-            Serve.appContext()?.let { Plain.prepare(it, queue[n]) }
-            runCatching { soap("SetNextAVTransportURI", "<NextURI>${esc(urls[n])}</NextURI><NextURIMetaData>${esc(didl(queue[n], urls[n]))}</NextURIMetaData>") }
+            // a lossless file's look and download take seconds: off the polling thread, the next song handed over when it's done
+            if (lossless && Plain.untried(queue[n])) Thread({ handNext(n) }, "lossless ahead").apply { isDaemon = true }.start() else handNext(n)
+        }
+
+        /** The song `n` handed over as the next: its file made now, while this one plays (the receiver may ask for it at once). */
+        private fun handNext(n: Int) {
+            val s = queue.getOrNull(n) ?: return
+            // a lossless file from an extension where there is one (this receiver plays it), else a YouTube song's plain m4a ([Plain])
+            Serve.appContext()?.let { c -> if (!(lossless && Plain.resolve(c, s) != null)) Plain.prepare(c, s) }
+            runCatching { soap("SetNextAVTransportURI", "<NextURI>${esc(urls[n])}</NextURI><NextURIMetaData>${esc(didl(s, urls[n]))}</NextURIMetaData>") }
         }
 
         private fun state(): String = Regex("<CurrentTransportState>([^<]*)<").find(soap("GetTransportInfo", ""))?.groupValues?.get(1).orEmpty()
@@ -236,6 +254,8 @@ object Dlna {
         /** A song as DIDL-Lite, so the receiver shows its title, artist and cover. */
         private fun didl(s: Song, url: String): String {
             val art = Serve.art(s)?.let { "<upnp:albumArtURI>${esc(it)}</upnp:albumArtURI>" }.orEmpty()
+            // a lossless file from an extension, found before the song's said to be what it is (its type goes in the metadata)
+            if (lossless && s.tube) Serve.appContext()?.let { Plain.resolve(it, s) }
             val type = Serve.type(s, lossless)
             // its length and that it can be jumped about in, for a receiver that reads them (the Denon reads the file)
             val length = if (s.duration > 0) " duration=\"${clock(s.duration)}.000\"" else ""
