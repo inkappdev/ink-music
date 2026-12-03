@@ -63,7 +63,7 @@ private fun hero(size: TextUnit) = if (Hand.dots) TextStyle(fontFamily = Doto, f
 /** A share's figure: Space Mono in DOT MATRIX, Archivo Black in ink's. */
 private fun figure(size: TextUnit) = if (Hand.dots) TextStyle(fontFamily = Mono, fontSize = size, color = Ink.ink) else headline(size)
 /** A dot not lit, and Nothing's red for live (the one interrupt). */
-private val OFF = Color(0xFF262626)
+private val OFF get() = if (Ink.paper) Color(0xFFD9D8D3) else Color(0xFF262626)   // unlit dots: a step off the page either way
 private val LIVE = Color(0xFFD71921)
 
 /**
