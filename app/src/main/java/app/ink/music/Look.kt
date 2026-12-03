@@ -105,7 +105,7 @@ object Looks {
         val c = 12
         val out = Bitmap.createBitmap(n * c, n * c, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(out)
-        canvas.drawColor(Ink.black.toArgb())
+        canvas.drawColor(0xFF000000.toInt())
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         // soft dots: each dot's edge blurred, so they bleed into each other a little (2026-11-25, Bronson)
         if (soft) paint.maskFilter = android.graphics.BlurMaskFilter(c * .3f, android.graphics.BlurMaskFilter.Blur.NORMAL)
@@ -173,7 +173,7 @@ object Looks {
         val out = IntArray(n * n)
         for (y in 0 until n) for (x in 0 until n) {
             val t = (BAYER[(y and 3) * 4 + (x and 3)] + .5f) / 16
-            out[y * n + x] = if ((lum[y * n + x] - lo) / span * gain > t) on else Ink.black.toArgb()
+            out[y * n + x] = if ((lum[y * n + x] - lo) / span * gain > t) on else 0xFF000000.toInt()
         }
         return Bitmap.createBitmap(out, n, n, Bitmap.Config.ARGB_8888)
     }

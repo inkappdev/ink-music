@@ -1853,7 +1853,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                     // as it is (or in the grain), a light photo held down so the name on it reads (nameDim)
                     if (!dithered && !xray && c != null) {
                         val dim = remember(c) { nameDim(c.image) }
-                        if (dim < 1f) Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = 1f - dim)))
+                        if (dim < 1f) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 1f - dim)))
                     }
                 }
                 else Box(Modifier.size(side).align(Alignment.Center))
@@ -2496,7 +2496,7 @@ fun Dithered(photo: Song, modifier: Modifier, px: Int = 1080, print0: Print = Pr
     if (print == Print.CLEAR) return AsItIs(photo, modifier, px)
     val cover = rememberCover(photo, px)
     val density = LocalDensity.current
-    BoxWithConstraints(modifier.background(Ink.black)) {
+    BoxWithConstraints(modifier.background(androidx.compose.ui.graphics.Color.Black)) {
         val side = with(density) { maxWidth.toPx() }
         val frames by androidx.compose.runtime.produceState<List<androidx.compose.ui.graphics.ImageBitmap>?>(null, cover, print) {
             val c = cover ?: return@produceState
@@ -2544,11 +2544,11 @@ private fun Xrayed(photo: Song, modifier: Modifier, px: Int = 1080) {
     LaunchedEffect(pic) {
         if (pic != null) { if (Moves.less.value) shown.snapTo(1f) else shown.animateTo(1f, tween(600, easing = Motion.expo)) }
     }
-    Box(modifier.background(Ink.black)) {
+    Box(modifier.background(androidx.compose.ui.graphics.Color.Black)) {
         pic?.let { p ->
             Image(p, null, Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop)
             val dim = remember(p) { nameDim(p) }
-            if (dim < 1f) Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = 1f - dim)))
+            if (dim < 1f) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 1f - dim)))
         }
     }
 }
@@ -2581,7 +2581,7 @@ fun ArtistPhoto(photo: Song, modifier: Modifier) {
 @Composable
 private fun AsItIs(photo: Song, modifier: Modifier, px: Int = 1080) {
     val cover = rememberCover(photo, px)
-    Box(modifier.background(Ink.black)) {
+    Box(modifier.background(androidx.compose.ui.graphics.Color.Black)) {
         cover?.let { Image(it.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }
@@ -2590,7 +2590,7 @@ private fun AsItIs(photo: Song, modifier: Modifier, px: Int = 1080) {
 @Composable
 private fun NameOn(name: String, modifier: Modifier) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val style = headline(64.sp)
+    val style = headline(64.sp, androidx.compose.ui.graphics.Color(0xFFF1F0EC))
     BoxWithConstraints(modifier) {
         val room = with(LocalDensity.current) { (maxWidth - 40.dp).toPx() }
         val wide = remember(name, room) { measurer.measure(name.uppercase(), style, maxLines = 1, softWrap = false).size.width > room }

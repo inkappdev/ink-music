@@ -78,7 +78,7 @@ object StationSleeve {
         val dot = colorOf(id)
         val v = levels(id, cells, clear, frame)
         val out = IntArray(cells * cells) { k -> val j = k / cells; val i = k % cells
-            if (v[k] > (BAYER[(j and 3) * 4 + (i and 3)] + .5f) / 16) dot else Ink.black.toArgb() }
+            if (v[k] > (BAYER[(j and 3) * 4 + (i and 3)] + .5f) / 16) dot else 0xFF000000.toInt() }
         return Bitmap.createBitmap(out, cells, cells, Bitmap.Config.ARGB_8888)
     }
 
@@ -121,7 +121,7 @@ object StationSleeve {
         val top = px - pad - words.height
         val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        canvas.drawColor(Ink.black.toArgb())
+        canvas.drawColor(0xFF000000.toInt())
         val n = cells(px.toFloat(), px / 360f)
         canvas.drawBitmap(Bitmap.createScaledBitmap(rings(id, n, (top - pad * .4f) / px), px, px, false), 0f, 0f, null)
         canvas.save(); canvas.translate(pad, top); words.draw(canvas); canvas.restore()
