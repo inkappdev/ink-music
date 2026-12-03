@@ -346,7 +346,8 @@ object YouTubeAccount {
         val was = keptRaw(key)?.let(::artistFrom)
         if (was != null) emit(was)
         // read in the last half hour: as it is (however often it's asked; the one read then is fresh enough)
-        if (was != null && System.currentTimeMillis() - (java.io.File(dir ?: return@flow, "$key.json").lastModified()) < 30 * 60_000L) return@flow
+        // (not one with no songs: that was a page read the poor way, through a record, and it stayed so for the half hour, 2026-12-03)
+        if (was != null && was.top.isNotEmpty() && System.currentTimeMillis() - (java.io.File(dir ?: return@flow, "$key.json").lastModified()) < 30 * 60_000L) return@flow
         val found = readShared(name, id)
         if (found != null) emit(found) else if (was == null) emit(null)
     }.flowOn(Dispatchers.IO)
@@ -362,13 +363,17 @@ object YouTubeAccount {
         val d = artistReads.computeIfAbsent(key) {
             ahead.async(start = kotlinx.coroutines.CoroutineStart.LAZY) {
                 val was = keptRaw(key)?.let(::artistFrom)
-                readArtist(name, id.ifEmpty { was?.id.orEmpty() })?.also { keepRaw(key, json(it)) }
+                // a read with no songs doesn't replace one that had them
+                readArtist(name, id.ifEmpty { was?.id.orEmpty() })?.let { if (it.top.isEmpty() && was?.top?.isNotEmpty() == true) was else it.also { r -> keepRaw(key, json(r)) } }
             }
         }
         d.invokeOnCompletion { artistReads.remove(key, d) }
         d.start()
         return d.await()
     }
+
+    /** YouTube writes Star’s Revenge with a curly apostrophe; the phone's tags and the player say it straight (2026-12-03). */
+    private fun straight(s: String) = s.replace('’', '\'').replace('‘', '\'')
 
     private fun artistKey(name: String, id: String) = "artist-" + (id.ifEmpty { name.lowercase() }).replace(Regex("[^A-Za-z0-9_-]"), "_")
 
@@ -378,12 +383,12 @@ object YouTubeAccount {
         val found = runCatching {
             // by its id; else by their name (only one called just that); else through a record of theirs on the phone,
             // where the name finds someone else or no one (2026-11-16: "Ace" found Yungeen Ace; "Five-a-Side" finds Ace)
-            val page = id.ifEmpty { YouTubeMusic.artist(name)?.takeIf { it.name.equals(name, ignoreCase = true) }?.id.orEmpty() }
+            val page = id.ifEmpty { YouTubeMusic.artist(name)?.takeIf { straight(it.name).equals(straight(name), ignoreCase = true) }?.id.orEmpty() }
                 // the first found someone else: among the artists the name finds, the one called just that, its letters'
                 // case too (2026-11-18, Bronson: "mori" found Mori Calliope first, then Mori, then mori: no page at all)
                 .ifEmpty {
                     val named = runCatching { (tube ?: InnerTube()).searchItems(name, InnerTube.Kind.ARTIST, 10) }.getOrDefault(emptyList())
-                    (named.filter { it.title == name }.singleOrNull() ?: named.filter { it.title.equals(name, ignoreCase = true) }.singleOrNull())?.id.orEmpty()
+                    (named.filter { it.title == name }.singleOrNull() ?: named.filter { straight(it.title).equals(straight(name), ignoreCase = true) }.singleOrNull())?.id.orEmpty()
                 }
                 // else through a record of theirs: on the phone, or the one playing now (a YouTube song's own record)
                 .ifEmpty {
