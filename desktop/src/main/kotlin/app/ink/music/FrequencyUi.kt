@@ -295,11 +295,16 @@ private fun Pixels(tuned: Float, moving: Boolean, needle: Color, newColour: Colo
 /** One artist it found that stuck: a record of theirs you have, the dots developing first and the cover over them; their name under it. */
 @Composable
 private fun FoundTile(name: String, k: Int, side: androidx.compose.ui.unit.Dp) {
-    val song = remember(name) {
+    val own = remember(name) {
         val loved = Loved.ids.value
         (Library.songs.value + TubeAccount.liked.value).filter { it.artist.substringBefore(", ").equals(name, true) }
             .let { l -> l.firstOrNull { it.id in loved } ?: l.firstOrNull() }
     }
+    // none of theirs in the library (an artist found on YouTube): their photo from their page, read as it's needed, not a name on a plate for good
+    val page by androidx.compose.runtime.produceState<ArtistInfo?>(null, name, own == null) {
+        if (own == null) Artists.of(name).collect { if (it != null) value = it }
+    }
+    val song = own ?: page?.photo?.let { remember(it) { faceSong(name, it, photo = true) } }
     val less by Moves.less.collectAsState()
     // its turn: one after another, a beat apart
     var shown by remember { androidx.compose.runtime.mutableStateOf(less) }
