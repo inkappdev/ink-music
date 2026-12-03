@@ -817,9 +817,9 @@ private fun Scrubber(
         // automix: the song's beat over it all (BeatCounter), not in a blend (the line is the crossfader then)
         // the counter's room kept while automix has beats on, whether this song shows one or not: it coming and going moved the page
         val cx = androidx.compose.ui.platform.LocalContext.current
-        val room = remember { Crossfade.mode(cx) == Crossfade.AUTOMIX && !Crossfade.v1(cx) }
-        if (k == null) Box(Modifier.fillMaxWidth().then(if (room) Modifier.padding(bottom = 8.dp).height(19.dp) else Modifier), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            if (mix != null && mix.songId == n.song?.id && (mix.headPeriod > 0 || mix.tailPeriod > 0)) BeatCounter(mix, n, Modifier.fillMaxWidth().then(if (room) Modifier else Modifier.padding(bottom = 8.dp)))
+        val room = remember { Crossfade.mode(cx) == Crossfade.AUTOMIX }
+        if (k == null || room) Box(Modifier.fillMaxWidth().then(if (room) Modifier.padding(bottom = 8.dp).height(19.dp) else Modifier), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            if (k == null && mix != null && mix.songId == n.song?.id && (mix.headPeriod > 0 || mix.tailPeriod > 0)) BeatCounter(mix, n, Modifier.fillMaxWidth().then(if (room) Modifier else Modifier.padding(bottom = 8.dp)))
         }
         // the times at the ends, and dead centre between them what's heard; in a blend, the tempos and MIXING
         Box(Modifier.fillMaxWidth().padding(bottom = if (mix != null && (k != null || point != null)) 0.dp else 8.dp)) {
