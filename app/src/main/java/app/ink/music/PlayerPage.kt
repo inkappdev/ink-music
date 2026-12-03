@@ -1078,7 +1078,8 @@ private fun NotesBlock(text: String, modifier: Modifier) {
 }
 
 /** Whose page the song's artist opens: the record's artist, else the song's (none for a station). */
-private fun artistOf(n: Now): String? = n.song?.takeUnless { it.station || it.episode }?.let { it.albumArtist.ifBlank { it.artist } }?.takeIf { it.isNotBlank() }
+// a YouTube song: the artist it names first (its album artist is often another: a collaborator, "various artists"), so the page is the one the name on the player says
+private fun artistOf(n: Now): String? = n.song?.takeUnless { it.station || it.episode }?.let { if (it.tube) it.artist.substringBefore(", ") else it.albumArtist.ifBlank { it.artist } }?.takeIf { it.isNotBlank() }
 
 /**
  * Close, wherever there's one: the down chevron (the player's; a word there before). On a TV never the remote's: its
