@@ -225,8 +225,12 @@ object Radio {
         picks.values.forEach { p -> p.score += .5 * ((named[who(p.artist)] ?: 1) - 1) + SpotifyRadio.lean(p.artist) }
         val me = who(artist)
         val by = HashMap<String, Int>()
+        // an artist only one ear names (YouTube's radio wandering to a pop hit after a goth song, 2026-12-03) is left out
+        // while two or more ears agree on enough others to fill the batch
+        val agreed = picks.values.map { who(it.artist) }.toSet().count { (named[it] ?: 1) >= 2 }
         val chosen = picks.values.sortedByDescending { it.score }.filter { p ->
             val w = who(p.artist)
+            if (agreed >= 8 && w != me && (named[w] ?: 1) < 2) return@filter false
             if (versions.containsMatchIn(p.title) && !versions.containsMatchIn(s.title)) return@filter false
             if (key(p.title, p.artist) == key(s.title, artist)) return@filter false
             if ((by[w] ?: 0) >= (if (w == me) 1 else 2)) return@filter false
