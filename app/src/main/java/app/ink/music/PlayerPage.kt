@@ -741,7 +741,7 @@ private fun Backdrop(cover: Cover?, n: Now) {
         // exception to "no gradients" and "never a fade to black", which once turned it down; "no fades" was unreadable
         // over dots); not with black behind
         if (look != Look.PLAIN && (canvasShown || drawn != null)) Box(Modifier.fillMaxWidth().fillMaxHeight(.22f).background(
-            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = .85f), Color.Black.copy(alpha = .45f), Color.Transparent))))
+            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Ink.black.copy(alpha = .85f), Ink.black.copy(alpha = .45f), Color.Transparent))))
     }
 }
 

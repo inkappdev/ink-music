@@ -263,10 +263,10 @@ fun Modifier.feather(
         val b = (bottomSize.toPx() * bottom()).coerceIn(0f, h / 2) / h
         if (t <= 0f && b <= 0f) return@drawWithContent
         val stops = buildList {
-            add(0f to if (t > 0f) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color.Black)
-            if (t > 0f) add(t to androidx.compose.ui.graphics.Color.Black)
-            if (b > 0f) add(1f - b to androidx.compose.ui.graphics.Color.Black)
-            add(1f to if (b > 0f) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color.Black)
+            add(0f to if (t > 0f) androidx.compose.ui.graphics.Color.Transparent else Ink.black)
+            if (t > 0f) add(t to Ink.black)
+            if (b > 0f) add(1f - b to Ink.black)
+            add(1f to if (b > 0f) androidx.compose.ui.graphics.Color.Transparent else Ink.black)
         }.toTypedArray()
         drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*stops), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
     }
@@ -281,7 +281,7 @@ private fun Modifier.featherOnBlack(top: () -> Float, bottom: () -> Float, topSi
     if (h <= 0f) return@drawWithContent
     val t = (topSize.toPx() * top()).coerceIn(0f, h / 2)
     val b = (bottomSize.toPx() * bottom()).coerceIn(0f, h / 2)
-    val black = androidx.compose.ui.graphics.Color.Black
+    val black = Ink.black
     val clear = androidx.compose.ui.graphics.Color.Transparent
     if (t > 0f) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(black, clear), startY = 0f, endY = t), size = androidx.compose.ui.geometry.Size(size.width, t))
     if (b > 0f) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(clear, black), startY = h - b, endY = h),

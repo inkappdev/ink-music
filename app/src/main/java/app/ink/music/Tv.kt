@@ -241,7 +241,7 @@ fun TvFocus(content: @Composable () -> Unit) {
                     fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
                     addRect(Rect(Offset.Zero, size)); addRect(lit)
                 }
-                drawPath(rest, androidx.compose.ui.graphics.Color.Black.copy(alpha = dim))
+                drawPath(rest, Ink.black.copy(alpha = dim))
             }
         }
     }

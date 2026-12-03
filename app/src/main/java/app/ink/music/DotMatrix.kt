@@ -139,7 +139,7 @@ fun numeral(style: androidx.compose.ui.text.TextStyle) =
 fun DotPrint(photo: Song, modifier: androidx.compose.ui.Modifier, px: Int = 1080, soft: Boolean = false) {
     val cover = rememberCover(photo, px)
     val density = androidx.compose.ui.platform.LocalDensity.current
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.background(Ink.black)) {
         val w = with(density) { maxWidth.toPx() }; val h = with(density) { maxHeight.toPx() }
         // about 26 dots across, 3 to 7 dp apart: a small tile still reads, a big one keeps big dots
         val step = (minOf(w, h) / 26f).coerceIn(with(density) { 3.dp.toPx() }, with(density) { 7.dp.toPx() })

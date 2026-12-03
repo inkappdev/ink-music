@@ -229,7 +229,7 @@ private fun Slot(s: DialedIn.Slot, song: Song?, lit: Boolean, onClick: () -> Uni
     // read every second or so while listen was open, 2026-11-18)
     val info by remember(wantFace, s.artist) { if (wantFace) YouTubeAccount.artist(s.artist) else kotlinx.coroutines.flow.flowOf(null) }.collectAsState(null)
     val face = (if (wantFace) info?.photo?.let { photoSong(s.artist, it) } else null) ?: song
-    Box(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds().background(Color.Black)
+    Box(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds().background(Ink.black)
         .combinedClickable(remember { MutableInteractionSource() }, indication = null,
             onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onHold() }, onClick = felt(then = onClick))) {
         if (face != null) {
@@ -239,7 +239,7 @@ private fun Slot(s: DialedIn.Slot, song: Song?, lit: Boolean, onClick: () -> Uni
                 cover?.let { c ->
                     val k = remember(c) { nameDim(c.image) }
                     Image(c.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 1f - k)))
+                    Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = 1f - k)))
                 }
             } else Mono(face, Modifier.fillMaxSize())
         }

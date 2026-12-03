@@ -102,7 +102,7 @@ fun FlipLayer() {
                 val v = if (!run.opening) ((p.value * 1.25f - dd) / .25f).coerceIn(0f, 1f) else 1f
                 if (v <= 0f) continue
                 // the front lit in ink, black once a cell's whole
-                val colour = if (v >= 1f) androidx.compose.ui.graphics.Color.Black else Ink.ink.copy(alpha = .35f + .65f * v)
+                val colour = if (v >= 1f) Ink.black else Ink.ink.copy(alpha = .35f + .65f * v)
                 val s = pitch * (if (v >= 1f) 1.02f else v * .9f)
                 if (dots && v < 1f) drawCircle(colour, s / 2, c)
                 else drawRect(colour, Offset(c.x - s / 2, c.y - s / 2), Size(s, s))

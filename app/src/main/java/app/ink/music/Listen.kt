@@ -687,7 +687,7 @@ private fun MixTile(l: TubeList, onClick: () -> Unit) {
     }
     val mark = remember(l) { TubeMixes.mark(l.name, l.art) }
     Column(Modifier.width(140.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).background(androidx.compose.ui.graphics.Color.Black)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Ink.black)) {
             face?.let { Mono(it, Modifier.fillMaxSize()) }
             BasicText(mark, style = headline(when { mark.length <= 2 -> 56.sp; mark.length <= 5 -> 30.sp; mark.length <= 7 -> 22.sp; else -> 18.sp }),
                 modifier = Modifier.padding(start = 8.dp, top = 6.dp))

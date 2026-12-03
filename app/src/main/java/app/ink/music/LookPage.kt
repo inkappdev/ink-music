@@ -120,6 +120,9 @@ fun LookPage(pages: Pages) {
             SettingRow("PROGRESS LINE", if (low) "bottom" else "cover", opened, "on the cover's top edge, or at the bottom with the controls") {
                 Pick(listOf("cover" to !low, "bottom" to low)) { PlayerRoom.setLow(ctx, it == 1) }
             }
+            SettingRow("BACKGROUND", if (Ink.paper) "white" else "black", opened, "white behind, black words, the covers as they are; ink music starts over") {
+                Pick(listOf("black" to !Ink.paper, "white" to Ink.paper)) { Paper.set(ctx, it == 1) }
+            }
             Group("LYRICS")
             val source by Lyrics.source.collectAsState()
             SettingRow("SOURCE", source, opened, "where the words are looked for first; the others follow when it has none") {
