@@ -189,3 +189,14 @@ fun faceSong(name: String, face: String, photo: Boolean = false) = Song(
     id = (if (photo) "yphoto:" else "yface:") + name, path = "", title = name, artist = name, album = name,
     albumId = (if (photo) "photo:" else "face:") + name, albumArtist = name, duration = 0, disc = 1, track = 0, year = 0, art = face,
 )
+
+/**
+ * An artist's photo as a song-shaped picture: the one already known, else read from their page as it's needed (so a tile
+ * for someone with nothing of theirs here isn't a name on a plate for good). Null while it's read, or if they've none.
+ */
+@androidx.compose.runtime.Composable
+fun rememberFace(name: String, known: String?): Song? {
+    val page = androidx.compose.runtime.produceState<ArtistInfo?>(null, name, known) { if (known == null) Artists.of(name).collect { if (it != null) value = it } }.value
+    val photo = known ?: page?.photo
+    return androidx.compose.runtime.remember(name, photo) { photo?.let { faceSong(name, it, photo = true) } }
+}

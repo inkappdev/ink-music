@@ -426,7 +426,7 @@ fun NewToYou(open: (Page) -> Unit) {
             itemsIndexed(list, key = { _, n -> n.artist.name }) { _, n ->
                 Column(Modifier.width(150.dp).clickable(remember { MutableInteractionSource() }, indication = null,
                     onClick = felt { open(Page.Artist(n.artist.name, n.artist.id)) })) {
-                    val face = remember(n) { n.artist.face?.let { faceSong(n.artist.name, it, photo = true) } }
+                    val face = rememberFace(n.artist.name, n.artist.face)
                     if (face != null) Dithered(face, Modifier.fillMaxWidth().aspectRatio(1f), px = 300)
                     else Box(Modifier.fillMaxWidth().aspectRatio(1f)) { NameCover(n.artist.name, 150.dp) }
                     Spacer(Modifier.height(8.dp))

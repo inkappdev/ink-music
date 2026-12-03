@@ -444,7 +444,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     }
     if (tubeArtists.isNotEmpty()) sections["tubeArtists"] = {
         Label("your artists on youtube music")
-        Shelf(tubeArtists) { a -> Tile(null, a.name, "artist", face = a.face, held = { Held.artist(a.name, a.face?.let { faceSong(a.name, it) }) }) { pages.open(Page.TubeArtist(a)) } }
+        Shelf(tubeArtists) { a -> Tile(null, a.name, "artist", face = a.face, lookup = true, held = { Held.artist(a.name, a.face?.let { faceSong(a.name, it) }) }) { pages.open(Page.TubeArtist(a)) } }
     }
     if (uTubeRecords.isNotEmpty()) sections["tubeRecords"] = {
         Label("your records on youtube music")
@@ -702,9 +702,13 @@ private fun MixTile(l: TubeList, onClick: () -> Unit) {
 /** A tile: a cover (or an artist's photo), a name big, a word small; numbered on a chart. */
 @Composable
 internal fun Tile(song: Song?, name: String, said: String, face: String? = null, number: Int? = null, dither: Boolean = false,
-                  held: (() -> Unit)? = null, onClick: () -> Unit) {
+                  held: (() -> Unit)? = null, lookup: Boolean = false, onClick: () -> Unit) {
+    // an artist with no face given (`lookup`): their photo read from their page as it's needed, not a name on a plate for good
+    val found by androidx.compose.runtime.produceState<String?>(null, name, face, lookup) {
+        if (lookup && face == null && song == null) YouTubeAccount.artist(name).collect { p -> p?.photo?.let { value = it } }
+    }
     // the whole song, not its id: one whose cover arrives later keeps its id (INK's club tracks stayed gray, found)
-    val shown = remember(song, face) { if (face != null) faceSong(name, face) else song }
+    val shown = remember(song, face, found) { (face ?: found)?.let { faceSong(name, it) } ?: song }
     // held: a song's or an artist's options from the foot (Held); a station, nothing
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val tv = onTv()

@@ -1032,7 +1032,7 @@ fun NewToYouShelf(pages: Pages) {
         Spacer(Modifier.weight(1f))
         Word("station", pixel(12.sp), Modifier.padding(end = 20.dp), touch = 8.dp) { Discover.station() }
     }
-    Shelf(list) { n -> Tile(null, n.artist.name, "via ${n.via.lowercase()}", face = n.artist.face, dither = true,
+    Shelf(list) { n -> Tile(null, n.artist.name, "via ${n.via.lowercase()}", face = n.artist.face, dither = true, lookup = true,
         held = { Held.artist(n.artist.name, n.artist.face?.let { faceSong(n.artist.name, it) }) }) { pages.open(Page.TubeArtist(n.artist)) } }
 }
 
