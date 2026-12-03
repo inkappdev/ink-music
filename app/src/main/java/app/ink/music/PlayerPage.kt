@@ -813,13 +813,13 @@ private fun Scrubber(
                     onDragCancel = { scrub.at = null },
                 ) { c, _ -> c.consume(); if (duration > 0) scrub.at = where(c.position.x, size.width) }
             }
-            .padding(top = if (low) REACH + 10.dp else REACH),
+            .padding(top = if (low) REACH + 4.dp else REACH),
     ) {
         // automix: the song's beat over it all (BeatCounter), not in a blend (the line is the crossfader then)
         // the counter's room kept while automix has beats on, whether this song shows one or not: it coming and going moved the page
         val cx = androidx.compose.ui.platform.LocalContext.current
         val room = remember { Crossfade.mode(cx) == Crossfade.AUTOMIX }
-        if (k == null || room) Box(Modifier.fillMaxWidth().then(if (room) Modifier.padding(bottom = 8.dp).height(19.dp) else Modifier), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        if (k == null || room) Box(Modifier.fillMaxWidth().then(if (room) Modifier.padding(bottom = 4.dp).height(16.dp) else Modifier), contentAlignment = androidx.compose.ui.Alignment.Center) {
             if (k == null && mix != null && mix.songId == n.song?.id && (mix.headPeriod > 0 || mix.tailPeriod > 0)) BeatCounter(mix, n, Modifier.fillMaxWidth().then(if (room) Modifier else Modifier.padding(bottom = 8.dp)))
         }
         // the times at the ends, and dead centre between them what's heard; in a blend, the tempos and MIXING
@@ -845,7 +845,7 @@ private fun Scrubber(
         val thick by animateDpAsState(if (held) maxOf(line, 4.dp) else line,
             tween(if (held) Motion.ENTER else Motion.EXIT, easing = Motion.expo), label = "line")
         val blend = k != null && mix != null
-        Box(Modifier.fillMaxWidth().padding(top = if (low) 6.dp else 0.dp, bottom = if (low) 8.dp else 0.dp).height(line + if (blend || point != null) 8.dp else 0.dp)) {
+        Box(Modifier.fillMaxWidth().padding(top = if (low) 2.dp else 0.dp, bottom = if (low) 6.dp else 0.dp).height(line + if (blend || point != null) 8.dp else 0.dp)) {
             val grow = Modifier.align(androidx.compose.ui.Alignment.BottomStart)
                 .wrapContentHeight(androidx.compose.ui.Alignment.Bottom, unbounded = true)
             if (k != null && mix != null) MixBar(mix, k, old, new, thick, grow)
