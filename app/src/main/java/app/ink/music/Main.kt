@@ -1904,35 +1904,35 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
             item { Spacer(Modifier.height(18.dp)) }
         }
         if (top.isNotEmpty()) {
-            item { Label("top songs") }
+            item(key = "top-label") { Box(rise()) { Label("top songs") } }
             // a chart: the place big beside each
-            itemsIndexed(top, key = { _, s -> "t" + s.id }) { n, s -> Box(Modifier.cascade(n + 1)) {
+            itemsIndexed(top, key = { _, s -> "t" + s.id }) { n, s -> Box(rise().cascade(n + 1)) {
                 Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText("${n + 1}", style = headline(34.sp), modifier = Modifier.width(48.dp))
                     // no times in the chart: YouTube's five come without one, the rest with (2026-11-09: only the sixth said)
                     Box(Modifier.weight(1f)) { SongRow(s.copy(duration = 0), pages = pages) { Playback.play(top, n) } }
                 }
             }}
-            item { Spacer(Modifier.height(10.dp)) }
+            item(key = "top-end") { Spacer(Modifier.height(10.dp)) }
         }
-        if (records.isNotEmpty() || tubeAlbums.isNotEmpty()) item {
+        if (records.isNotEmpty() || tubeAlbums.isNotEmpty()) item(key = "records") { Column(rise()) {
             Label("records")
             LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(shelf, key = ::shelfKey) { r -> ShelfTile(r, 150.dp) }
             }
             Spacer(Modifier.height(18.dp))
-        }
+        } }
         singlesNewest.takeIf { it.isNotEmpty() }?.let { singles ->
-            item {
+            item(key = "singles") { Column(rise()) {
                 Label("singles and eps")
                 LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(singles, key = { it.url }) { r -> TubeTile(r, Modifier.width(130.dp), said = r.dated.ifEmpty { "single" }) { pages.open(Page.Tube(r)) } }
                 }
                 Spacer(Modifier.height(18.dp))
-            }
+            } }
         }
         // their music videos (MusicVideos: the full build's), newest first
-        if (i != null && i.id.startsWith("UC")) item(key = "videos") { ArtistVideos(name, i.id, pages) }
+        if (i != null && i.id.startsWith("UC")) item(key = "videos") { Box(rise()) { ArtistVideos(name, i.id, pages) } }
         // what's said of them: four lines, a tap for the rest
         // with no bio anywhere, a line ink writes from what it knows (Bio.facts): never an empty space
         (i?.about?.let { Bio.of(it) }?.takeIf { it.first.isNotEmpty() } ?: i?.let { info ->
@@ -3614,6 +3614,16 @@ private fun lovedLists(lists: List<Server.Playlist>, lovedIds: Set<String>, only
     androidx.compose.runtime.produceState(emptySet<String>(), lists, lovedIds, only) {
         if (only) value = lists.filter { pl -> runCatching { Server.playlist(pl.id) }.getOrDefault(emptyList()).any { it.id in lovedIds } }.map { it.id }.toSet()
     }.value
+
+/**
+ * What arrives late on a page (the artist's top songs, records...) fades in as it's read, and what's under it slides down
+ * to make room as the curve has it, instead of snapping; none of it with less motion.
+ */
+@Composable
+private fun androidx.compose.foundation.lazy.LazyItemScope.rise(): Modifier =
+    if (Moves.less.collectAsState().value) Modifier else Modifier.animateItem(
+        fadeInSpec = tween(Motion.ENTER, easing = Motion.expo), fadeOutSpec = null, placementSpec = tween(Motion.ENTER, easing = Motion.expo),
+    )
 
 /** Lists as a list or a grid, and "loved": three words, the ones chosen lit. */
 @Composable
