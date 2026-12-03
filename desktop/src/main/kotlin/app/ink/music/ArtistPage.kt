@@ -128,7 +128,7 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
             // as it is (or in the grain), a light photo held down so the name over its foot reads (nameDim)
             if (extra == null && !dithered && !xray && c != null) {
                 val dim = remember(c) { nameDim(c.image) }
-                if (dim < 1f) Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = 1f - dim)))
+                if (dim < 1f) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 1f - dim)))
             }
         } else Box(Modifier.size(side))
     }
@@ -430,7 +430,7 @@ fun Dithered(photo: Song, modifier: Modifier, px: Int = 1080, print: Print = Pri
     }
     val cover = rememberCover(photo, px)
     val density = LocalDensity.current
-    BoxWithConstraints(modifier.background(Ink.black)) {
+    BoxWithConstraints(modifier.background(androidx.compose.ui.graphics.Color.Black)) {
         val side = with(density) { maxOf(maxWidth, maxHeight).toPx() }
         // whole pixels to a dot at this zoom, and as many dots as cover the tile (Dither.cells)
         val (cell, dots) = remember(side, density.density) { Dither.cells(side, density.density) }
@@ -505,7 +505,7 @@ fun Looked(photo: Song, look: Look, modifier: Modifier, px: Int = 1080) {
 @Composable
 private fun AsItIs(photo: Song, modifier: Modifier, px: Int = 1080) {
     val cover = rememberCover(photo, px)
-    Box(modifier.background(Ink.black)) { cover?.let { Image(it.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+    Box(modifier.background(androidx.compose.ui.graphics.Color.Black)) { cover?.let { Image(it.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
 }
 
 private val SONGS = 720.dp
@@ -535,11 +535,11 @@ fun Xrayed(photo: Song, modifier: Modifier) {
     }
     val shown = remember(photo.id) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(pic) { if (pic != null) { if (Moves.less.value) shown.snapTo(1f) else shown.animateTo(1f, androidx.compose.animation.core.tween(600, easing = Motion.expo)) } }
-    Box(modifier.background(Ink.black)) {
+    Box(modifier.background(androidx.compose.ui.graphics.Color.Black)) {
         pic?.let { p ->
             androidx.compose.foundation.Image(p, null, Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
             val dim = remember(p) { nameDim(p) }
-            if (dim < 1f) Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = 1f - dim)))
+            if (dim < 1f) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 1f - dim)))
         }
     }
 }

@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** A dot not lit, and Nothing's red for live (DOT MATRIX's one interrupt). */
-private val OFF = Color(0xFF262626)
+private val OFF get() = if (Ink.paper) Color(0xFFD9D8D3) else Color(0xFF262626)
 private val LIVE = Color(0xFFD71921)
 
 /**

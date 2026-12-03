@@ -46,15 +46,17 @@ import kotlinx.coroutines.flow.collectLatest
 
 // The look: black, warm white ink, brightness for selection, album art the only colour.
 object Ink {
-    val black = Color.Black
-    val ink = Color(0xFFF1F0EC)
+    /** The white look (#10, 2026-12-03, as the phone's): paper behind, black words; the covers as they are. Live. */
+    var paper by androidx.compose.runtime.mutableStateOf(false)
+    val black get() = if (paper) Color(0xFFF1F0EC) else Color.Black
+    val ink get() = if (paper) Color(0xFF0A0A0A) else Color(0xFFF1F0EC)
     /** Bright light (the light sensor: sunlight): the dim words a step brighter, so they read outdoors. */
     var sun by androidx.compose.runtime.mutableStateOf(false)
     // 55% and 17% till 2026-10-27: the off words couldn't be read outside
     val mid get() = ink.copy(alpha = if (sun) .85f else .70f)   // hover / secondary
     val dim get() = ink.copy(alpha = if (sun) .55f else .35f)   // unselected
-    val line = ink.copy(alpha = .12f)  // hairlines
-    val plate = Color(0xFF141414)
+    val line get() = ink.copy(alpha = .12f)  // hairlines
+    val plate get() = if (paper) Color(0xFFE4E3DE) else Color(0xFF141414)
 }
 
 // Two fonts, never a third: Archivo Black UPPERCASE, Silkscreen lowercase.

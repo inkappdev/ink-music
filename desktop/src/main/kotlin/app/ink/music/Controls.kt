@@ -258,7 +258,7 @@ fun Pixel(rows: List<String>, name: String, colour: Color, modifier: Modifier = 
 /** What a control does, said beside the mouse ([Pixel]). */
 @Composable
 private fun Said(name: String) = Box(
-    Modifier.background(Color.Black).border(1.dp, Ink.line).padding(horizontal = 8.dp, vertical = 5.dp),
+    Modifier.background(Ink.black).border(1.dp, Ink.line).padding(horizontal = 8.dp, vertical = 5.dp),
 ) { BasicText(name.lowercase(), style = pixel(12.sp, Ink.ink)) }
 
 /** One step up ink's brightness: off (35%) to 70%, 70% to ink. */

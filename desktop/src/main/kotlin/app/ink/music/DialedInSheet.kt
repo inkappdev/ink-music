@@ -211,7 +211,7 @@ private fun Slot(s: DialedIn.Slot, song: Song?, lit: Boolean, big: Boolean, scop
                     val k = remember(c) { nameDim(c.image) }
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = colour }) {
                         Image(c.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = 1f - k)))
+                        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 1f - k)))
                     }
                 }
             }

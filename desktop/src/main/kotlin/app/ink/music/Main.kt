@@ -202,9 +202,10 @@ fun main() {
             // never dragged smaller than the rail, a page and the now column
             window.minimumSize = java.awt.Dimension(Placed.LEAST.width.value.toInt(), Placed.LEAST.height.value.toInt())
             Win.window = window
+            // the window's own color follows the look (a resize shows it before the content draws)
+            LaunchedEffect(Ink.paper) { window.background = java.awt.Color(if (Ink.paper) 0xF1F0EC else 0) }
             LaunchedEffect(Unit) {
                 window.minimumSize = java.awt.Dimension(720, 520)
-                window.background = java.awt.Color.BLACK
                 // a black window: the title bar goes, the content runs under the traffic lights
                 window.rootPane.putClientProperty("apple.awt.fullWindowContent", true)
                 window.rootPane.putClientProperty("apple.awt.transparentTitleBar", true)

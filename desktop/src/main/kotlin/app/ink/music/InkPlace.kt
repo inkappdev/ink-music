@@ -217,7 +217,7 @@ fun WeekCover(w: Weekly.Week, modifier: Modifier) = if (w.tape) Tape(w, modifier
  */
 @Composable
 fun Tape(w: Weekly.Week, modifier: Modifier) {
-    BoxWithConstraints(modifier.background(Ink.black)) {
+    BoxWithConstraints(modifier.background(androidx.compose.ui.graphics.Color.Black)) {
         val side = maxWidth
         val cell = side / 5
         val px = with(androidx.compose.ui.platform.LocalDensity.current) { cell.roundToPx() }
@@ -240,7 +240,7 @@ fun Tape(w: Weekly.Week, modifier: Modifier) {
 /** Four of a week's covers in the dither, two by two, edge to edge: ink weekly's own cover (the phone's). */
 @Composable
 fun Mosaic(songs: List<Song>, modifier: Modifier) {
-    BoxWithConstraints(modifier.background(Ink.black)) {
+    BoxWithConstraints(modifier.background(androidx.compose.ui.graphics.Color.Black)) {
         val cell = maxWidth / 2
         val px = with(androidx.compose.ui.platform.LocalDensity.current) { cell.roundToPx() }
         val four = songs.distinctBy { it.art ?: it.albumId }.take(4)

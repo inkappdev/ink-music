@@ -1112,6 +1112,9 @@ private fun LookSetting(opened: Opened) {
     SettingRow("ARTIST PAGES", if (artistVideo) "video" else "photo", opened, "their photo, or their moving one where apple music has one") {
         Pick(listOf("video" to artistVideo, "photo" to !artistVideo)) { Moving.set(artistVideo = it == 0) }
     }
+    SettingRow("BACKGROUND", if (Ink.paper) "white" else "black", opened, "white behind, black words, the covers as they are") {
+        Pick(listOf("black" to !Ink.paper, "white" to Ink.paper)) { Ink.paper = it == 1; LookFile.save() }
+    }
     SettingRow("THE NAME", if (names) "moving" else "still", opened, "the big artist names along the player's foot and on their pages") {
         Pick(listOf("moving" to names, "still" to !names)) { Marquees.set(it == 0) }
     }
