@@ -1,0 +1,6 @@
+- Playlist pages: a small cover at the left, the name beside it, extras behind "more"
+- An artist's "on playlists" shelf also shows the playlists they're on at Spotify, one of each in turn
+- Automix v2 remembers each song's beat, so a song heard twice costs nothing
+- Crossfade and automix v1 no longer run the beat model on every song: the phone stays cool
+- Your phone has stopped keeping us warm. It says thanks, but it prefers room temperature
+- Offer your seat to someone who looks tired
