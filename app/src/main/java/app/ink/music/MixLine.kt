@@ -114,6 +114,16 @@ fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: 
         val y = size.height - line.toPx()
         val w = size.width
         val cut = w * cutFrac
+        // DOT MATRIX: round dots as the plain line has them (DotLine), the ones past the mix point dimmer
+        if (Hand.dots) {
+            val d = maxOf(line.toPx(), 3.dp.toPx()); val r = d / 2; val step = d * 1.8f
+            for (i in 0..(w / step).toInt().coerceAtLeast(1)) {
+                val x = (i * step + r).coerceAtMost(w - r)
+                drawCircle(if (x > cut) Ink.dim else if (x / w <= frac) accent else Ink.line, r, Offset(x, size.height - r))
+            }
+            drawRect(lerp(Ink.mid, Ink.ink, .5f), Offset(cut - 1.dp.toPx() / 2, size.height - d - 5.dp.toPx()), Size(1.dp.toPx(), 5.dp.toPx() + d))
+            return@Canvas
+        }
         drawRect(Ink.line, Offset(0f, y), Size(cut, line.toPx()))
         drawRect(accent, Offset(0f, y), Size(w * frac.coerceAtMost(cutFrac), line.toPx()))
         // past the mix point: dotted

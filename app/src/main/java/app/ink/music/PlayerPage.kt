@@ -858,7 +858,8 @@ private fun Scrubber(
                 // bottom-aligned as the line is, then dropped half the difference: centred on the line wherever the box's room falls
                 Row(Modifier.fillMaxWidth().wrapContentHeight(androidx.compose.ui.Alignment.Bottom, unbounded = true).offset(y = (grab - thick) / 2)) {
                     if (frac > 0f) Spacer(Modifier.weight(frac))
-                    Box(Modifier.width(3.dp).height(grab).background(Ink.ink))
+                    if (Hand.dots) Box(Modifier.size(grab * .6f).background(Ink.ink, androidx.compose.foundation.shape.CircleShape))   // DOT MATRIX: a dot, not a bar
+                    else Box(Modifier.width(3.dp).height(grab).background(Ink.ink))
                     if (frac < 1f) Spacer(Modifier.weight(1f - frac))
                 }
             }
