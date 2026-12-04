@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.foundation.layout.navigationBars
 import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import android.Manifest
@@ -574,12 +575,34 @@ private fun App() {
             else if (!stopping && !sideways() && !playingNow && elsewhere != null) Box(if (onTv()) Modifier.covered(playerUp) else Modifier) { RemoteMini(frost, elsewhere, onOpen = { remoteUp = true }) }
             else if (!stopping && !sideways() && (!onTv() || playingNow)) Box(if (onTv()) Modifier.covered(playerUp) else Modifier) { MiniPlayer(frost, onOpen = { playerUp = true }) }
         }
+        // the mini player's card grows into the player and sinks back into it (the soft look, 2026-12-04): the page is
+        // clipped to a rounded box that opens from the card's place to the whole screen, its words coming in as it goes
+        val grow by androidx.compose.animation.core.animateFloatAsState(if (playerUp) 1f else 0f, tween(if (playerUp) Motion.ENTER + 80 else Motion.EXIT + 40, easing = Motion.expo), label = "grow")
+        val lessMotion by Moves.less.collectAsState()
         androidx.compose.animation.AnimatedVisibility(
             playerUp,
-            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+            enter = if (stopping || lessMotion) slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)) else androidx.compose.animation.EnterTransition.None,
             exit = if (stopping) slideOutVertically(tween(STOP_MS, easing = Motion.expo)) { it } + fadeOut(tween(STOP_MS, delayMillis = STOP_MS / 2))
-                else slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
-        ) { PlayerPage(onClose = { playerUp = false }, onOpen = { playerUp = false; pages.open(it); if (it == Page.Find) OnAirSong.take()?.let { q -> pages.query = q } }, onStop = { stopping = true; playerUp = false }) }
+                else if (lessMotion) slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo))
+                else fadeOut(tween(Motion.EXIT + 40, easing = Motion.expo)),
+        ) {
+            val morph = !lessMotion && !stopping
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val g = if (morph) grow else 1f
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                val cardTop = maxHeight - foot - 12.dp - 100.dp
+                Box(Modifier
+                    .padding(start = (12 * (1 - g)).dp, end = (12 * (1 - g)).dp, top = cardTop * (1 - g), bottom = (foot + 12.dp) * (1 - g))
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape((28 * (1 - g)).dp))
+                    .background(Ink.black)
+                ) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (morph) ((g - .25f) / .75f).coerceIn(0f, 1f) else 1f }) {
+                        PlayerPage(onClose = { playerUp = false }, onOpen = { playerUp = false; pages.open(it); if (it == Page.Find) OnAirSong.take()?.let { q -> pages.query = q } }, onStop = { stopping = true; playerUp = false })
+                    }
+                }
+            }
+        }
         val remote = Everywhere.remote.collectAsState().value
         LaunchedEffect(remote == null) { if (remote == null) remoteUp = false }
         androidx.compose.animation.AnimatedVisibility(
