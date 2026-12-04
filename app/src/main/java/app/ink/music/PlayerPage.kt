@@ -1577,6 +1577,8 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
         }
         // the steps that touched it (amber): what the verdict names, found by the step they sit on
         val touching = buildSet {
+            // "close": the same rate, but android's mixer and volume are still in the way
+            if (h != null && n.device.isEmpty() && h.slot == 0 && verdict.startsWith("close")) add("android")
             if (h != null && n.device.isEmpty()) {
                 if (!exactOn && h.gain != null && h.gain != 0f) add("even volume")
                 if (h.eq.isNotEmpty()) add("equalizer")
