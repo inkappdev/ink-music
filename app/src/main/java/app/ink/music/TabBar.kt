@@ -132,12 +132,12 @@ private fun BarWord(word: String, lit: Boolean, modifier: Modifier, glyph: List<
         contentAlignment = Alignment.Center,
     ) {
         val color = if (lit) Ink.ink else Ink.mid
-        if (glyph == null) BasicText(word, style = pixel(14.sp, color), maxLines = 1)
+        if (glyph == null) BasicText(word.place(), style = pixel(14.sp, color), maxLines = 1)
         // the glyph over its name, small (as Prism's bar has); the place you're on lit
         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Sprite(glyph, color, 3.dp)
             androidx.compose.foundation.layout.Spacer(Modifier.height(5.dp))
-            BasicText(word, style = pixel(12.sp, color), maxLines = 1)
+            BasicText(word.place(), style = pixel(12.sp, color), maxLines = 1)
         }
     }
 }

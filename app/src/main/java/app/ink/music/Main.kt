@@ -1064,7 +1064,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.animation.AnimatedContent(tab, label = "place",
                     transitionSpec = { androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)) togetherWith androidx.compose.animation.fadeOut(tween(Motion.EXIT)) },
-                ) { t -> BasicText(t.head(), style = headline(26.sp)) }
+                ) { t -> BasicText(t.place().head(), style = headline(26.sp)) }
                 // the menu's chevron: down while shut, up while open (none with the bar along the bottom)
                 if (tv || !atBottom) {
                 Spacer(Modifier.width(10.dp))
@@ -1128,7 +1128,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
         ) {
             tabs.forEachIndexed { i, t ->
                 // a TV's screen is short: the places a size smaller, so all of them and settings sit above the mini player
-                Word(t.head(), headline(if (tv) 32.sp else 48.sp, if (t == tab) Ink.ink else Ink.mid), Modifier.arrive(i, menu).then(if (t == tab) Modifier.tvFirst() else Modifier), touch = 4.dp) {
+                Word(t.place().head(), headline(if (tv) 32.sp else 48.sp, if (t == tab) Ink.ink else Ink.mid), Modifier.arrive(i, menu).then(if (t == tab) Modifier.tvFirst() else Modifier), touch = 4.dp) {
                     menu = false
                     if (tv) tab = t
                     else scope.launch { pager.animateScrollToPage(i, animationSpec = tween(Motion.ENTER, easing = Motion.expo)) }
@@ -3778,15 +3778,28 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.rise(): Modifier =
         fadeInSpec = tween(Motion.ENTER, easing = Motion.expo), fadeOutSpec = null, placementSpec = tween(Motion.ENTER, easing = Motion.expo),
     )
 
-/** Lists as a list or a grid, and "loved": three words, the ones chosen lit. */
+/**
+ * The playlists tab's top (2026-12-04), as the other library tabs': how many in big dots, "loved" beside it, and under them
+ * list or grid as one pill.
+ */
 @Composable
 private fun ListsView() {
     val ctx = LocalContext.current
     val grid by ListsGrid.on.collectAsState()
-    Row(Modifier.padding(bottom = 10.dp)) {
-        Word("list", pixel(14.sp, if (!grid) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 8.dp) { ListsGrid.set(ctx, false) }
-        Word("grid", pixel(14.sp, if (grid) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 8.dp) { ListsGrid.set(ctx, true) }
-        Word("loved", pixel(14.sp, if ("lists" in LovedOnly.tabs.collectAsState().value) Ink.ink else Ink.dim), touch = 8.dp) { LovedOnly.flip("lists") }
+    val lists by Server.playlists.collectAsState()
+    val mine by MyLists.all.collectAsState()
+    val tubeLists by YouTubeAccount.playlists.collectAsState()
+    val only by LovedOnly.tabs.collectAsState()
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    Column(Modifier.padding(bottom = 6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
+            BasicText("${lists.size + mine.size + tubeLists.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+            val loved = "lists" in only
+            BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
+                modifier = Modifier.padding(bottom = 6.dp).clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip("lists") }).padding(horizontal = 16.dp, vertical = 11.dp))
+        }
+        Segments(listOf("list", "grid"), if (grid) 1 else 0) { ListsGrid.set(ctx, it == 1) }
     }
 }
 
@@ -4505,7 +4518,7 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
             var focused by remember { mutableStateOf(false) }
             // resting on a place a moment shows it; passing through doesn't
             LaunchedEffect(focused) { if (focused && t != tab) { delay(350); onPlace(t) } }
-            Word(t.head(), headline(21.sp, if (t == tab) Ink.ink else Ink.mid),
+            Word(t.place().head(), headline(21.sp, if (t == tab) Ink.ink else Ink.mid),
                 Modifier.railItem(i, home = t == tab).then(if (t == tab) Modifier.tvFirst() else Modifier)
                     .onFocusChanged { focused = it.isFocused }.padding(vertical = 1.dp), touch = 4.dp) { into(t) }
         }

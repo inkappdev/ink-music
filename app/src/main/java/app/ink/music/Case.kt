@@ -56,3 +56,6 @@ fun BasicText(
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
 ) = androidx.compose.foundation.text.BasicText(text, modifier, style, onTextLayout, overflow, softWrap, maxLines, minLines)
+
+/** A place as it's said: "lists" is called playlists (2026-12-04); its key stays "lists". */
+fun String.place(): String = if (this == "lists") "playlists" else this
