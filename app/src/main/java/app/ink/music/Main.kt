@@ -109,6 +109,8 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -872,27 +874,44 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
             "radio" -> RadioPlace(pages, pad, radioGrid)
             // podcasts, beside radio: find a show, the new episodes of yours, your shows
             "podcasts" -> PodcastsPlace(pages, pad, podcastGrid)
-            "albums" -> LazyVerticalGrid(
+            "albums" -> {
+              // a letter (or year) heading where each group begins, found once per order: the rail's way to them
+              val byLetter = rc.sort == Sort.AZ || rc.sort == Sort.ARTIST
+              val letterOf = { a: Album -> (if (rc.sort == Sort.ARTIST) a.artist else a.title).trim().firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() }?.toString() ?: "#" }
+              val heads = remember(records, rc.sort) {
+                  if (!byLetter) emptyList() else {
+                      val out = ArrayList<Pair<String, Int>>(); var at = 1; var last = ""
+                      records.forEach { a -> val l = letterOf(a); if (l != last) { out += l to at; last = l; at++ }; at++ }
+                      out
+                  }
+              }
+              val scope = rememberCoroutineScope()
+              Box(Modifier.fillMaxSize()) {
+              LazyVerticalGrid(
                 GridCells.Adaptive(150.dp), state = grid, contentPadding = pad,
-                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "sort") { SortRow("albums", Sorts.RECORDS) }
-                if (recordCounts.size > 1) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "filters") { RecordFilters(recordCounts) }
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "sort") { AlbumsHead(records.size, recordCounts) }
                 if (rc.sort == Sort.YEAR) {
-                    // by year: the year big where each begins, a timeline down the page
+                    // by year: the year in dots where each begins, a timeline down the page
                     var at = 0
                     while (at < records.size) {
                         val year = records[at].year
                         var end = at
                         while (end < records.size && records[end].year == year) end++
                         val run = records.subList(at, end)
-                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "year$year") {
-                            BasicText(if (year > 0) "$year" else "no year", style = headline(28.sp), modifier = Modifier.padding(top = 6.dp))
-                        }
-                        items(run, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth()) { pages.open(Page.Record(a.id)) } }
+                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "year$year") { DotHead(if (year > 0) "$year" else "no year") }
+                        items(run, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth(), card = true) { pages.open(Page.Record(a.id)) } }
                         at = end
                     }
-                } else items(records, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth()) { pages.open(Page.Record(a.id)) } }
+                } else if (byLetter) {
+                    var last = ""
+                    records.forEach { a ->
+                        val l = letterOf(a)
+                        if (l != last) { last = l; item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "letter$l") { DotHead(l) } }
+                        item(key = a.id) { RecordTile(a, Modifier.fillMaxWidth(), card = true) { pages.open(Page.Record(a.id)) } }
+                    }
+                } else items(records, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth(), card = true) { pages.open(Page.Record(a.id)) } }
                 if (tubeRecords.isNotEmpty()) {
                     item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "tubeHead") {
                         BasicText("saved on youtube music", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
@@ -909,6 +928,9 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 if (showHiddenRecords) items(hiddenRecords, key = { "h" + it.id }) { a ->
                     Box(Modifier.alpha(0.5f)) { RecordTile(a, Modifier.fillMaxWidth()) { pages.open(Page.Record(a.id)) } }
                 }
+             }
+              if (heads.size > 1) LetterRail(heads.map { it.first }, Modifier.align(Alignment.CenterEnd)) { i -> scope.launch { grid.scrollToItem(heads[i].second) } }
+              }
             }
             // names in a list, or their faces in a grid (2026-11-16): the list/grid words over the orders, as lists' are
             "artists" -> if (ArtistsGrid.on.collectAsState().value) {
@@ -1238,7 +1260,7 @@ fun UnderCover(title: String, said: String, saidStyle: TextStyle, gap: Dp = 0.dp
 }
 
 @Composable
-fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, onClick: () -> Unit) {
+fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, card: Boolean = false, onClick: () -> Unit) {
     // held, the whole record into the queue in its order (#4): play next, add to queue under the cover in place of its
     // name, a word the moment after; a tap, or five seconds, puts the name back
     var held by remember(a.id) { mutableStateOf(false) }
@@ -1247,12 +1269,15 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, onClick: (
     val haptic = LocalHapticFeedback.current
     val tap = felt(then = onClick)
     val tv = onTv()
-    Column(modifier.pressScale().combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    // card: raised, a hairline round it, the cover and its words inside (the albums page)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    Column(modifier.pressScale().then(if (card) Modifier.clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(8.dp) else Modifier)
+        .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (tv) held = !held else Held.record(a) },
         onClick = { if (held) held = false else tap() })) {
         CoverOf(a.songs.first(), a.title, Modifier.fillMaxWidth().aspectRatio(1f))
         Spacer(Modifier.height(8.dp))
-        if (!held) UnderCover(a.title, said, pixel(12.sp, Ink.mid), gap = 3.dp)
+        if (!held) Box(Modifier.padding(horizontal = if (card) 4.dp else 0.dp).padding(bottom = if (card) 4.dp else 0.dp)) { UnderCover(a.title, said, pixel(12.sp, Ink.mid), gap = 3.dp) }
         else done?.let { BasicText(it, style = pixel(12.sp), modifier = Modifier.padding(vertical = 6.dp)) } ?: Column {
             Word("play next", pixel(13.sp), touch = 6.dp) { Whole.next(a.songs); done = "playing next" }
             Word("add to queue", pixel(13.sp), Modifier.padding(top = 4.dp), touch = 6.dp) { Whole.queue(a.songs); done = "queued" }
@@ -4068,11 +4093,78 @@ private fun FromWord(counts: Map<String, Int>, now: String, choose: (String) -> 
     }
 }
 
-/** The albums tab's filter under its orders: where the records come from, as the songs tab's (a record is from where its songs are). */
+/**
+ * The albums page's top (2026-12-04): the library's size in big dots, the order as a drop-down pill (with "loved" beside it),
+ * and where the records come from as a segmented pill when there's more than one place.
+ */
 @Composable
-private fun RecordFilters(counts: Map<String, Int>) {
+private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
+    val all by Sorts.chosen.collectAsState()
+    val c = all["albums"] ?: Sorts.Chosen()
+    val only by LovedOnly.tabs.collectAsState()
     val from by SongsFrom.records.collectAsState()
-    Row(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) { FromWord(counts, if (from in counts) from else "all", SongsFrom::chooseRecords) }
+    val now = if (from in counts) from else "all"
+    Column(Modifier.padding(bottom = 4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
+            BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                val loved = "albums" in only
+                BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
+                    modifier = Modifier.clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip("albums") }).padding(horizontal = 16.dp, vertical = 13.dp))
+                DropWord(if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word, true, Sorts.RECORDS.map { Triple(if (it == Sort.AZ && c.sort == it && c.turned) "z-a" else it.word, null, it == c.sort) }) { i ->
+                    Sorts.tap("albums", Sorts.RECORDS[i]); Hints.did(Hints.ORDER)
+                }
+            }
+        }
+        if (counts.size > 1) {
+            val sources = SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            Row(Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape).border(1.dp, Ink.line, shape).padding(3.dp)
+                .horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                sources.forEach { (k, w) ->
+                    val on = k == now
+                    BasicText(w, style = pixel(13.sp, if (on) Ink.black else Ink.mid), maxLines = 1,
+                        modifier = Modifier.clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
+                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { SongsFrom.chooseRecords(k) }).padding(horizontal = 16.dp, vertical = 10.dp))
+                }
+            }
+        }
+    }
+}
+
+/** A group's heading on the albums page: its letter or year in dots, dim. */
+@Composable
+private fun DotHead(word: String) {
+    BasicText(word, style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 26.sp, color = Ink.dim), modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+}
+
+/**
+ * The letters down the page's right edge: a thumb slid along them goes to each in turn (a tick as it passes), a tap to one.
+ */
+@Composable
+private fun LetterRail(letters: List<String>, modifier: Modifier, go: (Int) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    var hot by remember { mutableIntStateOf(-1) }
+    Column(modifier.padding(end = 2.dp).width(30.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.black.copy(alpha = .6f))
+        .pointerInput(letters) {
+            fun at(y: Float) = (y / size.height * letters.size).toInt().coerceIn(0, letters.size - 1)
+            awaitEachGesture {
+                val d = awaitFirstDown()
+                var last = at(d.position.y); hot = last; go(last); haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                while (true) {
+                    val c = awaitPointerEvent().changes.firstOrNull() ?: break
+                    if (!c.pressed) break
+                    c.consume()
+                    val i = at(c.position.y)
+                    if (i != last) { last = i; hot = i; go(i); haptic.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+                }
+                hot = -1
+            }
+        }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        letters.forEachIndexed { i, l -> BasicText(l, style = pixel(12.sp, if (i == hot) Ink.ink else Ink.dim), modifier = Modifier.padding(vertical = 1.dp)) }
+    }
 }
 
 /**
@@ -4088,15 +4180,18 @@ internal fun DropWord(word: String, lit: Boolean, rows: List<Triple<String, Int?
     open.targetState = down
     val less by Moves.less.collectAsState()
     Box {
-        Row(Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { down = !down })
-            .padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // the word as a pill (a hairline round it, a step up while it's down), the list a card under it
+        val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+        Row(Modifier.padding(vertical = 4.dp).clip(pill).background(if (down) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { down = !down })
+            .padding(start = 16.dp, end = 14.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(word, style = pixel(14.sp, if (lit || down) Ink.ink else Ink.mid))
             // the arrow turns over as it drops
             val turn by androidx.compose.animation.core.animateFloatAsState(if (down) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
             Sprite(GENRES_DOWN, if (lit || down) Ink.ink else Ink.mid, 2.dp, Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn })
         }
         if (open.currentState || open.targetState) androidx.compose.ui.window.Popup(
-            offset = with(LocalDensity.current) { androidx.compose.ui.unit.IntOffset(0, 40.dp.roundToPx()) },
+            offset = with(LocalDensity.current) { androidx.compose.ui.unit.IntOffset(0, 52.dp.roundToPx()) },
             onDismissRequest = { down = false },
             properties = androidx.compose.ui.window.PopupProperties(focusable = true),
         ) {
@@ -4105,17 +4200,20 @@ internal fun DropWord(word: String, lit: Boolean, rows: List<Triple<String, Int?
                 enter = if (less) fadeIn(tween(Motion.FADE)) else androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
                 exit = if (less) fadeOut(tween(Motion.FADE)) else androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
             ) {
-                Column(Modifier.widthIn(min = 200.dp).background(Ink.black).border(1.dp, Ink.line).heightIn(max = 400.dp)
-                    .verticalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
+                val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+                Column(Modifier.widthIn(min = 220.dp, max = 320.dp).clip(card).background(Ink.high).border(1.dp, Ink.line, card).heightIn(max = 400.dp)
+                    .verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     rows.forEachIndexed { i, (w, n, on) ->
                         // each row rising in 30 ms after the one before (the first dozen; the rest with the last)
                         val shown = remember { androidx.compose.animation.core.Animatable(if (less) 1f else 0f) }
                         LaunchedEffect(Unit) { if (!less) { kotlinx.coroutines.delay(minOf(i, 12) * 30L); shown.animateTo(1f, tween(Motion.ENTER, easing = Motion.expo)) } }
                         Row(Modifier.fillMaxWidth().graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * 12.dp.toPx() }
                             .clickable(remember { MutableInteractionSource() }, indication = null,
-                                onClick = felt { onPick(i); down = false }).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            BasicText(w, style = pixel(15.sp, if (on) Ink.ink else Ink.mid), modifier = Modifier.weight(1f, fill = false))
-                            n?.let { BasicText("  $it", style = pixel(12.sp, Ink.dim)) }
+                                onClick = felt { onPick(i); down = false }).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                            .background(if (on) Ink.raised else androidx.compose.ui.graphics.Color.Transparent).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                            BasicText(w, style = pixel(15.sp, if (on) Ink.ink else Ink.mid), modifier = Modifier.weight(1f))
+                            // its count a dotted number at the right edge, so the numbers line up down the card
+                            n?.let { BasicText("$it", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 14.sp, color = if (on) Ink.ink else Ink.dim), modifier = Modifier.padding(start = 16.dp)) }
                         }
                     }
                 }
