@@ -4109,6 +4109,8 @@ private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
     val only by LovedOnly.tabs.collectAsState()
     val from by SongsFrom.records.collectAsState()
     val now = if (from in counts) from else "all"
+    var open by remember { mutableStateOf(false) }
+    val less by Moves.less.collectAsState()
     Column(Modifier.padding(bottom = 4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
@@ -4118,8 +4120,14 @@ private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
                 BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
                     modifier = Modifier.clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
                         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip("albums") }).padding(horizontal = 16.dp, vertical = 13.dp))
-                DropWord(if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word, true, Sorts.RECORDS.map { Triple(if (it == Sort.AZ && c.sort == it && c.turned) "z-a" else it.word, null, it == c.sort) }, atEnd = true) { i ->
-                    Sorts.tap("albums", Sorts.RECORDS[i]); Hints.did(Hints.ORDER)
+                // the order: a pill that opens its words as a card in the page, under the source pill, edge to edge with it
+                val raised = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
+                Row(Modifier.clip(raised).background(if (open) Ink.raised else Ink.black).border(1.dp, Ink.line, raised)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { open = !open })
+                    .padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word, style = pixel(14.sp, Ink.ink))
+                    Sprite(GENRES_DOWN, Ink.ink, 2.dp, Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn })
                 }
             }
         }
@@ -4133,6 +4141,23 @@ private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
                     BasicText(w, style = pixel(13.sp, if (on) Ink.black else Ink.mid), maxLines = 1,
                         modifier = Modifier.clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
                             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { SongsFrom.chooseRecords(k) }).padding(horizontal = 16.dp, vertical = 10.dp))
+                }
+            }
+        }
+        androidx.compose.animation.AnimatedVisibility(open,
+            enter = if (less) fadeIn(tween(Motion.FADE)) else androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+            exit = if (less) fadeOut(tween(Motion.FADE)) else androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
+            val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+            val chip = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp).fillMaxWidth().clip(card).background(Ink.high).border(1.dp, Ink.line, card).padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Sorts.RECORDS.forEach { o ->
+                    val on = o == c.sort
+                    BasicText(if (o == Sort.AZ && on && c.turned) "z-a" else o.word, style = pixel(14.sp, if (on) Ink.black else Ink.mid),
+                        modifier = Modifier.clip(chip).then(if (on) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, chip))
+                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Sorts.tap("albums", o); Hints.did(Hints.ORDER); open = false })
+                            .padding(horizontal = 16.dp, vertical = 11.dp))
                 }
             }
         }
