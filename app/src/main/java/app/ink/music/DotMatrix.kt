@@ -28,6 +28,10 @@ object DotMatrix {
     val Doto = FontFamily(Font(R.font.doto, FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(800), FontVariation.Setting("ROND", 100f))))
     val Grotesk = FontFamily(Font(R.font.space_grotesk, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))))
     val Mono = FontFamily(Font(R.font.space_mono))
+    // trio C (the soft try, 2026-12-04): a serif for headlines, a clean sans for the small words, its mono for labels
+    val InstrumentSerif = FontFamily(Font(R.font.instrument_serif))
+    val Geist = FontFamily(Font(R.font.geist, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(450))))
+    val GeistMono = FontFamily(Font(R.font.geist_mono, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(450))))
     /** The headlines' weight: Bold, to stand where Archivo Black did (Medium read thin and small, 2026-11-25). */
     val GroteskBold = FontFamily(Font(R.font.space_grotesk, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))))
 
@@ -49,8 +53,8 @@ object DotMatrix {
     }
 
     private fun apply() {
-        Hand.headline = if (on.value) GroteskBold else null
-        Hand.small = if (on.value) Mono else null
+        Hand.headline = if (on.value) InstrumentSerif else null
+        Hand.small = if (on.value) Geist else null
         // the player's giant name in Doto's dots: DOT MATRIX's one moment of surprise
         Hand.display = if (on.value) Doto else null
         Hand.dots = on.value

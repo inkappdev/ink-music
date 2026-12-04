@@ -82,8 +82,10 @@ object Hand {
 }
 
 fun headline(size: TextUnit, color: Color = Ink.ink) = TextStyle(
-    fontFamily = Hand.headline ?: Archivo, fontSize = size, color = color,
-    letterSpacing = (-0.02).em, lineHeight = 0.95.em, lineHeightStyle = tight,
+    fontFamily = Hand.headline ?: Archivo,
+    // another hand's headline (a serif is narrower and smaller than Archivo Black): a step up, its letters let go
+    fontSize = if (Hand.headline != null) (size.value * 1.14f).sp else size, color = color,
+    letterSpacing = if (Hand.headline != null) 0.sp else (-0.02).em, lineHeight = 0.95.em, lineHeightStyle = tight,
 )
 
 fun pixel(size: TextUnit, color: Color = Ink.ink) = Hand.small?.let { face ->
