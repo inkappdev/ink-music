@@ -3539,12 +3539,16 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     // its foot; what's about to go behind it still softens just above it. A swipe either way skips.
     var drag by remember { mutableStateOf(0f) }
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    // the card takes the cover's colour, a little (the art the only colour source), moving to the next song's as it comes
+    val accent = cover?.accent
+    val card by androidx.compose.animation.animateColorAsState(
+        if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
     Column(Modifier.fillMaxWidth()) {
     Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
     Box(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 12.dp)) {
         Column(
-            Modifier.fillMaxWidth().dotShadow().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
-                .clip(shape).background(Ink.high)
+            Modifier.fillMaxWidth().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
+                .clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
                         onDragEnd = { if (drag > 120.dp.toPx()) Playback.previous() else if (drag < -120.dp.toPx()) Playback.next(); drag = 0f },
@@ -3555,11 +3559,11 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
                 .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 0.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(56.dp))
+                CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(64.dp))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    BasicText(n.title.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(2.dp))
+                    BasicText(n.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(3.dp))
                     BasicText(n.artist.lowercase() + if (n.device.isNotEmpty()) "  on ${n.device.lowercase()}" else "",
                         style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // a DJ set: the track playing in it, typed out as it's heard (SetHeard)
