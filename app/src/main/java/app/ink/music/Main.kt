@@ -109,6 +109,7 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
@@ -877,7 +878,8 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
             "albums" -> {
               // a letter (or year) heading where each group begins, found once per order: the rail's way to them
               val byLetter = rc.sort == Sort.AZ || rc.sort == Sort.ARTIST
-              val letterOf = { a: Album -> (if (rc.sort == Sort.ARTIST) a.artist else a.title).trim().firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() }?.toString() ?: "#" }
+              // (the records come ordered by their artist's name, as the library sorts it: "the" and "a" left off)
+              val letterOf = { a: Album -> Library.sortName(a.artist).firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() }?.toString() ?: "#" }
               val heads = remember(records, rc.sort) {
                   if (!byLetter) emptyList() else {
                       val out = ArrayList<Pair<String, Int>>(); var at = 1; var last = ""
@@ -887,8 +889,11 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
               }
               val scope = rememberCoroutineScope()
               Box(Modifier.fillMaxSize()) {
+              // room at the right edge for the rail
+              val room = if (heads.size > 1) PaddingValues(start = pad.calculateStartPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), top = pad.calculateTopPadding(),
+                  end = 38.dp, bottom = pad.calculateBottomPadding()) else pad
               LazyVerticalGrid(
-                GridCells.Adaptive(150.dp), state = grid, contentPadding = pad,
+                GridCells.Adaptive(150.dp), state = grid, contentPadding = room,
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "sort") { AlbumsHead(records.size, recordCounts) }
@@ -4113,7 +4118,7 @@ private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
                 BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
                     modifier = Modifier.clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
                         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip("albums") }).padding(horizontal = 16.dp, vertical = 13.dp))
-                DropWord(if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word, true, Sorts.RECORDS.map { Triple(if (it == Sort.AZ && c.sort == it && c.turned) "z-a" else it.word, null, it == c.sort) }) { i ->
+                DropWord(if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word, true, Sorts.RECORDS.map { Triple(if (it == Sort.AZ && c.sort == it && c.turned) "z-a" else it.word, null, it == c.sort) }, atEnd = true) { i ->
                     Sorts.tap("albums", Sorts.RECORDS[i]); Hints.did(Hints.ORDER)
                 }
             }
@@ -4172,7 +4177,7 @@ private fun LetterRail(letters: List<String>, modifier: Modifier, go: (Int) -> U
  * whole line to tap, its count beside it. Black, a hairline round it, scrolling past a screen's half.
  */
 @Composable
-internal fun DropWord(word: String, lit: Boolean, rows: List<Triple<String, Int?, Boolean>>, onPick: (Int) -> Unit) {
+internal fun DropWord(word: String, lit: Boolean, rows: List<Triple<String, Int?, Boolean>>, atEnd: Boolean = false, onPick: (Int) -> Unit) {
     var down by remember { mutableStateOf(false) }
     // the list there while it's down or still folding away (2026-11-10: it unfolds from under the word, its rows rising
     // in one after another as the places menu's do, and folds back up)
@@ -4191,6 +4196,8 @@ internal fun DropWord(word: String, lit: Boolean, rows: List<Triple<String, Int?
             Sprite(GENRES_DOWN, if (lit || down) Ink.ink else Ink.mid, 2.dp, Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn })
         }
         if (open.currentState || open.targetState) androidx.compose.ui.window.Popup(
+            // atEnd: the card's right edge under the word's (a word at the page's right edge, its card never off the screen)
+            alignment = if (atEnd) Alignment.TopEnd else Alignment.TopStart,
             offset = with(LocalDensity.current) { androidx.compose.ui.unit.IntOffset(0, 52.dp.roundToPx()) },
             onDismissRequest = { down = false },
             properties = androidx.compose.ui.window.PopupProperties(focusable = true),
