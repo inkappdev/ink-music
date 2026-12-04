@@ -4107,7 +4107,7 @@ private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
     val now = if (from in counts) from else "all"
     var open by remember { mutableStateOf(false) }
     val less by Moves.less.collectAsState()
-    Column(Modifier.padding(bottom = 4.dp)) {
+    Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -4163,7 +4163,7 @@ private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
 /** A group's heading on the albums page: its letter or year in dots, dim. */
 @Composable
 private fun DotHead(word: String) {
-    BasicText(word, style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 26.sp, color = Ink.dim), modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+    BasicText(word, style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 26.sp, lineHeight = 26.sp, color = Ink.dim, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both)), modifier = Modifier.padding(top = 6.dp))
 }
 
 /**
