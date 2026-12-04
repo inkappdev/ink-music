@@ -69,8 +69,8 @@ fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier, glitch: Int 
         }
     }
     val cover = rememberCover(lead, 320)
-    val ink = (cover?.accent ?: Ink.ink).let { lerp(it, Color.White, .22f) }
-    val frame = RoundedCornerShape(8.dp)
+    val ink = (cover?.accent ?: Ink.ink).let { lerp(it, Color.White, .5f) }
+    val frame = RoundedCornerShape(18.dp)
     val still = Moves.less.collectAsState().value
     // the cursor and the last block blink on a hard step; the print develops from the top, a scan line leading it
     val blink by rememberInfiniteTransition(label = "tm").animateFloat(0f, 1f, infiniteRepeatable(keyframes { durationMillis = 1000; 1f at 0; 1f at 499; 0f at 500; 0f at 999 }, RepeatMode.Restart), label = "blink")

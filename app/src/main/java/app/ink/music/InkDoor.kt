@@ -46,19 +46,22 @@ fun InkDoor(pages: Pages) {
     val weeks by Weekly.weeks.collectAsState()
     val week = weeks.firstOrNull()
     val less by Moves.less.collectAsState()
+    val shape = RoundedCornerShape(30.dp)
     val faint = Ink.black.copy(alpha = .62f)
-    Win("ink.exe", Ink.ink, Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).fillMaxWidth(), inverted = true, onClick = { pages.open(Page.Ink) }) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // the giant word, dotted, running off both edges
-            Marquee("ink", !less, Modifier.fillMaxWidth(), size = 104.sp, color = Ink.black)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    BasicText(listOfNotNull("ink weekly", week?.let { "vol ${it.week}" }, "no. ${Moment.issue()}").joinToString("  ·  "), style = pixel(12.sp, faint))
-                    BasicText("critics, djs and radio, picked fresh every day", style = pixel(12.sp, faint), modifier = Modifier.padding(top = 4.dp))
-                }
-                Box(Modifier.padding(start = 10.dp).clip(RoundedCornerShape(4.dp)).background(Ink.black).padding(horizontal = 12.dp, vertical = 7.dp)) {
-                    BasicText("> open ink", style = pixel(12.sp, Ink.ink))
-                }
+    Column(
+        Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).fillMaxWidth().pressScale().clip(shape).background(Ink.ink)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.Ink) }),
+    ) {
+        Spacer(Modifier.height(14.dp))
+        // the giant word, dotted, running off both edges
+        Marquee("ink", !less, Modifier.fillMaxWidth(), size = 120.sp, color = Ink.black)
+        Row(Modifier.padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(listOfNotNull("ink weekly", week?.let { "vol ${it.week}" }).joinToString("  ·  "), style = pixel(12.sp, faint))
+                BasicText("critics, djs and radio, picked fresh every day", style = pixel(12.sp, faint), modifier = Modifier.padding(top = 4.dp))
+            }
+            Box(Modifier.padding(start = 12.dp).clip(RoundedCornerShape(50)).background(Ink.black).padding(horizontal = 20.dp, vertical = 10.dp)) {
+                BasicText("open ink", style = pixel(14.sp, Ink.ink))
             }
         }
     }

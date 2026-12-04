@@ -357,7 +357,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     LaunchedEffect(Unit) { LiveSets.start(ctx) }
     // new from your artists: out this week or picked lately, by artists you play (where ink weekly was: it's INK's cover now)
     if (uFromYours.isNotEmpty()) sections["fromYours"] = {
-        Prompt("new from your artists")
+        Heading("new from your artists")
         Shelf(uFromYours) { s ->
             val art by androidx.compose.runtime.produceState(s.art, s) { value = Picks.artOf(s, s.pick.record) }
             PickTile(remember(s, art) { s.copy(pick = s.pick.copy(art = art), art = art) }, pages)
@@ -365,7 +365,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     }
     // three of every ten from INK: the critics' and djs' picks, near your taste first, a stretch now and then
     if (uForYou.isNotEmpty()) sections["forYou"] = {
-        Prompt("picked for you", "by critics and djs")
+        Heading("picked for you", "by critics and djs")
         Shelf(uForYou) { p ->
             val s = p.item
             val art by androidx.compose.runtime.produceState(s.art, s) { value = Picks.artOf(s, s.pick.record) }
@@ -378,7 +378,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     // made from your listening (Discover): fresh finds, deep cuts and the rest
     sections["madeForYou"] = { MadeForYouShelf() }
     if (uRecent.isNotEmpty() || uTubeRecent.isNotEmpty()) sections["jumpBack"] = {
-        Prompt("jump back in")
+        Label("jump back in")
         LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             // the library's songs only, found first: one skipped inside the row left its gap, pushing the row right
             items(uRecent) { s ->
@@ -395,7 +395,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     if (online && keptRecords.isNotEmpty()) sections["kept"] = { KeptShelf(keptRecords, "kept on this ${Device.word}", pages) }
     // the shows you follow, their newest episodes not yet heard through: a tap plays from where you stopped
     if (episodes.isNotEmpty()) sections["episodes"] = {
-        Prompt("new episodes")
+        Label("new episodes")
         LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             items(episodes.take(10), key = { it.id }) { e -> Tile(e, e.title, e.album) { Playback.play(listOf(e), 0) } }
         }
@@ -403,12 +403,12 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     }
     // youtube music's own mixes for you (signed in): supermix, discover, new release, replay
     if (tubeMixes.isNotEmpty()) sections["tubeMixes"] = {
-        Prompt("your mixes on youtube music")
+        Label("your mixes on youtube music")
         Shelf(tubeMixes) { l -> MixTile(l) { pages.open(Page.TubeList(l)) } }
     }
     if (spotifyHome.isNotEmpty()) sections["spotify"] = { SpotifyShelvesShown(SpotifyHome.shelves(spotifyHome)) { pages.open(it) } }
     if (mixes.isNotEmpty()) sections["mixes"] = {
-        Prompt("mixes for you")
+        Label("mixes for you")
         Shelf(mixes) { a -> Tile(a.hit, a.name, "mix", face = a.face, dither = true) { scope.launch { Listen.mix(a.hit!!) } } }
     }
     // your own music at a tempo, from INK (2026-11-12): made from yours, so it's listen's
@@ -416,51 +416,51 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     // NTS's infinite mixtapes (2026-11-24), each a signal tile: as kept at once, then read again once a day
     val mixtapes by androidx.compose.runtime.produceState(remember { Stations.mixtapes(ctx) }) { if (!JustYours.on) value = Stations.freshMixtapes(ctx).ifEmpty { value } }
     if (mixtapes.isNotEmpty()) sections["nts"] = {
-        Prompt("nts mixtapes", "from nts")
+        Heading("nts mixtapes", "endless, themed, from nts")
         ShelfIndexed(mixtapes) { i, (s, said) -> SignalTile(s, said, Modifier.width(140.dp)) { Playback.play(mixtapes.drop(i).map { it.first }, 0) } }
     }
     sections["because"] = { BecauseYouLovedShelf() }
     sections["newToYou"] = { NewToYouShelf(pages) }
     if (uOnRepeat.size >= 3) sections["onRepeat"] = {
-        Prompt("on repeat")
+        Label("on repeat")
         ShelfIndexed(uOnRepeat) { i, s -> Tile(s, s.title, s.artist) { Playback.play(uOnRepeat, i) } }
     }
     // what your youtube music artists put out this year, newest first (none, no row)
     if (uFresh.isNotEmpty()) sections["fresh"] = {
-        Prompt("new from your artists on youtube music")
+        Label("new from your artists on youtube music")
         Shelf(uFresh) { a -> TubeTile(a, Modifier.width(140.dp)) { pages.open(Page.Tube(a)) } }
     }
     if (uForgotten.size >= 4) sections["forgotten"] = {
-        Prompt("forgotten favorites")
+        Label("forgotten favorites")
         ShelfIndexed(uForgotten) { i, s -> Tile(s, s.title, s.artist) { Playback.play(uForgotten, i) } }
     }
     // the songs you've uploaded to youtube music yourself (they play signed in)
     if (uUploads.isNotEmpty()) sections["uploads"] = {
-        Prompt("your uploads on youtube music")
+        Label("your uploads on youtube music")
         ShelfIndexed(uUploads) { i, s -> Tile(s, s.title, s.artist) { Playback.play(uUploads, i) } }
     }
     if (tubeLists.isNotEmpty()) sections["tubeLists"] = {
-        Prompt("your playlists")
+        Label("your playlists")
         Shelf(tubeLists) { l -> Tile(null, l.name, "playlist", face = l.art, dither = true, held = { Held.list(tubeListHeld(l, pages, hide = false)) }) { pages.open(Page.TubeList(l)) } }
     }
     if (tubeArtists.isNotEmpty()) sections["tubeArtists"] = {
-        Prompt("your artists on youtube music")
+        Label("your artists on youtube music")
         Shelf(tubeArtists) { a -> Tile(null, a.name, "artist", face = a.face, lookup = true, held = { Held.artist(a.name, a.face?.let { faceSong(a.name, it) }) }) { pages.open(Page.TubeArtist(a)) } }
     }
     if (uTubeRecords.isNotEmpty()) sections["tubeRecords"] = {
-        Prompt("your records on youtube music")
+        Label("your records on youtube music")
         Shelf(uTubeRecords) { a -> TubeTile(a, Modifier.width(140.dp)) { pages.open(Page.Tube(a)) } }
     }
     if (uRecords.isNotEmpty()) sections["records"] = {
-        Prompt("from artists you love")
+        Label("from artists you love")
         Shelf(uRecords) { a -> TubeTile(a, Modifier.width(140.dp)) { pages.open(Page.Tube(a)) } }
     }
     if (uNewest.isNotEmpty()) sections["newest"] = {
-        Prompt("new on your server")
+        Label("new on your server")
         Shelf(uNewest) { a -> RecordTile(a, Modifier.width(140.dp)) { pages.open(Page.Record(a.id)) } }
     }
     if (uYours.isNotEmpty()) sections["yours"] = {
-        Prompt("from your records")
+        Label("from your records")
         Shelf(uYours) { a -> RecordTile(a, Modifier.width(140.dp)) { pages.open(Page.Record(a.id)) } }
     }
 
@@ -481,7 +481,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
                     // private listening on: said here, so it isn't left on unawares
                     if (Private.on(ctx)) BasicText("private listening: nothing kept", style = pixel(12.sp), modifier = Modifier.padding(top = 4.dp))
                 }
-                Cog { pages.open(Page.Settings) }
+                if (!inkDoor) Cog { pages.open(Page.Settings) }
             }
         }}
         // six tiles, the same size, right under the greeting (the redesign, 2026-12-04; they were three ways in below)
@@ -633,7 +633,7 @@ internal fun <T> ShelfIndexed(items: List<T>, tile: @Composable (Int, T) -> Unit
 /** Your server's records kept on the phone, as covers: each opens its page (and plays from the phone). */
 @Composable
 private fun KeptShelf(records: List<Album>, label: String, pages: Pages) {
-    Prompt(label)
+    Label(label)
     LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items(records, key = { it.id }) { a -> RecordTile(a, Modifier.width(140.dp)) { pages.open(Page.Record(a.id)) } }
     }
