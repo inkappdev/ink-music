@@ -51,12 +51,16 @@ fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier) {
     val frame = RoundedCornerShape(10.dp)
     // the cover as 1 bit: ordered dither (a 4 by 4 grid of thresholds) at 70 by 34, the colour on, black off
     val print by produceState<ImageBitmap?>(null, cover, ink) {
-        val c = cover ?: return@produceState
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            val src = c.image.asAndroidBitmap().let { if (it.config == android.graphics.Bitmap.Config.HARDWARE) it.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else it }
             val w = 70; val h = 34
-            val cut = android.graphics.Bitmap.createBitmap(src, 0, (src.height * .2f).toInt(), src.width, (src.height * .5f).toInt())
-            val small = android.graphics.Bitmap.createScaledBitmap(cut, w, h, true)
+            // no picture yet (or none to be had): a ramp, dithered, as a screen with no signal
+            val small = cover?.let { c ->
+                val src = c.image.asAndroidBitmap().let { if (it.config == android.graphics.Bitmap.Config.HARDWARE) it.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else it }
+                val cut = android.graphics.Bitmap.createBitmap(src, 0, (src.height * .2f).toInt(), src.width, (src.height * .5f).toInt())
+                android.graphics.Bitmap.createScaledBitmap(cut, w, h, true)
+            } ?: android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+                for (y in 0 until h) for (x in 0 until w) { val g = (x * 255 / w * (.35f + .65f * y / h)).toInt().coerceIn(0, 255); b.setPixel(x, y, (255 shl 24) or (g shl 16) or (g shl 8) or g) }
+            }
             val out = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
             val on = (255 shl 24) or ((ink.red * 255).toInt() shl 16) or ((ink.green * 255).toInt() shl 8) or (ink.blue * 255).toInt()
             for (y in 0 until h) for (x in 0 until w) {
@@ -69,7 +73,7 @@ fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier) {
     }
     Column(modifier.aspectRatio(1f).clip(frame).background(Ink.black).border(1.5.dp, ink, frame)) {
         Row(Modifier.fillMaxWidth().background(ink).padding(horizontal = 7.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            BasicText(mix.title.lowercase().replace(' ', '_') + ".mix", style = pixel(12.sp, Color.Black), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            BasicText(mix.title.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_') + ".mix", style = pixel(12.sp, Color.Black), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         Box(Modifier.fillMaxWidth().weight(1f).border(1.dp, ink)) {
             print?.let { p -> Canvas(Modifier.fillMaxSize()) { drawImage(p, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.None) } }
