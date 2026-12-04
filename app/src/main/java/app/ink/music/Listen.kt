@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.combinedClickable
 import kotlinx.coroutines.flow.firstOrNull
@@ -469,10 +470,13 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     LazyColumn(state = state, contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())) {
         item { Column(Modifier.cascade(0)) {
             Row(Modifier.padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
+                // the greeting shrinks toward the corner as the page is pulled up, its date going first (2026-12-04)
+                val less by Moves.less.collectAsState()
+                val gone = if (less || state.firstVisibleItemIndex > 0) 1f else (state.firstVisibleItemScrollOffset / 360f).coerceIn(0f, 1f)
+                Column(Modifier.weight(1f).graphicsLayer { scaleX = 1f - .4f * gone; scaleY = 1f - .4f * gone; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f) }) {
                     BasicText(Listen.greeting(), style = headline(40.sp), maxLines = 2)
                     BasicText(java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.getDefault()).format(java.util.Date()).lowercase(),
-                        style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
+                        style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp).graphicsLayer { alpha = 1f - (gone * 2.5f).coerceAtMost(1f) })
                     // private listening on: said here, so it isn't left on unawares
                     if (Private.on(ctx)) BasicText("private listening: nothing kept", style = pixel(12.sp), modifier = Modifier.padding(top = 4.dp))
                 }
