@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -878,7 +877,7 @@ private fun ComputerSetting(pages: Pages, head: Boolean = true) {
         peers.forEach { p ->
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    BasicText(p.name.uppercase(), style = headline(22.sp))
+                    BasicText(p.name.head(), style = headline(22.sp))
                     BasicText(if (p.seen == 0L) (if (p.hub) "paired through your phone" else "paired, not in step yet") else "in step " + ago(tick - p.seen), style = pixel(12.sp, Ink.mid))
                 }
                 Word("forget", pixel(13.sp, Ink.mid), touch = 8.dp) { SyncPhone.forget(p.id) }

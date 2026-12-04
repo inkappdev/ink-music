@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -506,7 +505,7 @@ fun TunerPage(pages: Pages) {
                         // the name as big as a poster's, on two lines at most and smaller when it's long (it ran as a
                         // marquee first; still reads better, 2026-11-18, Bronson)
                         val size = when { t.title.length > 34 -> 26.sp; t.title.length > 18 -> 34.sp; else -> 44.sp }
-                        BasicText(t.title.uppercase(), style = headline(size).copy(lineHeight = size * 0.95f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        BasicText(t.title.head(), style = headline(size).copy(lineHeight = size * 0.95f), maxLines = 2, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 4.dp).padding(horizontal = 20.dp))
                         Word(t.artist.lowercase(), pixel(14.sp, Ink.mid), Modifier.padding(start = 20.dp, top = 2.dp), touch = 6.dp) {
                             dug[t.id] = true
@@ -909,7 +908,7 @@ fun FoundOnTuner(likes: List<Tuned.Heard>, pages: Pages) {
                 }),
             ) {
                 ClipFrame(MusicVideos.Clip(h.id, h.title, h.artist, h.at), Modifier.fillMaxWidth().aspectRatio(16 / 9f))
-                BasicText(h.title.uppercase(), style = headline(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                BasicText(h.title.head(), style = headline(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                 BasicText(h.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -285,7 +284,7 @@ fun MinePage(id: String, pages: Pages) {
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { done() }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus))
                 Word("done", pixel(14.sp), Modifier.padding(top = 6.dp), touch = 8.dp) { done() }
-            } else BasicText(m.name.uppercase(), style = headline(if (Device.tv) 30.sp else 44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            } else BasicText(m.name.head(), style = headline(if (Device.tv) 30.sp else 44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
             BasicText(
                 listOfNotNull("${songs.size} ${if (songs.size == 1) "song" else "songs"}", songs.sumOf { it.duration }.takeIf { it > 0 }?.let { "${it / 60_000} min" },
@@ -372,7 +371,7 @@ private fun Carried(id: String, songs: List<Song>) {
             ) {
                 BasicText("${i + 1}", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(end = 14.dp))
                 Column(Modifier.weight(1f)) {
-                    BasicText(s.title.uppercase(), style = headline(18.sp, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(s.title.head(), style = headline(18.sp, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     BasicText(s.artist.lowercase(), style = pixel(12.sp, if (tone == Ink.ink) Ink.mid else Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

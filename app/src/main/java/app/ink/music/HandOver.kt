@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.collectAsState
@@ -139,7 +138,7 @@ fun HandOverPage(pages: Pages) {
                 else {
                     Spacer(Modifier.height(24.dp))
                     if (found.isEmpty()) BasicText(if (reaches) "looking on this wifi" else "ink music needs your ok to reach devices on your wifi", style = pixel(13.sp, Ink.mid))
-                    found.forEach { c -> Word(c.name.uppercase(), headline(28.sp), touch = 8.dp) { picked = c; said = null } }
+                    found.forEach { c -> Word(c.name.head(), headline(28.sp), touch = 8.dp) { picked = c; said = null } }
                     // not listed (a wifi that keeps devices apart, a firewall): its address, as the computer shows it
                     Spacer(Modifier.height(28.dp))
                     var typed by remember { mutableStateOf("") }
@@ -157,7 +156,7 @@ fun HandOverPage(pages: Pages) {
                     if (said?.startsWith("paired") == true) pages.close() else { picked = null; scanned = false; code = ""; said = null }
                 }
             } else {
-                BasicText(p.name.uppercase(), style = headline(28.sp))
+                BasicText(p.name.head(), style = headline(28.sp))
                 Spacer(Modifier.height(14.dp))
                 Field("the code on its screen", code, { code = it.filter(Char::isDigit).take(6) }, "123 456", KeyboardType.Number)
                 Word(if (sending) "PAIRING" else "PAIR", headline(40.sp, if (sending || code.length < 6) Ink.mid else Ink.ink), touch = 10.dp) {

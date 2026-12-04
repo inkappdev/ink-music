@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -222,7 +221,7 @@ private fun InkMoodTile(m: InkMoods.Mood, modifier: Modifier, onClick: () -> Uni
     Column(modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).border(1.dp, Ink.line), contentAlignment = Alignment.BottomStart) {
             kept[m.key]?.art?.let { art -> Covered(remember(art) { faceSong("mood " + m.key, art) }, Modifier.fillMaxSize(), px = 400) }
-            BasicText(m.name.uppercase(), style = headline(20.sp), maxLines = 2,
+            BasicText(m.name.head(), style = headline(20.sp), maxLines = 2,
                 modifier = Modifier.background(Ink.black).padding(start = 6.dp, end = 8.dp, top = 4.dp, bottom = 2.dp))
         }
         Spacer(Modifier.height(6.dp))

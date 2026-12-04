@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -252,7 +251,7 @@ private fun TopArtist(y: Year, shown: Boolean) {
         y.artists.drop(1).forEachIndexed { i, (a, c) ->
             Row(Modifier.padding(vertical = 5.dp).coming(i + 1, shown), verticalAlignment = Alignment.Bottom) {
                 BasicText("${i + 2}", style = pixel(12.sp, Ink.mid), modifier = Modifier.width(30.dp).padding(bottom = 4.dp))
-                BasicText(a.uppercase(), style = headline(24.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                BasicText(a.head(), style = headline(24.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 BasicText("$c", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp, bottom = 4.dp))
             }
         }
@@ -283,7 +282,7 @@ private fun TopSongs(y: Year, shown: Boolean) {
         Column(Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { find(first)?.let { Playback.play(listOf(it), 0) } })) {
             BoxWithConstraints(Modifier.fillMaxWidth()) { CoverOf(hero, hero.album.ifEmpty { first.title }, Modifier.size(minOf(maxWidth, 260.dp)), px = 640) }
             Spacer(Modifier.height(12.dp))
-            BasicText(first.title.uppercase(), style = headline(34.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(first.title.head(), style = headline(34.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             BasicText("${first.artist.lowercase()}   $n ${if (n == 1) "play" else "plays"}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(18.dp))
@@ -295,7 +294,7 @@ private fun TopSongs(y: Year, shown: Boolean) {
                 CoverOf(s, s.album.ifEmpty { h.title }, Modifier.size(44.dp), px = 160)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    BasicText(h.title.uppercase(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(h.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     BasicText(h.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 BasicText("$c", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp))
@@ -317,7 +316,7 @@ private fun Records(title: String, rows: List<Pair<Song, Int>>, said: String, sh
             rows.firstOrNull()?.let { (s, n) ->
                 CoverOf(s, s.album, Modifier.size(hero), px = 640)
                 Spacer(Modifier.height(10.dp))
-                BasicText(s.album.uppercase(), style = headline(26.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(s.album.head(), style = headline(26.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 BasicText("${s.albumArtist.lowercase()}   $n ${if (n == 1) "play" else "plays"}$said", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(16.dp))
@@ -326,7 +325,7 @@ private fun Records(title: String, rows: List<Pair<Song, Int>>, said: String, sh
                     pair.forEachIndexed { c, (s, n) ->
                         Column(Modifier.width(tile).coming(r * 2 + c, shown)) {
                             CoverOf(s, s.album, Modifier.size(tile), px = 320)
-                            BasicText(s.album.uppercase(), style = headline(12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+                            BasicText(s.album.head(), style = headline(12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
                             BasicText("$n ${if (n == 1) "play" else "plays"}", style = pixel(12.sp, Ink.mid))
                         }
                     }
@@ -425,7 +424,7 @@ private fun Sounded(y: Year, shown: Boolean) {
         Spacer(Modifier.height(24.dp))
         if (sound.top.isNotEmpty()) {
             BasicText("HEARD MOST AS", style = headline(16.sp, Ink.mid), modifier = Modifier.coming(4, shown))
-            BasicText(sound.top.uppercase(), style = headline(34.sp), modifier = Modifier.coming(5, shown))
+            BasicText(sound.top.head(), style = headline(34.sp), modifier = Modifier.coming(5, shown))
         }
     }
 }

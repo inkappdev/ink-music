@@ -85,7 +85,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -978,7 +977,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.animation.AnimatedContent(tab, label = "place",
                     transitionSpec = { androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)) togetherWith androidx.compose.animation.fadeOut(tween(Motion.EXIT)) },
-                ) { t -> BasicText(t.uppercase(), style = headline(26.sp)) }
+                ) { t -> BasicText(t.head(), style = headline(26.sp)) }
                 Spacer(Modifier.width(10.dp))
                 // the menu's chevron: down while shut, up while open
                 val turn by androidx.compose.animation.core.animateFloatAsState(if (menu) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "chevron")
@@ -1038,7 +1037,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
         ) {
             tabs.forEachIndexed { i, t ->
                 // a TV's screen is short: the places a size smaller, so all of them and settings sit above the mini player
-                Word(t.uppercase(), headline(if (tv) 32.sp else 48.sp, if (t == tab) Ink.ink else Ink.mid), Modifier.arrive(i, menu).then(if (t == tab) Modifier.tvFirst() else Modifier), touch = 4.dp) {
+                Word(t.head(), headline(if (tv) 32.sp else 48.sp, if (t == tab) Ink.ink else Ink.mid), Modifier.arrive(i, menu).then(if (t == tab) Modifier.tvFirst() else Modifier), touch = 4.dp) {
                     menu = false
                     if (tv) tab = t
                     else scope.launch { pager.animateScrollToPage(i, animationSpec = tween(Motion.ENTER, easing = Motion.expo)) }
@@ -1142,7 +1141,7 @@ private fun ArtistRow(a: ArtistEntry, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().combinedClickable(src, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { if (!tv) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.artist(a.name, null) } },
         onClick = felt(then = onClick)).padding(vertical = 9.dp)) {
-        BasicText(a.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        BasicText(a.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         BasicText(
             // none of theirs here: one YouTube Music has (find)
             if (a.records == 0 && a.songs == 0) "on youtube music"
@@ -1166,7 +1165,7 @@ fun UnderCover(title: String, said: String, saidStyle: TextStyle, gap: Dp = 0.dp
             BasicText("i", style = saidStyle)
         }
         Column {
-            BasicText(title.uppercase(), style = headline(15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(title.head(), style = headline(15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(gap))
             BasicText(said.lowercase(), style = saidStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -1268,7 +1267,7 @@ internal fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRe
         Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
             number?.let { BasicText(it, style = pixel(12.sp, if (on) Ink.ink else Ink.dim), modifier = Modifier.width(30.dp).padding(bottom = 3.dp)) }
             Column(Modifier.weight(1f)) {
-                BasicText(s.title.uppercase(), style = headline(19.sp, when { on -> Ink.ink; !yours -> if (now == null) Ink.mid else Ink.dim; now == null -> Ink.ink; else -> Ink.mid }), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(s.title.head(), style = headline(19.sp, when { on -> Ink.ink; !yours -> if (now == null) Ink.mid else Ink.dim; now == null -> Ink.ink; else -> Ink.mid }), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (number == null) BasicText(s.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // a swipe's word stays a moment where the length was: it's done
@@ -1328,7 +1327,7 @@ fun Critics(title: String, artist: String, most: Int = 2) {
     val ctx = LocalContext.current
     said.forEach { p ->
         Spacer(Modifier.height(22.dp))
-        BasicText("\u201c${p.said}\u201d".uppercase(), style = headline(18.sp).copy(lineHeight = 23.sp), maxLines = 6, overflow = TextOverflow.Ellipsis)
+        BasicText("\u201c${p.said}\u201d".head(), style = headline(18.sp).copy(lineHeight = 23.sp), maxLines = 6, overflow = TextOverflow.Ellipsis)
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText("\u2014 ${p.from.lowercase()}", style = pixel(12.sp, Ink.mid))
             // not on a TV: a review opened in a browser there is no place to read
@@ -1368,7 +1367,7 @@ private fun RecordPage(id: String, pages: Pages, tube: TubeAlbum? = null) {
                 CoverOf(a.songs.first(), a.title, Modifier.size(headerSide(maxWidth)))
             }
             Spacer(Modifier.height(18.dp))
-            BasicText(a.title.uppercase(), style = headline(if (side != null) 28.sp else 36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText(a.title.head(), style = headline(if (side != null) 28.sp else 36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
             Word(a.artist.lowercase(), pixel(13.sp, Ink.mid), touch = 6.dp) { pages.open(Page.Artist(a.artist)) }
             Spacer(Modifier.height(4.dp))
@@ -1496,7 +1495,7 @@ internal fun ListRow(name: String, said: String, heart: Boolean = false, held: H
         onClick = felt(then = onClick)).padding(vertical = 9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (heart) { Sprite(HEART, HeartRed, 3.dp); Spacer(Modifier.width(10.dp)) }
-            BasicText(name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (said.isNotEmpty()) BasicText(said, style = pixel(12.sp, Ink.mid))
     }
@@ -1870,7 +1869,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                 else Box(Modifier.size(side).align(Alignment.Center))
                 NameOn(i?.name ?: name, Modifier.fillMaxWidth().padding(bottom = 6.dp))
             } else Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                BasicText((i?.name ?: name).uppercase(), style = headline(52.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                BasicText((i?.name ?: name).head(), style = headline(52.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Spacer(Modifier.height(14.dp))
@@ -1955,7 +1954,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                 val (said, rest) = remember(about) { pullQuote(about) }
                 Label("about")
                 said?.let {
-                    BasicText(it.uppercase(), style = headline(24.sp).copy(lineHeight = 28.sp), modifier = Modifier.padding(horizontal = 20.dp))
+                    BasicText(it.head(), style = headline(24.sp).copy(lineHeight = 28.sp), modifier = Modifier.padding(horizontal = 20.dp))
                     Spacer(Modifier.height(14.dp))
                 }
                 if (rest.isNotEmpty()) BasicText(
@@ -2045,9 +2044,9 @@ internal fun ListTitle(name: String, face: Song? = null, dither: Boolean = true)
                 if (dither) Covered(face, Modifier.fillMaxSize(), px = 600) else CoverOf(face, name, Modifier.fillMaxSize(), px = 600)
             }
             Spacer(Modifier.width(16.dp))
-            BasicText(name.uppercase(), style = headline(if (Device.tv) 26.sp else 28.sp), maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            BasicText(name.head(), style = headline(if (Device.tv) 26.sp else 28.sp), maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
-    } else BasicText(name.uppercase(), style = headline(if (Device.tv) 30.sp else 36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+    } else BasicText(name.head(), style = headline(if (Device.tv) 30.sp else 36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
 
 /** The words a list page keeps out of the way (keep offline, covers, hide...): one small word that unfolds them. */
@@ -2060,7 +2059,7 @@ internal fun MoreWords(content: @Composable () -> Unit) {
 
 /** A heading over a TV page's list, at the list's own left. */
 @Composable
-private fun TvLabel(text: String) = BasicText(text.uppercase(), style = headline(18.sp, Ink.mid), modifier = Modifier.padding(top = 22.dp, bottom = 10.dp))
+private fun TvLabel(text: String) = BasicText(text.head(), style = headline(18.sp, Ink.mid), modifier = Modifier.padding(top = 22.dp, bottom = 10.dp))
 
 /**
  * An artist on a TV, the left: their photo (still, in the dither or as it is), their name, how many listen and what
@@ -2078,7 +2077,7 @@ private fun TvArtistSide(name: String, i: ArtistInfo?, room: Dp, records: Int, y
         } else Box(Modifier.fillMaxSize().background(Ink.black))
     }
     Spacer(Modifier.height(14.dp))
-    BasicText((i?.name ?: name).uppercase(), style = headline(30.sp).copy(lineHeight = 30.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    BasicText((i?.name ?: name).head(), style = headline(30.sp).copy(lineHeight = 30.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(6.dp))
     BasicText(listOfNotNull(
         i?.audience?.takeIf { it.isNotEmpty() }?.lowercase()?.replace("monthly audience", "a month"),
@@ -2194,7 +2193,7 @@ fun Tape(w: Weekly.Week, modifier: Modifier) {
         val k = with(LocalDensity.current) { 1.dp.toSp().value }
         val big = (side.value * .15f * k).sp
         Column(Modifier.align(Alignment.Center).fillMaxWidth().background(Ink.black).padding(horizontal = side * .05f, vertical = side * .032f)) {
-            BasicText(w.title.uppercase(), style = headline(big).copy(lineHeight = big * .86f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(w.title.head(), style = headline(big).copy(lineHeight = big * .86f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (w.sides.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = side * .024f), horizontalArrangement = Arrangement.SpaceBetween) {
                 w.sides.take(2).forEach { BasicText(it.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
@@ -2274,7 +2273,7 @@ private fun WeeklyPage(number: Int, pages: Pages) {
             // its name on its covers, on a black tab in their corner (a sleeve's label: pale covers would swallow it)
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
                 WeekCover(w, Modifier.size(headerSide(maxWidth)).align(Alignment.Center))
-                if (!w.tape) BasicText(w.title.uppercase(), style = headline(56.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                if (!w.tape) BasicText(w.title.head(), style = headline(56.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.background(Ink.black).padding(start = 20.dp, end = 14.dp, top = 8.dp, bottom = 0.dp))
             }
             Column(Modifier.padding(horizontal = 20.dp)) {
@@ -2311,7 +2310,7 @@ private fun WeeklyPage(number: Int, pages: Pages) {
                     .padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText("${b.week}", style = headline(22.sp, Ink.mid), modifier = Modifier.width(52.dp))
                     Column(Modifier.weight(1f)) {
-                        BasicText(b.title.uppercase(), style = headline(18.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        BasicText(b.title.head(), style = headline(18.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         BasicText(listOf(Weekly.day(b.date), "${b.songs.size} songs").filter { it.isNotEmpty() }.joinToString("   "), style = pixel(12.sp, Ink.mid))
                     }
                 }
@@ -2380,7 +2379,7 @@ private fun ImportPage(pages: Pages) {
         val c = chosen
         val m = matched
         item {
-            BasicText((c?.name ?: "FROM SPOTIFY").uppercase(), style = headline(40.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText((c?.name ?: "FROM SPOTIFY").head(), style = headline(40.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))
             when {
                 c == null && Spotify.available -> {
@@ -2442,7 +2441,7 @@ private fun ImportPage(pages: Pages) {
         if (c == null && reading == null && lists == null) theirs?.let { all ->
             items(all, key = { it.id }) { l ->
                 Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { open(l) }).padding(vertical = 9.dp)) {
-                    BasicText(l.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(l.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (l.by.isNotBlank()) BasicText(l.by.lowercase(), style = pixel(12.sp, Ink.mid))
                 }
             }
@@ -2451,7 +2450,7 @@ private fun ImportPage(pages: Pages) {
         if (c == null) lists?.takeIf { it.size > 1 }?.let { all ->
             items(all) { l ->
                 Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { chosen = l }).padding(vertical = 9.dp)) {
-                    BasicText(l.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(l.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     BasicText("${l.songs.size} songs", style = pixel(12.sp, Ink.mid))
                 }
             }
@@ -2463,7 +2462,7 @@ private fun ImportPage(pages: Pages) {
             else Row(Modifier.padding(vertical = 8.dp)) {
                 BasicText("${i + 1}", style = pixel(12.sp, Ink.dim), modifier = Modifier.width(30.dp))
                 Column {
-                    BasicText(s.title.uppercase(), style = headline(19.sp, Ink.dim), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(s.title.head(), style = headline(19.sp, Ink.dim), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     BasicText("${s.artist.lowercase()}   not found", style = pixel(12.sp, Ink.dim))
                 }
             }
@@ -2952,7 +2951,7 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
 private fun FoundList(name: String, said: String, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))
         .padding(horizontal = 20.dp, vertical = 9.dp)) {
-        BasicText(name.uppercase(), style = headline(19.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(name.head(), style = headline(19.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         BasicText(said, style = pixel(12.sp, Ink.mid))
     }
 }
@@ -3001,7 +3000,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
                 else CoverOf(face, a.title, Modifier.size(headerSide(maxWidth)))
             }
             Spacer(Modifier.height(18.dp))
-            BasicText(a.title.uppercase(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText(a.title.head(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
             // a record's artist, their page; a playlist's byline (its maker, "auto playlist") only words
             if (a.playlist || Curation.tubeBranded(a.url, a.artist)) BasicText(a.artist.lowercase(), style = pixel(13.sp, Ink.mid))
@@ -3172,7 +3171,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
         if (onPhone.isNotEmpty()) items(here, key = { "h" + it.id }) { pl ->
             Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
                 onClick = felt { MyLists.add(pl.id, onPhone); onDone(pl.name) }).padding(vertical = 9.dp)) {
-                BasicText(pl.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(pl.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val n = pl.songs.size
                 val had = onPhone.count { s -> pl.songs.any { it.id == s.id } }
                 BasicText("$n ${if (n == 1) "song" else "songs"}" + if (had == onPhone.size) "   in it already" else "", style = pixel(12.sp, Ink.mid))
@@ -3191,7 +3190,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
         items(mine, key = { it.id }) { pl ->
             Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
                 onClick = felt { scope.launch { if (onServer.map { Server.addTo(pl.id, it) }.all { it }) onDone(pl.name) else failed = true } }).padding(vertical = 9.dp)) {
-                BasicText(pl.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(pl.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 BasicText("${pl.count} ${if (pl.count == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
             }
         }
@@ -3206,7 +3205,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
             items(tubeLists, key = { "y" + it.id }) { pl ->
                 Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
                     onClick = felt { scope.launch { if (onTube.map { YouTubeAccount.addTo(pl, it) }.all { it }) onDone(pl.name) else failed = true } }).padding(vertical = 9.dp)) {
-                    BasicText(pl.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(pl.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (pl.said.isNotEmpty()) BasicText(pl.said.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1)
                 }
             }
@@ -3249,7 +3248,7 @@ private fun PathPage(from: Song, pages: Pages) {
             BasicText("from one song to another, a step at a time, by how they sound", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(18.dp))
             BasicText("from", style = pixel(12.sp, Ink.mid))
-            BasicText(from.title.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(from.title.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             BasicText(from.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(16.dp))
         }}
@@ -3270,14 +3269,14 @@ private fun PathPage(from: Song, pages: Pages) {
             items(found, key = { "to" + it.id }) { s ->
                 Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
                     onClick = felt { keyboard?.hide(); to = s }).padding(vertical = 9.dp)) {
-                    BasicText(s.title.uppercase(), style = headline(19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(s.title.head(), style = headline(19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     BasicText(s.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         } else {
             item {
                 BasicText("to", style = pixel(12.sp, Ink.mid))
-                BasicText(end.title.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(end.title.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 BasicText(end.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(16.dp))
                 val way = path
@@ -3352,7 +3351,7 @@ fun Label(text: String) {
 fun Heading(title: String, line: String? = null, action: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
-            BasicText(title.uppercase(), style = headline(22.sp), maxLines = 2)
+            BasicText(title.head(), style = headline(22.sp), maxLines = 2)
             if (line != null) BasicText(line, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 3.dp))
         }
         action?.let { Box(Modifier.padding(start = 12.dp)) { it() } }
@@ -3548,7 +3547,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
             CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(72.dp))
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                BasicText(n.title.uppercase(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(n.title.head(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 BasicText(n.artist.lowercase() + if (n.device.isNotEmpty()) "  on ${n.device.lowercase()}" else "",
                     style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -3828,7 +3827,7 @@ internal fun Lettered(name: String) {
     if (Hand.dots) return DotListCover(emptyList(), name)
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Ink.black).border(1.dp, Ink.line)) {
         val size = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * .15f).toSp() }
-        BasicText(name.uppercase(), style = headline(size).copy(lineHeight = size * 1.02f), maxLines = 4, overflow = TextOverflow.Ellipsis,
+        BasicText(name.head(), style = headline(size).copy(lineHeight = size * 1.02f), maxLines = 4, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).padding(12.dp))
     }
 }
@@ -4164,7 +4163,7 @@ private fun SmartPage(id: String, pages: Pages) {
     ) {
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
-                BasicText(l.name.uppercase(), style = headline(36.sp), maxLines = 2)
+                BasicText(l.name.head(), style = headline(36.sp), maxLines = 2)
                 Spacer(Modifier.height(6.dp))
                 BasicText("smart · ${SmartLists.said(l)} · ${songs.size} ${if (songs.size == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(14.dp))
@@ -4299,7 +4298,7 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
             var focused by remember { mutableStateOf(false) }
             // resting on a place a moment shows it; passing through doesn't
             LaunchedEffect(focused) { if (focused && t != tab) { delay(350); onPlace(t) } }
-            Word(t.uppercase(), headline(21.sp, if (t == tab) Ink.ink else Ink.mid),
+            Word(t.head(), headline(21.sp, if (t == tab) Ink.ink else Ink.mid),
                 Modifier.railItem(i, home = t == tab).then(if (t == tab) Modifier.tvFirst() else Modifier)
                     .onFocusChanged { focused = it.isFocused }.padding(vertical = 1.dp), touch = 4.dp) { into(t) }
         }

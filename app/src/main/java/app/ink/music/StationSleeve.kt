@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -164,7 +163,7 @@ fun StationCover(station: Song, modifier: Modifier = Modifier, moving: Boolean =
             val longest = station.title.split(' ').maxOfOrNull { it.length } ?: 1
             val size = minOf(side.value / 5.6f, side.value * .84f / (longest * .74f))
             BasicText(
-                station.title.uppercase(), style = headline(size.sp).copy(lineHeight = (size * 1.02f).sp),
+                station.title.head(), style = headline(size.sp).copy(lineHeight = (size * 1.02f).sp),
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.background(Ink.black).padding(start = side / 14, end = side / 20, top = side / 40),
             )

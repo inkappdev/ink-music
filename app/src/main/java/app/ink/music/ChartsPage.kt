@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -113,7 +112,7 @@ fun ChartFace(c: Charts.Chart, modifier: Modifier, k: Float = 1f) {
             val big = (if (c.number.isEmpty()) 28 else 52) * k
             BasicText(c.number.ifEmpty { "TODAY" }, style = headline(big.sp).copy(lineHeight = big.sp))
             val word = when (c.kind) { Charts.Kind.GENRE -> c.genre; Charts.Kind.LIVE -> "performances"; Charts.Kind.TRENDING -> "now"; else -> "music videos" }
-            BasicText(word.uppercase(), style = headline((15 * k).sp).copy(lineHeight = (16 * k).sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText(word.head(), style = headline((15 * k).sp).copy(lineHeight = (16 * k).sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         BasicText(c.place.lowercase(), style = pixel((12 * k).sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart))
     }
@@ -198,7 +197,7 @@ fun ChartPage(c: Charts.Chart, pages: Pages) {
                 ChartFace(c, Modifier.size(side), side.value / 150f)
             }
             Spacer(Modifier.height(18.dp))
-            BasicText(c.name.uppercase(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText(c.name.head(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             BasicText(c.place.lowercase() + "   " + (songs?.let { "${it.size} songs" } ?: "reading it"), style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(16.dp))
             val all = songs

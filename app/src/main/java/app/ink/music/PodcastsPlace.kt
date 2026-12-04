@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -110,7 +109,7 @@ fun PodcastsPlace(pages: Pages, pad: PaddingValues, grid: LazyGridState) {
 @Composable
 private fun PlaceHeading(title: String, line: String) {
     Column(Modifier.padding(top = 8.dp)) {
-        BasicText(title.uppercase(), style = headline(22.sp))
+        BasicText(title.head(), style = headline(22.sp))
         BasicText(line, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 3.dp))
     }
 }
@@ -160,7 +159,7 @@ fun EpisodeRow(e: Song, place: Long, withShow: Boolean, on: Boolean) {
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f)) {
-            BasicText(e.title.uppercase(), style = headline(16.sp, if (heard && !on) Ink.dim else Ink.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(e.title.head(), style = headline(16.sp, if (heard && !on) Ink.dim else Ink.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
             val said = (if (withShow) e.album.lowercase() + " · " else "") + (if (on) "playing" else Pods.said(e, place))
             BasicText(said, style = pixel(12.sp, if (on) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 4.dp))
@@ -214,7 +213,7 @@ fun ShowPage(feed: String, first: Podcasts.Show?, pages: Pages) {
             Column {
                 if (s != null) CoverOf(remember(s.feed, s.art) { Pods.face(s) }, s.title, Modifier.fillMaxWidth(.62f).aspectRatio(1f), px = 800)
                 Spacer(Modifier.height(16.dp))
-                BasicText((s?.title ?: "").uppercase(), style = headline(34.sp).copy(lineHeight = 34.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                BasicText((s?.title ?: "").head(), style = headline(34.sp).copy(lineHeight = 34.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (!s?.author.isNullOrBlank()) BasicText(s!!.author.lowercase(), style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -36,7 +36,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -229,7 +228,7 @@ fun QueuePage(onClose: () -> Unit) {
                         // computer's since 2026-11-09; a station, no length, stays plain)
                         val n = now
                         if (i == playing && l == null && n != null && n.duration > 0) PlayingTitle(q.title.uppercase(), tone, n)
-                        else BasicText(q.title.uppercase(), style = headline(18.sp, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        else BasicText(q.title.head(), style = headline(18.sp, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         BasicText(q.artist.lowercase(), style = pixel(12.sp, if (tone == Ink.ink) Ink.mid else Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (options == i) {
@@ -343,7 +342,7 @@ fun RemoteQueuePage(r: Everywhere.Remote, onClose: () -> Unit) {
                         Column(Modifier.weight(1f)) {
                             // the song playing there filling with its cover's color, as this phone's own queue does
                             if (i == r.index && r.length > 0 && !q.station) FilledTitle(q.title.uppercase(), tone, q, r.length, r.playing, r) { r.positionNow() }
-                            else BasicText(q.title.uppercase(), style = headline(18.sp, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            else BasicText(q.title.head(), style = headline(18.sp, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             BasicText(q.artist.lowercase(), style = pixel(12.sp, if (tone == Ink.ink) Ink.mid else Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (i == r.index) {

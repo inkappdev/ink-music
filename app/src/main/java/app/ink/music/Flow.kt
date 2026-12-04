@@ -46,7 +46,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -147,7 +146,7 @@ fun RecordFlow(records: List<Album>, onOpen: (Album) -> Unit) {
                 label = "flow words",
             ) { r ->
                 Column(Modifier.fillMaxWidth().padding(horizontal = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    BasicText(r.title.uppercase(), style = headline(20.sp).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(r.title.head(), style = headline(20.sp).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BasicText(r.artist.lowercase() + if (r.year > 0) "   ${r.year}" else "", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -217,7 +216,7 @@ private fun FlowCover(
 @Composable
 private fun Tracklist(a: Album, modifier: Modifier) {
     Column(modifier.background(Ink.black).border(1.dp, Ink.line).padding(14.dp)) {
-        BasicText(a.title.uppercase(), style = headline(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(a.title.head(), style = headline(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(8.dp))
         LazyColumn {
             itemsIndexed(a.songs, key = { _, s -> s.id }) { i, s ->

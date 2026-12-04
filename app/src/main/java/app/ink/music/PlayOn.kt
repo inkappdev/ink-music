@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -131,7 +130,7 @@ fun PlayOnPage(onClose: () -> Unit, onPair: (() -> Unit)? = null) {
 @Composable
 private fun Place(name: String, under: String, lit: Boolean, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(vertical = 10.dp)) {
-        BasicText(name.uppercase(), style = headline(28.sp, if (lit) Ink.ink else Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        BasicText(name.head(), style = headline(28.sp, if (lit) Ink.ink else Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (under.isNotEmpty()) BasicText(under, style = pixel(12.sp, if (lit) Ink.mid else Ink.dim))
     }
 }

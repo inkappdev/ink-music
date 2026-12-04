@@ -42,7 +42,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -301,7 +300,7 @@ private fun WordDrift(words: List<String>, modifier: Modifier) {
     Column(modifier.clipToBounds().padding(top = 30.dp)) {
         words.chunked(3).take(4).forEachIndexed { row, list ->
             val way = if (row % 2 == 0) -1 else 1
-            BasicText(list.joinToString("  ").uppercase(), style = headline(88.sp, Ink.dim), maxLines = 1, softWrap = false,
+            BasicText(list.joinToString("  ").head(), style = headline(88.sp, Ink.dim), maxLines = 1, softWrap = false,
                 modifier = Modifier.requiredWidth(1400.dp).offset(x = (way * run * 300 - 150 * way).dp))
         }
     }
@@ -389,7 +388,7 @@ private fun KnowMe(onNext: () -> Unit) {
         Spacer(Modifier.height(26.dp))
         Row {
             for (w in listOf("last.fm", "listenbrainz"))
-                Word(w.uppercase(), headline(30.sp, if (where == w) Ink.ink else Ink.dim), Modifier.padding(end = 24.dp), touch = 8.dp) { where = w }
+                Word(w.head(), headline(30.sp, if (where == w) Ink.ink else Ink.dim), Modifier.padding(end = 24.dp), touch = 8.dp) { where = w }
         }
         Spacer(Modifier.height(18.dp))
         Field("your $where name", name, { name = it }, "", androidx.compose.ui.text.input.KeyboardType.Text)
@@ -406,7 +405,7 @@ private fun KnowMe(onNext: () -> Unit) {
 @Composable
 private fun Source(name: String, said: String, on: Boolean, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(vertical = 12.dp)) {
-        BasicText(name.uppercase(), style = headline(30.sp, if (on) Ink.ink else Ink.mid))
+        BasicText(name.head(), style = headline(30.sp, if (on) Ink.ink else Ink.mid))
         BasicText(said, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
     }
 }
@@ -543,7 +542,7 @@ private fun GenrePicker(onDone: () -> Unit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Stations.genres.forEach { (word, _) ->
                 val on = word in picked
-                Word(word.uppercase(), headline(30.sp, if (on) Ink.ink else Ink.dim), touch = 6.dp) { if (on) picked.remove(word) else picked.add(word) }
+                Word(word.head(), headline(30.sp, if (on) Ink.ink else Ink.dim), touch = 6.dp) { if (on) picked.remove(word) else picked.add(word) }
             }
         }
         Spacer(Modifier.weight(1f))

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -61,7 +60,7 @@ fun SpotifyListPage(item: SpotifyHome.Item, pages: Pages) {
                 Column(Modifier.cascade(i + 1).fillMaxWidth()
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { SpotifyShelves.play(ctx, item, startAt = i) })
                     .padding(vertical = 8.dp)) {
-                    BasicText(s.title.uppercase(), style = headline(19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(s.title.head(), style = headline(19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     BasicText(s.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

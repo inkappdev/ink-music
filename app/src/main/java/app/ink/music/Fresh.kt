@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -300,13 +299,13 @@ fun SinceYouWereHere(since: Long?, lines: List<NewLine>) {
     fun Modifier.coming(i: Int, key: String) = if (less) this else this.arrive(i, key)
     Column(Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 14.dp)
         .then(if (less) Modifier else Modifier.animateContentSize(tween(Motion.ENTER, easing = Motion.expo)))) {
-        BasicText((since?.let { Moment.since(it) } ?: "new today").uppercase(), style = headline(22.sp), modifier = Modifier.coming(0, "head"))
+        BasicText((since?.let { Moment.since(it) } ?: "new today").head(), style = headline(22.sp), modifier = Modifier.coming(0, "head"))
         lines.take(4).forEachIndexed { i, l ->
             Row(Modifier.fillMaxWidth().coming(i + 1, l.key).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Fresh.tapped(l.key); l.go() })
                 .padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
                 BasicText("+", style = pixel(14.sp), modifier = Modifier.width(22.dp))
                 Column(Modifier.weight(1f)) {
-                    BasicText(l.title.uppercase(), style = headline(17.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(l.title.head(), style = headline(17.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     BasicText(l.said, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

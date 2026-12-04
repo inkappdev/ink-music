@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.onFocusedBoundsChanged
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -590,7 +589,7 @@ fun TvPhoneSetting() {
     Spacer(Modifier.height(10.dp))
     val tick by androidx.compose.runtime.produceState(System.currentTimeMillis()) { while (true) { kotlinx.coroutines.delay(30_000); value = System.currentTimeMillis() } }
     phones.forEach { p ->
-        BasicText(p.name.uppercase(), style = headline(22.sp))
+        BasicText(p.name.head(), style = headline(22.sp))
         BasicText(if (p.seen == 0L) "linked, not in step yet" else "linked, in step " + ago(tick - p.seen), style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(10.dp))
     }

@@ -36,7 +36,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -526,7 +525,7 @@ internal fun RadioTile(word: String, on: Boolean, moving: Boolean, said: String?
             Bars(on && moving, if (on) Ink.ink else Ink.dim, Modifier.align(Alignment.BottomStart).padding(14.dp))
         }
         Spacer(Modifier.height(8.dp))
-        BasicText(word.uppercase(), style = headline(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(word.head(), style = headline(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         BasicText(if (on) "on now" else said ?: "stations", style = pixel(12.sp, Ink.mid), maxLines = 1)
     }
 }
@@ -542,7 +541,7 @@ internal fun StationTile(station: Song, on: Boolean, moving: Boolean, said: Stri
         onClick = felt(then = onClick))) {
         StationCover(station, Modifier.fillMaxWidth().aspectRatio(1f), moving = on && moving)
         Spacer(Modifier.height(8.dp))
-        BasicText(station.title.uppercase(), style = headline(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(station.title.head(), style = headline(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         BasicText(said.lowercase(), style = pixel(12.sp, if (on) Ink.ink else Ink.mid), maxLines = 1)
     }
 }
@@ -599,7 +598,7 @@ fun InkRadioPage(pages: Pages) {
             val on = now?.song?.id == st.song.id
             Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
                 onClick = felt { Playback.play(all.map { it.song }, i) }).padding(vertical = 10.dp)) {
-                BasicText(st.song.title.uppercase(), style = headline(22.sp, if (on || now == null) Ink.ink else Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(st.song.title.head(), style = headline(22.sp, if (on || now == null) Ink.ink else Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (st.line.isNotEmpty()) BasicText(st.line, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 3.dp))
                 BasicText(if (on) "on now" else listOf(st.city, st.genre).filter { it.isNotEmpty() }.joinToString("   "),
                     style = pixel(12.sp, if (on) Ink.ink else Ink.mid), modifier = Modifier.padding(top = 3.dp))
@@ -646,7 +645,7 @@ private fun Anniversary(f: History.Heard) {
         CoverOf(song, f.album.ifEmpty { f.title }, Modifier.size(80.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(f.title.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(f.title.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             BasicText(f.artist.lowercase(), style = pixel(12.sp, Ink.mid))
             song?.let { s -> Word("PLAY IT AGAIN", headline(14.sp), Modifier.padding(top = 4.dp), touch = 8.dp) { Playback.play(listOf(s), 0) } }
         }
@@ -663,7 +662,7 @@ private fun ContinueHere(o: SyncPhone.Offer) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             BasicText((if (o.playing) "playing on " else "on ") + o.from, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            BasicText(o.song.title.uppercase(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(o.song.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row {
                 Word("CONTINUE HERE", headline(14.sp), Modifier.padding(end = 18.dp), touch = 8.dp) { SyncPhone.take(o) }
                 Word("not now", pixel(12.sp, Ink.mid), touch = 8.dp) { SyncPhone.dismissed.value = o.at }
@@ -697,7 +696,7 @@ private fun MixTile(l: TubeList, onClick: () -> Unit) {
             face?.let { Mono(it, Modifier.fillMaxSize()) }
             BasicText(mark, style = headline(when { mark.length <= 2 -> 56.sp; mark.length <= 5 -> 30.sp; mark.length <= 7 -> 22.sp; else -> 18.sp }),
                 modifier = Modifier.padding(start = 8.dp, top = 6.dp))
-            BasicText(l.name.uppercase(), style = headline(14.sp), maxLines = 3, overflow = TextOverflow.Ellipsis,
+            BasicText(l.name.head(), style = headline(14.sp), maxLines = 3, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(8.dp))
         }
         Spacer(Modifier.height(8.dp))
@@ -776,7 +775,7 @@ fun TvListenPage(pages: Pages, state: LazyListState) {
     @Composable
     fun Row(title: String, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
         Column(Modifier.padding(bottom = 26.dp)) {
-            BasicText(title.uppercase(), style = headline(20.sp), modifier = Modifier.padding(start = 20.dp, bottom = 10.dp))
+            BasicText(title.head(), style = headline(20.sp), modifier = Modifier.padding(start = 20.dp, bottom = 10.dp))
             LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), content = content)
         }
     }

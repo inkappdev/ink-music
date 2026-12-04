@@ -202,11 +202,11 @@ object ShareCard {
         // the artist heard most, then the song
         y.artists.firstOrNull()?.let { (a, _) ->
             c.drawText("top artist", M, at, pixel(30f)); at += 20f
-            layout(a.uppercase(), headline(86f), side, 2).let { c.save(); c.translate(M, at); it.draw(c); c.restore(); at += it.height + 50f }
+            layout(a.head(), headline(86f), side, 2).let { c.save(); c.translate(M, at); it.draw(c); c.restore(); at += it.height + 50f }
         }
         y.songs.firstOrNull()?.let { (h, _) ->
             c.drawText("top song", M, at, pixel(30f)); at += 20f
-            layout(h.title.uppercase(), headline(64f), side, 2).let { c.save(); c.translate(M, at); it.draw(c); c.restore(); at += it.height + 14f }
+            layout(h.title.head(), headline(64f), side, 2).let { c.save(); c.translate(M, at); it.draw(c); c.restore(); at += it.height + 14f }
             layout(h.artist.lowercase(), pixel(30f), side, 1).let { c.save(); c.translate(M, at); it.draw(c); c.restore(); at += it.height + 50f }
         }
         // the record heard most, its cover beside its name
@@ -221,7 +221,7 @@ object ShareCard {
             } else c.drawRect(M, top, M + box, top + box, Paint().apply { color = Ink.line.toArgb(); style = Paint.Style.STROKE; strokeWidth = 3f })
             val x = M + box + 40f
             c.drawText("top record", x, top + 30f, pixel(30f))
-            layout(h.album.uppercase(), headline(56f), (W - M - x).toInt(), 3).let { c.save(); c.translate(x, top + 56f); it.draw(c); c.restore() }
+            layout(h.album.head(), headline(56f), (W - M - x).toInt(), 3).let { c.save(); c.translate(x, top + 56f); it.draw(c); c.restore() }
         }
         return out
     }
@@ -271,14 +271,14 @@ object ShareCard {
         } else {
             // ink's sleeve: the record's name on black, a hairline round it
             c.drawRect(box, Paint().apply { color = Ink.line.toArgb(); style = Paint.Style.STROKE; strokeWidth = 3f })
-            layout(n.album.ifEmpty { n.title }.uppercase(), headline(110f), (side - 96).toInt(), 4).let {
+            layout(n.album.ifEmpty { n.title }.head(), headline(110f), (side - 96).toInt(), 4).let {
                 c.save(); c.translate(M + 48, top + 48); it.draw(c); c.restore()
             }
         }
 
         // the song: its title, then the artist and the record
         var y = top + side + 64f
-        val title = layout(n.title.uppercase(), headline(92f), side.toInt(), 2)
+        val title = layout(n.title.head(), headline(92f), side.toInt(), 2)
         c.save(); c.translate(M, y); title.draw(c); c.restore()
         y += title.height + 30f
         val said = listOf(n.artist, n.album).filter { it.isNotBlank() }.joinToString("   ").lowercase()

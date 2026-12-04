@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -273,7 +272,7 @@ fun RemoteMini(frost: HazeState, r: Everywhere.Remote, onOpen: () -> Unit) {
                 Box(Modifier.size(56.dp)) { CoverOf(r.song, r.song.album.ifEmpty { r.song.title }, Modifier.fillMaxSize()) }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    BasicText(r.song.title.uppercase(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(r.song.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     BasicText((if (r.playing) "playing on " else "paused on ") + r.where, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (r.steerable) Word(if (r.playing) "pause" else "play", pixel(14.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 10.dp) {
@@ -307,7 +306,7 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     BasicText(if (r.playing) "playing on" else "paused on", style = pixel(12.sp, Ink.mid))
                     Spacer(Modifier.height(2.dp))
-                    BasicText(r.where.removePrefix("ink music on ").uppercase(), style = headline(if (tv) 40.sp else 34.sp),
+                    BasicText(r.where.removePrefix("ink music on ").head(), style = headline(if (tv) 40.sp else 34.sp),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 CloseArrow(onClick = onClose)
@@ -329,7 +328,7 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
                     }
                     CoverOf(r.song, r.song.album.ifEmpty { r.song.title }, Modifier.size(side))
                     Spacer(Modifier.height(16.dp))
-                    BasicText(r.song.title.uppercase(), style = headline(28.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(r.song.title.head(), style = headline(28.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(6.dp))
                     BasicText(r.song.artist.lowercase(), style = pixel(13.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,10 +95,10 @@ fun RecordClubCard(records: List<Picks.Shown>, today: Picks.Shown?, pages: Pages
             }) { CoverOf(face, d.pick.title, Modifier.fillMaxSize()) }
         }
         Spacer(Modifier.height(12.dp))
-        BasicText(d.pick.title.uppercase(), style = headline(26.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        BasicText(d.pick.title.head(), style = headline(26.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         BasicText(d.pick.artist.lowercase(), style = pixel(14.sp))
         if (d.pick.said.isNotBlank()) {
-            BasicText("“${d.pick.said}”".uppercase(), style = headline(15.sp).copy(lineHeight = 20.sp), maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+            BasicText("“${d.pick.said}”".head(), style = headline(15.sp).copy(lineHeight = 20.sp), maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
             BasicText("— ${d.pick.from}", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
         }
         // the words on one line (by their baselines: play's room to tap had pushed it below the count), play's left edge

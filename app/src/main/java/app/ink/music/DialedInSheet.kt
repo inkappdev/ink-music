@@ -35,7 +35,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.BasicText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -245,7 +244,7 @@ private fun Slot(s: DialedIn.Slot, song: Song?, lit: Boolean, onClick: () -> Uni
         }
         BasicText("${s.n}", style = headline(38.sp), modifier = Modifier.padding(start = 7.dp, top = 5.dp))
         if (s.pinned) BasicText("pinned", style = pixel(12.sp), modifier = Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp))
-        BasicText(nameOf(s, song).uppercase(), style = headline(12.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+        BasicText(nameOf(s, song).head(), style = headline(12.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 7.dp, end = 7.dp, bottom = 7.dp))
     }
 }

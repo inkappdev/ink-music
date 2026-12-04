@@ -12,7 +12,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -239,7 +238,7 @@ fun Word(text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modi
 fun NameCover(name: String, side: Dp, modifier: Modifier = Modifier) {
     Box(modifier.size(side).background(Ink.plate).padding(side / 11), contentAlignment = Alignment.BottomStart) {
         BasicText(
-            name.uppercase(), style = headline((side.value / 7f).sp, Ink.mid),
+            name.head(), style = headline((side.value / 7f).sp, Ink.mid),
             maxLines = 4, overflow = TextOverflow.Ellipsis,
         )
     }

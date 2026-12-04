@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.clickable
@@ -389,7 +388,7 @@ private fun MixesPreview(modifier: Modifier) {
                     row.forEach { s ->
                         Column(Modifier.weight(1f)) {
                             Covered(s, Modifier.fillMaxWidth().aspectRatio(1f), px = 480)
-                            BasicText("${s.artist.substringBefore(", ").uppercase()} MIX", style = headline(16.sp), maxLines = 1, modifier = Modifier.padding(top = 8.dp))
+                            BasicText("${s.artist.substringBefore(", ").head()} MIX", style = headline(16.sp), maxLines = 1, modifier = Modifier.padding(top = 8.dp))
                             BasicText("mix", style = pixel(12.sp, Ink.mid))
                         }
                     }

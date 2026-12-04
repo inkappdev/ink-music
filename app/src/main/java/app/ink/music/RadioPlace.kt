@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.unit.dp
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -210,7 +209,7 @@ private fun KeepableStation(s: Song, on: Boolean, moving: Boolean, said: String,
             Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).background(Ink.raised).border(1.dp, if (on) Ink.ink else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).padding(12.dp),
             contentAlignment = Alignment.BottomStart,
         ) {
-            BasicText(s.title.uppercase(), style = headline(15.sp), maxLines = 4, overflow = TextOverflow.Ellipsis)
+            BasicText(s.title.head(), style = headline(15.sp), maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(6.dp))
         BasicText(said.lowercase(), style = pixel(12.sp, if (on) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -250,7 +249,7 @@ private fun RadioHead(ours: List<Stations.Curated>) {
         if (station != null) {
             val n = now
             val playing = n?.takeIf { it.title.isNotEmpty() && !it.title.equals(station.title, true) }?.let { listOf(it.title, it.artist).filter { s -> s.isNotEmpty() }.joinToString(" · ") }
-            BasicText(station.title.uppercase(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(station.title.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText((playing ?: station.artist).lowercase(), style = pixel(13.sp, Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
         } else {
             BasicText("${ours.size} stations ink keeps, and every genre's", style = pixel(13.sp, Ink.mid))

@@ -66,7 +66,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -558,7 +557,7 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                 Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
                     val aired = aired(t)
                     val airedSong = rememberAiredSong(t)
-                    FadeText(t.title.uppercase(), headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).then(
+                    FadeText(t.title.head(), headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).then(
                         if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                             onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) }) else Modifier))
                     Heart(airedSong ?: t.song, 2.dp)
@@ -620,7 +619,7 @@ private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHea
             // a station's song: its title opens find with it typed, the heart loves it once found (OnAirSong)
             val aired = aired(t)
             val airedSong = rememberAiredSong(t)
-            FadeText(t.title.uppercase(), headline(title), maxLines = 1, softWrap = false,
+            FadeText(t.title.head(), headline(title), maxLines = 1, softWrap = false,
                 overflow = if (slides) TextOverflow.Clip else TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).then(if (slides) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_000, initialDelayMillis = 2_000) else Modifier)
                     .then(if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
@@ -1224,7 +1223,7 @@ private fun LyricsBlock(l: Lyric, modifier: Modifier, edge: Boolean = true, fill
                         Column(Modifier.fillMaxWidth().onPlaced { tops[i] = it.positionInParent().y.toInt() }.then(
                                 if (untimed) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                                     onClick = felt { Playback.seek(line.at); touched = 0L })).padding(bottom = 12.dp * k)) {
-                            BasicText(line.words.uppercase(), style = headline((if (untimed) 20.sp else 24.sp) * k, if (untimed || i == l.index) Ink.ink else Ink.dim))
+                            BasicText(line.words.head(), style = headline((if (untimed) 20.sp else 24.sp) * k, if (untimed || i == l.index) Ink.ink else Ink.dim))
                             // its english or its sound, small under it (as chosen: the look, under the lyrics)
                             if (under.isNotEmpty()) BasicText(under.lowercase(), style = pixel(13.sp * k, Ink.mid), modifier = Modifier.padding(top = 4.dp * k))
                         }
@@ -1245,7 +1244,7 @@ private fun LyricsBlock(l: Lyric, modifier: Modifier, edge: Boolean = true, fill
                 val after = (i + 1 until lines.size).asSequence().map { lines[it] }.filter { it.words.isNotBlank() }.take(ahead).toList()
                 Column(Modifier.fillMaxWidth()) {
                     before?.let {
-                        BasicText(it.words.uppercase(), style = headline(20.sp * k, Ink.dim))
+                        BasicText(it.words.head(), style = headline(20.sp * k, Ink.dim))
                         Spacer(Modifier.height(16.dp * k))
                     }
                     sung?.let {
@@ -1260,13 +1259,13 @@ private fun LyricsBlock(l: Lyric, modifier: Modifier, edge: Boolean = true, fill
                             },
                             style = headline(size * k),
                         )
-                        else FadeText(it.words.uppercase(), headline(size * k), from = Ink.dim)
+                        else FadeText(it.words.head(), headline(size * k), from = Ink.dim)
                         // its english or its sound, small under it (as chosen: the look, under the lyrics)
                         Lyrics.underOf(it).takeIf { u -> u.isNotEmpty() }?.let { u -> BasicText(u.lowercase(), style = pixel(15.sp * k, Ink.mid), modifier = Modifier.padding(top = 8.dp * k)) }
                         Spacer(Modifier.height(18.dp * k))
                     }
                     after.forEach {
-                        BasicText(it.words.uppercase(), style = headline(24.sp * k, Ink.dim))
+                        BasicText(it.words.head(), style = headline(24.sp * k, Ink.dim))
                         Spacer(Modifier.height(12.dp * k))
                     }
                 }
@@ -1344,7 +1343,7 @@ private fun SetSleeve(channel: String, name: String, onOpen: (Page) -> Unit) {
         Column(Modifier.fillMaxSize().padding(18.dp)) {
             BasicText("live dj set  ·  ${channel.lowercase()}", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(6.dp))
-            BasicText(name.uppercase(), style = headline(28.sp), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            BasicText(name.head(), style = headline(28.sp), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
             Spacer(Modifier.height(10.dp))
@@ -1362,8 +1361,8 @@ private fun SetSleeve(channel: String, name: String, onOpen: (Page) -> Unit) {
                         }).padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
                         BasicText("%02d".format(i + 1), style = pixel(12.sp, Ink.mid), modifier = Modifier.width(32.dp).padding(top = 3.dp))
                         Column(Modifier.weight(1f)) {
-                            if (t == added) TypedLine(t.title.uppercase(), headline(15.sp))
-                            else BasicText(t.title.uppercase(), style = headline(15.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            if (t == added) TypedLine(t.title.head(), headline(15.sp))
+                            else BasicText(t.title.head(), style = headline(15.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             BasicText(t.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                         said?.takeIf { it.first == i }?.let { BasicText(it.second, style = pixel(12.sp), modifier = Modifier.padding(start = 8.dp, top = 3.dp)) }
@@ -1691,7 +1690,7 @@ fun PlayerPreview(which: Int, modifier: Modifier = Modifier) {
                             Sleeve(n, side, Modifier.padding(top = 36.dp))
                             Spacer(Modifier.width(48.dp))
                             Column(Modifier.weight(1f).padding(top = 72.dp)) {
-                                BasicText(n.title.uppercase(), style = headline(44.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                BasicText(n.title.head(), style = headline(44.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(10.dp))
                                 BasicText(n.artist.lowercase(), style = pixel(SMALL, SAID), maxLines = 1)
                             }
@@ -1708,7 +1707,7 @@ fun PlayerPreview(which: Int, modifier: Modifier = Modifier) {
                         Box(Modifier.padding(horizontal = 20.dp)) { Sleeve(n, side, Modifier) }
                         Spacer(Modifier.height(16.dp))
                         Column(Modifier.padding(horizontal = 20.dp)) {
-                            BasicText(n.title.uppercase(), style = headline(32.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            BasicText(n.title.head(), style = headline(32.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Spacer(Modifier.height(8.dp))
                             BasicText(n.artist.lowercase(), style = pixel(SMALL, SAID), maxLines = 1)
                         }
@@ -1835,7 +1834,7 @@ private fun TvPlayer(
                         }
                     }
                     // its foot over the cover's, a little in from the left, as far right as it runs
-                    if (!moving) BasicText(n.artist.uppercase(), style = headline(72.sp), maxLines = 1, softWrap = false,
+                    if (!moving) BasicText(n.artist.head(), style = headline(72.sp), maxLines = 1, softWrap = false,
                         modifier = Modifier.align(Alignment.BottomStart).offset(x = 28.dp, y = 52.dp)
                             .then(Modifier.wrapContentWidth(Alignment.Start, unbounded = true)))
                 }

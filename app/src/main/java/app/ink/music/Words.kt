@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -67,7 +66,7 @@ fun WordsPage(title: String, artist: String, pages: Pages) {
             said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 10.dp)) }
             hits?.forEach { h ->
                 Column(Modifier.padding(top = 14.dp)) {
-                    Word(h.title.uppercase(), headline(20.sp), touch = 4.dp) { keep(h.synced.ifBlank { h.plain }) }
+                    Word(h.title.head(), headline(20.sp), touch = 4.dp) { keep(h.synced.ifBlank { h.plain }) }
                     val length = if (h.seconds > 0) " · %d:%02d".format(h.seconds / 60, h.seconds % 60) else ""
                     BasicText("${h.artist}${if (h.album.isNotBlank()) " · ${h.album}" else ""}$length · ${if (h.synced.isNotBlank()) "timed" else "words only"}".lowercase(),
                         style = pixel(12.sp, Ink.mid))

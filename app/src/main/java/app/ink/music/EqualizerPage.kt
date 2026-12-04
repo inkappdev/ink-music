@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -180,7 +179,7 @@ private fun Headphones(onPicked: (String, List<Int>) -> Unit) {
                     }
                 }
             }) {
-                BasicText(p.name.uppercase(), style = headline(18.sp), maxLines = 2)
+                BasicText(p.name.head(), style = headline(18.sp), maxLines = 2)
                 BasicText("measured by ${p.by.lowercase()}", style = pixel(12.sp, Ink.mid))
             }
         }

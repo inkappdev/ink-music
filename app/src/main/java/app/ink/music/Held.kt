@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -129,7 +128,7 @@ private fun HeldHead(face: Song?, name: String, said: String) {
         CoverOf(face, name, Modifier.size(56.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(name.uppercase(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(name.head(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (said.isNotBlank()) BasicText(said.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 3.dp))
         }
@@ -140,7 +139,7 @@ private fun HeldHead(face: Song?, name: String, said: String) {
 /** One option: a big word, the sheet put away as it's done. */
 @Composable
 private fun Option(word: String, dim: Boolean = false, act: () -> Unit) =
-    Word(word.uppercase(), headline(22.sp, if (dim) Ink.mid else Ink.ink), Modifier.padding(vertical = 7.dp), touch = 6.dp) { Held.close(); act() }
+    Word(word.head(), headline(22.sp, if (dim) Ink.mid else Ink.ink), Modifier.padding(vertical = 7.dp), touch = 6.dp) { Held.close(); act() }
 
 @Composable
 private fun SongHeld(h: Held.OfSong, pages: Pages) {
@@ -263,7 +262,7 @@ private fun StationHeld(h: Held.OfStation) {
         StationCover(h.s, Modifier.size(56.dp), moving = false)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(h.s.title.uppercase(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(h.s.title.head(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (h.where.isNotBlank()) BasicText(h.where.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, modifier = Modifier.padding(top = 3.dp))
         }
     }

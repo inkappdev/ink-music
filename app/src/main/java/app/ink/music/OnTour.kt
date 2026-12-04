@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -202,7 +201,7 @@ private fun TourStub(s: Tours.Show, onClick: () -> Unit) {
         BasicText(day?.let { java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH).format(it).uppercase() } ?: s.day,
             style = headline(30.sp), maxLines = 1)
         Spacer(Modifier.height(10.dp))
-        BasicText(s.artist.uppercase(), style = headline(16.sp).copy(lineHeight = 18.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        BasicText(s.artist.head(), style = headline(16.sp).copy(lineHeight = 18.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f))
         BasicText(s.venue.lowercase(), style = pixel(12.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         BasicText(s.city.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)

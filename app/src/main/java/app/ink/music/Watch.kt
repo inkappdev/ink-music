@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -363,7 +362,7 @@ fun WatchPage(c: MusicVideos.Clip, list: List<MusicVideos.Clip>, pages: Pages) {
                 // its song and the words to steer it, at the foot, each on black (no panel over the picture)
                 Row(side.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp), verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f)) {
-                        BasicText(c.title.uppercase(), style = headline(22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        BasicText(c.title.head(), style = headline(22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.background(Color.Black).padding(horizontal = 6.dp, vertical = 2.dp))
                         BasicText(c.artist.lowercase(), style = pixel(12.sp, Ink.mid), modifier = Modifier.background(Color.Black).padding(horizontal = 6.dp, vertical = 2.dp))
                     }
@@ -414,7 +413,7 @@ fun WatchPage(c: MusicVideos.Clip, list: List<MusicVideos.Clip>, pages: Pages) {
                 }
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     Spacer(Modifier.height(18.dp))
-                    BasicText(c.title.uppercase(), style = headline(40.sp).copy(lineHeight = 42.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    BasicText(c.title.head(), style = headline(40.sp).copy(lineHeight = 42.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Word(c.artist.lowercase(), pixel(14.sp), touch = 8.dp) { pages.open(Page.Artist(c.artist)) }
@@ -458,7 +457,7 @@ private fun ClipRow(c: MusicVideos.Clip, onClick: () -> Unit) {
         ClipFrame(c, Modifier.width(144.dp).aspectRatio(16 / 9f))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(c.title.uppercase(), style = headline(16.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(c.title.head(), style = headline(16.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(3.dp))
             BasicText("${c.artist}  ·  ${agoOf(c.at)}".lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

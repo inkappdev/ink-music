@@ -55,7 +55,7 @@ object DotMatrix {
     private fun apply() {
         Hand.headline = if (on.value) Bricolage else null
         Hand.small = if (on.value) InstrumentSans else null
-        Hand.headlineScale = 1.04f; Hand.headlineTracking = 0.01f
+        Hand.headlineScale = 1.08f; Hand.headlineTracking = -0.01f
         // the player's giant name in Doto's dots: DOT MATRIX's one moment of surprise
         Hand.display = if (on.value) Doto else null
         Hand.dots = on.value

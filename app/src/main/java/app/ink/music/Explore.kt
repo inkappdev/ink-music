@@ -38,7 +38,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -199,7 +198,7 @@ fun ExplorePage(pages: Pages, pad: PaddingValues, state: LazyListState) {
                             if (move.isNotEmpty()) BasicText(move, style = pixel(12.sp, if (move == "new" || move.startsWith("↑")) Ink.ink else Ink.dim))
                         }
                         Column(Modifier.weight(1f)) {
-                            BasicText(e.title.uppercase(), style = headline(17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            BasicText(e.title.head(), style = headline(17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             BasicText((e.artist + "  ·  " + e.stations.joinToString(" ")).lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -313,7 +312,7 @@ private fun OfTheDay(songs: List<Picks.Shown>, pages: Pages) {
                 art(Modifier.fillMaxWidth().aspectRatio(1f))
                 Spacer(Modifier.height(8.dp))
                 BasicText(kind, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                BasicText(title.uppercase(), style = headline(15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                BasicText(title.head(), style = headline(15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
                 BasicText(said, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -357,11 +356,11 @@ private fun RecordOfTheDay(d: Picks.Shown, pages: Pages) {
         val tvHere = onTv()
         @Composable
         fun Words() {
-            BasicText(d.pick.title.uppercase(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText(d.pick.title.head(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             BasicText(d.pick.artist.lowercase(), style = pixel(14.sp))
             if (d.pick.said.isNotBlank()) {
                 Spacer(Modifier.height(12.dp))
-                BasicText("“${d.pick.said}”".uppercase(), style = headline(18.sp).copy(lineHeight = 23.sp), maxLines = 6, overflow = TextOverflow.Ellipsis)
+                BasicText("“${d.pick.said}”".head(), style = headline(18.sp).copy(lineHeight = 23.sp), maxLines = 6, overflow = TextOverflow.Ellipsis)
                 BasicText("— ${d.pick.from}", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
             }
             Spacer(Modifier.height(14.dp))
@@ -499,7 +498,7 @@ private fun InkWeeklyCover(pages: Pages) {
     val less by Moves.less.collectAsState()
     Column(Modifier.padding(top = 6.dp, bottom = 24.dp)) {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(w.heading.uppercase(), style = headline(16.sp))
+            BasicText(w.heading.head(), style = headline(16.sp))
             Spacer(Modifier.width(12.dp))
             BasicText(listOf("vol ${w.week}", Weekly.day(w.date), "this week").filter { it.isNotEmpty() }.joinToString("  ·  "), style = pixel(12.sp, Ink.mid),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -518,7 +517,7 @@ private fun InkWeeklyCover(pages: Pages) {
             WeekCover(w, Modifier.size(headerSide(maxWidth)))
             // its name on its covers, on a black tab in their corner (a sleeve's label: pale covers would swallow it);
             // the tape has its own band
-            if (!w.tape) BasicText(w.title.uppercase(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            if (!w.tape) BasicText(w.title.head(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.background(Ink.black).padding(start = 0.dp, end = 14.dp, top = 8.dp, bottom = 0.dp))
         }
         @Composable
@@ -540,7 +539,7 @@ private fun InkWeeklyCover(pages: Pages) {
                         // presses; down from them, the week's shelf (2026-11-10: picking a song here as well was twice over)
                         Box(Modifier.size(side), contentAlignment = Alignment.BottomStart) {
                             WeekCover(w, Modifier.size(side))
-                            if (!w.tape) BasicText(w.title.uppercase(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            if (!w.tape) BasicText(w.title.head(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.background(Ink.black).padding(start = 0.dp, end = 14.dp, top = 8.dp, bottom = 0.dp))
                         }
                         Spacer(Modifier.width(32.dp))
@@ -553,7 +552,7 @@ private fun InkWeeklyCover(pages: Pages) {
                             w.songs.take(6).forEachIndexed { n, song ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     BasicText("%02d".format(n + 1), style = pixel(12.sp, Ink.dim), modifier = Modifier.width(30.dp))
-                                    BasicText(song.title.uppercase(), style = headline(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                    BasicText(song.title.head(), style = headline(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                     BasicText("  ${song.artist.lowercase()}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -692,11 +691,11 @@ private fun ArtistOfTheWeek(chart: List<IndieChart.Entry>, pages: Pages) {
         Spacer(Modifier.height(12.dp))
         i.photo?.let { BoxWithConstraints(Modifier.fillMaxWidth()) { ArtistPhoto(remember(it) { faceSong(i.name, it) }, Modifier.size(headerSide(maxWidth))) } }
         Spacer(Modifier.height(12.dp))
-        BasicText(i.name.uppercase(), style = headline(40.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        BasicText(i.name.head(), style = headline(40.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (i.audience.isNotEmpty()) BasicText(i.audience.lowercase().replace("monthly audience", "a month"), style = pixel(12.sp, Ink.mid))
         pullQuote(i.about).first?.let {
             Spacer(Modifier.height(10.dp))
-            BasicText(it.uppercase(), style = headline(18.sp).copy(lineHeight = 23.sp), maxLines = 5, overflow = TextOverflow.Ellipsis)
+            BasicText(it.head(), style = headline(18.sp).copy(lineHeight = 23.sp), maxLines = 5, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
@@ -912,7 +911,7 @@ fun MoodPage(m: TubeMood, pages: Pages) {
     ) {
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
-                BasicText(m.title.uppercase(), style = headline(52.sp).copy(lineHeight = 52.sp))
+                BasicText(m.title.head(), style = headline(52.sp).copy(lineHeight = 52.sp))
                 Spacer(Modifier.height(6.dp))
                 BasicText(
                     listOfNotNull(
@@ -966,7 +965,7 @@ fun MoodPage(m: TubeMood, pages: Pages) {
             // the artists as words, big: each opens their page
             androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 artists.forEachIndexed { i, a ->
-                    Word(a.uppercase(), headline(if (i < 6) 26.sp else 18.sp, if (i < 6) Ink.ink else Ink.mid), touch = 4.dp) { pages.open(Page.Artist(a)) }
+                    Word(a.head(), headline(if (i < 6) 26.sp else 18.sp, if (i < 6) Ink.ink else Ink.mid), touch = 4.dp) { pages.open(Page.Artist(a)) }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -1131,7 +1130,7 @@ fun InkMoodsShelf() {
             Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.BottomStart) {
                 kept[m.key]?.art?.let { art -> Covered(remember(art) { faceSong("mood " + m.key, art) }, Modifier.fillMaxSize(), px = 400) }
                 // its name on a black tab in the corner (pale dithers swallowed it)
-                BasicText(m.name.uppercase(), style = headline(if (big) 26.sp else 20.sp), maxLines = 2,
+                BasicText(m.name.head(), style = headline(if (big) 26.sp else 20.sp), maxLines = 2,
                     modifier = Modifier.background(Ink.black).padding(start = 6.dp, end = 8.dp, top = 4.dp, bottom = 2.dp))
             }
             Spacer(Modifier.height(8.dp))
@@ -1180,11 +1179,11 @@ private fun FestivalPoster(f: Festivals.Festival, onClick: () -> Unit) {
     Column(Modifier.width(200.dp).aspectRatio(.78f).border(1.dp, Ink.line).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(14.dp)) {
         BasicText("${f.when_()} · ${f.city}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
-        BasicText(f.name.uppercase(), style = headline(22.sp).copy(lineHeight = 24.sp), maxLines = 2)
+        BasicText(f.name.head(), style = headline(22.sp).copy(lineHeight = 24.sp), maxLines = 2)
         Spacer(Modifier.height(10.dp))
-        f.artists.take(2).forEach { BasicText(it.uppercase(), style = headline(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        f.artists.take(2).forEach { BasicText(it.head(), style = headline(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         Spacer(Modifier.height(3.dp))
-        f.artists.drop(2).take(4).forEach { BasicText(it.uppercase(), style = headline(11.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        f.artists.drop(2).take(4).forEach { BasicText(it.head(), style = headline(11.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         if (f.artists.size > 6) BasicText("and ${f.artists.size - 6} more", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(top = 3.dp))
         Spacer(Modifier.weight(1f))
         BasicText(dates(f), style = pixel(12.sp, Ink.mid))
@@ -1230,9 +1229,9 @@ fun FestivalPage(name: String, pages: Pages) {
             Column {
                 BasicText("${f.city} · ${dates(f)} · ${f.artists.size} artists".lowercase(), style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(8.dp))
-                BasicText(f.name.uppercase(), style = headline(56.sp).copy(lineHeight = 53.sp))
+                BasicText(f.name.head(), style = headline(56.sp).copy(lineHeight = 53.sp))
                 Spacer(Modifier.height(16.dp))
-                BasicText(f.when_().uppercase(), style = headline(32.sp))
+                BasicText(f.when_().head(), style = headline(32.sp))
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     Word("PLAY THE LINEUP", headline(20.sp), touch = 8.dp) {
@@ -1284,9 +1283,9 @@ private fun TvFestival(f: Festivals.Festival, yours: List<String>, heads: List<S
             Column(Modifier.weight(.8f).fillMaxHeight()) {
                 BasicText("${f.city} · ${dates(f)}".lowercase(), style = pixel(13.sp, Ink.mid))
                 Spacer(Modifier.height(10.dp))
-                BasicText(f.name.uppercase(), style = headline(46.sp).copy(lineHeight = 44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                BasicText(f.name.head(), style = headline(46.sp).copy(lineHeight = 44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(14.dp))
-                BasicText(f.when_().uppercase(), style = headline(26.sp, Ink.mid))
+                BasicText(f.when_().head(), style = headline(26.sp, Ink.mid))
                 Spacer(Modifier.height(22.dp))
                 Word("PLAY THE LINEUP", headline(22.sp), Modifier.tvFirst(), touch = 8.dp, onClick = onPlay)
                 said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp)) }
@@ -1313,7 +1312,7 @@ private fun TvFestival(f: Festivals.Festival, yours: List<String>, heads: List<S
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            BasicText(a.uppercase(), style = headline(18.sp, if (a in yours) Ink.ink else Ink.ink.copy(alpha = .85f)).copy(lineHeight = 18.sp),
+                            BasicText(a.head(), style = headline(18.sp, if (a in yours) Ink.ink else Ink.ink.copy(alpha = .85f)).copy(lineHeight = 18.sp),
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -1360,7 +1359,7 @@ private fun Headliner(name: String, played: Boolean, pages: Pages, modifier: Mod
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 if (played) BasicText("you play them", style = pixel(11.sp))
-                BasicText(name.uppercase(), style = headline(26.sp).copy(lineHeight = 26.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                BasicText(name.head(), style = headline(26.sp).copy(lineHeight = 26.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
                 info?.audience?.takeIf { it.isNotEmpty() }?.let { BasicText(it.lowercase().replace("monthly audience", "a month"), style = pixel(11.sp, Ink.mid)) }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -1386,7 +1385,7 @@ private fun BillName(name: String, size: androidx.compose.ui.unit.TextUnit, orde
         if (Moves.less.value) shown.snapTo(1f)
         else { kotlinx.coroutines.delay(order * 35L); shown.animateTo(1f, androidx.compose.animation.core.tween(Motion.ENTER, easing = Motion.expo)) }
     }
-    BasicText(name.uppercase(), style = headline(size, if (yours) Ink.ink else Ink.mid).copy(lineHeight = size),
+    BasicText(name.head(), style = headline(size, if (yours) Ink.ink else Ink.mid).copy(lineHeight = size),
         modifier = Modifier.graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * Motion.drift.toPx() * .6f }
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)))
 }
