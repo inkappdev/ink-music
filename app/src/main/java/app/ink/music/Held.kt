@@ -12,6 +12,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -93,11 +95,17 @@ fun HeldSheet(pages: Pages) {
             exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it } + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
             val w = shown[0] ?: return@AnimatedVisibility
             Column(Modifier.fillMaxWidth().background(Ink.high, androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                // the hairline follows the rounded top: the outline, drawn over the curve only
+                .drawWithContent {
+                    drawContent()
+                    clipRect(bottom = 22.dp.toPx()) {
+                        drawRoundRect(Ink.line, cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                    }
+                }
                 // a tap on the sheet itself isn't one outside it
                 .clickable(remember { MutableInteractionSource() }, indication = null) {}
                 .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.systemBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout)
                     .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 16.dp)) {
                     when (w) {
                         is Held.OfSong -> SongHeld(w, pages)
