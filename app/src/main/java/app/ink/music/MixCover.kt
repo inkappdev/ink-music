@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,14 +40,22 @@ fun MixCover(mix: Discover.Mix, modifier: Modifier = Modifier) = CaseCover(mix.s
 @Composable
 fun CaseCover(songs: List<Song>, figure: String, modifier: Modifier = Modifier, chips: Int = 3, chipsOnTop: Boolean = false) {
     val few = remember(songs, chips) { songs.distinctBy { it.albumId }.take(chips) }
-    val led = (rememberCover(few.firstOrNull(), 320)?.accent ?: Ink.mid)
+    // the display shows the first of the covers that has a picture (one with none is a name on black, nothing to print)
+    val lead by androidx.compose.runtime.produceState<Song?>(null, few) {
+        repeat(40) {
+            value = few.firstOrNull { Covers.kept(it.albumId) != null }
+            if (value != null) return@produceState
+            kotlinx.coroutines.delay(250)
+        }
+    }
+    val led = (rememberCover(lead, 320)?.accent ?: Ink.mid)
     BoxWithConstraints(modifier.aspectRatio(1f)) {
         val side = maxWidth
         val unit = side.value / 150f   // the design is drawn at 150 dp
         val corner = 22.dp * unit
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(corner)).background(Ink.raised)) {
             // the display behind the glass
-            few.firstOrNull()?.let { DotPrint(it, Modifier.fillMaxSize().graphicsLayer { alpha = .5f }, px = 320, soft = true) }
+            lead?.let { DotPrint(it, Modifier.fillMaxSize().graphicsLayer { alpha = .5f }, px = 320, soft = true) }
             // the case: a tint of the art's colour, a thick double edge, screws, the LED
             Canvas(Modifier.fillMaxSize()) {
                 val u = size.minDimension / 150.dp.toPx() * 1f
