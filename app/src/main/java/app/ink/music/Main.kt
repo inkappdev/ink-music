@@ -595,7 +595,8 @@ private fun App() {
                 Box(Modifier
                     .padding(start = (12 * (1 - g)).dp, end = (12 * (1 - g)).dp, top = cardTop * (1 - g), bottom = (foot + 12.dp) * (1 - g))
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape((28 * (1 - g)).dp))
-                    .background(Ink.black)
+                    // clear at first, so the card it grows from still shows (a black box over it was a blank frame)
+                    .background(Ink.black.copy(alpha = if (morph) ((g - .08f) / .4f).coerceIn(0f, 1f) else 1f))
                 ) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (morph) ((g - .25f) / .75f).coerceIn(0f, 1f) else 1f }) {
                         PlayerPage(onClose = { playerUp = false }, onOpen = { playerUp = false; pages.open(it); if (it == Page.Find) OnAirSong.take()?.let { q -> pages.query = q } }, onStop = { stopping = true; playerUp = false })
