@@ -1,6 +1,8 @@
 package app.ink.music
 
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 
 import kotlinx.datetime.toJavaLocalDate
 import android.content.Context
@@ -797,8 +799,11 @@ private fun MoodsAndGenres(all: List<TubeMood>, pages: Pages) {
     Heading("genres")
     val genres = all.filter { it.genre }
     val size = genreSize(genres.map { it.title })
-    Shelf(genres.sortedWith(compareByDescending<TubeMood> { counts[it.title] ?: 0 }.thenBy { Moods.rank(it.title) })) { m ->
-        GenreTile(m, (counts[m.title] ?: 0) > 0, size) { Moods.open(ctx, m); pages.open(Page.Mood(m)) }
+    val ordered = genres.sortedWith(compareByDescending<TubeMood> { counts[it.title] ?: 0 }.thenBy { Moods.rank(it.title) })
+    Column(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(ordered.filterIndexed { i, _ -> i % 2 == 0 }, ordered.filterIndexed { i, _ -> i % 2 == 1 }).forEach { rowOf ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { rowOf.forEach { m -> GenreTile(m, (counts[m.title] ?: 0) > 0, size) { Moods.open(ctx, m); pages.open(Page.Mood(m)) } } }
+        }
     }
     Spacer(Modifier.height(12.dp))
 }
@@ -818,19 +823,24 @@ internal fun genreSize(names: List<String>): androidx.compose.ui.unit.TextUnit {
 }
 
 /**
- * A mood or genre as a tile, as INK's moods are (2026-11-23, a Reddit ask: "a pixelated or dithered version of moods"):
- * the cover of its first YouTube Music playlist in the dither ([GenreArt]; YouTube's own lists are always printed), its
- * name on a black tab in the corner, lit if it's yours. Till its picture comes, a hairline frame on black.
+ * A genre as a dot-matrix pill (2026-12-04, Bronson: the photos YouTube Music's lists gave them weren't liked): a hairline
+ * pill with its own small grid of dots, the same for the same name, and its name; lit if it's yours. No picture at all.
+ * (`word` is kept for the callers: the pill's word is one size.)
  */
 @Composable
-internal fun GenreTile(m: TubeMood, yours: Boolean, size: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier.width(120.dp), onClick: () -> Unit) {
-    val ctx = LocalContext.current
-    val art by produceState(GenreArt.kept(m.title), m.title) { if (value == null) value = GenreArt.of(ctx, m) }
-    Box(modifier.aspectRatio(1f).then(if (art == null) Modifier.border(1.dp, if (yours) Ink.mid else Ink.line) else Modifier)
-        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)), contentAlignment = Alignment.BottomStart) {
-        art?.let { a -> Covered(remember(a) { faceSong("genre " + m.title, a) }, Modifier.fillMaxSize(), px = 400) }
-        BasicText(m.title.lowercase(), style = pixel(size, if (yours) Ink.ink else Ink.mid), maxLines = 3,
-            modifier = Modifier.background(Ink.black).padding(start = 6.dp, end = 8.dp, top = 4.dp, bottom = 3.dp))
+internal fun GenreTile(m: TubeMood, yours: Boolean, @Suppress("UNUSED_PARAMETER") word: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val tone = if (yours) Ink.ink else Ink.mid
+    // six by four dots, each lit or not by the name, so every genre has its own little mark
+    val bits = remember(m.title) { val r = kotlin.random.Random(m.title.hashCode()); List(24) { r.nextFloat() < .55f } }
+    Row(modifier.height(44.dp).pressScale().clip(pill).background(Ink.raised).border(1.dp, if (yours) Ink.mid else Ink.line, pill)
+        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.size(width = 22.dp, height = 14.dp)) {
+            val step = size.width / 6f
+            for (i in 0 until 24) drawCircle(tone.copy(alpha = if (bits[i]) 1f else .2f), step * .3f, androidx.compose.ui.geometry.Offset((i % 6 + .5f) * step, (i / 6 + .5f) * step))
+        }
+        BasicText(m.title.lowercase(), style = pixel(14.sp, tone), maxLines = 1)
     }
 }
 

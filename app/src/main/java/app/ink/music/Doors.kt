@@ -209,11 +209,11 @@ fun AllMoodsPage(pages: Pages) {
             fun ordered(xs: List<TubeMood>) = xs.sortedWith(compareByDescending<TubeMood> { counts[it.title] ?: 0 }.thenBy { Moods.rank(it.title) })
             listOf("genres" to ordered(all.filter { it.genre })).filter { it.second.isNotEmpty() }.forEach { (label, xs) ->
                 item { BasicText(label, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp, bottom = 8.dp)) }
-                items(xs.chunked(3)) { row ->
+                item {
                     val size = genreSize(all.map { it.title })
-                    Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { m -> GenreTile(m, (counts[m.title] ?: 0) > 0, size, Modifier.weight(1f)) { Moods.open(ctx, m); pages.open(Page.Mood(m)) } }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        xs.forEach { m -> GenreTile(m, (counts[m.title] ?: 0) > 0, size) { Moods.open(ctx, m); pages.open(Page.Mood(m)) } }
                     }
                 }
             }
