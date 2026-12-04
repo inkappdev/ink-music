@@ -424,7 +424,8 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             ) {
             Column {
             Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
-            Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(top = 6.dp)) {
+            // a little of the cover's colour, as the mini player's card has, its top corners round (the soft look, 2026-12-04)
+            Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.lerp(Ink.raised, accent, .16f), androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).navigationBarsPadding().padding(top = 6.dp)) {
             if (lineLow) Scrubber(line, accent, scrub, line = 3.dp, k = mixK, old = oldAccent, new = newAccent, low = true) { HeardWord(n, typing) { heardUp = true } }
             controls()
             Spacer(Modifier.height(12.dp))

@@ -3503,6 +3503,8 @@ fun CoverOf(song: Song?, name: String, modifier: Modifier, px: Int = 640, namele
         if (cover != null && shown.value < 1f) { if (Moves.less.value) shown.snapTo(1f) else shown.animateTo(1f, tween(DEVELOP, easing = Motion.expo)) }
     }
     BoxWithConstraints(modifier.dotShadow().soft()) {
+        // on its way, before its name would show: the dots rippling (not a station's: its own sleeve)
+        if (cover == null && !late && song != null && !song.station) DotLoading()
         if (song?.station == true && cover == null) StationCover(song, Modifier.fillMaxSize())
         // (`nameless`: over something else, a picture that won't come leaves that showing, not its name)
         else if ((cover == null || shown.value < 1f) && (late || song == null) && !nameless) NameCover(name, maxWidth)

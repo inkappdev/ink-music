@@ -3,6 +3,7 @@ package app.ink.music
 // From ink (the launcher): the marquee, the word you press, the coverless sleeve. Kept as ink has
 // them, so the two read as one family.
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -361,4 +362,31 @@ fun Modifier.pressScale(): Modifier = composed {
             }
         }
     }.graphicsLayer { scaleX = scale; scaleY = scale }
+}
+
+/**
+ * A cover on its way (the soft look, 2026-12-04): a grid of faint dots lit in a slow ripple across it, in place of plain
+ * black. Not under 80 dp (a thumbnail would only flicker), and still with less motion.
+ */
+@Composable
+fun DotLoading(modifier: Modifier = Modifier) {
+    val less by Moves.less.collectAsState()
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "loading").animateFloat(
+        0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1_600, easing = androidx.compose.animation.core.LinearEasing)), label = "ripple",
+    )
+    androidx.compose.foundation.Canvas(modifier.fillMaxSize()) {
+        if (size.minDimension < 80.dp.toPx()) return@Canvas
+        val pitch = 12.dp.toPx(); val r = 1.6.dp.toPx()
+        val reach = size.width + size.height
+        var y = pitch / 2
+        while (y < size.height) {
+            var x = pitch / 2
+            while (x < size.width) {
+                val wave = if (less) .5f else (kotlin.math.sin((t.value - (x + y) / reach) * 2 * Math.PI.toFloat()) * .5f + .5f)
+                drawCircle(Ink.ink.copy(alpha = .06f + .16f * wave), r, androidx.compose.ui.geometry.Offset(x, y))
+                x += pitch
+            }
+            y += pitch
+        }
+    }
 }
