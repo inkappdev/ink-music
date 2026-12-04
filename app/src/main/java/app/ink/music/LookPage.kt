@@ -115,6 +115,10 @@ fun LookPage(pages: Pages) {
                     Pick(listOf("video" to video, "photo" to !video)) { Moving.set(ctx, artistVideo = it == 0) }
                 }
             }
+            val smallHead by ArtistLook.small.collectAsState()
+            SettingRow("ARTIST HEADER", if (smallHead) "small photo" else "across the page", opened, "their photo (or video) across the top, or small beside their name") {
+                Pick(listOf("across the page" to !smallHead, "small photo" to smallHead)) { ArtistLook.setSmall(ctx, it == 1) }
+            }
             val low by PlayerRoom.low.collectAsState()
             SettingRow("PROGRESS LINE", if (low) "bottom" else "cover", opened, "on the cover's top edge, or at the bottom with the controls") {
                 Pick(listOf("cover" to !low, "bottom" to low)) { PlayerRoom.setLow(ctx, it == 1) }

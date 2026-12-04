@@ -48,8 +48,8 @@ fun SupportLine(name: String, songs: List<String>, modifier: Modifier = Modifier
     }
     val l = links?.takeIf { it.any } ?: return
     fun open(url: String) = runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-        l.bandcamp?.let { Word("bandcamp", pixel(13.sp), touch = 8.dp) { open(it) } }
-        l.site?.let { Word("their site", pixel(13.sp), touch = 8.dp) { open(it) } }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        l.bandcamp?.let { Chip("bandcamp", false, act = true) { open(it) } }
+        l.site?.let { Chip("their site", false, act = true) { open(it) } }
     }
 }

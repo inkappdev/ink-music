@@ -1930,8 +1930,43 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
             // their photo across the page, in the dither (the player's) developing as it opens or as it is (settings,
             // the look), their moving one over it where Apple Music has one, their name on it
             val photo = i?.photo
+            val small by ArtistLook.small.collectAsState()
             // a small photo at the left, their name at its right (2026-12-04, Bronson: the record page's full-width cover took too much of the screen; the artist's the same)
-            if (photo != null || waiting) BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+            if (!small && (photo != null || waiting)) BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
+                val side = headerSide(maxWidth)
+                val xray by Moving.artistXray.collectAsState()
+                val grain = Moving.artistGrain.collectAsState().value && !xray
+                val dithered = Moving.artistDither.collectAsState().value && !grain && !xray
+                if (photo != null) Box(Modifier.size(side).align(Alignment.Center)) {
+                    val still = remember(photo) { photoSong(name, photo) }
+                    val extra by ArtistLook.extra.collectAsState()
+                    when {
+                        extra == "tiles" -> Dithered(still, Modifier.fillMaxSize(), print0 = Print.TILES, own = true, chosen = true)
+                        extra == "dots" -> DotPrint(still, Modifier.fillMaxSize())
+                        extra == "soft dots" -> DotPrint(still, Modifier.fillMaxSize(), soft = true)
+                        xray -> Xrayed(still, Modifier.fillMaxSize())
+                        grain -> Grainy(still, Modifier.fillMaxSize())
+                        dithered -> Dithered(still, Modifier.fillMaxSize(), own = true, chosen = true)
+                        else -> AsItIs(still, Modifier.fillMaxSize())
+                    }
+                    val c = rememberCover(still, 1080)
+                    val accent = c?.accent ?: Ink.ink
+                    // in the grain look their clip moves under the grain, out of focus (the player's blur)
+                    // the video in the same look as the photo under it (2026-11-25: tiles and dots had played it plain over them)
+                    ArtistVideo(i.name.ifBlank { name }, accent, when (extra) {
+                        "tiles" -> Look.PIXELS; "dots" -> Look.DOTS; "soft dots" -> Look.SOFTDOTS
+                        else -> when { xray -> Look.XRAY; grain -> Look.BLUR; dithered -> Look.DITHER; else -> null }
+                    }, Modifier.fillMaxSize())
+                    if (grain) FilmGrain(Modifier.fillMaxSize(), moving = true)
+                    // as it is (or in the grain), a light photo held down so the name on it reads (nameDim)
+                    if (!dithered && !xray && c != null) {
+                        val dim = remember(c) { nameDim(c.image) }
+                        if (dim < 1f) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 1f - dim)))
+                    }
+                }
+                else Box(Modifier.size(side).align(Alignment.Center))
+                NameOn(i?.name ?: name, Modifier.fillMaxWidth().padding(bottom = 6.dp))
+            } else if (photo != null || waiting) BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
                 val side = 140.dp
                 val xray by Moving.artistXray.collectAsState()
                 val grain = Moving.artistGrain.collectAsState().value && !xray
@@ -4741,7 +4776,10 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
  */
 object ArtistLook {
     val extra = kotlinx.coroutines.flow.MutableStateFlow("")
+    /** The header a small photo at the left, the name beside it (2026-12-04); off, the photo across the page as before. */
+    val small = kotlinx.coroutines.flow.MutableStateFlow(false)
+    fun setSmall(c: android.content.Context, on: Boolean) { small.value = on; runCatching { java.io.File(c.filesDir, "artist-small").let { if (on) it.writeText("1") else it.delete() } } }
     private fun file(c: android.content.Context) = java.io.File(c.filesDir, "artist-look")
-    fun start(c: android.content.Context) { extra.value = runCatching { file(c).readText().trim() }.getOrDefault("") }
+    fun start(c: android.content.Context) { small.value = java.io.File(c.filesDir, "artist-small").exists(); extra.value = runCatching { file(c).readText().trim() }.getOrDefault("") }
     fun set(c: android.content.Context, look: String) { extra.value = look; runCatching { if (look.isEmpty()) file(c).delete() else file(c).writeText(look) } }
 }
