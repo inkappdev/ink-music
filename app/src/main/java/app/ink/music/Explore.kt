@@ -996,7 +996,10 @@ fun MadeForYouShelf() {
     Shelf(mixes) { m ->
         LaunchedEffect(m.key) { if (Fresh.ready) Fresh.seen.shown("mix:${m.key}") }
         Column(Modifier.width(150.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Fresh.tapped("mix:${m.key}"); Playback.play(m.songs, 0) })) {
-            MixCover(m)
+            val four = remember(m) { m.songs.distinctBy { it.albumId }.take(4) }
+            Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                four.chunked(2).forEach { pair -> Row(Modifier.weight(1f)) { pair.forEach { s -> CoverOf(s, s.album.ifEmpty { s.title }, Modifier.weight(1f).aspectRatio(1f)) } } }
+            }
             Spacer(Modifier.height(8.dp))
             UnderCover(m.title, m.fresh, pixel(12.sp, Ink.mid))
         }

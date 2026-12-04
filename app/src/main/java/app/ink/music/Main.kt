@@ -2238,7 +2238,7 @@ private fun KeptPage(pages: Pages) {
  * A week's cover: the tape where it asks for one ([Tape]), else its four covers ([Mosaic]).
  */
 @Composable
-fun WeekCover(w: Weekly.Week, modifier: Modifier) = if (w.tape) Tape(w, modifier) else CaseCover(w.songs, "${w.week}", modifier, chips = 4, chipsOnTop = true)
+fun WeekCover(w: Weekly.Week, modifier: Modifier) = if (w.tape) Tape(w, modifier) else Mosaic(w.songs, modifier)
 
 /**
  * The tape (2026-11-18, the GTA mix, Bronson's pick of three): every one of a week's covers in the dither, each in its
