@@ -87,6 +87,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -1561,13 +1562,11 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
             Spacer(Modifier.weight(1f))
             CloseArrow(SAID, onClick = onClose)
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(20.dp))
         BasicText("WHAT YOU HEAR", style = headline(44.sp))
-        Spacer(Modifier.height(8.dp))
-        BasicText(h?.word ?: n.quality, style = pixel(16.sp, if (h?.lossless == true) Ink.ink else SAID))
-        Spacer(Modifier.height(28.dp))
-        // the signal travelling down it, once as it opens (asked): each step lit in turn from dim, the hairline
-        // to the next filling with ink as the progress line does; then "exact?". Moving less, all of it at once
+        Spacer(Modifier.height(14.dp))
+        // the signal travelling down it, once as it opens (asked): each step lit in turn from dim, the meter filling
+        // as it goes; then "exact?". Moving less, all of it at once
         val less by Moves.less.collectAsState()
         val per = 160
         val travel = remember { Animatable(if (less) steps.size.toFloat() else 0f) }
@@ -1576,41 +1575,81 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
             if (less) travel.snapTo(steps.size.toFloat())
             else travel.animateTo(steps.size.toFloat(), tween((per * (steps.size - travel.value)).toInt().coerceAtLeast(per * 2), easing = androidx.compose.animation.core.FastOutSlowInEasing))
         }
-        // the steps unfold (a receiver's answer arriving makes the page taller: eased, not jumped)
-        Column(Modifier.animateContentSize(tween(Motion.ENTER * 2, easing = Motion.expo))) {
-            steps.forEachIndexed { i, (label, value) ->
-                androidx.compose.runtime.key(label) {
-                    // brightened on a soft curve as the signal reaches it, never a hard edge
-                    val reached = (travel.value - i).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-                    // a step new to the page fades up as it unfolds
-                    val appear = remember { Animatable(0f) }
-                    LaunchedEffect(Unit) { appear.animateTo(1f, tween(Motion.ENTER * 2, easing = Motion.expo)) }
-                    Column(Modifier.graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 6.dp.toPx() }) {
-                        // a hairline from one step to the next, under the labels, filling as the signal passes down it
-                        if (i > 0) Box(Modifier.padding(start = 3.dp).width(1.dp).height(14.dp).background(Ink.line)) {
-                            Box(Modifier.fillMaxWidth().fillMaxHeight(((travel.value - i + 1) * 2).coerceIn(0f, 1f)).background(Ink.ink))
-                        }
-                        val lit = Ink.ink.copy(alpha = (if (label == "asking") .35f else .35f + .65f * reached))
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                            BasicText(if (label == "asking") "" else label, style = pixel(12.sp, Ink.mid.copy(alpha = Ink.mid.alpha * (.5f + .5f * reached))), modifier = Modifier.width(120.dp).padding(top = 2.dp))
-                            Column(Modifier.weight(1f)) {
-                                // a value that changes (the volume, read again) crossfades
-                                androidx.compose.animation.Crossfade(value, animationSpec = tween(Motion.ENTER * 2), label = "value") { v ->
-                                    BasicText(v, style = pixel(14.sp, lit).copy(lineHeight = 20.sp))
-                                }
-                                acts[label]?.let { (word, act) -> Word(word, pixel(12.sp, Ink.mid), Modifier.padding(top = 2.dp), touch = 8.dp, onClick = act) }
-                            }
-                        }
+        // the steps that touched it (amber): what the verdict names, found by the step they sit on
+        val touching = buildSet {
+            if (h != null && n.device.isEmpty()) {
+                if (!exactOn && h.gain != null && h.gain != 0f) add("even volume")
+                if (h.eq.isNotEmpty()) add("equalizer")
+                if (h.slot == 0 && h.exclusive == 0 && h.mixer > 0 && h.outRate > 0 && h.mixer != h.outRate) add("android")
+                if (h.slot > 0 && h.rate > 0 && h.outRate > 0 && h.outRate != h.rate) add("to the dac")
+                if (h.kind == "bluetooth") add("your ears")
+            }
+        }
+        val amber = androidx.compose.ui.graphics.Color(0xFFFFB347)
+        val box = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+        // the answer first: the song's numbers big in dots, a pill for what it is, a meter with a segment a step
+        Column(Modifier.fillMaxWidth().clip(box).background(Ink.raised).border(1.dp, Ink.line, box).padding(18.dp)) {
+            if (h != null && h.bits > 0 && h.rate > 0) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BasicText("${h.bits}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink))
+                BasicText("bit", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp, end = 6.dp))
+                BasicText(Heard.khz(h.rate), style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink))
+                BasicText("khz", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp))
+            } else BasicText((h?.word ?: n.quality).ifEmpty { "playing" }, style = headline(28.sp))
+            val exactWord = when {
+                verdict.startsWith("yes") -> "exact"
+                verdict.startsWith("close") -> "close to exact"
+                verdict.startsWith("no") -> "not exact"
+                else -> ""
+            }
+            val kind = if (h?.lossless == true) "lossless" else if (h != null) "lossy" else ""
+            val badge = listOf(kind, exactWord).filter { it.isNotEmpty() }.joinToString(" · ")
+            if (badge.isNotEmpty()) {
+                val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                Spacer(Modifier.height(12.dp))
+                BasicText(badge, style = pixel(12.sp, if (h?.lossless == true) Ink.black else Ink.ink),
+                    modifier = Modifier.clip(pill).then(if (h?.lossless == true) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill)).padding(horizontal = 14.dp, vertical = 6.dp))
+            }
+            if (steps.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    steps.forEachIndexed { i, (label, _) ->
+                        val reached = (travel.value - i).coerceIn(0f, 1f)
+                        val on = if (label in touching) amber else Ink.ink
+                        Box(Modifier.weight(1f).height(10.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                            .background(androidx.compose.ui.graphics.lerp(Ink.line, on, reached)))
                     }
                 }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    BasicText(steps.first().first, style = pixel(12.sp, Ink.dim)); BasicText(steps.last().first, style = pixel(12.sp, Ink.dim))
+                }
             }
-            val arrived = (travel.value - steps.size + 1).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-            if (verdict.isNotEmpty() && steps.none { it.first == "asking" }) Column(Modifier.graphicsLayer { alpha = arrived }) {
-                Spacer(Modifier.height(28.dp))
-                BasicText("EXACT?", style = headline(24.sp))
-                Spacer(Modifier.height(6.dp))
-                androidx.compose.animation.Crossfade(verdict, animationSpec = tween(Motion.ENTER * 2), label = "verdict") { v ->
-                    BasicText(v, style = pixel(14.sp).copy(lineHeight = 20.sp))
+        }
+        if (touching.isNotEmpty()) BasicText("${touching.size} of ${steps.size} steps touch it.", style = pixel(14.sp), modifier = Modifier.padding(start = 6.dp, top = 14.dp))
+        if (verdict.isNotEmpty() && steps.none { it.first == "asking" }) BasicText(verdict.substringAfter(": ", verdict), style = pixel(14.sp, Ink.mid).copy(lineHeight = 20.sp), modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 4.dp))
+        Spacer(Modifier.height(14.dp))
+        // the steps as pills, a dot each (amber where it touched), the signal lighting them down as it travels
+        Column(Modifier.animateContentSize(tween(Motion.ENTER * 2, easing = Motion.expo)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            steps.forEachIndexed { i, (label, value) ->
+                androidx.compose.runtime.key(label) {
+                    val reached = (travel.value - i).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+                    val appear = remember { Animatable(0f) }
+                    LaunchedEffect(Unit) { appear.animateTo(1f, tween(Motion.ENTER * 2, easing = Motion.expo)) }
+                    val pill = androidx.compose.foundation.shape.RoundedCornerShape(if (value.contains('\n') || acts[label] != null) 24.dp else 50.dp)
+                    Row(
+                        Modifier.fillMaxWidth().graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 6.dp.toPx() }
+                            .clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Box(Modifier.padding(top = 6.dp).size(8.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .background((if (label in touching) amber else Ink.ink).copy(alpha = .3f + .7f * reached)))
+                        BasicText(if (label == "asking") "" else label, style = pixel(12.sp, Ink.mid.copy(alpha = Ink.mid.alpha * (.5f + .5f * reached))), modifier = Modifier.width(104.dp).padding(start = 12.dp, top = 2.dp))
+                        Column(Modifier.weight(1f)) {
+                            androidx.compose.animation.Crossfade(value, animationSpec = tween(Motion.ENTER * 2), label = "value") { v ->
+                                BasicText(v, style = pixel(14.sp, Ink.ink.copy(alpha = if (label == "asking") .35f else .45f + .55f * reached)).copy(lineHeight = 20.sp))
+                            }
+                            acts[label]?.let { (word, act) -> Word(word, pixel(12.sp, Ink.mid), Modifier.padding(top = 2.dp), touch = 8.dp, onClick = act) }
+                        }
+                    }
                 }
             }
         }

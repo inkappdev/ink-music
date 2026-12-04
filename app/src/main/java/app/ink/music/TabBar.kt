@@ -27,10 +27,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
@@ -107,10 +118,40 @@ fun TabBar(frost: HazeState, pages: Pages) {
                         group.forEach { t -> BarWord(t, t == tab, Modifier.weight(1f)) { open = false; TabBarState.go(t) } }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    words.forEach { w ->
+                // a thumb dragged along the bar: the place under it opens as it passes (a tick for each, the word
+                // under it lifting), so one slide goes anywhere; a plain tap still goes through to its word
+                var hot by remember { mutableIntStateOf(-1) }
+                val haptic = LocalHapticFeedback.current
+                val here by rememberUpdatedState(tab)
+                Row(Modifier.fillMaxWidth().pointerInput(words) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        var dragging = false
+                        var last = -1
+                        while (true) {
+                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!c.pressed) break
+                            if (!dragging && kotlin.math.abs(c.position.x - down.position.x) > viewConfiguration.touchSlop) dragging = true
+                            if (dragging) {
+                                c.consume()
+                                val i = (c.position.x / size.width * words.size).toInt().coerceIn(0, words.size - 1)
+                                hot = i
+                                if (i != last) {
+                                    last = i
+                                    val w = words[i]
+                                    // find is a page, not a place: only by a tap
+                                    val to = when (w) { "find" -> null; "library" -> if (here in group) here else group.firstOrNull(); else -> w }
+                                    if (to != null && to != here) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); open = false; TabBarState.go(to) }
+                                }
+                            }
+                        }
+                        hot = -1
+                    }
+                }, horizontalArrangement = Arrangement.SpaceEvenly) {
+                    words.forEachIndexed { wi, w ->
                         val lit = if (w == "library") tab in group || open else w == tab
-                        BarWord(w, lit, Modifier.weight(1f), glyph = if (dotted) GLYPHS[w] ?: GLYPHS[group.firstOrNull { it == w }] ?: GLYPHS["library"] else null) {
+                        BarWord(w, lit, Modifier.weight(1f), hot = hot == wi, glyph = if (dotted) GLYPHS[w] ?: GLYPHS[group.firstOrNull { it == w }] ?: GLYPHS["library"] else null) {
                             when (w) {
                                 "library" -> open = !open
                                 "find" -> pages.open(Page.Find)
@@ -125,9 +166,10 @@ fun TabBar(frost: HazeState, pages: Pages) {
 }
 
 @Composable
-private fun BarWord(word: String, lit: Boolean, modifier: Modifier, glyph: List<String>? = null, onClick: () -> Unit) {
+private fun BarWord(word: String, lit: Boolean, modifier: Modifier, hot: Boolean = false, glyph: List<String>? = null, onClick: () -> Unit) {
+    val lift by animateFloatAsState(if (hot) 1.1f else 1f, spring(dampingRatio = .55f, stiffness = 500f), label = "lift")
     Box(
-        modifier.height(if (glyph != null) 56.dp else 40.dp).clip(RoundedCornerShape(if (glyph != null) 22.dp else 20.dp)).background(if (lit) Ink.high else Ink.raised)
+        modifier.graphicsLayer { scaleX = lift; scaleY = lift }.height(if (glyph != null) 56.dp else 40.dp).clip(RoundedCornerShape(if (glyph != null) 22.dp else 20.dp)).background(if (lit) Ink.high else Ink.raised)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)),
         contentAlignment = Alignment.Center,
     ) {
