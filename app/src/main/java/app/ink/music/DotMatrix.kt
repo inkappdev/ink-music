@@ -29,6 +29,9 @@ object DotMatrix {
     val Grotesk = FontFamily(Font(R.font.space_grotesk, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))))
     val Mono = FontFamily(Font(R.font.space_mono))
     // trio C (the soft try, 2026-12-04): a serif for headlines, a clean sans for the small words, its mono for labels
+    // trio B: Bricolage Grotesque headlines (warm, a little odd), Instrument Sans small words, Geist Mono labels
+    val Bricolage = FontFamily(Font(R.font.bricolage, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))))
+    val InstrumentSans = FontFamily(Font(R.font.instrument_sans, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(450))))
     // trio A: Unbounded headlines (wide and round, to sit with the pills), DM Sans small words, DM Mono labels
     val Unbounded = FontFamily(Font(R.font.unbounded, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))))
     val DmSans = FontFamily(Font(R.font.dm_sans, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(450))))
@@ -57,9 +60,9 @@ object DotMatrix {
     }
 
     private fun apply() {
-        Hand.headline = if (on.value) Unbounded else null
-        Hand.small = if (on.value) DmSans else null
-        Hand.headlineScale = .8f; Hand.headlineTracking = -0.01f
+        Hand.headline = if (on.value) Bricolage else null
+        Hand.small = if (on.value) InstrumentSans else null
+        Hand.headlineScale = 1.04f; Hand.headlineTracking = 0.01f
         // the player's giant name in Doto's dots: DOT MATRIX's one moment of surprise
         Hand.display = if (on.value) Doto else null
         Hand.dots = on.value
