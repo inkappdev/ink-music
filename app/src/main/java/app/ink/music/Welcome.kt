@@ -16,6 +16,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -347,7 +349,7 @@ private fun Sources(onAllowed: () -> Unit, onNext: () -> Unit) {
                 Source("youtube music", who?.let { w -> "signed in as ${w.name.ifEmpty { w.handle }.lowercase()}" }
                     ?: "search and play anything, no account needed", true) {}
                 if (who == null && !tv) Column(Modifier.padding(bottom = 14.dp)) {
-                    Word("sign in >", pixel(14.sp), touch = 10.dp) { YouTubeAccount.openSignIn(ctx) }
+                    Chip("sign in", false, Modifier.padding(top = 6.dp), act = true) { YouTubeAccount.openSignIn(ctx) }
                     Spacer(Modifier.height(6.dp))
                     BasicText("if you like: your liked songs, playlists and artists. ink music isn't youtube's own app, " +
                         "and google could, rarely, mind one being used. your sign-in stays on this phone", style = pixel(12.sp, Ink.mid))
@@ -404,8 +406,10 @@ private fun KnowMe(onNext: () -> Unit) {
 /** A source: its name big, lit when it's there (selection is brightness), a line on it under. */
 @Composable
 private fun Source(name: String, said: String, on: Boolean, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(vertical = 12.dp)) {
-        BasicText(name.head(), style = headline(30.sp, if (on) Ink.ink else Ink.mid))
+    val card = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).pressScale().clip(card).background(Ink.raised).border(1.dp, if (on) Ink.mid else Ink.line, card)
+        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 18.dp, vertical = 14.dp)) {
+        BasicText(name.head(), style = headline(26.sp, if (on) Ink.ink else Ink.mid))
         BasicText(said, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
     }
 }
@@ -479,12 +483,13 @@ fun ArtistPicker(title: String, skip: Boolean, onDone: () -> Unit) {
                         else "your listen page grows from them: their mixes, their records", style = pixel(12.sp, Ink.mid))
                     Spacer(Modifier.height(16.dp))
                     // (no find on a TV: typed with a remote)
-                    if (!onTv()) Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!onTv()) Row(Modifier.fillMaxWidth().border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
                         BasicText("find > ", style = pixel(14.sp, Ink.dim))
                         BasicTextField(query, { query = it }, singleLine = true, textStyle = pixel(14.sp), cursorBrush = SolidColor(Ink.ink),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { find() }),
                             modifier = Modifier.weight(1f))
-                        if (query.isNotBlank()) Word("add", pixel(14.sp), touch = 8.dp) { find() }
+                        if (query.isNotBlank()) Chip("add", true) { find() }
                     }
                     Spacer(Modifier.height(4.dp))
                 }
