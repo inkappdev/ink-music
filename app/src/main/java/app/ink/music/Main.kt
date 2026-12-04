@@ -3821,8 +3821,9 @@ private fun NewPlaylistBar(pages: Pages) {
     fun made() { name = ""; naming = false; keyboard?.hide() }
     Column(Modifier.padding(top = 8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BasicText(if (naming) "cancel" else "new playlist", style = pixel(14.sp, Ink.black),
-                modifier = Modifier.weight(1f).clip(pill).background(Ink.ink).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { naming = !naming })
+            // a hairline like its neighbour; raised and lit only while the name card is open
+            BasicText(if (naming) "cancel" else "new playlist", style = pixel(14.sp, if (naming) Ink.ink else Ink.mid),
+                modifier = Modifier.weight(1f).clip(pill).background(if (naming) Ink.raised else Ink.black).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { naming = !naming })
                     .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
             BasicText("smart playlist", style = pixel(14.sp, Ink.mid),
                 modifier = Modifier.weight(1f).clip(pill).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SmartEdit(null)) })
