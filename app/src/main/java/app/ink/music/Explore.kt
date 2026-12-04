@@ -992,7 +992,7 @@ fun MadeForYouShelf() {
         val day = Moment.issue().toLong()
         all.sortedByDescending { m -> (if (Fresh.ready) Fresh.seen.fresh("mix:${m.key}") else 1.0) + java.util.Random(day * 131 + m.key.hashCode()).nextDouble() * .6 }
     }
-    Label("made for you")
+    Prompt("made for you")
     Shelf(mixes) { m ->
         LaunchedEffect(m.key) { if (Fresh.ready) Fresh.seen.shown("mix:${m.key}") }
         var tore by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }

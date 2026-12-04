@@ -63,20 +63,28 @@ fun Doors(pages: Pages) {
  */
 @Composable
 fun Shortcuts(pages: Pages) {
+    val loved by Loved.ids.collectAsState()
+    val keptNow by Offline.kept.collectAsState()
+    val year = remember { java.time.LocalDate.now().year }
+    // a file name, its number, its line, its colour (a fixed set, so the grid is never one colour)
+    class T(val file: String, val n: String, val line: String, val c: androidx.compose.ui.graphics.Color, val open: () -> Unit)
     val tiles = listOfNotNull(
-        "LOVED" to { pages.open(Page.Loved) }, "KEPT" to { pages.open(Page.Kept) }, "YOUR YEAR" to { pages.open(Page.Year) },
-        ("CHARTS" to { pages.open(Page.ChartsAll) }).takeIf { YouTubeMusic.available },
-        ("NEW" to { pages.open(Page.NewReleases) }).takeIf { YouTubeMusic.available },
-        ("MOODS" to { pages.open(Page.AllMoods) }).takeIf { YouTubeMusic.available },
+        T("loved.log", loved.size.toString(), "songs you loved", androidx.compose.ui.graphics.Color(0xFFFF7A5A)) { pages.open(Page.Loved) },
+        T("kept.dir", keptNow.size.toString(), "kept on this phone", androidx.compose.ui.graphics.Color(0xFFFFB347)) { pages.open(Page.Kept) },
+        T("your_year.exe", year.toString(), "your listening so far", androidx.compose.ui.graphics.Color(0xFFE8DCC0)) { pages.open(Page.Year) },
+        T("charts.txt", "40", "top of the week", androidx.compose.ui.graphics.Color(0xFF7DFF9B)) { pages.open(Page.ChartsAll) }.takeIf { YouTubeMusic.available },
+        T("new.mix", "new", "records out lately", androidx.compose.ui.graphics.Color(0xFFA78BFF)) { pages.open(Page.NewReleases) }.takeIf { YouTubeMusic.available },
+        T("moods.app", "9", "pick a feeling", androidx.compose.ui.graphics.Color(0xFF6FD8FF)) { pages.open(Page.AllMoods) }.takeIf { YouTubeMusic.available },
     )
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { (word, open) ->
-                    Box(Modifier.weight(1f).height(56.dp).pressScale().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                        .background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = open)).padding(12.dp)) {
-                        BasicText(word, style = headline(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart))
+                row.forEach { t ->
+                    Win(t.file, t.c, Modifier.weight(1f).height(104.dp), onClick = t.open) {
+                        Column(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            BasicText(t.n, style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 34.sp, color = t.c), maxLines = 1)
+                            BasicText(t.line, style = pixel(12.sp, t.c.copy(alpha = .75f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))

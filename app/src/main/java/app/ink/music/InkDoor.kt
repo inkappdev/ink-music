@@ -3,6 +3,7 @@ package app.ink.music
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,33 +46,20 @@ fun InkDoor(pages: Pages) {
     val weeks by Weekly.weeks.collectAsState()
     val week = weeks.firstOrNull()
     val less by Moves.less.collectAsState()
-    val shape = RoundedCornerShape(30.dp)
     val faint = Ink.black.copy(alpha = .62f)
-    Column(
-        Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).fillMaxWidth().pressScale().clip(shape).background(Ink.ink)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.Ink) }),
-    ) {
-        Spacer(Modifier.height(14.dp))
-        // the giant word, dotted, running off both edges
-        Marquee("ink", !less, Modifier.fillMaxWidth(), size = 120.sp, color = Ink.black)
-        Row(Modifier.padding(start = 22.dp, end = 22.dp, top = 4.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                BasicText(listOfNotNull("ink weekly", week?.let { "vol ${it.week}" }).joinToString("  ·  "), style = pixel(12.sp, faint))
-                if (week != null && !week.tape) BasicText(week.title.head(), style = headline(26.sp, Ink.black).copy(lineHeight = 26.sp),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-                BasicText("critics, djs and radio, picked fresh every day", style = pixel(12.sp, faint), modifier = Modifier.padding(top = 8.dp))
+    Win("ink.exe", Ink.ink, Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).fillMaxWidth(), inverted = true, onClick = { pages.open(Page.Ink) }) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // the giant word, dotted, running off both edges
+            Marquee("ink", !less, Modifier.fillMaxWidth(), size = 104.sp, color = Ink.black)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    BasicText(listOfNotNull("ink weekly", week?.let { "vol ${it.week}" }, "no. ${Moment.issue()}").joinToString("  ·  "), style = pixel(12.sp, faint))
+                    BasicText("critics, djs and radio, picked fresh every day", style = pixel(12.sp, faint), modifier = Modifier.padding(top = 4.dp))
+                }
+                Box(Modifier.padding(start = 10.dp).clip(RoundedCornerShape(4.dp)).background(Ink.black).padding(horizontal = 12.dp, vertical = 7.dp)) {
+                    BasicText("> open ink", style = pixel(12.sp, Ink.ink))
+                }
             }
-            if (week != null) {
-                Spacer(Modifier.width(16.dp))
-                WeekCover(week, Modifier.size(96.dp).clip(RoundedCornerShape(14.dp)))
-            }
-        }
-        Row(Modifier.padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.clip(RoundedCornerShape(50)).background(Ink.black).padding(horizontal = 22.dp, vertical = 11.dp)) {
-                BasicText("open ink", style = pixel(14.sp, Ink.ink))
-            }
-            Spacer(Modifier.weight(1f))
-            BasicText("no. ${Moment.issue()}", style = pixel(12.sp, faint))
         }
     }
 }
