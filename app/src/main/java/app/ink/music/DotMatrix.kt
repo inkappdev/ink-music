@@ -40,6 +40,8 @@ object DotMatrix {
 
     /** Read as the screens start, before anything's drawn: the hand set to match. */
     fun start(c: Context) {
+        // on unless turned off (2026-12-04, the soft try): a first run, with neither file, turns it on
+        if (!file(c).exists() && !foundFile(c).exists()) runCatching { file(c).createNewFile() }
         on.value = file(c).exists()
         found.value = on.value || foundFile(c).exists()
         apply()

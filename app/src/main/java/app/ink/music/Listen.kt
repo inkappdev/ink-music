@@ -507,7 +507,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
             item(key = k) { Column(Modifier.cascade(2 + i).moving(this).shelf(k)) { ShelfShown(k); body() } }
         }
         if (shelves.size > 4 && !allShelves) item(key = "more-shelves") {
-            Word("MORE SHELVES", headline(16.sp), Modifier.padding(horizontal = 20.dp, vertical = 10.dp), touch = 8.dp) { allShelves = true }
+            Pill("MORE SHELVES", Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { allShelves = true }
         }
     }
     }

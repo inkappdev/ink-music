@@ -1,11 +1,18 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.unit.dp
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,7 +31,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,7 +38,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,9 +48,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -205,7 +207,7 @@ private fun KeepableStation(s: Song, on: Boolean, moving: Boolean, said: String,
         onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onKeep() }, onClick = onClick)) {
         // a flat black square with a hairline (ink's, lit when it's on), the name in it; no rings (2026-12-04, the redesign)
         androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).background(Ink.black).border(1.dp, if (on) Ink.ink else Ink.line).padding(12.dp),
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).background(Ink.black).border(1.dp, if (on) Ink.ink else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).padding(12.dp),
             contentAlignment = Alignment.BottomStart,
         ) {
             BasicText(s.title.uppercase(), style = headline(15.sp), maxLines = 4, overflow = TextOverflow.Ellipsis)
@@ -255,10 +257,10 @@ private fun RadioHead(ours: List<Stations.Curated>) {
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Word("TUNE IN ANYWHERE", headline(16.sp), Modifier.padding(end = 24.dp), touch = 8.dp) {
+            Pill("TUNE IN ANYWHERE", Modifier.padding(end = 12.dp), filled = true) {
                 ours.filter { it.song.id != station?.id }.randomOrNull()?.let { Playback.play(listOf(it.song), 0) }
             }
-            if (station != null) Word(if (now?.playing == true) "pause" else "play", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.toggle() }
+            if (station != null) Pill(if (now?.playing == true) "PAUSE" else "PLAY") { Playback.toggle() }
         }
     }
 }

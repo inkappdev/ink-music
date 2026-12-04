@@ -2570,7 +2570,7 @@ fun Dithered(photo: Song, modifier: Modifier, px: Int = 1080, print0: Print = Pr
 
 /** A mix's or a list's picture in the look chosen for them (settings, the look, COVERS): the dither, tiles or grain. */
 @Composable
-fun Covered(photo: Song, modifier: Modifier, px: Int = 1080) = Dithered(photo, modifier, px, CoverPrint.on.collectAsState().value, chosen = true)
+fun Covered(photo: Song, modifier: Modifier, px: Int = 1080) = Dithered(photo, modifier.soft(), px, CoverPrint.on.collectAsState().value, chosen = true)
 
 /**
  * An artist's photo as an x-ray in its own accent ([Xray]), developing in from black as covers do; black till it's
@@ -3502,7 +3502,7 @@ fun CoverOf(song: Song?, name: String, modifier: Modifier, px: Int = 640, namele
     LaunchedEffect(cover != null) {
         if (cover != null && shown.value < 1f) { if (Moves.less.value) shown.snapTo(1f) else shown.animateTo(1f, tween(DEVELOP, easing = Motion.expo)) }
     }
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.soft()) {
         if (song?.station == true && cover == null) StationCover(song, Modifier.fillMaxSize())
         // (`nameless`: over something else, a picture that won't come leaves that showing, not its name)
         else if ((cover == null || shown.value < 1f) && (late || song == null) && !nameless) NameCover(name, maxWidth)
