@@ -156,7 +156,8 @@ fun MovingCover(artist: String, album: String, title: String, accent: Color, pla
         android.util.Log.i("ink-moving", "cover for $artist / $album: ${if (value != null) "found" else "none"}")
     }
     val u = url ?: return
-    Loop(u, playing, shape, accent, 1f, crop = false, modifier)
+    // rounded: a TextureView ignores the cover's clip, so its black showed square behind the rounded cover as a song changed
+    Loop(u, playing, shape, accent, 1f, crop = false, modifier, rounded = true)
 }
 
 /**
@@ -234,7 +235,7 @@ fun TunerMotion(title: String, artist: String, accent: Color, modifier: Modifier
  */
 @OptIn(UnstableApi::class)
 @Composable
-private fun Loop(url: String, playing: Boolean, shape: Look?, accent: Color, strength: Float, crop: Boolean, modifier: Modifier, onShown: () -> Unit = {}, calm: Boolean = false) {
+private fun Loop(url: String, playing: Boolean, shape: Look?, accent: Color, strength: Float, crop: Boolean, modifier: Modifier, onShown: () -> Unit = {}, calm: Boolean = false, rounded: Boolean = false) {
     val ctx = LocalContext.current
     val less by Moves.less.collectAsState()
     var shown by remember(url) { mutableStateOf(false) }
@@ -282,6 +283,12 @@ private fun Loop(url: String, playing: Boolean, shape: Look?, accent: Color, str
     androidx.compose.runtime.key(url) { AndroidView(
         factory = { c -> TextureView(c).also { player.setVideoTextureView(it) } },
         update = { tv ->
+            if (rounded) {
+                tv.outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(v: android.view.View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, minOf(v.width, v.height) * Soft.COVER / 100f) }
+                }
+                tv.clipToOutline = true
+            }
             if (crop && size.width > 0 && video.width > 0) {
                 // scaled up to fill, the overflow cut off evenly (TextureView stretches to fit by itself)
                 val vw = video.width * video.pixelWidthHeightRatio; val vh = video.height.toFloat()
