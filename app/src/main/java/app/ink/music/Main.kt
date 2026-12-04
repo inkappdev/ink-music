@@ -1488,7 +1488,13 @@ private fun RecordPage(id: String, pages: Pages, tube: TubeAlbum? = null) {
             // the whole record into the queue, in its order, or into a playlist (#4)
             // (under "more": a record's page began with three rows of them)
             val ctx = LocalContext.current
+            val scopeM = rememberCoroutineScope()
             MoreWords {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                    Chip("radio", false, act = true) { whole.firstOrNull()?.let { Playback.startRadio(it) } }
+                    Chip("go to artist", false, act = true) { pages.open(Page.Artist(a.artist)) }
+                    Chip("share", false, act = true) { scopeM.launch { ShareCard.sendPick(ctx, a.title, a.artist, true) } }
+                }
                 WholeWords(whole, pages)
                 // out of ink music, the files untouched (#1); a hidden one's page says so and brings it back
                 Chip(if (off) "hidden: show it again" else "hide", false, Modifier.padding(top = 10.dp), act = true) {
