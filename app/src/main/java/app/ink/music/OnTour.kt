@@ -164,7 +164,7 @@ fun OnTourShelf() {
     val near = remember(all, p) { OnTour.near(all, p) }
     if (near.isEmpty()) return
     Heading("on tour near you", "your artists, around ${p.name.substringBefore(",").lowercase()}") {
-        Word("change city", pixel(12.sp, Ink.mid), touch = 8.dp) { choosing = true }
+        Chip("change city", false, act = true) { choosing = true }
     }
     Shelf(near) { s -> TourStub(s) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
     Spacer(Modifier.height(8.dp))
@@ -187,7 +187,7 @@ internal fun CityPicker(onChosen: () -> Unit = {}) {
     Column(Modifier.padding(horizontal = 20.dp)) {
         Field("city", typed, { typed = it }, "your city", androidx.compose.ui.text.input.KeyboardType.Text)
         found.forEach { c ->
-            Word(c.name.lowercase(), pixel(14.sp), Modifier.padding(bottom = 6.dp), touch = 6.dp) {
+            Chip(c.name.lowercase(), false, Modifier.padding(bottom = 8.dp), act = true) {
                 OnTour.choose(ctx, c); typed = ""; onChosen(); scope.launch { OnTour.freshen(ctx, now = true) }
             }
         }

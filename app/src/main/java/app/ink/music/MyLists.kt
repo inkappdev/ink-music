@@ -257,7 +257,7 @@ fun NewMine(pages: Pages) {
     if (naming) Box(Modifier.padding(vertical = 8.dp)) {
         NewPlaylist(null, focused = true, make = { val m = MyLists.make(it, emptyList()); pages.open(Page.Mine(m.id)); true }) { naming = false }
     }
-    else Word("new playlist", pixel(13.sp, Ink.mid), Modifier.padding(vertical = 8.dp), touch = 8.dp) { naming = true }
+    else Chip("new playlist", false, Modifier.padding(vertical = 8.dp), act = true) { naming = true }
 }
 
 private val ROW = 58.dp   // carried rows all one height, so the one carried knows the place it's over
@@ -288,7 +288,7 @@ fun MinePage(id: String, pages: Pages) {
                 BasicTextField(name, { name = it }, singleLine = true, textStyle = headline(36.sp), cursorBrush = SolidColor(Ink.ink),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { done() }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus))
-                Word("done", pixel(14.sp), Modifier.padding(top = 6.dp), touch = 8.dp) { done() }
+                Chip("done", true, Modifier.padding(top = 6.dp)) { done() }
             } else BasicText(m.name.head(), style = headline(if (Device.tv) 30.sp else 44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))
             ListFacts(songs.size, songs.sumOf { it.duration }, "on this ${Device.word}")
