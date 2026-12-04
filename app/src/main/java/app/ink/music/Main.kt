@@ -3502,7 +3502,7 @@ fun CoverOf(song: Song?, name: String, modifier: Modifier, px: Int = 640, namele
     LaunchedEffect(cover != null) {
         if (cover != null && shown.value < 1f) { if (Moves.less.value) shown.snapTo(1f) else shown.animateTo(1f, tween(DEVELOP, easing = Motion.expo)) }
     }
-    BoxWithConstraints(modifier.soft()) {
+    BoxWithConstraints(modifier.dotShadow().soft()) {
         if (song?.station == true && cover == null) StationCover(song, Modifier.fillMaxSize())
         // (`nameless`: over something else, a picture that won't come leaves that showing, not its name)
         else if ((cover == null || shown.value < 1f) && (late || song == null) && !nameless) NameCover(name, maxWidth)
@@ -3538,7 +3538,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     // black; what's about to go behind it softens just above it
     Column(Modifier.fillMaxWidth()) {
     Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
-    Column(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 12.dp)) {
+    Column(Modifier.fillMaxWidth().background(Ink.high, androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 12.dp)) {
         Line(n, cover?.accent ?: Ink.ink)
         Row(
             Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)),

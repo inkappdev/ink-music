@@ -207,7 +207,7 @@ private fun KeepableStation(s: Song, on: Boolean, moving: Boolean, said: String,
         onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onKeep() }, onClick = onClick)) {
         // a flat black square with a hairline (ink's, lit when it's on), the name in it; no rings (2026-12-04, the redesign)
         androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).background(Ink.black).border(1.dp, if (on) Ink.ink else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).padding(12.dp),
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).background(Ink.raised).border(1.dp, if (on) Ink.ink else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).padding(12.dp),
             contentAlignment = Alignment.BottomStart,
         ) {
             BasicText(s.title.uppercase(), style = headline(15.sp), maxLines = 4, overflow = TextOverflow.Ellipsis)

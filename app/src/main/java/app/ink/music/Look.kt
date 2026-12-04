@@ -36,11 +36,11 @@ enum class Look(val word: String, val alpha: Float, val crisp: Boolean) {
 }
 
 object Looks {
-    private val _on = MutableStateFlow(Look.AS_IS)
+    private val _on = MutableStateFlow(Look.BLUR)
     val on: StateFlow<Look> = _on
 
     private fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
-    fun start(c: Context) { _on.value = Look.entries.firstOrNull { it.name == prefs(c).getString("art", null) } ?: Look.AS_IS }
+    fun start(c: Context) { _on.value = Look.entries.firstOrNull { it.name == prefs(c).getString("art", null) } ?: Look.BLUR }
     fun set(c: Context, look: Look) {
         _on.value = look
         prefs(c).edit().putString("art", look.name).apply()

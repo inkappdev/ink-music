@@ -92,7 +92,7 @@ fun HeldSheet(pages: Pages) {
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
             exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it } + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
             val w = shown[0] ?: return@AnimatedVisibility
-            Column(Modifier.fillMaxWidth().background(Ink.black)
+            Column(Modifier.fillMaxWidth().background(Ink.high, androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                 // a tap on the sheet itself isn't one outside it
                 .clickable(remember { MutableInteractionSource() }, indication = null) {}
                 .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.systemBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout)

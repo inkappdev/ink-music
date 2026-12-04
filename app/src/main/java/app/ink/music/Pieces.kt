@@ -4,6 +4,7 @@ package app.ink.music
 // them, so the two read as one family.
 
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -314,7 +315,25 @@ fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, o
     BasicText(
         text, maxLines = 1, overflow = TextOverflow.Ellipsis,
         style = (if (filled) headline(14.sp, Ink.black) else headline(14.sp)),
-        modifier = modifier.clip(shape).then(if (filled) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.mid, shape))
+        modifier = modifier.clip(shape).then(if (filled) Modifier.background(Ink.ink) else Modifier.background(Ink.raised).border(1.dp, Ink.mid, shape))
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 20.dp, vertical = 11.dp),
     )
+}
+
+/**
+ * A halftone shadow: three rows of round dots under a cover, fading and thinning down (the DOT MATRIX's own dot as depth,
+ * no blur). Only under covers wide enough to float (a thumbnail would only be noisy). Drawn before the clip, so outside it.
+ */
+fun Modifier.dotShadow(): Modifier = this.drawBehind {
+    if (size.width < 110.dp.toPx()) return@drawBehind
+    val pitch = 6.dp.toPx(); val gap = 5.dp.toPx()
+    val shade = Ink.ink
+    for (row in 0 until 3) {
+        val y = size.height + gap + row * pitch
+        val inset = (row + 1) * pitch                 // each row a step narrower: a shadow's taper
+        val a = .30f - row * .09f
+        val r = (1.7f - row * .4f).dp.toPx()
+        var x = inset
+        while (x <= size.width - inset) { drawCircle(shade.copy(alpha = a), r, androidx.compose.ui.geometry.Offset(x, y)); x += pitch }
+    }
 }

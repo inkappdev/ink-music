@@ -57,6 +57,9 @@ object Ink {
     val mid get() = ink.copy(alpha = if (sun) .85f else .70f)   // hover / secondary
     val dim get() = ink.copy(alpha = if (sun) .55f else .35f)   // unselected
     val line get() = ink.copy(alpha = .12f)  // hairlines
+    /** Depth by surface (the soft try, 2026-12-04): the page black, a card or tile one step up, a sheet, menu or the mini player two. */
+    val raised get() = if (paper) Color(0xFFEAE9E4) else Color(0xFF0E0E0E)
+    val high get() = if (paper) Color(0xFFE0DFDA) else Color(0xFF1A1A1A)
     val plate get() = if (paper) Color(0xFFE4E3DE) else Color(0xFF141414)
 }
 
