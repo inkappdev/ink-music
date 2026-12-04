@@ -103,6 +103,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -1323,7 +1324,10 @@ internal fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRe
             if (slid.value < 0) BasicText("add to queue", style = pixel(13.sp, if (armed == -1) Ink.ink else Ink.dim))
         }
     Column(
-        Modifier.fillMaxWidth().offset { IntOffset(slid.value.roundToInt(), 0) }.background(Ink.black).warmOnRest(s)
+        Modifier.fillMaxWidth().offset { IntOffset(slid.value.roundToInt(), 0) }.background(Ink.black)
+            // the playing one on a raised pill reaching 10 dp past the row's sides, so its words keep their place
+            .drawBehind { if (on) drawRoundRect(Ink.raised, androidx.compose.ui.geometry.Offset(-10.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(size.width + 20.dp.toPx(), size.height), androidx.compose.ui.geometry.CornerRadius(16.dp.toPx())) }
+            .warmOnRest(s)
             // a tap and a hold the remote gives too (OK, OK held): a finger-only gesture left a TV's songs unreachable
             .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
                 onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (picking) Picking.toggle(s) else if (pages != null && !tv) { Held.song(s, onRemove); Hints.did(Hints.SWIPE) } else { open = !open; Hints.did(Hints.SWIPE) } },
