@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -83,9 +84,13 @@ fun Shortcuts(pages: Pages) {
                     Row(Modifier.weight(1f).height(52.dp).pressScale().clip(pill).background(Ink.raised).border(1.dp, Ink.line, pill)
                         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = t.open)).padding(horizontal = 18.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(t.word, style = headline(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (t.glyph != null) { Spacer(Modifier.weight(1f)); Sprite(t.glyph, Ink.mid, 2.5.dp) }
-                        if (t.n != null) { Spacer(Modifier.weight(1f)); BasicText(t.n, style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 20.sp, color = Ink.mid), maxLines = 1) }
+                        BasicText(t.word, style = headline(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        // the number or sprite in one box, its right edge and its middle the same in every tile
+                        Box(Modifier.width(60.dp).height(26.dp), contentAlignment = Alignment.CenterEnd) {
+                            if (t.glyph != null) Sprite(t.glyph, Ink.mid, 2.5.dp)
+                            if (t.n != null) BasicText(t.n, style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 20.sp, color = Ink.mid,
+                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)), maxLines = 1, softWrap = false)
+                        }
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
