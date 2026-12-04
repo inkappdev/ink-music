@@ -44,7 +44,13 @@ import dev.chrisbanes.haze.hazeSource
  */
 @Composable
 fun AcrylicCover(mix: Discover.Mix, modifier: Modifier = Modifier) {
-    val lead = remember(mix) { mix.songs.firstOrNull() }
+    // the first song whose cover has a picture (one with none is a name on grey); the first, till one is found
+    val lead by androidx.compose.runtime.produceState(mix.songs.firstOrNull(), mix) {
+        repeat(40) {
+            mix.songs.take(12).firstOrNull { Covers.kept(it.albumId) != null }?.let { value = it; return@produceState }
+            kotlinx.coroutines.delay(250)
+        }
+    }
     val accent = rememberCover(lead, 320)?.accent ?: Ink.mid
     val haze = remember { HazeState() }
     val less by Moves.less.collectAsState()
