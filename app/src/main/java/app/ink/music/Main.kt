@@ -351,6 +351,7 @@ sealed interface Page {
     data object AllMoods : Page
     data object Pick : Page
     data object InkRadio : Page
+    data object Ink : Page
     data class TubeList(val list: app.ink.music.TubeList) : Page
     data class TubeArtist(val artist: app.ink.music.TubeArtist) : Page
     data class Weekly(val week: Int) : Page
@@ -537,6 +538,7 @@ private fun App() {
                         Page.AllMoods -> AllMoodsPage(pages)
                         Page.Pick -> ArtistPicker("YOUR ARTISTS", skip = false) { pages.back() }
                         Page.InkRadio -> InkRadioPage(pages)
+                        Page.Ink -> InkPage(pages)
                         is Page.TubeList -> TubeListPage(p.list, pages)
                         is Page.TubeArtist -> ArtistPage(p.artist.name, pages, p.artist.id)
                         is Page.Weekly -> WeeklyPage(p.week, pages)
@@ -667,8 +669,10 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
             (if (uploaded.isNotEmpty()) listOf("songs") else emptyList()) + listOf("radio", "podcasts", "lists")
     // the places hidden in settings left out (Places); listen back first if none of yours would be left (nothing read yet)
     val hiddenPlaces by Places.hidden.collectAsState()
-    val tabs = remember(every, hiddenPlaces) {
-        every.filter { it !in hiddenPlaces }.let { t -> if (t.none { it in setOf("listen", "albums", "artists", "songs") }) listOf("listen") + t else t }
+    // with the bottom bar INK is a door on listen, not a place (InkDoor)
+    val inkAsDoor = MenuStyle.bottom.collectAsState().value && !onTv()
+    val tabs = remember(every, hiddenPlaces, inkAsDoor) {
+        every.filter { it !in hiddenPlaces && !(inkAsDoor && it == "ink") }.let { t -> if (t.none { it in setOf("listen", "albums", "artists", "songs") }) listOf("listen") + t else t }
     }
     val pager = rememberPagerState(tabs.indexOf(tab).coerceAtLeast(0)) { tabs.size }
     // the places' menu, dropped down from the place's word

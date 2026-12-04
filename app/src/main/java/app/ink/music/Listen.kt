@@ -467,6 +467,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     // the shelves arrive in turn once, as ink music opens (a tab, not a page: its own time, kept for the run)
     if (Listen.shownAt == 0L) Listen.shownAt = android.os.SystemClock.uptimeMillis()
     androidx.compose.runtime.CompositionLocalProvider(LocalOpened provides Listen.shownAt) {
+    val inkDoor = MenuStyle.bottom.collectAsState().value && !Device.tv && !JustYours.on && "ink" !in Places.hidden.collectAsState().value
     LazyColumn(state = state, contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())) {
         item { Column(Modifier.cascade(0)) {
             Row(Modifier.padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
@@ -485,6 +486,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         }}
         // six tiles, the same size, right under the greeting (the redesign, 2026-12-04; they were three ways in below)
         if (!Device.tv && !JustYours.on) item(key = "doors") { Column(Modifier.cascade(1)) { Shortcuts(pages) } }
+        if (inkDoor) item(key = "ink-door") { Column(Modifier.cascade(1)) { InkDoor(pages) } }
         // a newer ink music (the full build: GitHub's), first after the greeting
         update?.let { u -> item(key = "update") { Column(Modifier.cascade(1)) { UpdateCard(u) } } }
         // a year in (or two...): your first song here, on the day (an easter egg)
