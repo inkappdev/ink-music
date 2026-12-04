@@ -975,7 +975,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 val withLoved = lovedLists(lists, lovedIds, onlyLoved)
                 if (gridded) ListsTiles(pages, pad, minutes) else
                 LazyColumn(state = listsList, contentPadding = pad) {
-                    item { ListsView() }
+                    item { ListsView(pages) }
                     item {
                         if (lovedIds.isNotEmpty()) ListRow("loved", "${lovedIds.size} ${if (lovedIds.size == 1) "song" else "songs"}", heart = true,
                             held = Held.OfList("loved", "${lovedIds.size} songs", null, { pages.open(Page.Loved) }, {
@@ -996,7 +996,6 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                         // lists that fill themselves from rules (SmartLists), and a new one
                         if (!onlyLoved) SmartRows(pages)
                         Spacer(Modifier.height(10.dp))
-                        if (account != null) { NewPlaylist(null) {}; Spacer(Modifier.height(10.dp)) }
                     }
                     items(if (onlyLoved) lists.filter { it.id in withLoved } else lists, key = { it.id }) { pl ->
                         ListRow(pl.name, "${pl.count} ${if (pl.count == 1) "song" else "songs"}",
@@ -3783,7 +3782,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.rise(): Modifier =
  * list or grid as one pill.
  */
 @Composable
-private fun ListsView() {
+private fun ListsView(pages: Pages) {
     val ctx = LocalContext.current
     val grid by ListsGrid.on.collectAsState()
     val lists by Server.playlists.collectAsState()
@@ -3800,6 +3799,60 @@ private fun ListsView() {
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip("lists") }).padding(horizontal = 16.dp, vertical = 11.dp))
         }
         Segments(listOf("list", "grid"), if (grid) 1 else 0) { ListsGrid.set(ctx, it == 1) }
+        NewPlaylistBar(pages)
+    }
+}
+
+/**
+ * Making a playlist, up front (2026-12-04): "new playlist" a filled pill, the page's one thing to do, beside "smart
+ * playlist"; tapped, a card opens under them to name it (made on the phone and opened; with a server, "on your server" too).
+ */
+@Composable
+private fun NewPlaylistBar(pages: Pages) {
+    var naming by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val account by Server.account.collectAsState()
+    val focus = remember { FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val less by Moves.less.collectAsState()
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    LaunchedEffect(naming) { if (naming) runCatching { focus.requestFocus() } }
+    fun made() { name = ""; naming = false; keyboard?.hide() }
+    Column(Modifier.padding(top = 8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(if (naming) "cancel" else "new playlist", style = pixel(14.sp, Ink.black),
+                modifier = Modifier.weight(1f).clip(pill).background(Ink.ink).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { naming = !naming })
+                    .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+            BasicText("smart playlist", style = pixel(14.sp, Ink.mid),
+                modifier = Modifier.weight(1f).clip(pill).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SmartEdit(null)) })
+                    .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+        }
+        androidx.compose.animation.AnimatedVisibility(naming,
+            enter = if (less) fadeIn(tween(Motion.FADE)) else androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+            exit = if (less) fadeOut(tween(Motion.FADE)) else androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
+            val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+            fun onPhone() { val n = name.trim(); if (n.isNotEmpty()) scope.launch { val m = MyLists.make(n, emptyList()); made(); pages.open(Page.Mine(m.id)) } }
+            Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(card).background(Ink.high).border(1.dp, Ink.line, card).padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = 13.dp)) {
+                    if (name.isEmpty()) BasicText("name it", style = pixel(14.sp, Ink.dim))
+                    BasicTextField(name, { name = it }, singleLine = true, textStyle = pixel(14.sp), cursorBrush = SolidColor(Ink.ink),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onPhone() }),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus))
+                }
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val ready = name.isNotBlank()
+                    BasicText("make", style = pixel(14.sp, if (ready) Ink.black else Ink.dim),
+                        modifier = Modifier.clip(pill).then(if (ready) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
+                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { onPhone() }).padding(horizontal = 22.dp, vertical = 11.dp))
+                    if (account != null) BasicText("on your server", style = pixel(14.sp, if (ready) Ink.ink else Ink.dim),
+                        modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill)
+                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt {
+                                val n = name.trim(); if (n.isNotEmpty()) scope.launch { Server.makePlaylist(n, emptyList()); made() }
+                            }).padding(horizontal = 18.dp, vertical = 11.dp))
+                }
+            }
+        }
     }
 }
 
@@ -3876,7 +3929,7 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
         GridCells.Adaptive(150.dp), contentPadding = pad,
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "view") { ListsView() }
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "view") { ListsView(pages) }
         if (FromSets.songs.value.isNotEmpty()) item(key = "fromSets") {
             val fromSets by FromSets.songs.collectAsState()
             ListTile("from dj sets", "${fromSets.size} ${if (fromSets.size == 1) "song" else "songs"}", { pages.open(Page.FromSets) },
@@ -3901,8 +3954,6 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
             ListTile(m.name, "${m.songs.size} ${if (m.songs.size == 1) "song" else "songs"}", { pages.open(Page.Mine(m.id)) },
                 held = Held.OfList(m.name, "${m.songs.size} songs", m.songs.firstOrNull(), { pages.open(Page.Mine(m.id)) }, { m.songs })) { Mosaic(m.songs, m.name) }
         }
-        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "newMine") { NewMine(pages) }
-        if (account != null) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "new") { NewPlaylist(null) {} }
         items(if (onlyLoved) lists.filter { it.id in withLoved } else lists, key = { it.id }) { pl ->
             ListTile(pl.name, "${pl.count} ${if (pl.count == 1) "song" else "songs"}", { pages.open(Page.Playlist(pl.id, pl.name)) },
                 held = Held.OfList(pl.name, "${pl.count} songs", pl.art?.let { Song("npl" + pl.id, android.net.Uri.EMPTY, pl.name, "", pl.name, "npl" + pl.id, "", 0, 1, 0, 0, art = it) },
@@ -4361,7 +4412,6 @@ private fun SmartRows(pages: Pages) {
     LaunchedEffect(Unit) { Smart.start(ctx) }
     val all by Smart.lists.collectAsState()
     all.forEach { l -> ListRow(l.name, "smart · ${SmartLists.said(l)}") { pages.open(Page.Smart(l.id)) } }
-    Word("new smart playlist", pixel(13.sp, Ink.mid), Modifier.padding(vertical = 8.dp), touch = 8.dp) { pages.open(Page.SmartEdit(null)) }
 }
 
 /** A smart playlist's page: its name, what its rules say, play, shuffle, mix, change it; its songs, picked as it opens. */

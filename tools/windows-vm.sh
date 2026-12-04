@@ -6,7 +6,7 @@
 #     tools/windows-vm.sh build    the code at HEAD built there: build/release/ink-music-<version>-windows.msi
 #     tools/windows-vm.sh shell    a PowerShell on it
 #
-# The machine is started and stopped from umbrelOS (its Machines page). Set up once (2026-11-04): OpenSSH with
+# The machine is started from umbrelOS (its Machines page); a build shuts it down when it ends, pass or fail. Set up once (2026-11-04): OpenSSH with
 # this PC's key, portable Git and Temurin 21 in C:\b (git, jdk), Gradle's cache in C:\b\gradle. Last.fm's key
 # (keystore.properties) goes over for each build and is deleted after it. Slimmed for building (no automatic updates,
 # indexing, telemetry or Store apps; Defender skips C:\b): a build takes about 8 minutes.
@@ -39,7 +39,7 @@ git archive --format=zip -o "$zip" HEAD
 put "$zip" C:/b/src.zip
 put keystore.properties C:/b/keystore.properties
 rm -f "$zip"
-trap 'win "Remove-Item -Force C:\b\keystore.properties, C:\b\src\keystore.properties -ErrorAction SilentlyContinue" || true' EXIT
+trap 'win "Remove-Item -Force C:\b\keystore.properties, C:\b\src\keystore.properties -ErrorAction SilentlyContinue; shutdown /s /t 5" || true' EXIT   # also powers the machine off: it never stays on after a build (2026-12-04, it starved the Umbrel)
 
 echo "building $sha on Windows"
 win '$ProgressPreference="SilentlyContinue"; $ErrorActionPreference="Stop"

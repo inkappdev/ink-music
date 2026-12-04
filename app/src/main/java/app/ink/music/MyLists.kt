@@ -242,7 +242,6 @@ fun MineRows(pages: Pages, lovedOnly: Set<String>? = null) {
     val mine by MyLists.all.collectAsState()
     mine.filter { m -> lovedOnly == null || m.songs.any { it.id in lovedOnly } }.forEach { m -> ListRow(m.name, "${m.songs.size} ${if (m.songs.size == 1) "song" else "songs"}",
         held = Held.OfList(m.name, "${m.songs.size} songs", m.songs.firstOrNull(), { pages.open(Page.Mine(m.id)) }, { m.songs })) { pages.open(Page.Mine(m.id)) } }
-    NewMine(pages)
 }
 
 /** "new playlist", and once tapped its name typed in place: made on the phone and opened. */
