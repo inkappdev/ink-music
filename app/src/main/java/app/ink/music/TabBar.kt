@@ -142,11 +142,11 @@ private fun BarWord(word: String, lit: Boolean, modifier: Modifier, glyph: List<
     }
 }
 
-/** The places as seven-dot glyphs: a house, an ink drop, a stack of records, a mast, a magnifier. */
+/** The places as seven-dot glyphs: a house, an ink drop, a stack of records, a home radio set, a magnifier. */
 private val GLYPHS = mapOf(
     "listen" to listOf("...#...", "..###..", ".#####.", "#######", ".#...#.", ".#.#.#.", ".#####."),
     "ink" to listOf("...#...", "...#...", "..###..", ".#####.", "#######", "#######", ".#####."),
     "library" to listOf("#######", "#.....#", "#######", ".......", "#######", "#.....#", "#######"),
-    "radio" to listOf("..#.#..", ".#.#.#.", "#..#..#", "...#...", "..###..", "..###..", ".#####."),
+    "radio" to listOf("..#.....", "...#....", "########", "#......#", "#.##.#.#", "#.##.#.#", "########"),
     "find" to listOf(".####..", "#....#.", "#....#.", "#....#.", ".####..", "....##.", ".....##"),
 )
