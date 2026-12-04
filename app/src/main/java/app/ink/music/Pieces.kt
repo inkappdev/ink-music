@@ -321,19 +321,19 @@ fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, o
 }
 
 /**
- * A halftone shadow: three rows of round dots under a cover, fading and thinning down (the DOT MATRIX's own dot as depth,
+ * A halftone shadow: two rows of round dots under a cover, fading and thinning down (the DOT MATRIX's own dot as depth,
  * no blur). Only under covers wide enough to float (a thumbnail would only be noisy). Drawn before the clip, so outside it.
  */
 fun Modifier.dotShadow(): Modifier = this.drawBehind {
     if (size.width < 110.dp.toPx()) return@drawBehind
-    val pitch = 6.dp.toPx(); val gap = 5.dp.toPx()
-    val shade = Ink.ink
-    for (row in 0 until 3) {
-        val y = size.height + gap + row * pitch
+    val pitch = 5.dp.toPx()
+    // two rows, inside the 8 dp a cover leaves above its name
+    for (row in 0 until 2) {
+        val y = size.height + (2.5f + row * 4f).dp.toPx()
         val inset = (row + 1) * pitch                 // each row a step narrower: a shadow's taper
-        val a = .30f - row * .09f
-        val r = (1.7f - row * .4f).dp.toPx()
+        val a = .30f - row * .14f
+        val r = (1.4f - row * .4f).dp.toPx()
         var x = inset
-        while (x <= size.width - inset) { drawCircle(shade.copy(alpha = a), r, androidx.compose.ui.geometry.Offset(x, y)); x += pitch }
+        while (x <= size.width - inset) { drawCircle(Ink.ink.copy(alpha = a), r, androidx.compose.ui.geometry.Offset(x, y)); x += pitch }
     }
 }
