@@ -1,5 +1,8 @@
 package app.ink.music
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.navigationBars
 import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -162,6 +165,7 @@ open class Main : ComponentActivity() {
         // just your music, read before anything goes online; the places shown
         JustYours.start(this)
         Places.start(this)
+        MenuStyle.start(this)
         lifecycle.addObserver(Sun(this))   // the dim words brighter in sunlight
         Moves.start(this)
         // DOT MATRIX, if it's been turned on: the hand set before anything's drawn
@@ -562,7 +566,11 @@ private fun App() {
         // only for the sink itself: a second on, it's stopped and the mini player's own rule keeps it away (left till
         // playing was seen to start, a start not seen kept it hidden while a song played)
         LaunchedEffect(stopping) { if (stopping) { delay(1_000); stopping = false } }
-        Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { foot = with(density) { it.height.toDp() } }) {
+        // the bar under the mini player, on the library's own page only (not a TV, not while songs are picked)
+        val barMode = MenuStyle.bottom.collectAsState().value && !onTv() && TabBarState.tabs.isNotEmpty() && pages.stack.isEmpty() && !picking
+        SideEffect { TabBarState.mode = barMode }
+        Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { foot = with(density) { it.height.toDp() } }) {
+        Box {
             // a TV: only while something plays; paused or stopped it was in the way (2026-11-03), and "now
             // playing" at the top is the way back to the player
             val playingNow = Playback.now.collectAsState().value?.playing == true
@@ -574,6 +582,15 @@ private fun App() {
             if (picking && !playerUp) PickBar(pages)
             else if (!stopping && !sideways() && !playingNow && elsewhere != null) Box(if (onTv()) Modifier.covered(playerUp) else Modifier) { RemoteMini(frost, elsewhere, onOpen = { remoteUp = true }) }
             else if (!stopping && !sideways() && (!onTv() || playingNow)) Box(if (onTv()) Modifier.covered(playerUp) else Modifier) { MiniPlayer(frost, onOpen = { playerUp = true }) }
+        }
+        if (barMode) {
+            AnimatedVisibility(!TabBarState.away,
+                enter = androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+                exit = androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
+            ) { TabBar(frost, pages) }
+            // the system's bar under it all, on black
+            if (!TabBarState.away || TabBarState.miniUp) Spacer(Modifier.fillMaxWidth().background(Ink.black).windowInsetsBottomHeight(WindowInsets.navigationBars))
+        }
         }
         // the mini player's card grows into the player and sinks back into it (the soft look, 2026-12-04): the page is
         // clipped to a rounded box that opens from the card's place to the whole screen, its words coming in as it goes
@@ -590,10 +607,11 @@ private fun App() {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val g = if (morph) grow else 1f
                 val density = androidx.compose.ui.platform.LocalDensity.current
-                val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                val cardTop = maxHeight - foot - 12.dp - 100.dp
+                // the card's place from the foot as it stands (the bar under it or not)
+                val cardTop = (maxHeight - foot + BAND).coerceAtLeast(0.dp)
+                val under = (foot - BAND - 100.dp).coerceAtLeast(0.dp)
                 Box(Modifier
-                    .padding(start = (12 * (1 - g)).dp, end = (12 * (1 - g)).dp, top = cardTop * (1 - g), bottom = (foot + 12.dp) * (1 - g))
+                    .padding(start = (12 * (1 - g)).dp, end = (12 * (1 - g)).dp, top = cardTop * (1 - g), bottom = under * (1 - g))
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape((28 * (1 - g)).dp))
                     // clear at first, so the card it grows from still shows (a black box over it was a blank frame)
                     .background(Ink.black.copy(alpha = if (morph) (g / .25f).coerceIn(0f, 1f) else 1f))
@@ -668,6 +686,21 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
         if (!Device.tv) pager.animateScrollToPage(i, animationSpec = tween(Motion.ENTER, easing = Motion.expo))
     }
     val scope = rememberCoroutineScope()
+    // the bottom bar's places, and how to go to one (TabBar.kt)
+    if (!onTv()) {
+        SideEffect { TabBarState.tabs = tabs; TabBarState.tab = tab }
+        TabBarState.go = { t -> tabs.indexOf(t).takeIf { it >= 0 }?.let { i -> scope.launch { pager.animateScrollToPage(i, animationSpec = tween(Motion.ENTER, easing = Motion.expo)) } } ?: Unit }
+        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { TabBarState.tabs = emptyList(); TabBarState.away = false } }
+        LaunchedEffect(tab) { TabBarState.away = false }
+    }
+    // a scroll down tucks the bar away, a scroll up brings it back
+    val tuck = remember { object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+        override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+            if (available.y < -6f) TabBarState.away = true else if (available.y > 6f) TabBarState.away = false
+            return androidx.compose.ui.geometry.Offset.Zero
+        }
+    } }
+    val atBottom by MenuStyle.bottom.collectAsState()
     // back on another tab goes to listen, as a home; back on listen leaves (a tester's back left the app from albums)
     // a TV shows the place on its own, no pager: a remote doesn't swipe, and a pager's pages took no focus from the
     // place's word above them (the onn, 2026-11-03: down went nowhere); places change from the menu
@@ -825,7 +858,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     val placeFocus = LocalTvStart.current ?: rememberTvStart()
     TvRefocus(menu) { if (menu) menuFocus else placeFocus }
     Box(Modifier.fillMaxSize().then(if (tv) Modifier.padding(start = TV_RAIL, top = 24.dp, bottom = (foot - BAND).coerceAtLeast(0.dp)).covered(menu, placeFocus) else Modifier)
-        .hazeSource(tabsFrost).then(if (tv) Modifier.feather(placeList, 28.dp, 44.dp) else Modifier).windowInsetsPadding(sides)) {
+        .hazeSource(tabsFrost).then(if (tv) Modifier.feather(placeList, 28.dp, 44.dp) else Modifier.nestedScroll(tuck)).windowInsetsPadding(sides)) {
       val place: @Composable (Int) -> Unit = { page ->
        // what scrolls sideways inside a page (a row of covers) keeps its scroll: run to its end, it doesn't turn the page
        Box(Modifier.fillMaxSize().nestedScroll(keepSideways)) {
@@ -996,22 +1029,26 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
         // (on a TV, while the menu is down, the remote is on the menu: back folds it)
         Row(Modifier.fillMaxWidth().then(if (tv) Modifier.covered(menu) else Modifier).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             // the whole row a tap on the phone; on a TV the word alone, so the remote's lit place is the word
-            Row(Modifier.weight(1f).then(if (tv) Modifier.tvFirst() else Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { menu = !menu; Hints.did(Hints.PLACES) })),
+            Row(Modifier.weight(1f).then(if (tv) Modifier.tvFirst() else if (atBottom) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { menu = !menu; Hints.did(Hints.PLACES) })),
                 verticalAlignment = Alignment.CenterVertically) {
               Row(if (tv) Modifier.topRow(0).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { menu = !menu }) else Modifier,
                 verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.animation.AnimatedContent(tab, label = "place",
                     transitionSpec = { androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)) togetherWith androidx.compose.animation.fadeOut(tween(Motion.EXIT)) },
                 ) { t -> BasicText(t.head(), style = headline(26.sp)) }
+                // the menu's chevron: down while shut, up while open (none with the bar along the bottom)
+                if (tv || !atBottom) {
                 Spacer(Modifier.width(10.dp))
-                // the menu's chevron: down while shut, up while open
                 val turn by androidx.compose.animation.core.animateFloatAsState(if (menu) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "chevron")
                 Sprite(listOf("##...##", ".##.##.", "..###..", "...#..."), Ink.mid, 2.dp, Modifier.graphicsLayer { rotationZ = turn })
+                }
               }
             }
             // a TV: what's playing a word away at the top, not a scroll down to the mini player at the foot
             if (tv && Playback.now.collectAsState().value != null) Word("now playing", pixel(14.sp, Ink.mid), Modifier.padding(end = 28.dp).topRow(1), touch = 8.dp, onClick = onPlayer)
-            Word("find", pixel(14.sp, Ink.mid), Modifier.topRow(2), touch = 8.dp) { menu = false; pages.open(Page.Find) }
+            // the bar has find; its place for settings, which the menu held, is the top's
+            if (!tv && atBottom) Word("settings", pixel(14.sp, Ink.mid), Modifier.topRow(2), touch = 8.dp) { pages.open(Page.Settings) }
+            else Word("find", pixel(14.sp, Ink.mid), Modifier.topRow(2), touch = 8.dp) { menu = false; pages.open(Page.Find) }
         }
         // the first days: how to find, then the places, typed under the place's word till each is used (Hints)
         if (!tv) {
@@ -3551,6 +3588,7 @@ private fun MiniPlayer(frost: HazeState, onOpen: () -> Unit) {
     // the last song shown stays drawn while it goes
     var last by remember { mutableStateOf(showing) }
     if (showing != null) last = showing
+    SideEffect { TabBarState.miniUp = showing != null }
     androidx.compose.animation.AnimatedVisibility(
         showing != null,
         enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it / 3 } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
@@ -3571,7 +3609,8 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
         if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
     Column(Modifier.fillMaxWidth()) {
     Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
-    Box(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 12.dp)) {
+    val barBelow = TabBarState.mode
+    Box(Modifier.fillMaxWidth().background(Ink.black).then(if (barBelow) Modifier else Modifier.navigationBarsPadding()).padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = if (barBelow) 6.dp else 12.dp)) {
         Column(
             Modifier.fillMaxWidth().pressScale().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
                 .clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)

@@ -120,4 +120,9 @@ fun JustYoursRows(opened: Opened) {
             if (wanted) ". just your music put ink, radio and podcasts away" else "") {
         Pick(Places.ALL.map { it to (it !in hidden) }) { i -> Places.show(Places.ALL[i], Places.ALL[i] in hidden) }
     }
+    val atBottom by MenuStyle.bottom.collectAsState()
+    SettingRow("MENU", if (atBottom) "bottom bar" else "top word", opened,
+        "how you get to a place: a bar along the bottom that tucks away as you scroll (library holds albums, artists, songs, podcasts and lists), or the place's word along the top that drops every place down") {
+        Pick(listOf("bottom bar" to atBottom, "top word" to !atBottom)) { MenuStyle.choose(it == 0) }
+    }
 }
