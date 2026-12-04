@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.width
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -40,16 +42,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 object MenuStyle {
     val bottom = MutableStateFlow(true)
+    /** The bar's places as dotted glyphs over small names, not words alone. */
+    val glyphs = MutableStateFlow(true)
     private var prefs: android.content.SharedPreferences? = null
 
     fun start(c: Context) {
-        prefs = c.getSharedPreferences("settings", Context.MODE_PRIVATE).also { bottom.value = it.getBoolean("menu-bottom", true) }
+        prefs = c.getSharedPreferences("settings", Context.MODE_PRIVATE).also { bottom.value = it.getBoolean("menu-bottom", true); glyphs.value = it.getBoolean("menu-glyphs", true) }
     }
 
-    fun choose(atBottom: Boolean) {
-        bottom.value = atBottom
-        prefs?.edit()?.putBoolean("menu-bottom", atBottom)?.apply()
+    /** 0 the bar of words, 1 the bar of glyphs, 2 the word along the top. */
+    fun choose(i: Int) {
+        bottom.value = i != 2; glyphs.value = i == 1
+        prefs?.edit()?.putBoolean("menu-bottom", i != 2)?.putBoolean("menu-glyphs", i == 1)?.apply()
     }
+    fun index() = if (!bottom.value) 2 else if (glyphs.value) 1 else 0
 }
 
 /**
@@ -86,6 +92,7 @@ fun TabBar(frost: HazeState, pages: Pages) {
     val middle = when (group.size) { 0 -> emptyList(); 1 -> group; else -> listOf("library") }
     val words = first + middle + last + "find"
     val shape = RoundedCornerShape(26.dp)
+    val dotted by MenuStyle.glyphs.collectAsState()
     Column(Modifier.fillMaxWidth()) {
         // what scrolls toward it softens just above (as the mini player's own does), when no mini player stands there
         if (!TabBarState.miniUp) Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
@@ -103,7 +110,7 @@ fun TabBar(frost: HazeState, pages: Pages) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     words.forEach { w ->
                         val lit = if (w == "library") tab in group || open else w == tab
-                        BarWord(w, lit, Modifier.weight(1f)) {
+                        BarWord(w, lit, Modifier.weight(1f), glyph = if (dotted) GLYPHS[w] ?: GLYPHS[group.firstOrNull { it == w }] ?: GLYPHS["library"] else null) {
                             when (w) {
                                 "library" -> open = !open
                                 "find" -> pages.open(Page.Find)
@@ -118,10 +125,28 @@ fun TabBar(frost: HazeState, pages: Pages) {
 }
 
 @Composable
-private fun BarWord(word: String, lit: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun BarWord(word: String, lit: Boolean, modifier: Modifier, glyph: List<String>? = null, onClick: () -> Unit) {
     Box(
-        modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(if (lit) Ink.high else Ink.raised)
+        modifier.height(if (glyph != null) 56.dp else 40.dp).clip(RoundedCornerShape(if (glyph != null) 22.dp else 20.dp)).background(if (lit) Ink.high else Ink.raised)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)),
         contentAlignment = Alignment.Center,
-    ) { BasicText(word, style = pixel(14.sp, if (lit) Ink.ink else Ink.mid), maxLines = 1) }
+    ) {
+        val color = if (lit) Ink.ink else Ink.mid
+        if (glyph == null) BasicText(word, style = pixel(14.sp, color), maxLines = 1)
+        // the glyph over its name, small (as Prism's bar has); the place you're on lit
+        else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Sprite(glyph, color, 3.dp)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(5.dp))
+            BasicText(word, style = pixel(12.sp, color), maxLines = 1)
+        }
+    }
 }
+
+/** The places as seven-dot glyphs: a house, an ink drop, a stack of records, a mast, a magnifier. */
+private val GLYPHS = mapOf(
+    "listen" to listOf("...#...", "..###..", ".#####.", "#######", ".#...#.", ".#.#.#.", ".#####."),
+    "ink" to listOf("...#...", "...#...", "..###..", ".#####.", "#######", "#######", ".#####."),
+    "library" to listOf("#######", "#.....#", "#######", ".......", "#######", "#.....#", "#######"),
+    "radio" to listOf("..#.#..", ".#.#.#.", "#..#..#", "...#...", "..###..", "..###..", ".#####."),
+    "find" to listOf(".####..", "#....#.", "#....#.", "#....#.", ".####..", "....##.", ".....##"),
+)

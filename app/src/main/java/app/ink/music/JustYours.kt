@@ -121,8 +121,10 @@ fun JustYoursRows(opened: Opened) {
         Pick(Places.ALL.map { it to (it !in hidden) }) { i -> Places.show(Places.ALL[i], Places.ALL[i] in hidden) }
     }
     val atBottom by MenuStyle.bottom.collectAsState()
-    SettingRow("MENU", if (atBottom) "bottom bar" else "top word", opened,
-        "how you get to a place: a bar along the bottom that tucks away as you scroll (library holds albums, artists, songs, podcasts and lists), or the place's word along the top that drops every place down") {
-        Pick(listOf("bottom bar" to atBottom, "top word" to !atBottom)) { MenuStyle.choose(it == 0) }
+    val dotted by MenuStyle.glyphs.collectAsState()
+    val menuAt = if (!atBottom) 2 else if (dotted) 1 else 0
+    SettingRow("MENU", listOf("bottom words", "bottom glyphs", "top word")[menuAt], opened,
+        "how you get to a place: a bar along the bottom that tucks away as you scroll, of words or of dotted glyphs (library holds albums, artists, songs, podcasts and lists), or the place's word along the top that drops every place down") {
+        Pick(listOf("bottom words" to (menuAt == 0), "bottom glyphs" to (menuAt == 1), "top word" to (menuAt == 2))) { MenuStyle.choose(it) }
     }
 }
