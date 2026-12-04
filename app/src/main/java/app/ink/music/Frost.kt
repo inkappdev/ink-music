@@ -59,6 +59,18 @@ fun Modifier.softEdge(state: HazeState, towardBottom: Boolean): Modifier {
     return this.onSizeChanged { height = it.height }.background(Ink.black).hazeBlur(HazeInput.Sources(state), style)
 }
 
+/**
+ * What stands behind a floating card (the mini player, the bar): the page out of focus, as far as the soft edge reaches,
+ * not a black rectangle (which showed as a hard line square beside the card's rounded corners, 2026-12-04). Black where
+ * nothing blurs (less motion, a TV).
+ */
+@Composable
+fun Modifier.softFill(state: HazeState): Modifier {
+    if (Moves.less.collectAsState().value || Device.tv) return this.background(Ink.black)
+    val style = remember { HazeBlurStyle { blurRadius(EDGE); noiseFactor(0f) } }
+    return this.background(Ink.black).hazeBlur(HazeInput.Sources(state), style)
+}
+
 /** The soft edge sideways: what slides along a row toward what stands at its end (the tabs, toward "find"). */
 @Composable
 fun Modifier.softEdgeEnd(state: HazeState): Modifier {

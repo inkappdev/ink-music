@@ -3668,7 +3668,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
     Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
     val barBelow = TabBarState.mode
-    Box(Modifier.fillMaxWidth().background(Ink.black).then(if (barBelow) Modifier else Modifier.navigationBarsPadding()).padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = if (barBelow) 6.dp else 12.dp)) {
+    Box(Modifier.fillMaxWidth().softFill(frost).then(if (barBelow) Modifier else Modifier.navigationBarsPadding()).padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = if (barBelow) 6.dp else 12.dp)) {
         Column(
             Modifier.fillMaxWidth().pressScale().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
                 .clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)
