@@ -289,27 +289,15 @@ private fun LooksGrid() {
         Place("artist\npages", if (artistExtra.isNotEmpty()) artistExtra else if (xray) "x-ray" else if (grain) "blur" else if (dithered) "dither" else "as it is",
             listOf("as it is", "dither", "tiles", "dots", "soft dots", "blur", "x-ray").associateWith { w -> { artist(w) } }),
     )
+    // a place at a time: its name, then the looks it can take as chips, the lit one chosen (the soft look, 2026-12-04; a grid of dots before)
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            Spacer(Modifier.width(72.dp))
-            places.forEach { p -> BasicText(p.head, style = pixel(12.sp, Ink.mid).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), modifier = Modifier.weight(1f)) }
-        }
-        looks.forEach { look ->
-            Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                BasicText(look, style = pixel(13.sp, if (places.any { it.on == look }) Ink.ink else Ink.mid), modifier = Modifier.width(72.dp))
-                places.forEach { p ->
-                    val pick = p.can[look]
+        places.forEach { p ->
+            BasicText(p.head.replace("\n", " "), style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                looks.filter { p.can[it] != null }.forEach { look ->
                     val lit = p.on == look
-                    Box(Modifier.weight(1f).fillMaxSize().then(if (pick != null) Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = felt { pick() }) else Modifier)
-                        .semantics { contentDescription = "${p.head.replace("\n", " ")}: $look" + if (lit) ", chosen" else "" },
-                        contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        val shape = if (Hand.dots) androidx.compose.foundation.shape.CircleShape else androidx.compose.ui.graphics.RectangleShape
-                        when {
-                            pick == null -> Box(Modifier.size(2.dp).background(Ink.line, shape))
-                            lit -> Box(Modifier.size(12.dp).background(Ink.ink, shape))
-                            else -> Box(Modifier.size(12.dp).border(1.dp, Ink.dim, shape))
-                        }
-                    }
+                    Chip(look, lit, Modifier.semantics { contentDescription = "${p.head.replace("\n", " ")}: $look" + if (lit) ", chosen" else "" }) { p.can[look]?.invoke() }
                 }
             }
         }
