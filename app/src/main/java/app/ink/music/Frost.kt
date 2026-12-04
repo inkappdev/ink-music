@@ -65,9 +65,16 @@ fun Modifier.softEdge(state: HazeState, towardBottom: Boolean): Modifier {
  * nothing blurs (less motion, a TV).
  */
 @Composable
-fun Modifier.softFill(state: HazeState): Modifier {
+fun Modifier.softFill(state: HazeState, ramp: androidx.compose.ui.unit.Dp = 0.dp): Modifier {
     if (Moves.less.collectAsState().value || Device.tv) return this.background(Ink.black)
-    val style = remember { HazeBlurStyle { blurRadius(EDGE); noiseFactor(0f) } }
+    // `ramp`: the first stretch of it comes in from sharp (the soft edge above the card), in one blur with the rest, so no seam shows where they meet
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { ramp.toPx() }
+    val style = remember(px) {
+        HazeBlurStyle {
+            blurRadius(EDGE); noiseFactor(0f)
+            if (px > 0f) progressive(HazeProgressive.verticalGradient(easing = FEATHER, startY = 0f, startIntensity = 0f, endY = px, endIntensity = 1f))
+        }
+    }
     return this.background(Ink.black).hazeBlur(HazeInput.Sources(state), style)
 }
 

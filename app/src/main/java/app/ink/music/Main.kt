@@ -3666,9 +3666,8 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     val card by androidx.compose.animation.animateColorAsState(
         if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
     Column(Modifier.fillMaxWidth()) {
-    Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
     val barBelow = TabBarState.mode
-    Box(Modifier.fillMaxWidth().softFill(frost).padding(start = 12.dp, end = 12.dp)) {
+    Box(Modifier.fillMaxWidth().softFill(frost, BAND).padding(start = 12.dp, end = 12.dp, top = BAND)) {
         Column(
             Modifier.fillMaxWidth().pressScale().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
                 .clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)

@@ -95,8 +95,8 @@ fun TabBar(frost: HazeState, pages: Pages) {
     val dotted by MenuStyle.glyphs.collectAsState()
     Column(Modifier.fillMaxWidth()) {
         // what scrolls toward it softens just above (as the mini player's own does), when no mini player stands there
-        if (!TabBarState.miniUp) Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
-        Box(Modifier.fillMaxWidth().softFill(frost).padding(start = 12.dp, end = 12.dp, top = if (TabBarState.miniUp) 0.dp else 0.dp, bottom = 6.dp)) {
+        val up = TabBarState.miniUp
+        Box(Modifier.fillMaxWidth().softFill(frost, if (up) 0.dp else BAND).padding(start = 12.dp, end = 12.dp, top = if (up) 0.dp else BAND, bottom = 6.dp)) {
             Column(Modifier.fillMaxWidth().clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(horizontal = 6.dp, vertical = 6.dp)) {
                 AnimatedVisibility(
                     open && group.size > 1,
