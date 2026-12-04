@@ -68,12 +68,12 @@ fun EqualizerPage(pages: Pages) {
             BasicText(if (b == null) "play something, then come back: the bands show once the music's going"
                 else "shape the sound: correct it for your headphones, or pick a shape, or drag the bars", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(16.dp))
-            Row {
-                Word("on", pixel(14.sp, if (state.on) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 8.dp) {
-                    val b2 = bands ?: return@Word
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("on", state.on) {
+                    val b2 = bands ?: return@Chip
                     set(state.copy(on = true, levels = state.levels.ifEmpty { Eq.levels(state.preset, b2.hz.size, b2) }))
                 }
-                Word("off", pixel(14.sp, if (!state.on) Ink.ink else Ink.dim), touch = 8.dp) { set(state.copy(on = false)) }
+                Chip("off", !state.on) { set(state.copy(on = false)) }
             }
             if (b != null) {
                 // your headphones: a correction measured for your model (AutoEq), the one chosen named
@@ -85,13 +85,12 @@ fun EqualizerPage(pages: Pages) {
                 fun put(corrected: Boolean = state.corrected, preset: String = state.preset, shape: List<Int> = state.shape,
                         correction: List<Int> = state.correction, phones: String = state.phones) =
                     set(Eq.State(true, preset, Eq.combined(correction, corrected, shape, n, b), phones, correction, corrected, shape))
-                Row {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (state.phones.isNotEmpty() && state.correction.isNotEmpty()) {
                         // its name, lit while it's on; a tap turns it on or off (it's kept either way)
-                        Word(state.phones.substringBefore(" · ").lowercase(), pixel(14.sp, if (state.on && state.corrected) Ink.ink else Ink.dim),
-                            Modifier.padding(end = 22.dp), touch = 8.dp) { put(corrected = !(state.on && state.corrected)) }
-                        Word("change", pixel(14.sp, Ink.mid), touch = 8.dp) { looking = !looking }
-                    } else Word("choose your model", pixel(14.sp, Ink.mid), touch = 8.dp) { looking = !looking }
+                        Chip(state.phones.substringBefore(" · ").lowercase(), state.on && state.corrected) { put(corrected = !(state.on && state.corrected)) }
+                        Chip("change", false, act = true) { looking = !looking }
+                    } else Chip("choose your model", false, act = true) { looking = !looking }
                 }
                 BasicText("a correction measured for your model, so it sounds as it should (autoeq)", style = pixel(12.sp, Ink.dim),
                     modifier = Modifier.padding(top = 4.dp))
@@ -100,9 +99,9 @@ fun EqualizerPage(pages: Pages) {
                 Spacer(Modifier.height(22.dp))
                 BasicText("and a shape", style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     (Eq.presets.keys + if (state.preset == "yours") listOf("yours") else emptyList()).forEach { p ->
-                        Word(p, pixel(14.sp, if (state.on && state.preset == p) Ink.ink else Ink.dim), touch = 8.dp) {
+                        Chip(p, state.on && state.preset == p) {
                             if (p != "yours") put(preset = p, shape = Eq.levels(p, n, b))
                         }
                     }
@@ -132,7 +131,7 @@ fun EqualizerPage(pages: Pages) {
             }
             Spacer(Modifier.height(34.dp))
             var none by remember { mutableStateOf(false) }
-            Word(if (none) "this phone has no equalizer of its own" else "open the phone's own equalizer (outside ink music)", pixel(12.sp, Ink.mid), touch = 8.dp) {
+            Chip(if (none) "this phone has no equalizer of its own" else "open the phone's own equalizer (outside ink music)", false, act = true) {
                 none = !Playback.equalizer(ctx)
             }
         }
