@@ -1312,7 +1312,8 @@ private fun Moment(t: Now, onTyping: (Boolean) -> Unit) {
         big = ""; small = ""
         onTyping(false)
     }
-    Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = .55f * (1f - leave.value))),
+    // the dim clipped to the cover's own rounded corners (it was a square over them, 2026-12-04: black corners at each new song)
+    Box(Modifier.fillMaxSize().soft().background(Ink.black.copy(alpha = .55f * (1f - leave.value))),
         contentAlignment = androidx.compose.ui.Alignment.Center) {
         Column(Modifier.graphicsLayer { alpha = 1f - leave.value }, horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
             BasicText(big, style = headline(40.sp))
@@ -1347,7 +1348,7 @@ private fun SetSleeve(channel: String, name: String, onOpen: (Page) -> Unit) {
     LaunchedEffect(said) { if (said != null) { delay(1_600); said = null } }
     val scroll = androidx.compose.foundation.rememberScrollState()
     LaunchedEffect(heard.size) { scroll.animateScrollTo(scroll.maxValue) }
-    Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = .38f))) {
+    Box(Modifier.fillMaxSize().soft().background(Ink.black.copy(alpha = .38f))) {
         Column(Modifier.fillMaxSize().padding(18.dp)) {
             BasicText("live dj set  ·  ${channel.lowercase()}", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(6.dp))
