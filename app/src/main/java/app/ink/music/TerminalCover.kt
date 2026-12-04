@@ -67,7 +67,6 @@ fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier) {
     // the cursor and the last block blink on a hard step; the print develops from the top, a scan line leading it
     val blink by rememberInfiniteTransition(label = "tm").animateFloat(0f, 1f, infiniteRepeatable(keyframes { durationMillis = 1000; 1f at 0; 1f at 499; 0f at 500; 0f at 999 }, RepeatMode.Restart), label = "blink")
     val on = still || blink > .5f
-    val develop by animateFloatAsState(if (cover != null) 1f else 0f, tween(if (still) 0 else 900, easing = Motion.expo), label = "dev")
     // the cover as 1 bit: ordered dither (a 4 by 4 grid of thresholds) at 70 by 34, the colour on, black off
     val print by produceState<ImageBitmap?>(null, cover, ink) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -90,6 +89,7 @@ fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier) {
             out.asImageBitmap()
         }
     }
+    val develop by animateFloatAsState(if (print != null) 1f else 0f, tween(if (still) 0 else 900, easing = Motion.expo), label = "dev")
     Column(modifier.aspectRatio(1f).clip(frame).background(Ink.black).border(1.5.dp, ink, frame)) {
         Row(Modifier.fillMaxWidth().background(ink).padding(horizontal = 7.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             BasicText(mix.title.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_') + ".mix", style = pixel(12.sp, Color.Black), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
