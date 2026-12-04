@@ -1472,10 +1472,30 @@ internal fun MixWord(title: String, songs: List<Song>?, modifier: Modifier = Mod
     // (2026-11-16, Bronson, of the computer's, the same here: they took the word's place in the row, with no way back)
     LaunchedEffect(Unit) { Mixes.loadShape(ctx) }
     if (going) { Word("mixing", pixel(14.sp, Ink.ink), modifier, touch = 8.dp) {}; return }
+    // it sits in a row beside play and shuffle, so its card can't open in the page: it opens under the row at the
+    // page's own edges (20 dp in), the same card as the other drop-downs
+    var down by remember { mutableStateOf(false) }
     Box(modifier) {
         val shapes = Mixes.Shape.entries
-        DropWord("mix", lit = false, rows = shapes.map { Triple(it.word, null, it == Mixes.shape) }) { i ->
-            Mixes.shape(ctx, shapes[i]); Mixes.list(ctx, title, songs, shapes[i])
+        DropTrigger("mix", false, down) { down = !down }
+        if (down) {
+            val margin = with(LocalDensity.current) { 20.dp.roundToPx() }
+            val gap = with(LocalDensity.current) { 6.dp.roundToPx() }
+            val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 40.dp
+            androidx.compose.ui.window.Popup(
+                popupPositionProvider = object : androidx.compose.ui.window.PopupPositionProvider {
+                    override fun calculatePosition(anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
+                        layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize) =
+                        androidx.compose.ui.unit.IntOffset(margin, anchorBounds.bottom + gap)
+                },
+                onDismissRequest = { down = false }, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+            ) {
+                Box(Modifier.width(wide)) {
+                    DropCard(true, shapes.map { Triple(it.word, null, it == Mixes.shape) }) { i ->
+                        down = false; Mixes.shape(ctx, shapes[i]); Mixes.list(ctx, title, songs, shapes[i])
+                    }
+                }
+            }
         }
     }
 }

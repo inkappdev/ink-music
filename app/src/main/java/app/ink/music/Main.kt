@@ -4079,22 +4079,18 @@ private fun SongFilters(counts: Map<String, Int>, genres: List<Pair<String, Int>
     val now = if (from in counts) from else "all"
     // the chosen genre always there, even with none of its songs tagged yet
     val allGenres = if (genre.isNotEmpty() && genres.none { it.first == genre }) genres + (genre to 0) else genres
-    Row(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-        if (counts.size > 1) FromWord(counts, now, SongsFrom::choose)
-        if (allGenres.isNotEmpty()) DropWord(genre.ifEmpty { "every genre" }, genre.isNotEmpty(),
-            listOf(Triple("every genre", null, genre.isEmpty())) + allGenres.map { (g, n) -> Triple(g, n.takeIf { it > 0 }, g == genre) }) { i ->
-            SongsFrom.setGenre(if (i == 0) "" else allGenres[i - 1].first)
-        }
-    }
-}
-
-/** Where they come from, as a drop-down (everything, this phone, your server, ...), each with how many. */
-@Composable
-private fun FromWord(counts: Map<String, Int>, now: String, choose: (String) -> Unit) {
+    // the two words side by side, the card of whichever is open under both, the page's width
+    var which by remember { mutableStateOf(0) }
     val sources = SongsFrom.WORDS.filter { (k, _) -> k != "all" && k in counts }
-    DropWord(SongsFrom.WORDS.first { it.first == now }.second, now != "all",
-        listOf(Triple("everything", null, now == "all")) + sources.map { (k, w) -> Triple(w, counts[k], k == now) }) { i ->
-        choose(if (i == 0) "all" else sources[i - 1].first)
+    val fromRows = listOf(Triple("everything", null as Int?, now == "all")) + sources.map { (k, w) -> Triple(w, counts[k], k == now) }
+    val genreRows = listOf(Triple("every genre", null as Int?, genre.isEmpty())) + allGenres.map { (g, n) -> Triple(g, n.takeIf { it > 0 }, g == genre) }
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (counts.size > 1) DropTrigger(SongsFrom.WORDS.first { it.first == now }.second, now != "all", which == 1) { which = if (which == 1) 0 else 1 }
+            if (allGenres.isNotEmpty()) DropTrigger(genre.ifEmpty { "every genre" }, genre.isNotEmpty(), which == 2) { which = if (which == 2) 0 else 2 }
+        }
+        DropCard(which == 1, fromRows) { i -> SongsFrom.choose(if (i == 0) "all" else sources[i - 1].first); which = 0 }
+        DropCard(which == 2, genreRows) { i -> SongsFrom.setGenre(if (i == 0) "" else allGenres[i - 1].first); which = 0 }
     }
 }
 
@@ -4204,50 +4200,47 @@ private fun LetterRail(letters: List<String>, modifier: Modifier, go: (Int) -> U
 @Composable
 internal fun DropWord(word: String, lit: Boolean, rows: List<Triple<String, Int?, Boolean>>, atEnd: Boolean = false, onPick: (Int) -> Unit) {
     var down by remember { mutableStateOf(false) }
-    // the list there while it's down or still folding away (2026-11-10: it unfolds from under the word, its rows rising
-    // in one after another as the places menu's do, and folds back up)
-    val open = remember { androidx.compose.animation.core.MutableTransitionState(false) }
-    open.targetState = down
+    Column {
+        DropTrigger(word, lit, down) { down = !down }
+        DropCard(down, rows) { i -> onPick(i); down = false }
+    }
+}
+
+/** The word of a drop-down: a pill with an arrow that turns over while its card is open. */
+@Composable
+internal fun DropTrigger(word: String, lit: Boolean, down: Boolean, onClick: () -> Unit) {
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (down) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
+    Row(Modifier.padding(vertical = 4.dp).clip(pill).background(if (down) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
+        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))
+        .padding(start = 16.dp, end = 14.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(word, style = pixel(14.sp, if (lit || down) Ink.ink else Ink.mid))
+        Sprite(GENRES_DOWN, if (lit || down) Ink.ink else Ink.mid, 2.dp, Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn })
+    }
+}
+
+/**
+ * A drop-down's choices (2026-12-04): a card opening in the page, edge to edge with what's around it, never a floating
+ * menu; each choice a pill, the one chosen filled, its count in dots. A long list (every genre) scrolls inside it.
+ */
+@Composable
+internal fun DropCard(open: Boolean, rows: List<Triple<String, Int?, Boolean>>, onPick: (Int) -> Unit) {
     val less by Moves.less.collectAsState()
-    Box {
-        // the word as a pill (a hairline round it, a step up while it's down), the list a card under it
+    androidx.compose.animation.AnimatedVisibility(open,
+        enter = if (less) fadeIn(tween(Motion.FADE)) else androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+        exit = if (less) fadeOut(tween(Motion.FADE)) else androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
+        val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
         val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-        Row(Modifier.padding(vertical = 4.dp).clip(pill).background(if (down) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { down = !down })
-            .padding(start = 16.dp, end = 14.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(word, style = pixel(14.sp, if (lit || down) Ink.ink else Ink.mid))
-            // the arrow turns over as it drops
-            val turn by androidx.compose.animation.core.animateFloatAsState(if (down) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
-            Sprite(GENRES_DOWN, if (lit || down) Ink.ink else Ink.mid, 2.dp, Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn })
-        }
-        if (open.currentState || open.targetState) androidx.compose.ui.window.Popup(
-            // atEnd: the card's right edge under the word's (a word at the page's right edge, its card never off the screen)
-            alignment = if (atEnd) Alignment.TopEnd else Alignment.TopStart,
-            offset = with(LocalDensity.current) { androidx.compose.ui.unit.IntOffset(0, 52.dp.roundToPx()) },
-            onDismissRequest = { down = false },
-            properties = androidx.compose.ui.window.PopupProperties(focusable = true),
-        ) {
-            androidx.compose.animation.AnimatedVisibility(
-                open,
-                enter = if (less) fadeIn(tween(Motion.FADE)) else androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
-                exit = if (less) fadeOut(tween(Motion.FADE)) else androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
-            ) {
-                val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
-                Column(Modifier.widthIn(min = 220.dp, max = 320.dp).clip(card).background(Ink.high).border(1.dp, Ink.line, card).heightIn(max = 400.dp)
-                    .verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    rows.forEachIndexed { i, (w, n, on) ->
-                        // each row rising in 30 ms after the one before (the first dozen; the rest with the last)
-                        val shown = remember { androidx.compose.animation.core.Animatable(if (less) 1f else 0f) }
-                        LaunchedEffect(Unit) { if (!less) { kotlinx.coroutines.delay(minOf(i, 12) * 30L); shown.animateTo(1f, tween(Motion.ENTER, easing = Motion.expo)) } }
-                        Row(Modifier.fillMaxWidth().graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * 12.dp.toPx() }
-                            .clickable(remember { MutableInteractionSource() }, indication = null,
-                                onClick = felt { onPick(i); down = false }).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                            .background(if (on) Ink.raised else androidx.compose.ui.graphics.Color.Transparent).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                            BasicText(w, style = pixel(15.sp, if (on) Ink.ink else Ink.mid), modifier = Modifier.weight(1f))
-                            // its count a dotted number at the right edge, so the numbers line up down the card
-                            n?.let { BasicText("$it", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 14.sp, color = if (on) Ink.ink else Ink.dim), modifier = Modifier.padding(start = 16.dp)) }
-                        }
-                    }
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp, bottom = 6.dp).fillMaxWidth().clip(card).background(Ink.high).border(1.dp, Ink.line, card)
+            .heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            rows.forEachIndexed { i, (w, n, on) ->
+                Row(Modifier.clip(pill).then(if (on) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { onPick(i) })
+                    .padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(w, style = pixel(14.sp, if (on) Ink.black else Ink.mid))
+                    n?.let { BasicText("$it", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 13.sp, color = if (on) Ink.black else Ink.dim), modifier = Modifier.padding(start = 8.dp)) }
                 }
             }
         }
