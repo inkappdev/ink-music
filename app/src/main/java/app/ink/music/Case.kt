@@ -18,7 +18,13 @@ fun String.head(): String = if (Hand.headline != null) this else uppercase()
 private val KEEP = setOf("DJ", "NTS", "FM", "TV", "UK", "US", "EP", "LP", "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "XII", "USB", "AI", "NPR", "OK", "NYC", "LA")
 
 internal fun sentence(text: String): String {
-    if (text.none { it.isLetter() } || text.any { it.isLowerCase() }) return text
+    if (text.none { it.isLetter() }) return text
+    // already lower case ("picked for you"): only its first letter lifted; a mix of cases is the code's own, left as it is
+    if (text.any { it.isLowerCase() }) {
+        if (text.any { it.isUpperCase() }) return text
+        val j = text.indexOfFirst { it.isLetter() }
+        return text.substring(0, j) + text[j].uppercaseChar() + text.substring(j + 1)
+    }
     val out = text.split(' ').joinToString(" ") { w -> if (w.filter { it.isLetter() } in KEEP) w else w.lowercase() }
     val i = out.indexOfFirst { it.isLetter() }
     return if (i < 0) out else out.substring(0, i) + out[i].uppercaseChar() + out.substring(i + 1)
