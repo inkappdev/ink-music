@@ -1029,7 +1029,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 }
             }
             else -> LazyColumn(state = songList, contentPadding = pad) {
-                item(key = "sort") { LibraryHead("songs", Sorts.SONGS, everySong.size) { if (counts.size > 1 || genres.isNotEmpty() || genre.isNotEmpty()) SongFilters(counts, genres) } }
+                item(key = "sort") { LibraryHead("songs", Sorts.SONGS, everySong.size, songDrops(counts, genres)) }
                 itemsIndexed(everySong, key = { _, s -> s.id }) { i, s -> SongRow(s, swipe = false, onClick = { Playback.play(everySong, i) }) }
             }
         }
@@ -4061,59 +4061,54 @@ object SongsFrom {
  * drops down, a row a tap, with how many. A source and a genre together narrow it to both.
  */
 @Composable
-private fun SongFilters(counts: Map<String, Int>, genres: List<Pair<String, Int>>) {
+private fun songDrops(counts: Map<String, Int>, genres: List<Pair<String, Int>>): List<Drop> {
     val from by SongsFrom.chosen.collectAsState()
     val genre by SongsFrom.genre.collectAsState()
     val now = if (from in counts) from else "all"
     // the chosen genre always there, even with none of its songs tagged yet
     val allGenres = if (genre.isNotEmpty() && genres.none { it.first == genre }) genres + (genre to 0) else genres
-    // the two words side by side, the card of whichever is open under both, the page's width
-    var which by remember { mutableStateOf(0) }
     val sources = SongsFrom.WORDS.filter { (k, _) -> k != "all" && k in counts }
-    val fromRows = listOf(Triple("everything", null as Int?, now == "all")) + sources.map { (k, w) -> Triple(w, counts[k], k == now) }
-    val genreRows = listOf(Triple("every genre", null as Int?, genre.isEmpty())) + allGenres.map { (g, n) -> Triple(g, n.takeIf { it > 0 }, g == genre) }
-    Column {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (counts.size > 1) DropTrigger(SongsFrom.WORDS.first { it.first == now }.second, now != "all", which == 1) { which = if (which == 1) 0 else 1 }
-            if (allGenres.isNotEmpty()) DropTrigger(genre.ifEmpty { "every genre" }, genre.isNotEmpty(), which == 2) { which = if (which == 2) 0 else 2 }
-        }
-        DropCard(which == 1, fromRows) { i -> SongsFrom.choose(if (i == 0) "all" else sources[i - 1].first); which = 0 }
-        DropCard(which == 2, genreRows) { i -> SongsFrom.setGenre(if (i == 0) "" else allGenres[i - 1].first); which = 0 }
-    }
+    return listOfNotNull(
+        if (counts.size <= 1) null else Drop(SongsFrom.WORDS.first { it.first == now }.second, now != "all",
+            listOf(Triple("everything", null as Int?, now == "all")) + sources.map { (k, w) -> Triple(w, counts[k], k == now) }) { i -> SongsFrom.choose(if (i == 0) "all" else sources[i - 1].first) },
+        if (allGenres.isEmpty()) null else Drop(genre.ifEmpty { "every genre" }, genre.isNotEmpty(),
+            listOf(Triple("every genre", null as Int?, genre.isEmpty())) + allGenres.map { (g, n) -> Triple(g, n.takeIf { it > 0 }, g == genre) }) { i -> SongsFrom.setGenre(if (i == 0) "" else allGenres[i - 1].first) },
+    )
 }
+
+/** A filter of a library tab: its word, whether something's chosen, its choices (word, count, chosen) and what a pick does. */
+private class Drop(val word: String, val lit: Boolean, val rows: List<Triple<String, Int?, Boolean>>, val pick: (Int) -> Unit)
 
 /**
  * A library tab's top (2026-12-04): its size in big dots, the order as a pill (with "loved" beside it) opening its words as a
  * card in the page, and under them whatever else the tab filters by (`below`), all edge to edge.
  */
 @Composable
-private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, below: @Composable () -> Unit = {}) {
+private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, drops: List<Drop> = emptyList(), below: @Composable () -> Unit = {}) {
     val all by Sorts.chosen.collectAsState()
     val c = all[tab] ?: Sorts.Chosen()
     val only by LovedOnly.tabs.collectAsState()
-    var open by remember { mutableStateOf(false) }
+    // the card of whichever pill is open (0 none, 1 the order, 2 up the filters), one at a time, the page's width
+    var which by remember { mutableStateOf(0) }
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val loved = tab in only
-                BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
-                    modifier = Modifier.clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
-                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip(tab) }).padding(horizontal = 16.dp, vertical = 13.dp))
-                val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
-                Row(Modifier.clip(pill).background(if (open) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { open = !open })
-                    .padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word, style = pixel(14.sp, Ink.ink))
-                    Sprite(GENRES_DOWN, Ink.ink, 2.dp, Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn })
-                }
-            }
+            val loved = tab in only
+            BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
+                modifier = Modifier.padding(bottom = 6.dp).clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip(tab) }).padding(horizontal = 16.dp, vertical = 11.dp))
+        }
+        // one row of pills: how it's ordered, then what it's narrowed to
+        Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DropTrigger(if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word, true, which == 1) { which = if (which == 1) 0 else 1 }
+            drops.forEachIndexed { i, d -> DropTrigger(d.word, d.lit, which == i + 2) { which = if (which == i + 2) 0 else i + 2 } }
         }
         below()
-        DropCard(open, sorts.map { o -> Triple(if (o == Sort.AZ && o == c.sort && c.turned) "z-a" else o.word, null, o == c.sort) }) { i ->
-            Sorts.tap(tab, sorts[i]); Hints.did(Hints.ORDER); open = false
+        DropCard(which == 1, sorts.map { o -> Triple(if (o == Sort.AZ && o == c.sort && c.turned) "z-a" else o.word, null, o == c.sort) }) { i ->
+            Sorts.tap(tab, sorts[i]); Hints.did(Hints.ORDER); which = 0
         }
+        drops.forEachIndexed { i, d -> DropCard(which == i + 2, d.rows) { r -> d.pick(r); which = 0 } }
     }
 }
 
@@ -4138,12 +4133,10 @@ private fun Segments(words: List<String>, now: Int, choose: (Int) -> Unit) {
 private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
     val from by SongsFrom.records.collectAsState()
     val now = if (from in counts) from else "all"
-    LibraryHead("albums", Sorts.RECORDS, count) {
-        if (counts.size > 1) {
-            val sources = SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }
-            Segments(sources.map { it.second }, sources.indexOfFirst { it.first == now }) { SongsFrom.chooseRecords(sources[it].first) }
-        }
-    }
+    val sources = SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }
+    LibraryHead("albums", Sorts.RECORDS, count, if (counts.size <= 1) emptyList() else listOf(
+        Drop(sources.first { it.first == now }.second, now != "all", sources.map { (k, w) -> Triple(w, counts[k], k == now) }) { i -> SongsFrom.chooseRecords(sources[i].first) },
+    ))
 }
 
 /** The artists tab's top: the count, the order, and list or grid. */
