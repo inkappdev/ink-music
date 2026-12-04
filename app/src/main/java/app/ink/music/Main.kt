@@ -4513,7 +4513,14 @@ private fun SmartEditPage(id: String?, pages: Pages) {
     // the genres your songs are in, most first (as the songs tab's drop-down)
     val pool = smartPool()
     val tagged by GenrePicks.tagged.collectAsState()
-    val genres = remember(pool, tagged) { Genres.names.map { g -> g to pool.count { Genres.fits(it.artist, g) } }.filter { it.second > 0 }.sortedByDescending { it.second }.take(12) }
+    // the genres are read from your artists' tags, which only the songs tab asked for (the card stayed empty, and hid, till it had been open)
+    LaunchedEffect(pool.size) { if (pool.isNotEmpty()) GenrePicks.tag(ctx, pool.map { it.artist }) }
+    // most listened first (the plays of every song in it), then the most songs
+    val heard by Listened.now.collectAsState()
+    val genres = remember(pool, tagged, heard) {
+        Genres.names.map { g -> pool.filter { Genres.fits(it.artist, g) }.let { l -> Triple(g, l.sumOf { heard.plays[it.id] ?: 0 }, l.size) } }
+            .filter { it.third > 0 }.sortedWith(compareByDescending<Triple<String, Int, Int>> { it.second }.thenByDescending { it.third }).take(16).map { it.first to it.third }
+    }
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
@@ -4560,13 +4567,15 @@ private fun SmartEditPage(id: String?, pages: Pages) {
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 9.dp))
             SmartLists.Kind.entries.forEach { k ->
                 val choices = if (k == SmartLists.Kind.GENRE) genres.map { it.first } else k.choices
-                if (choices.isEmpty()) return@forEach
+                val reading = k == SmartLists.Kind.GENRE && choices.isEmpty()
+                if (choices.isEmpty() && !reading) return@forEach
                 Spacer(Modifier.height(8.dp))
                 // "last played" means played once at least: with "never" set it can't be met, so it dims (a tap swaps them)
                 val blocked = k == SmartLists.Kind.LAST && rules[SmartLists.Kind.PLAYED] == "never"
                 Column(Modifier.fillMaxWidth().alpha(if (blocked) .45f else 1f).clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(14.dp)) {
-                    BasicText(if (blocked) "last played: songs never played have none" else k.word, style = pixel(12.sp, if (k in rules) Ink.ink else Ink.dim))
+                    BasicText(if (blocked) "last played: songs never played have none" else if (k == SmartLists.Kind.GENRE) "genre · your most listened first" else k.word, style = pixel(12.sp, if (k in rules) Ink.ink else Ink.dim))
                     Spacer(Modifier.height(8.dp))
+                    if (reading) BasicText("reading your artists' genres…", style = pixel(13.sp, Ink.dim))
                     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         choices.forEach { c ->
