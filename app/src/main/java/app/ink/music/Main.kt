@@ -4519,9 +4519,11 @@ private fun SmartEditPage(id: String?, pages: Pages) {
             BasicText(if (was == null) "NEW SMART PLAYLIST" else "CHANGE IT", style = headline(36.sp), maxLines = 2)
             Spacer(Modifier.height(14.dp))
             // what it finds, live, big in dots: the page's answer as the rules change
-            Row(verticalAlignment = Alignment.Bottom) {
-                BasicText(if (rules.isEmpty()) "0" else "${found.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = if (rules.isEmpty()) Ink.dim else Ink.ink, lineHeight = 60.sp))
-                BasicText(if (rules.isEmpty()) "pick at least one rule" else if (found.size == 1) "song found" else "songs found", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
+            // (no number till there's a rule to count: a lone dotted zero said nothing)
+            if (rules.isEmpty()) BasicText("pick a rule below to see what it finds", style = pixel(12.sp, Ink.mid))
+            else Row(verticalAlignment = Alignment.Bottom) {
+                BasicText("${found.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+                BasicText(if (found.size == 1) "song found" else "songs found", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
             }
             Spacer(Modifier.height(12.dp))
             Box(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 18.dp, vertical = 14.dp)) {
@@ -4553,12 +4555,21 @@ private fun SmartEditPage(id: String?, pages: Pages) {
                 val choices = if (k == SmartLists.Kind.GENRE) genres.map { it.first } else k.choices
                 if (choices.isEmpty()) return@forEach
                 Spacer(Modifier.height(8.dp))
-                Column(Modifier.fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(14.dp)) {
-                    BasicText(k.word, style = pixel(12.sp, if (k in rules) Ink.ink else Ink.dim))
+                // "last played" means played once at least: with "never" set it can't be met, so it dims (a tap swaps them)
+                val blocked = k == SmartLists.Kind.LAST && rules[SmartLists.Kind.PLAYED] == "never"
+                Column(Modifier.fillMaxWidth().alpha(if (blocked) .45f else 1f).clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(14.dp)) {
+                    BasicText(if (blocked) "last played: songs never played have none" else k.word, style = pixel(12.sp, if (k in rules) Ink.ink else Ink.dim))
                     Spacer(Modifier.height(8.dp))
                     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        choices.forEach { c -> Pick(c, rules[k] == c) { rules = if (rules[k] == c) rules - k else rules + (k to c) } }
+                        choices.forEach { c ->
+                            Pick(c, rules[k] == c) {
+                                var next = if (rules[k] == c) rules - k else rules + (k to c)
+                                // never played and any last played can't both hold: the one just chosen stays
+                                if (next[SmartLists.Kind.PLAYED] == "never" && SmartLists.Kind.LAST in next) next = if (k == SmartLists.Kind.PLAYED) next - SmartLists.Kind.LAST else next - SmartLists.Kind.PLAYED
+                                rules = next
+                            }
+                        }
                     }
                 }
             }
