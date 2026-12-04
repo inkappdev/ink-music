@@ -139,8 +139,8 @@ private fun HeldHead(face: Song?, name: String, said: String) {
 /** One option: a big word, the sheet put away as it's done. */
 @Composable
 private fun Option(word: String, dim: Boolean = false, act: () -> Unit) =
-    Box(Modifier.padding(vertical = 3.dp).fillMaxWidth().background(Ink.raised, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(horizontal = 18.dp, vertical = 4.dp)) {
-        Word(word.head(), headline(20.sp, if (dim) Ink.mid else Ink.ink), Modifier.fillMaxWidth().padding(vertical = 8.dp), touch = 6.dp) { Held.close(); act() }
+    Box(Modifier.padding(vertical = 2.dp).fillMaxWidth().background(Ink.raised, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(horizontal = 16.dp)) {
+        Word(word.head(), headline(17.sp, if (dim) Ink.mid else Ink.ink), Modifier.fillMaxWidth().padding(vertical = 5.dp), touch = 6.dp) { Held.close(); act() }
     }
 
 @Composable

@@ -315,7 +315,7 @@ fun MinePage(id: String, pages: Pages) {
                     if (songs.size > 1) Small(if (ordering) "done ordering" else "order", ordering) { ordering = !ordering }
                     Small(if (sure) "delete it" else "delete", sure) { if (!sure) sure = true else { pages.back(); MyLists.delete(id) } }
                 }
-                if (songs.isNotEmpty()) MoreWords { FlowRow { CoversWord(Modifier.padding(end = 26.dp), size = 12.sp); KeepOffline(songs, 12.sp) } }
+                if (songs.isNotEmpty()) MoreWords { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("radio", false, act = true) { Playback.startRadio(songs.first()) }; CoversWord(size = 12.sp); KeepOffline(songs, 12.sp) } }
             }
             if (songs.isEmpty()) BasicText("hold any song, then add to playlist, and it's in here", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp))
             if (ordering) BasicText("hold a song and carry it to its place", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp))

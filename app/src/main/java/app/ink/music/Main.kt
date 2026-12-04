@@ -1793,11 +1793,11 @@ private fun PlaylistPage(id: String, name: String, pages: Pages) {
             if (!all.isNullOrEmpty()) ListActions(all, name, "server:$id" to name)
             MixProgress(name)
             if (!all.isNullOrEmpty() || mine) MoreWords {
-                if (!all.isNullOrEmpty()) FlowRow { CoversWord(Modifier.padding(end = 26.dp), size = 12.sp); KeepOffline(all, 12.sp) }
+                if (!all.isNullOrEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("radio", false, act = true) { Playback.startRadio(all.first()) }; CoversWord(size = 12.sp); KeepOffline(all, 12.sp) }
                 // a copy of a Spotify playlist: kept in step with it (InStep)
                 if (mine) InStepLine("server", id, name)
                 // deleting asks once more: the word says so, lit, for a moment
-                if (mine) Word(if (sure) "delete it" else "delete", pixel(12.sp, if (sure) Ink.ink else Ink.mid), Modifier.padding(top = 10.dp), touch = 8.dp) {
+                if (mine) Chip(if (sure) "delete it" else "delete", sure, Modifier.padding(top = 10.dp), act = true) {
                     if (!sure) sure = true else scope.launch { if (Server.deletePlaylist(id)) pages.back() }
                 }
             }
@@ -2213,14 +2213,9 @@ internal fun ListActions(all: List<Song>, name: String, from: Pair<String, Strin
         }
         return
     }
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText("play", style = pixel(14.sp, Ink.black), modifier = Modifier.weight(1f).clip(pill).background(Ink.ink)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Playback.play(all, 0, from = from) })
-            .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
-        BasicText("shuffle", style = pixel(14.sp, Ink.mid), modifier = Modifier.weight(1f).clip(pill).border(1.dp, Ink.line, pill)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Playback.play(all.shuffled(), 0, from = from) })
-            .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+        Act("Play", filled = true) { Playback.play(all, 0, from = from) }
+        Act("Shuffle") { Playback.play(all.shuffled(), 0, from = from) }
         MixWord(name, all)
     }
 }
@@ -2311,7 +2306,7 @@ private fun FromSetsPage(pages: Pages) {
                 if (songs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Act("Play", filled = true, first = true) { Playback.play(songs, 0) }
                     Act("Shuffle") { Playback.play(songs.shuffled(), 0) }
-                    MixWord("from dj sets", songs, Modifier.padding(end = 26.dp))
+                    MixWord("from dj sets", songs)
                     CoversWord()
                 }
                 MixProgress("from dj sets")
@@ -2348,7 +2343,7 @@ private fun KeptPage(pages: Pages) {
                 if (songs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Act("Play", filled = true, first = true) { Playback.play(songs, 0) }
                     Act("Shuffle") { Playback.play(songs.shuffled(), 0) }
-                    MixWord("kept", songs, Modifier.padding(end = 26.dp))
+                    MixWord("kept", songs)
                     CoversWord()
                 }
                 MixProgress("kept")
@@ -3210,7 +3205,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
                 Act("Play", filled = true, first = true) { Playback.play(all, 0) }
                 Act("Shuffle") { Playback.play(all.shuffled(), 0) }
                 // a playlist or mix played as a DJ's arc, each into the next on the beat (a record keeps its own order)
-                if (a.playlist) MixWord(a.title, all, Modifier.padding(end = 26.dp))
+                if (a.playlist) MixWord(a.title, all)
                 // a playlist followed: on your lists, itself, fresh each time (2026-11-16, Bronson: "how do you add the
                 // entire thing to be saved and viewable on the lists grid"; save had put a playlist among your records,
                 // off the lists); not one of yours on YouTube Music, on your lists already
@@ -3276,7 +3271,7 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
             LaunchedEffect(sure) { if (sure) { delay(3_000); sure = false } }
             val scope = rememberCoroutineScope()
             MoreWords { Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!all.isNullOrEmpty()) { Box(Modifier.padding(end = 8.dp)) { KeepOffline(all, 12.sp) }; CoversWord(Modifier.padding(end = 8.dp), size = 12.sp) }
+                if (!all.isNullOrEmpty()) { Chip("radio", false, Modifier.padding(end = 8.dp), act = true) { Playback.startRadio(all.first()) }; Box(Modifier.padding(end = 8.dp)) { KeepOffline(all, 12.sp) }; CoversWord(Modifier.padding(end = 8.dp), size = 12.sp) }
                 val off = pl.id in hidden
                 Chip(if (off) "show in ink music" else "hide", false, Modifier.padding(end = 8.dp), act = true) {
                     HiddenLists.set(pl.id, !off); if (!off) pages.back()
@@ -4381,9 +4376,9 @@ internal fun DropWord(word: String, lit: Boolean, rows: List<Triple<String, Int?
 internal fun DropTrigger(word: String, lit: Boolean, down: Boolean, onClick: () -> Unit) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     val turn by androidx.compose.animation.core.animateFloatAsState(if (down) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
-    Row(Modifier.padding(vertical = 4.dp).clip(pill).background(if (down) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
+    Row(Modifier.clip(pill).background(if (down) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))
-        .padding(start = 16.dp, end = 14.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(start = 16.dp, end = 14.dp, top = 11.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicText(word, style = pixel(14.sp, if (lit || down) Ink.ink else Ink.mid))
         Sprite(GENRES_DOWN, if (lit || down) Ink.ink else Ink.mid, 2.dp, Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn })
     }
