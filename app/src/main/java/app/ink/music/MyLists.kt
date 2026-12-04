@@ -403,11 +403,11 @@ object TubeInLibrary {
 fun WholeWords(songs: List<Song>, pages: Pages) {
     var said by remember(songs) { mutableStateOf<String?>(null) }
     LaunchedEffect(said) { if (said != null) { delay(1_400); said = null } }
-    Row(Modifier.padding(top = 10.dp)) {
+    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         said?.let { BasicText(it, style = pixel(13.sp), modifier = Modifier.padding(vertical = 8.dp)) } ?: run {
-            Word("play next", pixel(13.sp, Ink.mid), Modifier.padding(end = 22.dp), touch = 8.dp) { Whole.next(songs); said = "playing next" }
-            Word("add to queue", pixel(13.sp, Ink.mid), Modifier.padding(end = 22.dp), touch = 8.dp) { Whole.queue(songs); said = "queued" }
-            Word("add to playlist", pixel(13.sp, Ink.mid), touch = 8.dp) { pages.open(Page.AddToMany(songs)) }
+            Chip("play next", false, act = true) { Whole.next(songs); said = "playing next" }
+            Chip("add to queue", false, act = true) { Whole.queue(songs); said = "queued" }
+            Chip("add to playlist", false, act = true) { pages.open(Page.AddToMany(songs)) }
         }
     }
 }

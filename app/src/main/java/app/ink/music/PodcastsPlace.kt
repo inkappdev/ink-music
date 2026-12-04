@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -119,11 +121,12 @@ private fun PlaceHeading(title: String, line: String) {
 private fun FindShow(value: String, onValue: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         BasicText("find a show, or paste its feed", style = pixel(12.sp, Ink.mid))
-        Spacer(Modifier.height(6.dp))
-        Box {
-            if (value.isEmpty()) BasicText("SONG EXPLODER", style = headline(24.sp, Ink.dim))
+        Spacer(Modifier.height(8.dp))
+        val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+        Box(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 18.dp, vertical = 12.dp)) {
+            if (value.isEmpty()) BasicText("SONG EXPLODER", style = headline(20.sp, Ink.dim))
             BasicTextField(
-                value, onValue, singleLine = true, textStyle = headline(24.sp), cursorBrush = SolidColor(Ink.ink),
+                value, onValue, singleLine = true, textStyle = headline(20.sp), cursorBrush = SolidColor(Ink.ink),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -172,9 +175,9 @@ fun EpisodeRow(e: Song, place: Long, withShow: Boolean, on: Boolean) {
         val progress by produceState(0f, coming) {
             while (coming) { value = withContext(Dispatchers.IO) { Offline.progress(ctx, listOf(e.id)) }; delay(1_000); Offline.refresh(ctx) }
         }
-        Word(
+        Chip(
             when { e.id in kept -> "kept"; coming -> "${(progress * 100).toInt()}%"; else -> "keep" },
-            pixel(12.sp, if (e.id in kept) Ink.ink else Ink.dim), Modifier.padding(start = 12.dp), touch = 10.dp,
+            e.id in kept, Modifier.padding(start = 12.dp), act = true,
         ) { if (e.id in kept || coming) Offline.remove(ctx, listOf(e.id)) else Offline.keep(ctx, listOf(e)) }
     }
 }

@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.foundation.border
 import androidx.compose.ui.Alignment
 import android.content.Intent
 import android.net.Uri
@@ -7,6 +8,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -109,7 +111,7 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                 if (Updates.manual) {
                     val said by Updates.said.collectAsState()
                     val offer by Updates.offer.collectAsState()
-                    Word("check for an update", pixel(12.sp), Modifier.padding(top = 6.dp), touch = 8.dp) { Updates.check(ctx, now = true) }
+                    Pill("Check for an update", Modifier.padding(top = 10.dp)) { Updates.check(ctx, now = true) }
                     said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 2.dp)) }
                     offer?.let { Spacer(Modifier.height(14.dp)); UpdateCard(it, side = 0.dp) }
                 }
@@ -127,8 +129,8 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                 ) { uri -> uri?.let(Folders::pathOf)?.let { Folders.add(ctx, it) } }
                 SettingRow("THE ${Device.word.uppercase()}'S MUSIC", if (folders.isEmpty()) "every folder" else "${folders.size} ${if (folders.size == 1) "folder" else "folders"}", opened,
                     if (folders.isEmpty()) "voice notes and clips under 30 seconds left out" else "only these. a tap takes one off") {
-                    folders.forEach { f -> Word(f.trimEnd('/').lowercase(), pixel(14.sp), Modifier.padding(bottom = 6.dp), touch = 6.dp) { Folders.remove(ctx, f) } }
-                    Word("add a folder >", pixel(14.sp, Ink.mid), touch = 8.dp) { runCatching { pick.launch(null) } }
+                    folders.forEach { f -> Chip(f.trimEnd('/').lowercase(), false, Modifier.padding(bottom = 8.dp), act = true) { Folders.remove(ctx, f) } }
+                    Chip("add a folder >", false, Modifier.padding(bottom = 6.dp), act = true) { runCatching { pick.launch(null) } }
                 }
 
                 val a = account
@@ -232,8 +234,8 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                 SettingRow("FROM SPOTIFY", if (spotifyIn) "signed in" else "bring a playlist in", opened,
                     if (Spotify.available) "signed in to spotify, or from a file" else "exported from exportify.app, or from spotify's own download of your data") {
                     Row {
-                        Word("bring one in", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { pages.open(Page.Import) }
-                        if (spotifyIn) Word("sign out of spotify", pixel(14.sp, Ink.mid), touch = 8.dp) { Spotify.signOut(); spotifyIn = Spotify.signedIn() }
+                        Chip("bring one in", false, Modifier.padding(end = 8.dp, bottom = 6.dp), act = true) { pages.open(Page.Import) }
+                        if (spotifyIn) Chip("sign out of spotify", false, Modifier.padding(bottom = 6.dp), act = true) { Spotify.signOut(); spotifyIn = Spotify.signedIn() }
                     }
                     if (spotifyIn) BasicText("sign out, then bring one in, to sign in to another account", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
                 }
@@ -256,7 +258,7 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                 // the phone's own equalizer, for ink music's sound
                 val eqOn = remember(opened.name) { Eq.read(ctx).on }
                 SettingRow("EQUALIZER", if (eqOn) "on" else "off", opened, "the ${Device.word}'s bands, and shapes to start from") {
-                    Word("open it", pixel(14.sp), touch = 8.dp) { pages.open(Page.Equalizer) }
+                    Chip("open it", false, Modifier.padding(bottom = 6.dp), act = true) { pages.open(Page.Equalizer) }
                 }
                 // volume levelling: on, or off (each song as it was mastered)
                 var level by remember { mutableStateOf(Playback.levelling(ctx)) }
@@ -323,7 +325,7 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                         // the last dozen, which phone, and its decoders onto the clipboard: to send when it isn't mixing
                         var copied by remember { mutableStateOf(false) }
                         Spacer(Modifier.height(6.dp))
-                        Word(if (copied) "copied" else "copy what happened", pixel(14.sp, Ink.mid), touch = 8.dp) {
+                        Chip(if (copied) "copied" else "copy what happened", false, Modifier.padding(bottom = 6.dp), act = true) {
                             val text = (listOf("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, android ${android.os.Build.VERSION.RELEASE}, ink music ${BuildConfig.VERSION_NAME}, $mode",
                                 "exact ${if (Exact.on(ctx)) "on" else "off"}${if (Exact.inUse(ctx)) ", a usb dac in (resting)" else ""}",
                                 "decoders: ${Crossfade.decoders()}") +
@@ -350,11 +352,11 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                 SettingRow("KEPT", if (kept.isEmpty()) "none yet" else "${kept.size} ${if (kept.size == 1) "song" else "songs"} · ${LoveKeeping.said(bytes).removePrefix("about ")}", opened,
                     if (kept.isEmpty()) "keep a song, record or playlist (on its page, or held) to play it with no signal" else null) {
                     if (kept.isNotEmpty()) {
-                        Word("see them", pixel(14.sp), touch = 8.dp) { pages.open(Page.Kept) }
+                        Chip("see them", false, Modifier.padding(bottom = 6.dp), act = true) { pages.open(Page.Kept) }
                         Spacer(Modifier.height(8.dp))
                         var sure by remember { mutableStateOf(false) }
                         LaunchedEffect(sure) { if (sure) { kotlinx.coroutines.delay(3_000); sure = false } }
-                        Word(if (sure) "remove them all" else "remove all", pixel(14.sp, if (sure) Ink.ink else Ink.mid), touch = 8.dp) {
+                        Chip(if (sure) "remove them all" else "remove all", sure, act = true) {
                             if (!sure) sure = true else { sure = false; Offline.removeAll(ctx) }
                         }
                     }
@@ -376,8 +378,8 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                             val size = remember(before, small) { before.sumOf { LoveKeeping.about(it.duration / 1000, small, it.tube) } }
                             PickLabel("keep the ${before.size} you've loved already? ${LoveKeeping.said(size)}")
                             Row {
-                                Word("keep them", pixel(14.sp), Modifier.padding(end = 22.dp), touch = 8.dp) { KeepLoved.answer(ctx, true) }
-                                Word("just new ones", pixel(14.sp, Ink.mid), touch = 8.dp) { KeepLoved.answer(ctx, false) }
+                                Chip("keep them", false, Modifier.padding(end = 8.dp, bottom = 6.dp), act = true) { KeepLoved.answer(ctx, true) }
+                                Chip("just new ones", false, Modifier.padding(bottom = 6.dp), act = true) { KeepLoved.answer(ctx, false) }
                             }
                         }
                     }
@@ -414,11 +416,11 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     }
                     Field("city", typed, { typed = it }, "your city", KeyboardType.Text)
                     found.forEach { p ->
-                        Word(p.name.lowercase(), pixel(14.sp), Modifier.padding(bottom = 6.dp), touch = 6.dp) {
+                        Chip(p.name.lowercase(), false, Modifier.padding(bottom = 8.dp), act = true) {
                             OnTour.choose(ctx, p); typed = ""; scope.launch { OnTour.freshen(ctx, now = true) }
                         }
                     }
-                    if (tourPlace != null && found.isEmpty()) Word("none", pixel(14.sp, Ink.mid), touch = 8.dp) { OnTour.choose(ctx, null) }
+                    if (tourPlace != null && found.isEmpty()) Chip("none", false, Modifier.padding(bottom = 6.dp), act = true) { OnTour.choose(ctx, null) }
                     if (!OnTour.askable()) BasicText("sign in to spotify (music, from spotify) for their shows", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
                 }
                 // the artists the listen page grows from (YouTube Music's mixes and records: the full build)
@@ -426,7 +428,7 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     val seeds by Seeds.artists.collectAsState()
                     SettingRow("YOUR ARTISTS", if (seeds.isEmpty()) "pick a few" else "${seeds.size} picked", opened, "the listen page makes mixes of them") {
                         if (seeds.isNotEmpty()) { BasicText(seeds.joinToString(", ") { it.name.lowercase() }, style = pixel(12.sp, Ink.mid)); Spacer(Modifier.height(8.dp)) }
-                        Word(if (seeds.isEmpty()) "pick" else "change", pixel(14.sp), touch = 8.dp) { pages.open(Page.Pick) }
+                        Chip(if (seeds.isEmpty()) "pick" else "change", false, Modifier.padding(bottom = 6.dp), act = true) { pages.open(Page.Pick) }
                     }
                 }
                 // private listening: a switch, nothing kept or told while it's on
@@ -465,7 +467,7 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { block() }), modifier = Modifier.fillMaxWidth())
                         }
-                        if (who.isNotBlank()) Word("block", pixel(13.sp), touch = 8.dp) { block() }
+                        if (who.isNotBlank()) Chip("block", false, Modifier.padding(bottom = 6.dp), act = true) { block() }
                     }
                     BasicText("a blocked artist's listens count for nothing: not in your year, your most played or your taste", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 8.dp))
                     if (nb == 0) BasicText("nothing blocked", style = pixel(13.sp, Ink.dim))
@@ -478,7 +480,7 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                             androidx.compose.foundation.text.BasicTextField(look, { look = it }, singleLine = true, textStyle = pixel(13.sp),
                                 cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink.ink), modifier = Modifier.fillMaxWidth())
                         }
-                        if (look.isNotEmpty()) Word("clear", pixel(12.sp, Ink.mid), touch = 8.dp) { look = "" }
+                        if (look.isNotEmpty()) Chip("clear", false, Modifier.padding(bottom = 6.dp), act = true) { look = "" }
                     }
                     val words = look.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
                     fun fits(t: String) = words.all { it in t.lowercase() }
@@ -488,13 +490,13 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     artistsShown.forEach { a ->
                         Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             BasicText(a.lowercase(), style = pixel(13.sp), modifier = Modifier.weight(1f, fill = false).padding(end = 20.dp))
-                            Word("unblock", pixel(12.sp, Ink.mid), touch = 8.dp) { Blocked.unblockArtist(ctx, a) }
+                            Chip("unblock", false, Modifier.padding(bottom = 6.dp), act = true) { Blocked.unblockArtist(ctx, a) }
                         }
                     }
                     songsShown.forEach { b ->
                         Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             BasicText("${b.title.lowercase()} · ${b.artist.lowercase()}", style = pixel(13.sp), modifier = Modifier.weight(1f, fill = false).padding(end = 20.dp))
-                            Word("unblock", pixel(12.sp, Ink.mid), touch = 8.dp) { Blocked.unblockSong(ctx, b) }
+                            Chip("unblock", false, Modifier.padding(bottom = 6.dp), act = true) { Blocked.unblockSong(ctx, b) }
                         }
                     }
                 }
@@ -524,8 +526,8 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     }
                 }
                 SettingRow("BACKUP", told ?: "save or put back", opened, "your settings, sign-ins, loves, lists and what you've heard, in one file. it holds your sign-ins: keep it somewhere safe") {
-                    Word("save a backup", pixel(14.sp), Modifier.padding(bottom = 6.dp), touch = 6.dp) { runCatching { saveTo.launch(Backup.name()) } }
-                    Word("put one back", pixel(14.sp, Ink.mid), touch = 8.dp) { runCatching { putBack.launch(arrayOf("application/zip", "application/octet-stream")) } }
+                    Chip("save a backup", false, Modifier.padding(bottom = 8.dp), act = true) { runCatching { saveTo.launch(Backup.name()) } }
+                    Chip("put one back", false, Modifier.padding(bottom = 6.dp), act = true) { runCatching { putBack.launch(arrayOf("application/zip", "application/octet-stream")) } }
                 }
                 RowsEnd()
             }
@@ -554,7 +556,8 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     if (BuildConfig.FLAVOR == "full") {
                         Spacer(Modifier.height(10.dp))
                         BasicText("free, always. if ink music makes your day a little better:", style = pixel(12.sp, Ink.mid))
-                        Word("buy us a coffee", pixel(13.sp), touch = 8.dp) {
+                        Spacer(Modifier.height(10.dp))
+                        Pill("Buy us a coffee") {
                             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Coffee.PAGE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         }
                     }
@@ -567,14 +570,15 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     Spacer(Modifier.height(6.dp))
                     BasicText("ink is a launcher for people who listen: your phone as words, your music on your home screen.", style = pixel(12.sp, Ink.mid))
                     Spacer(Modifier.height(8.dp))
-                    Word("ink on google play", pixel(13.sp), touch = 8.dp) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill("Ink on Google Play", filled = true) {
                         runCatching {
                             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=app.ink.launcher")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Word("inkhome.app", pixel(13.sp, Ink.mid), touch = 8.dp) {
+                    Pill("inkhome.app") {
                         runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://inkhome.app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }
                     }
                 }
             }
@@ -601,8 +605,9 @@ private fun SettingsIndex(pages: Pages) {
     val soft = remember { !java.io.File(ctx.filesDir, "soft-off").exists() }
     @Composable
     fun Entry(word: String, said: String, part: String, order: Int) {
-        Column(Modifier.fillMaxWidth().cascade(order).then(if (order == 1) Modifier.tvFirst() else Modifier)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SettingsPart(part)) }).padding(vertical = 12.dp)) {
+        Column(Modifier.fillMaxWidth().cascade(order).then(if (order == 1) Modifier.tvFirst() else Modifier).padding(vertical = 5.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(Ink.raised)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SettingsPart(part)) }).padding(horizontal = 18.dp, vertical = 16.dp)) {
             // the word itself carries on into its page, as its title
             BasicText(word, style = headline(40.sp), modifier = Modifier.carried("settings-$part"))
             Spacer(Modifier.height(4.dp))
@@ -708,7 +713,7 @@ private fun ListenBrainzSetting(head: Boolean = true) {
         BasicText("what you play, kept as your listening history on listenbrainz.org: open, and yours. " +
             "your user token is on its settings page", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(8.dp))
-        Word("listenbrainz.org/settings", pixel(13.sp, Ink.mid), touch = 8.dp) {
+        Chip("listenbrainz.org/settings", false, Modifier.padding(bottom = 6.dp), act = true) {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://listenbrainz.org/settings/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
         Spacer(Modifier.height(14.dp))
@@ -731,8 +736,8 @@ private fun ListenBrainzSetting(head: Boolean = true) {
         var name by remember { mutableStateOf("") }
         Spacer(Modifier.height(18.dp))
         Field("or your listenbrainz name", name, { name = it }, "", KeyboardType.Text)
-        Word(if (bringing) "bringing your listening in" else "bring my listening in, by name", pixel(14.sp, Ink.mid), touch = 8.dp) {
-            if (bringing || name.isBlank()) return@Word
+        Chip(if (bringing) "bringing your listening in" else "bring my listening in, by name", false, Modifier.padding(bottom = 6.dp), act = true) {
+            if (bringing || name.isBlank()) return@Chip
             bringing = true; said = null
             Fresh.bringIn(ctx, name, brainz = true) { b -> bringing = false; said = if (b == null) "listenbrainz has no listening worked out under that name yet" else null; brought = b }
         }
@@ -795,8 +800,8 @@ private fun LastFmSetting(head: Boolean = true) {
         }
         // or only your name: what you've played there brought in, nothing scrobbled (2026-11-11: knowing someone new)
         Spacer(Modifier.height(10.dp))
-        Word(if (bringing) "bringing your listening in" else "or just bring my listening in, by name", pixel(14.sp, Ink.mid), touch = 8.dp) {
-            if (bringing || name.isBlank()) { if (name.isBlank()) said = "your last.fm name first"; return@Word }
+        Chip(if (bringing) "bringing your listening in" else "or just bring my listening in, by name", false, Modifier.padding(bottom = 6.dp), act = true) {
+            if (bringing || name.isBlank()) { if (name.isBlank()) said = "your last.fm name first"; return@Chip }
             bringing = true; said = null
             Fresh.bringIn(ctx, name) { b -> bringing = false; said = if (b == null) "last.fm has no listening under that name" else null; brought = b }
         }
@@ -828,7 +833,7 @@ internal fun Field(name: String, value: String, onValue: (String) -> Unit, hint:
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         BasicText(name, style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(6.dp))
-        Box {
+        Box(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 13.dp)) {
             if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = headline(18.sp, Ink.dim))
             // in Archivo, as typed: Silkscreen draws lowercase as capitals, and a name or an address
             // is case sensitive, so what's typed must show its case (the one place Archivo isn't UPPERCASE)
@@ -839,8 +844,6 @@ internal fun Field(name: String, value: String, onValue: (String) -> Unit, hint:
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
     }
 }
 
@@ -880,15 +883,15 @@ private fun ComputerSetting(pages: Pages, head: Boolean = true) {
                     BasicText(p.name.head(), style = headline(22.sp))
                     BasicText(if (p.seen == 0L) (if (p.hub) "paired through your phone" else "paired, not in step yet") else "in step " + ago(tick - p.seen), style = pixel(12.sp, Ink.mid))
                 }
-                Word("forget", pixel(13.sp, Ink.mid), touch = 8.dp) { SyncPhone.forget(p.id) }
+                Chip("forget", false, Modifier.padding(bottom = 6.dp), act = true) { SyncPhone.forget(p.id) }
             }
             Spacer(Modifier.height(8.dp))
         }
         BasicText(said ?: "on the same wifi they keep in step by themselves, every minute this app is open", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(10.dp))
         Row {
-            Word("sync now", pixel(14.sp), Modifier.padding(end = 22.dp), touch = 8.dp) { scope.launch { SyncPhone.now() } }
-            Word("pair another", pixel(14.sp, Ink.mid), touch = 8.dp) { pages.open(Page.HandOver) }
+            Chip("sync now", false, Modifier.padding(end = 8.dp, bottom = 6.dp), act = true) { scope.launch { SyncPhone.now() } }
+            Chip("pair another", false, Modifier.padding(bottom = 6.dp), act = true) { pages.open(Page.HandOver) }
         }
     }
     if (head) Spacer(Modifier.height(40.dp))
@@ -919,7 +922,7 @@ fun TvSettingsPage(pages: Pages) {
     var mode by remember { mutableStateOf(Crossfade.mode(ctx)) }
     val list = pageList()
     @Composable
-    fun Choice(word: String, lit: Boolean, onClick: () -> Unit) = Word(word, pixel(16.sp, if (lit) Ink.ink else Ink.dim), touch = 10.dp, onClick = onClick)
+    fun Choice(word: String, lit: Boolean, onClick: () -> Unit) = Chip(word, lit, onClick = onClick)
     @Composable
     fun Head(text: String) { BasicText(text, style = headline(32.sp)); Spacer(Modifier.height(10.dp)) }
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
@@ -934,7 +937,7 @@ fun TvSettingsPage(pages: Pages) {
                     BasicText("ink music ${BuildConfig.VERSION_NAME}", style = pixel(13.sp, Ink.mid))
                     if (Updates.manual) {
                         Spacer(Modifier.width(24.dp))
-                        Word("check for an update", pixel(13.sp), touch = 10.dp) { Updates.check(ctx, now = true) }
+                        Pill("Check for an update") { Updates.check(ctx, now = true) }
                     }
                 }
                 if (Updates.manual) {
@@ -968,6 +971,17 @@ fun TvSettingsPage(pages: Pages) {
                         Choice(word, mode == m) { Crossfade.set(ctx, m); mode = m }
                     }
                 }
+                Spacer(Modifier.height(36.dp))
+                // how good a stream is (Quality): a TV is on its wifi or wire, so one choice, kept for both (2026-12-03,
+                // the bedroom TV on data saver)
+                Head("QUALITY")
+                var tvQuality by remember { mutableStateOf(Quality.read(ctx).first) }
+                Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    Quality.words.forEachIndexed { q, word ->
+                        Choice(word, tvQuality == q) { Quality.set(ctx, q, q); tvQuality = q }
+                    }
+                }
+                BasicText("original, the file as it is; high, mp3 320; data saver, the smallest", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
             }
         }
     } }
@@ -1036,6 +1050,6 @@ private fun ExtensionsSetting() {
             if (ok) { editing = null; url = ""; name = "" }
             else said = if (Extensions.clean(url) == null) "that isn't an http or https address" else "that address is here already"
         }
-        if (editing != null) Word("leave it", pixel(14.sp, Ink.mid), touch = 8.dp) { editing = null; url = ""; name = ""; said = null }
+        if (editing != null) Chip("leave it", false, Modifier.padding(bottom = 6.dp), act = true) { editing = null; url = ""; name = ""; said = null }
     }
 }

@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -49,9 +50,9 @@ fun SpotifyListPage(item: SpotifyHome.Item, pages: Pages) {
                 style = pixel(12.sp, Ink.mid),
             )
             Spacer(Modifier.height(16.dp))
-            if (!all.isNullOrEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { SpotifyShelves.play(ctx, item) }
-                Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { SpotifyShelves.play(ctx, item, shuffle = true) }
+            if (!all.isNullOrEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Act("Play", filled = true, first = true) { SpotifyShelves.play(ctx, item) }
+                Act("Shuffle") { SpotifyShelves.play(ctx, item, shuffle = true) }
             }
             Spacer(Modifier.height(14.dp))
         }}) {

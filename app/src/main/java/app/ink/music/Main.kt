@@ -1455,32 +1455,37 @@ private fun RecordPage(id: String, pages: Pages, tube: TubeAlbum? = null) {
     val list = pageList()
     // the cover, the record's name and its words: over the songs on the phone, beside them on a TV
     val head: @Composable (Dp?) -> Unit = { side -> Column(Modifier.cascade(0)) {
-            if (side != null) CoverOf(a.songs.first(), a.title, Modifier.size(side))
-            else BoxWithConstraints(Modifier.bleed(20.dp), contentAlignment = Alignment.Center) {
-                CoverOf(a.songs.first(), a.title, Modifier.size(headerSide(maxWidth)))
+            // the words by the record's name: beside a small cover on the phone (the playlist pages' way, 2026-12-04: the
+            // full-width cover took nearly half the screen), under the big one on a TV
+            val words: @Composable (androidx.compose.ui.unit.TextUnit) -> Unit = { size ->
+                BasicText(a.title.head(), style = headline(size), maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(8.dp))
+                Word(a.artist.lowercase(), pixel(13.sp, Ink.mid), touch = 6.dp) { pages.open(Page.Artist(a.artist)) }
+                Spacer(Modifier.height(4.dp))
+                BasicText(
+                    listOfNotNull(a.year.takeIf { it > 0 }?.toString(), "${whole.size} ${if (whole.size == 1) "song" else "songs"}",
+                        "${a.songs.size} yours".takeIf { whole.size > a.songs.size },
+                        whole.sumOf { it.duration }.takeIf { it > 0 }?.let { "${(it / 60_000).coerceAtLeast(1)} min" }).joinToString("   "),
+                    style = pixel(12.sp, Ink.mid),
+                )
             }
-            Spacer(Modifier.height(18.dp))
-            BasicText(a.title.head(), style = headline(if (side != null) 28.sp else 36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(8.dp))
-            Word(a.artist.lowercase(), pixel(13.sp, Ink.mid), touch = 6.dp) { pages.open(Page.Artist(a.artist)) }
-            Spacer(Modifier.height(4.dp))
-            BasicText(
-                listOfNotNull(a.year.takeIf { it > 0 }?.toString(), "${whole.size} ${if (whole.size == 1) "song" else "songs"}",
-                    "${a.songs.size} yours".takeIf { whole.size > a.songs.size },
-                    whole.sumOf { it.duration }.takeIf { it > 0 }?.let { "${(it / 60_000).coerceAtLeast(1)} min" }).joinToString("   "),
-                style = pixel(12.sp, Ink.mid),
-            )
+            if (side != null) { CoverOf(a.songs.first(), a.title, Modifier.size(side)); Spacer(Modifier.height(18.dp)); words(28.sp) }
+            else Row(verticalAlignment = Alignment.CenterVertically) {
+                CoverOf(a.songs.first(), a.title, Modifier.size(128.dp))
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) { words(26.sp) }
+            }
             Spacer(Modifier.height(16.dp))
-            Row {
-                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(whole, 0) }
-                Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(whole.shuffled(), 0) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Act("Play", filled = true, first = true) { Playback.play(whole, 0) }
+                Act("Shuffle") { Playback.play(whole.shuffled(), 0) }
                 KeepOffline(a.songs)
             }
             // the whole record into the queue, in its order, or into a playlist (#4)
             WholeWords(whole, pages)
             // out of ink music, the files untouched (#1); a hidden one's page says so and brings it back
             val ctx = LocalContext.current
-            Word(if (off) "hidden: show it again" else "hide", pixel(12.sp, Ink.mid), Modifier.padding(top = 10.dp), touch = 8.dp) {
+            Chip(if (off) "hidden: show it again" else "hide", false, Modifier.padding(top = 10.dp), act = true) {
                 Library.hide(ctx, a.id, !off); if (!off) pages.back()
             }
             // what critics said of it, where any picked it
@@ -1634,21 +1639,23 @@ private fun LovedPage(pages: Pages) {
             Spacer(Modifier.height(8.dp))
             BasicText("${theirs.size} ${if (theirs.size == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(16.dp))
-            if (theirs.isNotEmpty()) Row {
-                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(theirs, 0) }
-                Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(theirs.shuffled(), 0) }
+            if (theirs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Act("Play", filled = true, first = true) { Playback.play(theirs, 0) }
+                Act("Shuffle") { Playback.play(theirs.shuffled(), 0) }
                 CoversWord()
+            }
+            if (theirs.isNotEmpty()) Row(Modifier.padding(top = 12.dp)) {
                 Spacer(Modifier.weight(1f))
                 // the order: the one chosen lit
-                Word("latest", pixel(14.sp, if (recent) Ink.ink else Ink.dim), Modifier.padding(end = 20.dp), touch = 8.dp) { Loved.order(true) }
-                Word("a to z", pixel(14.sp, if (recent) Ink.dim else Ink.ink), touch = 8.dp) { Loved.order(false) }
+                Chip("latest", recent, Modifier.padding(end = 8.dp)) { Loved.order(true) }
+                Chip("a to z", !recent) { Loved.order(false) }
             }
             // narrow to just your youtube likes — they live in loved, so there's one list, not two that look alike
             if (who != null && liked.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 Row {
-                    Word("everything", pixel(14.sp, if (!only) Ink.ink else Ink.dim), Modifier.padding(end = 22.dp), touch = 8.dp) { onlyLiked = false }
-                    Word("youtube likes", pixel(14.sp, if (only) Ink.ink else Ink.dim), touch = 8.dp) { onlyLiked = true }
+                    Chip("everything", !only, Modifier.padding(end = 8.dp)) { onlyLiked = false }
+                    Chip("youtube likes", only) { onlyLiked = true }
                 }
             }
             // mixed by tempo and key: its own line (the row has the order's words too, and ran off the screen)
@@ -1919,12 +1926,13 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
             // their photo across the page, in the dither (the player's) developing as it opens or as it is (settings,
             // the look), their moving one over it where Apple Music has one, their name on it
             val photo = i?.photo
-            if (photo != null || waiting) BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
-                val side = headerSide(maxWidth)
+            // a small photo at the left, their name at its right (2026-12-04, Bronson: the record page's full-width cover took too much of the screen; the artist's the same)
+            if (photo != null || waiting) BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+                val side = 140.dp
                 val xray by Moving.artistXray.collectAsState()
                 val grain = Moving.artistGrain.collectAsState().value && !xray
                 val dithered = Moving.artistDither.collectAsState().value && !grain && !xray
-                if (photo != null) Box(Modifier.size(side).align(Alignment.Center)) {
+                if (photo != null) Box(Modifier.align(Alignment.CenterStart).padding(start = 20.dp).size(side).soft()) {
                     val still = remember(photo) { photoSong(name, photo) }
                     val extra by ArtistLook.extra.collectAsState()
                     when {
@@ -1951,8 +1959,9 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                         if (dim < 1f) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 1f - dim)))
                     }
                 }
-                else Box(Modifier.size(side).align(Alignment.Center))
-                NameOn(i?.name ?: name, Modifier.fillMaxWidth().padding(bottom = 6.dp))
+                else Box(Modifier.align(Alignment.CenterStart).padding(start = 20.dp).size(side))
+                BasicText((i?.name ?: name).head(), style = headline(32.sp), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 176.dp, end = 20.dp))
             } else Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
                 BasicText((i?.name ?: name).head(), style = headline(52.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
@@ -1969,10 +1978,10 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                 )
                 SupportLine(i?.name ?: name, i?.top.orEmpty().map { it.title }, Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(16.dp))
-                if (playable.isNotEmpty()) Row {
-                    Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(playable, 0) }
-                    Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(playable.shuffled(), 0) }
-                    Word("similar", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.startRadio(playable.first()) }
+                if (playable.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Act("Play", filled = true, first = true) { Playback.play(playable, 0) }
+                    Act("Shuffle") { Playback.play(playable.shuffled(), 0) }
+                    Act("Similar") { Playback.startRadio(playable.first()) }
                     // signed in: followed there (lit), or not
                     val who by YouTubeAccount.who.collectAsState()
                     val followed by YouTubeAccount.followed.collectAsState()
@@ -1980,7 +1989,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                     if (who != null && page != null && page.id.isNotEmpty()) {
                         val on = page.id in followed
                         val scope = rememberCoroutineScope()
-                        Word(if (on) "following" else "follow", pixel(14.sp, if (on) Ink.ink else Ink.mid), touch = 8.dp) {
+                        Act(if (on) "Following" else "Follow", off = !on) {
                             scope.launch { YouTubeAccount.follow(TubeArtist(page.name, page.photo, page.id), !on) }
                         }
                     }
@@ -2149,9 +2158,9 @@ internal fun ListFacts(count: Int?, ms: Long, source: String = "") {
 @Composable
 internal fun ListActions(all: List<Song>, name: String, from: Pair<String, String>) {
     if (onTv()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(all, 0, from = from) }
-            Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all.shuffled(), 0, from = from) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Act("Play", filled = true, first = true) { Playback.play(all, 0, from = from) }
+            Act("Shuffle") { Playback.play(all.shuffled(), 0, from = from) }
             MixWord(name, all, Modifier.padding(end = 26.dp))
         }
         return
@@ -2166,6 +2175,14 @@ internal fun ListActions(all: List<Song>, name: String, from: Pair<String, Strin
             .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
         MixWord(name, all)
     }
+}
+
+/** An action on a record, artist or loved page: a pill (the filled one is the page's one thing, `off` dims a switch that is off); a word on a TV. */
+@Composable
+internal fun Act(text: String, filled: Boolean = false, off: Boolean = false, first: Boolean = false, onClick: () -> Unit) {
+    if (onTv()) Word(text.lowercase(), pixel(14.sp, if (filled) Ink.ink else if (off) Ink.dim else Ink.mid),
+        Modifier.padding(end = 26.dp).then(if (first) Modifier.tvFirst() else Modifier), touch = 8.dp, onClick = onClick)
+    else Pill(text, filled = filled, off = off, onClick = onClick)
 }
 
 /** The words a list page keeps out of the way (keep offline, covers, hide...): one small word that unfolds them. */
@@ -2214,10 +2231,10 @@ private fun TvArtistSide(name: String, i: ArtistInfo?, room: Dp, records: Int, y
     ).joinToString("  ·  ").ifEmpty { if (reading && YouTubeAccount.available) "reading it from youtube music" else "" }, style = pixel(12.sp, Ink.mid))
     SupportLine(i?.name ?: name, i?.top.orEmpty().map { it.title }, Modifier.padding(top = 8.dp))
     Spacer(Modifier.height(14.dp))
-    if (playable.isNotEmpty()) Row {
-        Word("play", pixel(15.sp), Modifier.padding(end = 24.dp).tvFirst(), touch = 8.dp) { Playback.play(playable, 0) }
-        Word("shuffle", pixel(15.sp, Ink.mid), Modifier.padding(end = 24.dp), touch = 8.dp) { Playback.play(playable.shuffled(), 0) }
-        Word("similar", pixel(15.sp, Ink.mid), touch = 8.dp) { Playback.startRadio(playable.first()) }
+    if (playable.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Act("Play", filled = true, first = true) { Playback.play(playable, 0) }
+        Act("Shuffle") { Playback.play(playable.shuffled(), 0) }
+        Act("Similar") { Playback.startRadio(playable.first()) }
     }
     i?.about?.let { Bio.of(it) }?.first?.takeIf { it.isNotEmpty() }?.let { about ->
         val said = remember(about) { pullQuote(about).first ?: about }
@@ -2243,9 +2260,9 @@ private fun FromSetsPage(pages: Pages) {
                 Spacer(Modifier.height(6.dp))
                 BasicText("${songs.size} songs heard in the sets you played, the newest first", style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(14.dp))
-                if (songs.isNotEmpty()) Row {
-                    Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(songs, 0) }
-                    Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(songs.shuffled(), 0) }
+                if (songs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Act("Play", filled = true, first = true) { Playback.play(songs, 0) }
+                    Act("Shuffle") { Playback.play(songs.shuffled(), 0) }
                     MixWord("from dj sets", songs, Modifier.padding(end = 26.dp))
                     CoversWord()
                 }
@@ -2280,9 +2297,9 @@ private fun KeptPage(pages: Pages) {
                 Spacer(Modifier.height(6.dp))
                 BasicText("${songs.size} songs, to play with no signal · %.1f gb".format(java.util.Locale.ROOT, Offline.bytes(ctx) / 1e9), style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(14.dp))
-                if (songs.isNotEmpty()) Row {
-                    Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(songs, 0) }
-                    Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(songs.shuffled(), 0) }
+                if (songs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Act("Play", filled = true, first = true) { Playback.play(songs, 0) }
+                    Act("Shuffle") { Playback.play(songs.shuffled(), 0) }
                     MixWord("kept", songs, Modifier.padding(end = 26.dp))
                     CoversWord()
                 }
@@ -2414,9 +2431,9 @@ private fun WeeklyPage(number: Int, pages: Pages) {
                 Spacer(Modifier.height(12.dp))
                 BasicText("${w.songs.size} songs   ${w.songs.sumOf { it.duration } / 60_000} min", style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(16.dp))
-                Row {
-                    Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(w.songs, 0) }
-                    Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(w.songs.shuffled(), 0) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Act("Play", filled = true, first = true) { Playback.play(w.songs, 0) }
+                    Act("Shuffle") { Playback.play(w.songs.shuffled(), 0) }
                     MixWord("ink weekly $number", w.songs)
                 }
                 MixProgress("ink weekly $number")
@@ -2624,10 +2641,10 @@ fun KeepOffline(songs: List<Song>, size: androidx.compose.ui.unit.TextUnit = 14.
     LaunchedEffect(sure) { if (sure) { delay(3_000); sure = false } }
     when {
         coming > 0 -> Filling("keeping $here of ${server.size}", done, Modifier.padding(vertical = 8.dp), size)
-        here == server.size -> Word(if (sure) "remove it" else "offline", pixel(size), touch = 8.dp) {
+        here == server.size -> Chip(if (sure) "remove it" else "offline", true) {
             if (!sure) sure = true else { sure = false; Offline.remove(ctx, server.map { it.id }) }
         }
-        else -> Word("keep offline", pixel(size, Ink.mid), touch = 8.dp) { Offline.keep(ctx, server) }
+        else -> Chip("keep offline", false, act = true) { Offline.keep(ctx, server) }
     }
 }
 
@@ -2938,6 +2955,8 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
     ) {
         item {
             Row(row, verticalAlignment = Alignment.CenterVertically) {
+              val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+              Row(Modifier.weight(1f).clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicText("find > ", style = pixel(14.sp, Ink.dim))
                 // back from a result, what was typed is there, the cursor at its end (it came back at the start)
                 var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))) }
@@ -2952,7 +2971,9 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
                     keyboardActions = KeyboardActions(onSearch = { Searches.keep(query); forced++ }),
                     modifier = Modifier.weight(1f).focusRequester(focus),
                 )
-                if (query.isNotEmpty()) Word("clear", pixel(12.sp, Ink.mid), Modifier.padding(end = 14.dp), touch = 10.dp) { onQuery("") }
+                if (query.isNotEmpty()) Word("clear", pixel(12.sp, Ink.mid), touch = 10.dp) { onQuery("") }
+              }
+                Spacer(Modifier.width(14.dp))
                 CloseArrow { pages.close() }
             }
             Spacer(Modifier.height(18.dp))
@@ -2961,9 +2982,9 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
                 foundTubeLists.isEmpty() && stations.isEmpty() && spotify.isEmpty() && tube.songs.isEmpty() && videos.isEmpty() && tube.albums.isEmpty() && tubeArtists.isEmpty() && tube.lists.isEmpty())
                 BasicText("nothing called that", style = pixel(12.sp, Ink.mid), modifier = row)
             // what you looked for lately, a tap to look again
-            if (q.isEmpty() && recent.isNotEmpty()) FlowRow(row, horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (q.isEmpty() && recent.isNotEmpty()) FlowRow(row, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 BasicText("recent", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(top = 3.dp))
-                recent.forEach { r -> Word(r.lowercase(), pixel(14.sp, Ink.mid), touch = 6.dp) { onQuery(r) } }
+                recent.forEach { r -> Chip(r.lowercase(), false, act = true) { onQuery(r) } }
                 Word("clear", pixel(12.sp, Ink.dim), Modifier.padding(top = 2.dp), touch = 6.dp) { Searches.forget() }
             }
         }
@@ -3137,9 +3158,9 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
             val all = songs
             BasicText(if (all == null) "reading it from youtube music" else "${all.size} songs   youtube music", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(16.dp))
-            if (!all.isNullOrEmpty()) Row {
-                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(all, 0) }
-                Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all.shuffled(), 0) }
+            if (!all.isNullOrEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Act("Play", filled = true, first = true) { Playback.play(all, 0) }
+                Act("Shuffle") { Playback.play(all.shuffled(), 0) }
                 // a playlist or mix played as a DJ's arc, each into the next on the beat (a record keeps its own order)
                 if (a.playlist) MixWord(a.title, all, Modifier.padding(end = 26.dp))
                 // a playlist followed: on your lists, itself, fresh each time (2026-11-16, Bronson: "how do you add the
@@ -3149,7 +3170,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
                 val followed by FollowedLists.lists.collectAsState()
                 val on = followed.any { FollowedLists.idOf(it) == FollowedLists.idOf(a) }
                 if (a.playlist && !Curation.tubeBranded(a.url, a.artist) && (on || tubeLists.none { it.id == FollowedLists.idOf(a) }))
-                    Word(if (on) "following" else "follow", pixel(14.sp, if (on) Ink.ink else Ink.mid), touch = 8.dp) { FollowedLists.set(a, !on) }
+                    Act(if (on) "Following" else "Follow", off = !on) { FollowedLists.set(a, !on) }
                 // a record, signed in: saved to your library there (lit), or not
                 val who by YouTubeAccount.who.collectAsState()
                 val records by YouTubeAccount.records.collectAsState()
@@ -3207,12 +3228,12 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
             LaunchedEffect(sure) { if (sure) { delay(3_000); sure = false } }
             val scope = rememberCoroutineScope()
             MoreWords { Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!all.isNullOrEmpty()) { Box(Modifier.padding(end = 26.dp)) { KeepOffline(all, 12.sp) }; CoversWord(Modifier.padding(end = 26.dp), size = 12.sp) }
+                if (!all.isNullOrEmpty()) { Box(Modifier.padding(end = 8.dp)) { KeepOffline(all, 12.sp) }; CoversWord(Modifier.padding(end = 8.dp), size = 12.sp) }
                 val off = pl.id in hidden
-                Word(if (off) "show in ink music" else "hide", pixel(12.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) {
+                Chip(if (off) "show in ink music" else "hide", false, Modifier.padding(end = 8.dp), act = true) {
                     HiddenLists.set(pl.id, !off); if (!off) pages.back()
                 }
-                if (mine) Word(if (sure) "delete it from youtube" else "delete from youtube", pixel(12.sp, if (sure) Ink.ink else Ink.mid), touch = 8.dp) {
+                if (mine) Chip(if (sure) "delete it from youtube" else "delete from youtube", sure, act = true) {
                     if (!sure) sure = true else scope.launch { if (YouTubeAccount.deletePlaylist(pl.id)) pages.back() }
                 }
             } }
@@ -3282,15 +3303,14 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
             Spacer(Modifier.height(18.dp))
             if (failed) BasicText("that didn't take", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp))
             if (onPhone.isNotEmpty()) {
-                if (server || who != null) Label("on this ${Device.word}")
+                if (server || who != null) Section("on this ${Device.word}")
                 // the keyboard up at once only when there's no list anywhere to tap
                 NewPlaylist(s, focused = here.isEmpty() && !server && who == null, make = { MyLists.make(it, onPhone); true }) { onDone("a new playlist") }
                 Spacer(Modifier.height(6.dp))
             }
         }
         if (onPhone.isNotEmpty()) items(here, key = { "h" + it.id }) { pl ->
-            Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
-                onClick = felt { MyLists.add(pl.id, onPhone); onDone(pl.name) }).padding(vertical = 9.dp)) {
+            Column(Modifier.card { MyLists.add(pl.id, onPhone); onDone(pl.name) }) {
                 BasicText(pl.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val n = pl.songs.size
                 val had = onPhone.count { s -> pl.songs.any { it.id == s.id } }
@@ -3300,7 +3320,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
         item {
             if (server) {
                 Spacer(Modifier.height(14.dp))
-                Label("on your server")
+                Section("on your server")
                 NewPlaylist(s, make = { Server.makePlaylist(it, onServer) }) { ok -> if (ok) onDone("a new playlist") else failed = true }
                 if (mine.isEmpty()) BasicText("no playlists of yours on your server yet: new > makes one, named as you type", style = pixel(12.sp, Ink.mid),
                     modifier = Modifier.padding(top = 6.dp))
@@ -3308,8 +3328,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
             }
         }
         items(mine, key = { it.id }) { pl ->
-            Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
-                onClick = felt { scope.launch { if (onServer.map { Server.addTo(pl.id, it) }.all { it }) onDone(pl.name) else failed = true } }).padding(vertical = 9.dp)) {
+            Column(Modifier.card { scope.launch { if (onServer.map { Server.addTo(pl.id, it) }.all { it }) onDone(pl.name) else failed = true } }) {
                 BasicText(pl.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 BasicText("${pl.count} ${if (pl.count == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
             }
@@ -3318,13 +3337,12 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
         if (who != null) {
             item {
                 Spacer(Modifier.height(10.dp))
-                Label("on youtube music")
+                Section("on youtube music")
                 NewPlaylist(s, make = { if (onTube.size == 1) YouTubeAccount.makePlaylist(it, s) else YouTubeAccount.makePlaylistOf(it, onTube) != null }) { ok -> if (ok) onDone("a new playlist") else failed = true }
                 Spacer(Modifier.height(14.dp))
             }
             items(tubeLists, key = { "y" + it.id }) { pl ->
-                Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null,
-                    onClick = felt { scope.launch { if (onTube.map { YouTubeAccount.addTo(pl, it) }.all { it }) onDone(pl.name) else failed = true } }).padding(vertical = 9.dp)) {
+                Column(Modifier.card { scope.launch { if (onTube.map { YouTubeAccount.addTo(pl, it) }.all { it }) onDone(pl.name) else failed = true } }) {
                     BasicText(pl.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (pl.said.isNotEmpty()) BasicText(pl.said.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1)
                 }
@@ -3411,7 +3429,7 @@ private fun PathPage(from: Song, pages: Pages) {
                 Spacer(Modifier.height(14.dp))
                 Row {
                     if (!way.isNullOrEmpty()) {
-                        Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(way, 0) }
+                        Act("Play", filled = true, first = true) { Playback.play(way, 0) }
                         Word(when (kept) { true -> "kept"; false -> "the server didn't take it"; null -> "keep" }, pixel(14.sp, Ink.mid),
                             Modifier.padding(end = 26.dp), touch = 8.dp) {
                             if (kept == null) scope.launch { kept = Server.makePlaylist("${from.title} to ${end.title}", way) }
@@ -3445,7 +3463,8 @@ internal fun NewPlaylist(song: Song?, focused: Boolean = false, make: suspend (S
             onMade(ok)
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    Row(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicText("new > ", style = pixel(14.sp, Ink.dim))
         BasicTextField(
             name, { name = it }, singleLine = true,
@@ -3456,6 +3475,18 @@ internal fun NewPlaylist(song: Song?, focused: Boolean = false, make: suspend (S
         )
         if (name.isNotBlank()) Word("make", pixel(14.sp), touch = 8.dp) { make() }
     }
+}
+
+/** A row of a list as a raised, rounded card (the soft look): the whole of it one press. */
+@Composable
+internal fun Modifier.card(onClick: () -> Unit): Modifier = this.fillMaxWidth().padding(vertical = 4.dp)
+    .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Ink.raised)
+    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 16.dp, vertical = 12.dp)
+
+/** A small heading over a page's cards, flush with them. */
+@Composable
+internal fun Section(text: String) {
+    BasicText(text, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
 }
 
 @Composable
@@ -3744,7 +3775,7 @@ private const val STOP_MS = 280
 internal fun CoversWord(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.TextUnit = 14.sp) {
     val ctx = LocalContext.current
     val on by ListCovers.on.collectAsState()
-    Word("covers", pixel(size, if (on) Ink.ink else Ink.dim), modifier, touch = 8.dp) { ListCovers.set(ctx, !on) }
+    Chip("covers", on, modifier) { ListCovers.set(ctx, !on) }
 }
 
 /**

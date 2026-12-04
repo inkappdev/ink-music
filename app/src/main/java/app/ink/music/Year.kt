@@ -151,7 +151,7 @@ fun YearPage(pages: Pages) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             BasicText("${pager.currentPage + 1} of $count", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(vertical = 10.dp))
             Spacer(Modifier.weight(1f))
-            if (some) Word("share", pixel(12.sp, Ink.mid), touch = 10.dp) { scope.launch { ShareCard.shareYear(ctx, y!!) } }
+            if (some) Chip("share", false, act = true) { scope.launch { ShareCard.shareYear(ctx, y!!) } }
             CloseArrow { pages.close() }
         }
         if (y == null) return@Column

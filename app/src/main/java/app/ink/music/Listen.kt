@@ -591,9 +591,9 @@ fun InkRadioPage(pages: Pages) {
             BasicText("${all.size} stations chosen by hand: independent, listener-powered and community radio, from seattle to tbilisi",
                 style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(16.dp))
-            Row {
-                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all.map { it.song }, 0) }
-                Word("shuffle", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.play(all.map { it.song }.shuffled(), 0) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Act("Play", filled = true, first = true) { Playback.play(all.map { it.song }, 0) }
+                Act("Shuffle") { Playback.play(all.map { it.song }.shuffled(), 0) }
             }
             Spacer(Modifier.height(14.dp))
         }
@@ -888,7 +888,7 @@ private fun KnowMeCard(shut: () -> Unit) {
 @Composable
 private fun FindsShelf(k: Finds.Kind, w: Finds.Week) {
     Heading(k.title, "${k.line}. this one ${Finds.dated(k, w)}") {
-        Word("play all", pixel(13.sp), touch = 8.dp) { Playback.play(w.songs.filterNot(Blocked::hides), 0) }
+        Chip("play all", false, act = true) { Playback.play(w.songs.filterNot(Blocked::hides), 0) }
     }
     val songs = w.songs.unblocked { it.title to it.artist }
     ShelfIndexed(songs) { i, s -> Tile(s, s.title, s.artist) { Playback.play(songs, i) } }

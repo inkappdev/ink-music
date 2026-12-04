@@ -111,31 +111,31 @@ fun RadioPlace(pages: Pages, pad: PaddingValues, grid: LazyGridState) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "find") { StationField(query) }
         if (!searching) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "kinds") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    item { Word("ink radio", pixel(13.sp, if (genre == null && country == null) Ink.ink else Ink.dim), touch = 8.dp) { genre = null; country = null; region = null } }
-                    items(RadioBrowser.GENRES, key = { it.word }) { g -> Word(g.word, pixel(13.sp, if (genre == g) Ink.ink else Ink.dim), touch = 8.dp) { genre = if (genre == g) null else g } }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item { Chip("ink radio", genre == null && country == null) { genre = null; country = null; region = null } }
+                    items(RadioBrowser.GENRES, key = { it.word }) { g -> Chip(g.word, genre == g) { genre = if (genre == g) null else g } }
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }, key = "places") {
-                if (!placesOpen && country == null) Word("in anywhere  +", pixel(13.sp, Ink.dim), touch = 8.dp) { placesOpen = true }
-                else LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!placesOpen && country == null) Row { Chip("in anywhere  +", false) { placesOpen = true } }
+                else LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     item { BasicText("in", style = pixel(13.sp, Ink.mid)) }
-                    item { Word("anywhere", pixel(13.sp, if (country == null) Ink.ink else Ink.dim), touch = 8.dp) { country = null; region = null } }
+                    item { Chip("anywhere", country == null) { country = null; region = null } }
                     items(places, key = { it.code }) { c ->
-                        Word(if (c == home) "${c.short} (near you)" else c.short, pixel(13.sp, if (country == c) Ink.ink else Ink.dim), touch = 8.dp) { country = if (country == c) null else c; region = null }
+                        Chip(if (c == home) "${c.short} (near you)" else c.short, country == c) { country = if (country == c) null else c; region = null }
                     }
                 }
             }
             val inCountry = country
             if (inCountry != null && regions.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "regions") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    item { Word("all of ${inCountry.short}", pixel(13.sp, if (region == null) Ink.ink else Ink.dim), touch = 8.dp) { region = null } }
-                    items(regions, key = { it.name }) { r -> Word(r.name.lowercase(), pixel(13.sp, if (region == r.name) Ink.ink else Ink.dim), touch = 8.dp) { region = if (region == r.name) null else r.name } }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item { Chip("all of ${inCountry.short}", region == null) { region = null } }
+                    items(regions, key = { it.name }) { r -> Chip(r.name.lowercase(), region == r.name) { region = if (region == r.name) null else r.name } }
                 }
             }
             if (browsing) item(span = { GridItemSpan(maxLineSpan) }, key = "order") {
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    RadioBrowser.Order.entries.forEach { o -> Word(o.word, pixel(13.sp, if (order == o) Ink.ink else Ink.dim), touch = 8.dp) { order = o } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RadioBrowser.Order.entries.forEach { o -> Chip(o.word, order == o) { order = o } }
                 }
             }
         }
@@ -219,8 +219,9 @@ private fun KeepableStation(s: Song, on: Boolean, moving: Boolean, said: String,
 /** "find a station >" and what's typed: a name, a genre, a place, or a stream's link; the keyboard's search looks again. */
 @Composable
 private fun StationField(query: String) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    run {
+        val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+        Row(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText("find a station > ", style = pixel(14.sp, Ink.mid))
             androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) BasicText("name, genre, place, link", style = pixel(14.sp, Ink.dim), maxLines = 1)
@@ -233,8 +234,6 @@ private fun StationField(query: String) {
             }
             if (query.isNotEmpty()) Word("clear", pixel(12.sp, Ink.mid), touch = 10.dp) { RadioAsk.query.value = "" }
         }
-        Spacer(Modifier.height(8.dp))
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
     }
 }
 

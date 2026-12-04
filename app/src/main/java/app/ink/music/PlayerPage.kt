@@ -376,7 +376,8 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                         // lyrics up: the line a little heavier over the small cover (1 dp read as faint there)
                         if (!lineLow) Scrubber(line, accent, scrub, line = 2.dp, k = mixK, old = oldAccent, new = newAccent) { HeardWord(n, typing) { heardUp = true } }
                         // folded (#11): a tap on the cover or the names brings the controls back, never a page opened
-                        Box {
+                        // clear of the control card's rounded top (16 dp), unless folded and the card is gone
+                        Box(Modifier.padding(bottom = if (fold) 0.dp else 16.dp)) {
                             Song(n, dir, small = true, scrub, onOpen, share, onHeard = { heardUp = true }, onPoster = poster)
                             if (fold) Box(Modifier.matchParentSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { folded = false }))
                         }
@@ -431,7 +432,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             Spacer(Modifier.height(12.dp))
             // the artist's name, big, a way to their page too (its size as chosen: settings, the look)
             val nameSize by PlayerRoom.name.collectAsState()
-            Marquee(n.artist, n.moving && Marquees.on.collectAsState().value, Modifier.fillMaxWidth().bleedPastCutout().clickable(remember { MutableInteractionSource() }, indication = null,
+            Marquee(n.artist, n.moving && Marquees.on.collectAsState().value, Modifier.fillMaxWidth().padding(horizontal = 14.dp).then(Modifier.clipToBounds()).clickable(remember { MutableInteractionSource() }, indication = null,
                 onClick = felt { if (n.song?.episode == true) showOf(n.song)?.let(onOpen) else artistOf(n)?.let { onOpen(Page.Artist(it)) } }), size = 120.sp * PlayerRoom.nameScale(nameSize))
             }
             }
@@ -498,6 +499,16 @@ private fun SleepChoices(onDone: () -> Unit) {
 private val SLEEPS = listOf("15m" to 15 * 60_000L, "30m" to 30 * 60_000L, "45m" to 45 * 60_000L, "60m" to 60 * 60_000L,
     "end of song" to PlayerService.SLEEP_END_OF_SONG)
 
+/** One of the player's second-row choices: a hairline pill (lit, a brighter one) on the phone, the plain word on a TV. */
+@Composable
+private fun Mode(text: String, color: Color, tv: Boolean, onClick: () -> Unit) {
+    if (tv) return Word(text, pixel(16.sp, color), Modifier.tvLit(), touch = 10.dp, onClick = onClick)
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    BasicText(text, style = pixel(14.sp, color), maxLines = 1,
+        modifier = Modifier.clip(pill).border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 9.dp))
+}
+
 /**
  * The player's second row, smaller: up next, lyrics, into a playlist, stop (sleep gone from it 2026-10-29: it's at the
  * top, beside close, since 2026-11-24, its choices in this row's place while they're open).
@@ -510,11 +521,11 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     // a TV: the words together from the left under shuffle, not spread the width (they sat oddly far apart, 2026-11-10)
     val tv = onTv()
     Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = if (tv) 14.dp else 20.dp),
-        horizontalArrangement = if (tv) Arrangement.spacedBy(44.dp) else Arrangement.SpaceBetween) {
-        Word("up next", pixel(style, SAID), Modifier.tvLit(), touch = 10.dp, onClick = onQueue)
-        if (lyricsWord) Word(lyrics, pixel(style, if (lyricsOn) Ink.ink else OFF), Modifier.tvLit(), touch = 10.dp) { onFind?.invoke() ?: Lyrics.toggle() }
+        horizontalArrangement = if (tv) Arrangement.spacedBy(44.dp) else Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Mode("up next", SAID, tv, onClick = onQueue)
+        if (lyricsWord) Mode(lyrics, if (lyricsOn) Ink.ink else OFF, tv) { onFind?.invoke() ?: Lyrics.toggle() }
         // into one of your playlists (lit a moment once it's in)
-        if (onAdd != null) Word(if (added != null) "added" else "playlist", pixel(style, if (added != null) Ink.ink else SAID), Modifier.tvLit(), touch = 10.dp, onClick = onAdd)
+        if (onAdd != null) Mode(if (added != null) "added" else "playlist", if (added != null) Ink.ink else SAID, tv, onClick = onAdd)
         // an episode: its pauses skipped, lit when on (one choice for every episode)
         if (episode) {
             var skip by remember { mutableStateOf(Podcasts.skipSilence) }
@@ -525,7 +536,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
         // (on the phone it's in the top row since 2026-11-24: five words here were too many)
         if (tv && !episode && n.song?.station != true) FadesWord(pixel(style, SAID), Modifier.tvLit())
         // stopped, the player goes too (the mini player's gone with it: nothing left to come back down to)
-        Word("stop", pixel(style, if (n.playing) SAID else OFF), Modifier.tvLit(), touch = 10.dp) { Playback.stop(); onStop() }
+        Mode("stop", if (n.playing) SAID else OFF, tv) { Playback.stop(); onStop() }
     } }
 }
 
@@ -836,7 +847,7 @@ private fun Scrubber(
                     .onGloballyPositioned { hole = it.boundsInParent().inflate(margin).translate(0f, reach) }) {
                     // automix: the song's beat (BeatCounter, tempo only) beside the middle's word while it has one, not in a blend (the line is the
                     // crossfader then); the row's height the same either way, so nothing moves and the cover keeps its width
-                    if (mix != null && mix.songId == n.song?.id && (mix.headPeriod > 0 || mix.tailPeriod > 0)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    if (mix != null && mix.songId == n.song?.id && (mix.headPeriod > 0 || mix.tailPeriod > 0)) Row(horizontalArrangement = Arrangement.spacedBy(if (low) 18.dp else 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         middle(); BeatCounter(mix, n, short = true)
                     } else middle()
                 }

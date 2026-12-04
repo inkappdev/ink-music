@@ -9,6 +9,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +34,7 @@ import androidx.compose.ui.unit.sp
 /**
  * Settings as rows (2026-11-11, Bronson: "its still a lot of reading"): each setting one row, its name and what it's set
  * to (lit); a tap opens it in place, a line of why and its words, and closes it again. One open at a time on a page
- * ([Opened]); a hairline between rows, one after the last ([RowsEnd]). A heading, a paragraph and the words for every
+ * ([Opened]); a raised rounded card each (the soft look, 2026-12-04; hairlines before), room after the last ([RowsEnd]). A heading, a paragraph and the words for every
  * setting made a page of ten settings ten paragraphs; most visits only need what each is set to.
  */
 class Opened {
@@ -45,8 +47,7 @@ fun rememberOpened() = remember { Opened() }
 @Composable
 fun SettingRow(name: String, said: String, opened: Opened, why: String? = null, content: @Composable () -> Unit) {
     val open = opened.name == name
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Ink.raised).padding(horizontal = 16.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).tvLit()
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { opened.name = if (open) null else name })
@@ -69,17 +70,15 @@ fun SettingRow(name: String, said: String, opened: Opened, why: String? = null, 
     }
 }
 
-/** The hairline under a page's last row. */
+/** The room under a page's last row. */
 @Composable
-fun RowsEnd() = Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
+fun RowsEnd() = Spacer(Modifier.height(4.dp))
 
 /** A row of words to choose from, the chosen one lit. */
 @Composable
 fun Pick(words: List<Pair<String, Boolean>>, pick: (Int) -> Unit) {
-    FlowRow {
-        words.forEachIndexed { i, (w, lit) ->
-            Word(w, pixel(14.sp, if (lit) Ink.ink else Ink.dim), Modifier.padding(end = 22.dp, bottom = 4.dp), touch = 8.dp) { pick(i) }
-        }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        words.forEachIndexed { i, (w, lit) -> Chip(w, lit) { pick(i) } }
     }
 }
 

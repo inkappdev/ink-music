@@ -310,17 +310,26 @@ fun Modifier.feather(state: androidx.compose.foundation.gestures.ScrollableState
 object Soft { const val COVER = 7 }
 fun Modifier.soft(): Modifier = this.clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))
 
-/** A control as a pill: filled (ink, black word) for the one thing a page wants done, else a hairline round it. */
+/** A control as a pill: filled (ink, black word) for the one thing a page wants done, else a hairline round it; `off`, dimmed (a switch that is off). */
 @Composable
-fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, onClick: () -> Unit) {
+fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, off: Boolean = false, onClick: () -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
     val src = remember { MutableInteractionSource() }
     BasicText(
         text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        style = (if (filled) headline(14.sp, Ink.black) else headline(14.sp)),
-        modifier = modifier.pressScale().clip(shape).then(if (filled) Modifier.background(Ink.ink) else Modifier.background(Ink.raised).border(1.dp, Ink.mid, shape))
+        style = (if (filled) headline(14.sp, Ink.black) else headline(14.sp, if (off) Ink.dim else Ink.ink)),
+        modifier = modifier.pressScale().clip(shape).then(if (filled) Modifier.background(Ink.ink) else Modifier.background(Ink.raised).border(1.dp, if (off) Ink.line else Ink.mid, shape))
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 20.dp, vertical = 11.dp),
     )
+}
+
+/** A choice as a small hairline pill, the chosen one lit (brighter word and border); `act`, a thing to do rather than a choice, at 70% when not lit. */
+@Composable
+fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean = false, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    BasicText(text, maxLines = 1, style = pixel(14.sp, if (lit) Ink.ink else if (act) Ink.mid else Ink.dim),
+        modifier = modifier.clip(shape).border(1.dp, if (lit) Ink.mid else Ink.line, shape)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 8.dp))
 }
 
 /**

@@ -184,7 +184,7 @@ private fun VideoTile(c: MusicVideos.Clip, said: String, onClick: () -> Unit) {
 @Composable
 internal fun ClipFrame(c: MusicVideos.Clip, modifier: Modifier) {
     val f by produceState<VideoFrame?>(frames.get(c.id), c.id) { if (value == null) value = frameOf(c.id) }
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.soft()) {
         f?.let { Image(it.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: NameCover(c.title, maxWidth)
     }
 }

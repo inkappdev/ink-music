@@ -170,7 +170,7 @@ fun ExplorePage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         if (songs.isNotEmpty() && !tv) item(key = "songs") {
             var said by remember { mutableStateOf<String?>(null) }
             Heading("the critics' songs") {
-                Word("play all", pixel(13.sp), touch = 8.dp) { scope.launch { said = "finding them"; Picks.playSongs(songs); said = null } }
+                Chip("play all", false, act = true) { scope.launch { said = "finding them"; Picks.playSongs(songs); said = null } }
             }
             said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(horizontal = 20.dp)) }
             ShelfIndexed(rankedSongs) { _, p ->
@@ -369,7 +369,7 @@ private fun RecordOfTheDay(d: Picks.Shown, pages: Pages) {
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                 if (YouTubeMusic.available) {
-                    Word("play", pixel(14.sp), touch = 8.dp) { go(true) }
+                    Act("Play", filled = true, first = true) { go(true) }
                     Word("its page", pixel(14.sp, Ink.mid), touch = 8.dp) { go(false) }
                 }
                 // not on a TV: a review opened in a browser there is no place to read (2026-11-10)
@@ -377,7 +377,7 @@ private fun RecordOfTheDay(d: Picks.Shown, pages: Pages) {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(d.pick.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }
                 // sent as its page on inkhome.app: where to hear it, its card in a chat (2026-11-23)
-                if (!tvHere) Word("send", pixel(14.sp, Ink.mid), touch = 8.dp) { scope.launch { ShareCard.sendPick(ctx, d.pick.title, d.pick.artist, d.pick.record) } }
+                if (!tvHere) Chip("send", false, act = true) { scope.launch { ShareCard.sendPick(ctx, d.pick.title, d.pick.artist, d.pick.record) } }
             }
         }
         if (tvHere) {
@@ -474,7 +474,7 @@ internal fun PickTile(s: Picks.Shown, pages: Pages, reason: String? = null, near
             BasicText("i", style = pixel(12.sp), modifier = Modifier.alpha(0f))
             // held: not for me, or send it (its page on inkhome.app, 2026-11-23)
             if (asking) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Word("send", pixel(12.sp), touch = 6.dp) { asking = false; scope.launch { ShareCard.sendPick(ctx, s.pick.title, s.pick.artist, s.pick.record) } }
+                Chip("send", false, act = true) { asking = false; scope.launch { ShareCard.sendPick(ctx, s.pick.title, s.pick.artist, s.pick.record) } }
                 Word("not for me", pixel(12.sp, Ink.mid), touch = 6.dp) { asking = false; Fresh.notForMe(ctx, s.pick.artist, Fresh.key(s.pick)) }
             }
             else (said ?: reason)?.let { BasicText(it, style = pixel(12.sp, if (said == null && near) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -508,7 +508,7 @@ private fun InkWeeklyCover(pages: Pages) {
             // the issue sent as its page on inkhome.app (2026-11-23): not from a TV
             if (!onTv()) {
                 Spacer(Modifier.weight(1f).widthIn(min = 12.dp))
-                Word("send", pixel(12.sp, Ink.mid), touch = 8.dp) { ShareCard.sendWeekly(ctx, w.week, w.heading.lowercase()) }
+                Chip("send", false, act = true) { ShareCard.sendWeekly(ctx, w.week, w.heading.lowercase()) }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -524,11 +524,11 @@ private fun InkWeeklyCover(pages: Pages) {
                 modifier = Modifier.background(Ink.black).padding(start = 0.dp, end = 14.dp, top = 8.dp, bottom = 0.dp))
         }
         @Composable
-        fun PlayRow(modifier: Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-            Word("PLAY THE WEEK", headline(20.sp), Modifier.padding(end = 24.dp).placeFirst(), touch = 8.dp) { Playback.play(w.songs, 0) }
-            Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 24.dp), touch = 8.dp) { Playback.play(w.songs.shuffled(), 0) }
+        fun PlayRow(modifier: Modifier) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Act("Play the week", filled = true, first = true) { Playback.play(w.songs, 0) }
+            Act("Shuffle") { Playback.play(w.songs.shuffled(), 0) }
             // the week as a DJ's arc, as on its page (the same mix: its progress shows in both)
-            MixWord("ink weekly ${w.week}", w.songs, Modifier.padding(end = 24.dp))
+            MixWord("ink weekly ${w.week}", w.songs)
             Word("${w.songs.size} songs", pixel(14.sp, Ink.mid), touch = 8.dp) { pages.open(Page.Weekly(w.week)) }
         }
         if (tv) {
@@ -651,7 +651,7 @@ private fun Electronic(all: List<Curation.Pick>, pages: Pages) {
     if (tracks.isNotEmpty()) {
         // named for how they sound, ambient and the edges of it, not for a club (2026-11-09)
         Heading("for headphones", "ambient and the edges of it, premiered this month") {
-            if (YouTubeMusic.available) Word("play all", pixel(13.sp), touch = 8.dp) {
+            if (YouTubeMusic.available) Chip("play all", false, act = true) {
                 scope.launch { said = "finding them"; Picks.playSongs(tracks.map { Picks.Shown(it, null, listOf(it.from)) }); said = null }
             }
         }
@@ -702,7 +702,7 @@ private fun ArtistOfTheWeek(chart: List<IndieChart.Entry>, pages: Pages) {
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-            if (i.top.isNotEmpty()) Word("play", pixel(14.sp), touch = 8.dp) { Playback.play(i.top, 0) }
+            if (i.top.isNotEmpty()) Act("Play", filled = true, first = true) { Playback.play(i.top, 0) }
             if (i.top.isNotEmpty()) Word("station", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.startRadio(i.top.first()) }
             Word("their page", pixel(14.sp, Ink.mid), touch = 8.dp) { pages.open(Page.Artist(i.name)) }
         }
@@ -1025,7 +1025,7 @@ fun BecauseYouLovedShelf() {
     Row(verticalAlignment = Alignment.Bottom) {
         Label("because you loved ${seed.title.lowercase()}")
         Spacer(Modifier.weight(1f))
-        Word("play all", pixel(12.sp), Modifier.padding(end = 20.dp), touch = 8.dp) { Playback.play(songs, 0) }
+        Chip("play all", false, Modifier.padding(end = 20.dp), act = true) { Playback.play(songs, 0) }
     }
     ShelfIndexed(songs) { i, s -> Tile(s, s.title, s.artist) { Playback.play(songs, i) } }
 }
@@ -1373,7 +1373,7 @@ private fun Headliner(name: String, played: Boolean, pages: Pages, modifier: Mod
                 info?.audience?.takeIf { it.isNotEmpty() }?.let { BasicText(it.lowercase().replace("monthly audience", "a month"), style = pixel(11.sp, Ink.mid)) }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    info?.top?.takeIf { it.isNotEmpty() }?.let { top -> Word("play", pixel(13.sp), touch = 8.dp) { Playback.play(top, 0) } }
+                    info?.top?.takeIf { it.isNotEmpty() }?.let { top -> Act("Play", filled = true, first = true) { Playback.play(top, 0) } }
                     Word("their page", pixel(13.sp, Ink.mid), touch = 8.dp, onClick = page)
                 }
             }

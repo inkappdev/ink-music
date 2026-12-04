@@ -327,7 +327,7 @@ private fun Shrunk(modifier: Modifier, content: @Composable () -> Unit) {
         val full = ctx.resources.displayMetrics.let { (it.widthPixels / it.density).dp to (it.heightPixels / it.density).dp }
         val k = minOf(maxWidth / full.first, maxHeight / full.second, 1f)
         val d = androidx.compose.ui.platform.LocalDensity.current
-        Box(Modifier.size(full.first * k, full.second * k).clipToBounds().border(1.dp, Ink.line)) {
+        Box(Modifier.size(full.first * k, full.second * k).soft().border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape((full.first * k * Soft.COVER / 100).coerceAtLeast(6.dp)))) {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * k, d.fontScale), LocalPreview provides true) {
                 Box(Modifier.wrapContentSize(androidx.compose.ui.Alignment.TopStart, unbounded = true).requiredSize(full.first, full.second).background(Ink.black)
                     .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } } }) {

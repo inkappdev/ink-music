@@ -3,6 +3,7 @@ package app.ink.music
 import kotlinx.coroutines.launch
 
 import kotlinx.coroutines.delay
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.mutableLongStateOf
@@ -123,7 +124,7 @@ fun QueuePage(onClose: () -> Unit) {
                 // radio: lit, the queue's end brings more like it
                 val on = now?.radio != false
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Word("similar", pixel(13.sp, if (on) Ink.ink else Ink.dim), touch = 8.dp) { Playback.radio(!on) }
+                    Pill("similar", off = !on) { Playback.radio(!on) }
                     // one just swiped out: back where it was
                     undo?.let { (at, song) ->
                         Word("undo", pixel(13.sp), Modifier.padding(start = 22.dp), touch = 8.dp) { undo = null; Playback.insert(song, at) }
@@ -152,7 +153,7 @@ fun QueuePage(onClose: () -> Unit) {
         // the list softens just under the heading as it goes behind it
         val soft = dev.chrisbanes.haze.rememberHazeState()
         Box(Modifier.fillMaxSize()) {
-        LazyColumn(state = list, modifier = Modifier.fillMaxSize().hazeSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
+        LazyColumn(state = list, modifier = Modifier.fillMaxSize().hazeSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp)) {
             // no keys: one song can be queued twice
             itemsIndexed(queue) { i, q ->
                 val l = lifted
@@ -181,7 +182,8 @@ fun QueuePage(onClose: () -> Unit) {
                 }
                 Row(
                     Modifier.fillMaxWidth().height(ROW)
-                        .graphicsLayer { translationX = slid.value }.background(Ink.black)
+                        .graphicsLayer { translationX = slid.value }
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(if (i == playing && l == null) Ink.raised else Ink.black)
                         .pointerInput(i, queue.size) {
                             var pulled = 0f
                             fun letGo(act: Boolean) {
@@ -223,6 +225,7 @@ fun QueuePage(onClose: () -> Unit) {
                         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { options = null; Playback.jump(i) }),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         // the song playing: its name its progress, filling from the left in its cover's colour (the
                         // computer's since 2026-11-09; a station, no length, stays plain)
@@ -244,6 +247,7 @@ fun QueuePage(onClose: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         BasicText("playing", style = pixel(12.sp, Ink.mid))
                     }
+                    Spacer(Modifier.width(12.dp))
                 }
                 }
             }
@@ -331,7 +335,7 @@ fun RemoteQueuePage(r: Everywhere.Remote, onClose: () -> Unit) {
         Spacer(Modifier.height(14.dp))
         val soft = dev.chrisbanes.haze.rememberHazeState()
         Box(Modifier.fillMaxSize()) {
-            LazyColumn(state = list, modifier = Modifier.fillMaxSize().hazeSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
+            LazyColumn(state = list, modifier = Modifier.fillMaxSize().hazeSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp)) {
                 itemsIndexed(r.songs) { i, q ->
                     val tone = when {
                         i == r.index -> Ink.ink

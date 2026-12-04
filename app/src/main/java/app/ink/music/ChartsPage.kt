@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -100,7 +101,7 @@ fun Charts.Chart.album() = TubeAlbum(url + TubeAlbum.CHART, "$name ${place.lower
  */
 @Composable
 fun ChartFace(c: Charts.Chart, modifier: Modifier, k: Float = 1f) {
-    Box(modifier.background(Ink.black).border(1.dp, Ink.line).padding((10 * k).dp)) {
+    Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape((20 * k).dp)).background(Ink.raised).padding((14 * k).dp)) {
         val what = when (c.kind) {
             Charts.Kind.GENRE, Charts.Kind.TOP -> "top"
             Charts.Kind.TODAY -> "today's top"
@@ -144,9 +145,9 @@ fun ChartsPage(pages: Pages) {
             // opened at the place chosen, so it's in sight, lit (Turkey's charts showed, the row at the world)
             val row = androidx.compose.foundation.lazy.rememberLazyListState()
             LaunchedEffect(place) { Charts.PLACES.indexOfFirst { it.first == place }.takeIf { it > 0 }?.let { row.scrollToItem((it - 1).coerceAtLeast(0)) } }
-            LazyRow(state = row, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            LazyRow(state = row, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(Charts.PLACES, key = { it.first }) { (code, name) ->
-                    Word(name, pixel(13.sp, if (code == place) Ink.ink else Ink.dim), touch = 8.dp) { ChartsKept.place(ctx, code) }
+                    Chip(name, code == place) { ChartsKept.place(ctx, code) }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -201,10 +202,10 @@ fun ChartPage(c: Charts.Chart, pages: Pages) {
             BasicText(c.place.lowercase() + "   " + (songs?.let { "${it.size} songs" } ?: "reading it"), style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(16.dp))
             val all = songs
-            if (!all.isNullOrEmpty()) Row {
-                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all, 0) }
-                Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all.shuffled(), 0) }
-                MixWord(a.title, all, Modifier.padding(end = 26.dp))
+            if (!all.isNullOrEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Act("Play", filled = true, first = true) { Playback.play(all, 0) }
+                Act("Shuffle") { Playback.play(all.shuffled(), 0) }
+                MixWord(a.title, all)
             }
             MixProgress(a.title)
             val news = moves.orEmpty().count { it == "new" }

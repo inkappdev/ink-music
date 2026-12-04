@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.sp
 fun ListFind(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(query.isNotEmpty()) }
     Column(modifier) {
-        if (!open) Word("find in it", pixel(13.sp, Ink.mid), touch = 8.dp) { open = true }
+        if (!open) Chip("find in it", false, act = true) { open = true }
         else {
             Field("find in it", query, onQuery, "a song, an artist, a record", KeyboardType.Text)
             Row {
