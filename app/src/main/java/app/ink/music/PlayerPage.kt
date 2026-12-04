@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -796,6 +797,12 @@ private fun Scrubber(
     fun where(x: Float, width: Int) = ((x / width).coerceIn(0f, 1f) * spanNow).toLong().coerceAtMost((duration - 500).coerceAtLeast(0))
     Column(
         Modifier
+            // the line stops where the cover's rounded corner ends (7% of its width a side), not past the curve (2026-12-04)
+            .layout { m, c ->
+                val inset = if (low || !c.hasBoundedWidth) 0 else (c.maxWidth * Soft.COVER / 100f).toInt()
+                val p = m.measure(c.copy(minWidth = 0, maxWidth = (c.maxWidth - 2 * inset).coerceAtLeast(0)))
+                layout(c.maxWidth, p.height) { p.placeRelative(inset, 0) }
+            }
             .padding(horizontal = if (low) 20.dp else 0.dp)   // down with the controls: the cover's margin, not the screen's edge
             .pointerInput(Unit) {
                 detectTapGestures(onPress = { o ->

@@ -1183,7 +1183,7 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, onClick: (
     val haptic = LocalHapticFeedback.current
     val tap = felt(then = onClick)
     val tv = onTv()
-    Column(modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    Column(modifier.pressScale().combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (tv) held = !held else Held.record(a) },
         onClick = { if (held) held = false else tap() })) {
         CoverOf(a.songs.first(), a.title, Modifier.fillMaxWidth().aspectRatio(1f))
@@ -3547,7 +3547,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
     Box(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 12.dp)) {
         Column(
-            Modifier.fillMaxWidth().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
+            Modifier.fillMaxWidth().pressScale().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
                 .clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
@@ -3588,10 +3588,18 @@ private fun Line(n: Now, accent: androidx.compose.ui.graphics.Color) {
     }
     val frac = if (n.duration > 0) (pos.toFloat() / n.duration).coerceIn(0f, 1f) else 0f
     // DOT MATRIX: small dots along the mini player's top, lit as far as the song's got
+    // (the dot at the song's place breathes while it plays: the life in the line)
+    val breath = androidx.compose.animation.core.rememberInfiniteTransition(label = "breath").animateFloat(
+        1f, 1.9f, androidx.compose.animation.core.infiniteRepeatable(tween(900, easing = Motion.expo), androidx.compose.animation.core.RepeatMode.Reverse), label = "head",
+    )
+    val breathing = n.moving && !Moves.less.collectAsState().value
     if (Hand.dots) androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(2.dp)) {
         val r = size.height / 2; val step = 2.dp.toPx() * 2.2f
         var x = r
-        while (x < size.width) { drawCircle(if (x / size.width <= frac) accent else Ink.line, r, androidx.compose.ui.geometry.Offset(x, r)); x += step }
+        while (x < size.width) {
+            val head = kotlin.math.abs(x / size.width - frac) <= step / size.width / 2
+            drawCircle(if (x / size.width <= frac) accent else Ink.line, if (head && breathing) r * breath.value else r, androidx.compose.ui.geometry.Offset(x, r)); x += step
+        }
     } else Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line)) {
         Box(Modifier.fillMaxWidth(frac).height(1.dp).background(accent))
     }

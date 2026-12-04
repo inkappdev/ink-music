@@ -3,6 +3,9 @@ package app.ink.music
 // From ink (the launcher): the marquee, the word you press, the coverless sleeve. Kept as ink has
 // them, so the two read as one family.
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.collectAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
@@ -314,7 +317,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, o
     BasicText(
         text, maxLines = 1, overflow = TextOverflow.Ellipsis,
         style = (if (filled) headline(14.sp, Ink.black) else headline(14.sp)),
-        modifier = modifier.clip(shape).then(if (filled) Modifier.background(Ink.ink) else Modifier.background(Ink.raised).border(1.dp, Ink.mid, shape))
+        modifier = modifier.pressScale().clip(shape).then(if (filled) Modifier.background(Ink.ink) else Modifier.background(Ink.raised).border(1.dp, Ink.mid, shape))
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 20.dp, vertical = 11.dp),
     )
 }
@@ -335,4 +338,27 @@ fun Modifier.dotShadow(): Modifier = this.drawBehind {
         var x = inset
         while (x <= size.width - inset) { drawCircle(Ink.ink.copy(alpha = a), r, androidx.compose.ui.geometry.Offset(x, y)); x += pitch }
     }
+}
+
+/**
+ * A press felt in the picture (the soft look, 2026-12-04): the thing shrinks 3% under a finger and eases back on ink's
+ * curve; it lets go the moment a finger turns into a scroll. Only watches (the first pass), so every tap works as before.
+ * Not with less motion.
+ */
+fun Modifier.pressScale(): Modifier = composed {
+    var down by remember { mutableStateOf(false) }
+    val less by Moves.less.collectAsState()
+    val scale by animateFloatAsState(if (down && !less) .97f else 1f, tween(if (down) Motion.EXIT else Motion.ENTER, easing = Motion.expo), label = "press")
+    this.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                val c = e.changes.firstOrNull() ?: continue
+                if (!c.pressed) down = false
+                else if (!c.previousPressed) down = true
+                // a finger that has travelled is a scroll's
+                else if (kotlin.math.abs(c.position.x - c.previousPosition.x) + kotlin.math.abs(c.position.y - c.previousPosition.y) > 6f) down = false
+            }
+        }
+    }.graphicsLayer { scaleX = scale; scaleY = scale }
 }

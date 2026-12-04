@@ -719,7 +719,7 @@ internal fun Tile(song: Song?, name: String, said: String, face: String? = null,
     val tv = onTv()
     // held as asked (an artist's face), else a song's own (not a mix's or a list's face, not a station)
     val hold = held ?: song?.takeIf { face == null && !it.station }?.let { s -> { Held.song(s) } }
-    Column(Modifier.width(140.dp).warmOnRest(song).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    Column(Modifier.width(140.dp).pressScale().warmOnRest(song).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = if (hold != null && !tv) ({ haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); hold() }) else null,
         onClick = felt(then = onClick))) {
         // a mix or a playlist: its picture in the dither (YouTube's lettering on it made ink's)

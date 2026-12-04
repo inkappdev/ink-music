@@ -73,7 +73,7 @@ fun Shortcuts(pages: Pages) {
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (word, open) ->
-                    Box(Modifier.weight(1f).height(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                    Box(Modifier.weight(1f).height(56.dp).pressScale().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                         .background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = open)).padding(12.dp)) {
                         BasicText(word, style = headline(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart))
