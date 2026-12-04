@@ -1464,7 +1464,7 @@ private fun RecordPage(id: String, pages: Pages, tube: TubeAlbum? = null) {
             val words: @Composable (androidx.compose.ui.unit.TextUnit) -> Unit = { size ->
                 BasicText(a.title.head(), style = headline(size), maxLines = 4, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(8.dp))
-                Word(a.artist.lowercase(), pixel(13.sp, Ink.mid), touch = 6.dp) { pages.open(Page.Artist(a.artist)) }
+                Word(a.artist.lowercase(), pixel(13.sp, Ink.mid), Modifier.offset(x = (-3).dp), touch = 6.dp) { pages.open(Page.Artist(a.artist)) }
                 Spacer(Modifier.height(4.dp))
                 BasicText(
                     listOfNotNull(a.year.takeIf { it > 0 }?.toString(), "${whole.size} ${if (whole.size == 1) "song" else "songs"}",
@@ -1475,7 +1475,7 @@ private fun RecordPage(id: String, pages: Pages, tube: TubeAlbum? = null) {
             }
             if (side != null) { CoverOf(a.songs.first(), a.title, Modifier.size(side)); Spacer(Modifier.height(18.dp)); words(28.sp) }
             else Row(verticalAlignment = Alignment.CenterVertically) {
-                CoverOf(a.songs.first(), a.title, Modifier.size(96.dp))
+                CoverOf(a.songs.first(), a.title, Modifier.size(112.dp))
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) { words(26.sp) }
             }
@@ -1486,11 +1486,14 @@ private fun RecordPage(id: String, pages: Pages, tube: TubeAlbum? = null) {
                 KeepOffline(a.songs)
             }
             // the whole record into the queue, in its order, or into a playlist (#4)
-            WholeWords(whole, pages)
-            // out of ink music, the files untouched (#1); a hidden one's page says so and brings it back
+            // (under "more": a record's page began with three rows of them)
             val ctx = LocalContext.current
-            Chip(if (off) "hidden: show it again" else "hide", false, Modifier.padding(top = 10.dp), act = true) {
-                Library.hide(ctx, a.id, !off); if (!off) pages.back()
+            MoreWords {
+                WholeWords(whole, pages)
+                // out of ink music, the files untouched (#1); a hidden one's page says so and brings it back
+                Chip(if (off) "hidden: show it again" else "hide", false, Modifier.padding(top = 10.dp), act = true) {
+                    Library.hide(ctx, a.id, !off); if (!off) pages.back()
+                }
             }
             // what critics said of it, where any picked it
             Critics(a.title, a.artist)
@@ -2170,7 +2173,7 @@ internal fun ListTitle(name: String, face: Song? = null, dither: Boolean = true)
         // a small cover at the left, the name at its right and down at its foot (2026-12-03, Bronson: the full-width cover
         // was too much for a list; the name never goes over a cover, which often carries its own title)
         Row(verticalAlignment = Alignment.Bottom) {
-            val side = if (Device.tv) 168.dp else 96.dp
+            val side = if (Device.tv) 168.dp else 112.dp
             Box(Modifier.size(side)) {
                 // a playlist in the print chosen for lists, a record as it is
                 if (dither) Covered(face, Modifier.fillMaxSize(), px = 600) else CoverOf(face, name, Modifier.fillMaxSize(), px = 600)
