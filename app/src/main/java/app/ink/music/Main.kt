@@ -115,6 +115,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
@@ -3534,28 +3535,41 @@ private fun MiniPlayer(frost: HazeState, onOpen: () -> Unit) {
 @Composable
 private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     val cover = rememberCover(n.song)
-    // black; what's about to go behind it softens just above it
+    // a floating card (the soft look, 2026-12-04): inset from the sides, a step up from the page, the song's progress along
+    // its foot; what's about to go behind it still softens just above it. A swipe either way skips.
+    var drag by remember { mutableStateOf(0f) }
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
     Column(Modifier.fillMaxWidth()) {
     Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
-    Column(Modifier.fillMaxWidth().background(Ink.high, androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 12.dp)) {
-        Line(n, cover?.accent ?: Ink.ink)
-        Row(
-            Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)),
-            verticalAlignment = Alignment.CenterVertically,
+    Box(Modifier.fillMaxWidth().background(Ink.black).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 12.dp)) {
+        Column(
+            Modifier.fillMaxWidth().dotShadow().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
+                .clip(shape).background(Ink.high)
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { if (drag > 120.dp.toPx()) Playback.previous() else if (drag < -120.dp.toPx()) Playback.next(); drag = 0f },
+                        onDragCancel = { drag = 0f },
+                    ) { change, dx -> change.consume(); drag += dx }
+                }
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
+                .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 0.dp),
         ) {
-            // the same size as the player's, lyrics up: one block, wherever it's seen
-            CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(72.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                BasicText(n.title.head(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(4.dp))
-                BasicText(n.artist.lowercase() + if (n.device.isNotEmpty()) "  on ${n.device.lowercase()}" else "",
-                    style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // a DJ set: the track playing in it, typed out as it's heard (SetHeard)
-                val inSet by SetHeard.now.collectAsState()
-                if (SetHeard.isSet(n)) inSet?.let { t -> TypedLine("now: ${t.artist.lowercase()} - ${t.title.lowercase()}", pixel(12.sp), Modifier.padding(top = 2.dp)) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(56.dp))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    BasicText(n.title.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(2.dp))
+                    BasicText(n.artist.lowercase() + if (n.device.isNotEmpty()) "  on ${n.device.lowercase()}" else "",
+                        style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // a DJ set: the track playing in it, typed out as it's heard (SetHeard)
+                    val inSet by SetHeard.now.collectAsState()
+                    if (SetHeard.isSet(n)) inSet?.let { t -> TypedLine("now: ${t.artist.lowercase()} - ${t.title.lowercase()}", pixel(12.sp), Modifier.padding(top = 2.dp)) }
+                }
+                Pill(if (n.playing) "Pause" else "Play", Modifier.padding(start = 10.dp), filled = true) { Playback.toggle() }
             }
-            Word(if (n.playing) "pause" else "play", pixel(14.sp), Modifier.padding(start = 14.dp), touch = 12.dp) { Playback.toggle() }
+            // the song's progress along the foot of the card, in the cover's colour
+            Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 10.dp)) { Line(n, cover?.accent ?: Ink.ink) }
         }
     }
     }
