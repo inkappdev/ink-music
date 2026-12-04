@@ -577,14 +577,14 @@ private fun App() {
         }
         // the mini player's card grows into the player and sinks back into it (the soft look, 2026-12-04): the page is
         // clipped to a rounded box that opens from the card's place to the whole screen, its words coming in as it goes
-        val grow by androidx.compose.animation.core.animateFloatAsState(if (playerUp) 1f else 0f, tween(if (playerUp) Motion.ENTER + 80 else Motion.EXIT + 40, easing = Motion.expo), label = "grow")
+        val grow by androidx.compose.animation.core.animateFloatAsState(if (playerUp) 1f else 0f, tween(if (playerUp) Motion.ENTER + 80 else CLOSE_MS, easing = Motion.expo), label = "grow")
         val lessMotion by Moves.less.collectAsState()
         androidx.compose.animation.AnimatedVisibility(
             playerUp,
             enter = if (stopping || lessMotion) slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)) else androidx.compose.animation.EnterTransition.None,
             exit = if (stopping) slideOutVertically(tween(STOP_MS, easing = Motion.expo)) { it } + fadeOut(tween(STOP_MS, delayMillis = STOP_MS / 2))
                 else if (lessMotion) slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo))
-                else fadeOut(tween(Motion.EXIT + 40, easing = Motion.expo)),
+                else fadeOut(tween(40, delayMillis = CLOSE_MS), targetAlpha = 0f),
         ) {
             val morph = !lessMotion && !stopping
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -596,9 +596,9 @@ private fun App() {
                     .padding(start = (12 * (1 - g)).dp, end = (12 * (1 - g)).dp, top = cardTop * (1 - g), bottom = (foot + 12.dp) * (1 - g))
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape((28 * (1 - g)).dp))
                     // clear at first, so the card it grows from still shows (a black box over it was a blank frame)
-                    .background(Ink.black.copy(alpha = if (morph) ((g - .08f) / .4f).coerceIn(0f, 1f) else 1f))
+                    .background(Ink.black.copy(alpha = if (morph) (g / .25f).coerceIn(0f, 1f) else 1f))
                 ) {
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (morph) ((g - .25f) / .75f).coerceIn(0f, 1f) else 1f }) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (morph) ((g - .04f) / .5f).coerceIn(0f, 1f) else 1f }) {
                         PlayerPage(onClose = { playerUp = false }, onOpen = { playerUp = false; pages.open(it); if (it == Page.Find) OnAirSong.take()?.let { q -> pages.query = q } }, onStop = { stopping = true; playerUp = false })
                     }
                 }
@@ -3633,6 +3633,9 @@ private fun Line(n: Now, accent: androidx.compose.ui.graphics.Color) {
 
 /** A name as compared: case and marks aside. */
 private fun plainName(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+
+/** How long the player takes to sink back into the mini player's card: the card's growth took 300 ms, this a little longer, as a settling is slower. */
+private const val CLOSE_MS = 380
 
 /** How long the player takes to sink away on stop: with the music's own fade out (Soft, 250 ms). */
 private const val STOP_MS = 280
