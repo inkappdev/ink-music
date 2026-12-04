@@ -4370,6 +4370,7 @@ object Smart {
         override fun from(s: Song) = when (SongsFrom.of(s)) { "youtube", "uploads" -> "youtube"; "server" -> "your server"; else -> "this phone" }
         override fun kept(s: Song) = s.id in kept
         override fun genre(s: Song, g: String) = Genres.fits(s.artist, g)
+        override fun year(s: Song) = s.year
     }
 }
 
@@ -4435,17 +4436,44 @@ private fun SmartPage(id: String, pages: Pages) {
     ) {
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
+                val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                val scope = rememberCoroutineScope()
+                var saved by remember(id) { mutableStateOf(false) }
                 BasicText(l.name.head(), style = headline(36.sp), maxLines = 2)
-                Spacer(Modifier.height(6.dp))
-                BasicText("smart · ${SmartLists.said(l)} · ${songs.size} ${if (songs.size == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
-                Spacer(Modifier.height(14.dp))
-                Row {
-                    if (songs.isNotEmpty()) {
-                        Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(songs, 0, from = "smart:$id" to l.name) }
-                        Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(songs.shuffled(), 0, from = "smart:$id" to l.name) }
-                        MixWord(l.name, songs, Modifier.padding(end = 26.dp))
+                Spacer(Modifier.height(10.dp))
+                // what it keeps, each rule a pill (a tap changes them)
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    l.rules.entries.sortedBy { it.key.ordinal }.forEach { (_, v) ->
+                        BasicText(v, style = pixel(13.sp, Ink.mid), modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill)
+                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SmartEdit(l.id)) }).padding(horizontal = 14.dp, vertical = 8.dp))
                     }
-                    Word("change", pixel(14.sp, Ink.mid), touch = 8.dp) { pages.open(Page.SmartEdit(l.id)) }
+                    BasicText(l.order.word + if (l.most > 0) " · ${l.most}" else "", style = pixel(13.sp, Ink.dim), modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp))
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    BasicText("${songs.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+                    BasicText(if (songs.size == 1) "song" else "songs", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
+                    songs.sumOf { it.duration }.takeIf { it > 0 }?.let { ms -> BasicText("  ·  ${ms / 3_600_000} h ${ms / 60_000 % 60} min", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 8.dp)) }
+                }
+                Spacer(Modifier.height(12.dp))
+                if (songs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText("play", style = pixel(14.sp, Ink.black), modifier = Modifier.weight(1f).clip(pill).background(Ink.ink).tvFirst()
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Playback.play(songs, 0, from = "smart:$id" to l.name) })
+                        .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+                    BasicText("shuffle", style = pixel(14.sp, Ink.mid), modifier = Modifier.weight(1f).clip(pill).border(1.dp, Ink.line, pill)
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Playback.play(songs.shuffled(), 0, from = "smart:$id" to l.name) })
+                        .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+                    MixWord(l.name, songs)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BasicText("change it", style = pixel(13.sp, Ink.mid), modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill)
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SmartEdit(l.id)) }).padding(horizontal = 16.dp, vertical = 10.dp))
+                    // as it is now, kept as an ordinary playlist (the smart one goes on filling itself)
+                    if (songs.isNotEmpty()) BasicText(if (saved) "saved as a playlist" else "save as a playlist", style = pixel(13.sp, if (saved) Ink.ink else Ink.mid),
+                        modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill)
+                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { if (!saved) { saved = true; scope.launch { MyLists.make(l.name, songs) } } }).padding(horizontal = 16.dp, vertical = 10.dp))
                 }
                 MixProgress(l.name)
                 if (songs.isEmpty()) BasicText("nothing meets all of these yet" + if (SmartLists.Kind.TEMPO in l.rules) ": a tempo is known once a song's been mixed or played" else "",
@@ -4479,59 +4507,79 @@ private fun SmartEditPage(id: String?, pages: Pages) {
     val tagged by GenrePicks.tagged.collectAsState()
     val genres = remember(pool, tagged) { Genres.names.map { g -> g to pool.count { Genres.fits(it.artist, g) } }.filter { it.second > 0 }.sortedByDescending { it.second }.take(12) }
     val list = pageList()
-    @Composable
-    fun Choice(word: String, lit: Boolean, onClick: () -> Unit) = Word(word, pixel(14.sp, if (lit) Ink.ink else Ink.dim), touch = 8.dp, onClick = onClick)
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
+            val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
             BasicText(if (was == null) "NEW SMART PLAYLIST" else "CHANGE IT", style = headline(36.sp), maxLines = 2)
             Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText("name > ", style = pixel(14.sp, Ink.dim))
-                Box(Modifier.weight(1f)) {
-                    if (name.isEmpty()) BasicText("gym, sunday, late", style = pixel(14.sp, Ink.dim))
-                    BasicTextField(name, { name = it }, singleLine = true, textStyle = pixel(14.sp), cursorBrush = SolidColor(Ink.ink), modifier = Modifier.fillMaxWidth())
-                }
+            // what it finds, live, big in dots: the page's answer as the rules change
+            Row(verticalAlignment = Alignment.Bottom) {
+                BasicText(if (rules.isEmpty()) "0" else "${found.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = if (rules.isEmpty()) Ink.dim else Ink.ink, lineHeight = 60.sp))
+                BasicText(if (rules.isEmpty()) "pick at least one rule" else if (found.size == 1) "song found" else "songs found", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
             }
-            // a new one: the starters, a tap fills it in
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 18.dp, vertical = 14.dp)) {
+                if (name.isEmpty()) BasicText("name it: gym, sunday, late", style = pixel(14.sp, Ink.dim))
+                BasicTextField(name, { name = it }, singleLine = true, textStyle = pixel(14.sp), cursorBrush = SolidColor(Ink.ink), modifier = Modifier.fillMaxWidth())
+            }
+            // a new one: the starters in a slide, a tap fills it in
             if (was == null) {
-                Spacer(Modifier.height(18.dp))
-                BasicText("START FROM", style = headline(16.sp, Ink.mid))
+                Spacer(Modifier.height(16.dp))
+                BasicText("start from", style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    SmartLists.STARTERS.forEach { st -> Choice(st.name, rules == st.rules) { rules = st.rules; order = st.order; if (name.isBlank()) name = st.name } }
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            BasicText("EVERY ONE OF THESE", style = headline(16.sp, Ink.mid))
-            SmartLists.Kind.entries.forEach { k ->
-                val choices = if (k == SmartLists.Kind.GENRE) genres.map { it.first } else k.choices
-                if (choices.isEmpty()) return@forEach
-                Spacer(Modifier.height(10.dp))
-                BasicText(k.word, style = pixel(12.sp, Ink.mid))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    choices.forEach { c ->
-                        Choice(c, rules[k] == c) { rules = if (rules[k] == c) rules - k else rules + (k to c) }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmartLists.STARTERS.forEach { st ->
+                        val on = rules == st.rules
+                        BasicText(st.name, style = pixel(13.sp, if (on) Ink.black else Ink.mid), maxLines = 1,
+                            modifier = Modifier.clip(pill).then(if (on) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
+                                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { rules = st.rules; order = st.order; if (name.isBlank()) name = st.name })
+                                .padding(horizontal = 16.dp, vertical = 10.dp))
                     }
                 }
             }
             Spacer(Modifier.height(18.dp))
-            BasicText("IN WHAT ORDER", style = headline(16.sp, Ink.mid))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) { SmartLists.Order.entries.forEach { o -> Choice(o.word, order == o) { order = o } } }
-            Spacer(Modifier.height(10.dp))
-            BasicText("HOW MANY", style = headline(16.sp, Ink.mid))
-            Row { listOf(25, 50, 100, 0).forEach { n -> Box(Modifier.padding(end = 20.dp)) { Choice(if (n == 0) "all" else "$n", most == n) { most = n } } } }
-            Spacer(Modifier.height(22.dp))
-            BasicText(if (rules.isEmpty()) "pick at least one" else "finds ${found.size} ${if (found.size == 1) "song" else "songs"} now", style = pixel(12.sp, Ink.mid))
-            Spacer(Modifier.height(10.dp))
-            Row {
-                if (rules.isNotEmpty()) Word("SAVE", headline(22.sp), Modifier.padding(end = 28.dp), touch = 8.dp) {
-                    Smart.put(draft); pages.back(); if (was == null) pages.open(Page.Smart(draft.id))
+            BasicText("every one of these", style = pixel(12.sp, Ink.mid))
+            // each kind of rule a card of choices: one lit sets it, tapped again lets it go
+            @Composable fun Pick(word: String, on: Boolean, onClick: () -> Unit) = BasicText(word, style = pixel(13.sp, if (on) Ink.black else Ink.mid),
+                modifier = Modifier.clip(pill).then(if (on) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 9.dp))
+            SmartLists.Kind.entries.forEach { k ->
+                val choices = if (k == SmartLists.Kind.GENRE) genres.map { it.first } else k.choices
+                if (choices.isEmpty()) return@forEach
+                Spacer(Modifier.height(8.dp))
+                Column(Modifier.fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(14.dp)) {
+                    BasicText(k.word, style = pixel(12.sp, if (k in rules) Ink.ink else Ink.dim))
+                    Spacer(Modifier.height(8.dp))
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        choices.forEach { c -> Pick(c, rules[k] == c) { rules = if (rules[k] == c) rules - k else rules + (k to c) } }
+                    }
                 }
-                if (was != null) Word("delete", pixel(14.sp, Ink.mid), touch = 8.dp) { Smart.remove(was.id); pages.close() }
+            }
+            Spacer(Modifier.height(18.dp))
+            BasicText("in what order, and how many", style = pixel(12.sp, Ink.mid))
+            Spacer(Modifier.height(8.dp))
+            Column(Modifier.fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(14.dp)) {
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmartLists.Order.entries.forEach { o -> Pick(o.word, order == o) { order = o } }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(10, 25, 50, 100, 200, 0).forEach { n -> Pick(if (n == 0) "all" else "$n", most == n) { most = n } } }
+            }
+            Spacer(Modifier.height(22.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BasicText("save", style = pixel(14.sp, if (rules.isNotEmpty()) Ink.black else Ink.dim),
+                    modifier = Modifier.weight(1f).clip(pill).then(if (rules.isNotEmpty()) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { if (rules.isNotEmpty()) { Smart.put(draft); pages.back(); if (was == null) pages.open(Page.Smart(draft.id)) } })
+                        .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+                if (was != null) BasicText("delete", style = pixel(14.sp, Ink.mid), modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Smart.remove(was.id); pages.close() }).padding(horizontal = 22.dp, vertical = 13.dp))
             }
         }
     } }

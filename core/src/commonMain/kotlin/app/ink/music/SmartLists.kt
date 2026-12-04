@@ -19,9 +19,13 @@ object SmartLists {
         GENRE("genre", emptyList()),
         FROM("from", listOf("this phone", "your server", "youtube", "kept offline")),
         LENGTH("length", listOf("short", "long")),
+        DECADE("decade", listOf("2020s", "2010s", "2000s", "90s", "80s", "older")),
     }
 
-    enum class Order(val word: String) { SHUFFLED("shuffled"), MOST("most played"), NEWEST("newest in"), SLOWEST("slowest first") }
+    enum class Order(val word: String) {
+        SHUFFLED("shuffled"), MOST("most played"), NEWEST("newest in"), SLOWEST("slowest first"),
+        RECENT("recently played"), OLDEST("oldest in"), LONGEST("longest first"),
+    }
 
     /** A smart playlist: its name, its rules (a kind to its choice), its order and how many (0: all). */
     data class SmartList(val id: String, val name: String, val rules: Map<Kind, String>, val order: Order = Order.SHUFFLED, val most: Int = 50)
@@ -39,6 +43,8 @@ object SmartLists {
         fun from(s: S): String
         fun kept(s: S): Boolean
         fun genre(s: S, g: String): Boolean
+        /** Its year (0 unknown); a side with none says so and meets no decade. */
+        fun year(s: S): Int = 0
     }
 
     /** Ready to tap: a name and its rules, as Prism's starters. */
@@ -49,6 +55,9 @@ object SmartLists {
         SmartList("", "never played", mapOf(Kind.PLAYED to "never")),
         SmartList("", "new in", mapOf(Kind.ADDED to "this month"), Order.NEWEST),
         SmartList("", "long ones", mapOf(Kind.LENGTH to "long")),
+        SmartList("", "on repeat lately", mapOf(Kind.LAST to "this week", Kind.PLAYED to "a lot"), Order.RECENT),
+        SmartList("", "the 90s", mapOf(Kind.DECADE to "90s", Kind.LOVED to "loved")),
+        SmartList("", "short and sweet", mapOf(Kind.LENGTH to "short", Kind.LOVED to "loved")),
     )
 
     private const val DAY = 86_400_000L
@@ -70,6 +79,7 @@ object SmartLists {
         Kind.GENRE -> f.genre(s, choice)
         Kind.FROM -> if (choice == "kept offline") f.kept(s) else f.from(s) == choice || (choice == "this phone" && f.from(s) == "this computer")
         Kind.LENGTH -> f.length(s).let { l -> l > 0 && (if (choice == "short") l < 3 * 60_000 else l > 6 * 60_000) }
+        Kind.DECADE -> f.year(s).let { y -> y > 0 && when (choice) { "2020s" -> y >= 2020; "2010s" -> y in 2010..2019; "2000s" -> y in 2000..2009; "90s" -> y in 1990..1999; "80s" -> y in 1980..1989; else -> y < 1980 } }
     }
 
     /** The list's songs from `pool`: every rule held, in its order, as many as it keeps. A shuffle's order steady for a day. */
@@ -79,6 +89,9 @@ object SmartLists {
             Order.SHUFFLED -> all.shuffled(Random(list.id.hashCode().toLong() * 31 + now / DAY))
             Order.MOST -> all.sortedByDescending { f.plays(it) }
             Order.NEWEST -> all.sortedByDescending { f.added(it) }
+            Order.RECENT -> all.sortedByDescending { f.last(it) }
+            Order.OLDEST -> all.sortedBy { f.added(it).takeIf { a -> a > 0 } ?: Long.MAX_VALUE }
+            Order.LONGEST -> all.sortedByDescending { f.length(it) }
             Order.SLOWEST -> all.sortedBy { f.bpm(it).takeIf { b -> b > 0 }?.let { b -> fold(b) } ?: Double.MAX_VALUE }
         }
         return if (list.most > 0) ordered.take(list.most) else ordered
