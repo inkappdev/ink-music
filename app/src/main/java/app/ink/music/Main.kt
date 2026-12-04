@@ -346,8 +346,6 @@ sealed interface Page {
     data class Chart(val chart: Charts.Chart) : Page
     /** New releases and moods & genres, from listen's three ways in (Doors). */
     data object NewReleases : Page
-    /** TUNER: new music as clips, swiped through ([TunerPage]). */
-    data object Tuner : Page
     data object AllMoods : Page
     data object Pick : Page
     data object InkRadio : Page
@@ -534,7 +532,6 @@ private fun App() {
                         Page.ChartsAll -> ChartsPage(pages)
                         is Page.Chart -> ChartPage(p.chart, pages)
                         Page.NewReleases -> NewReleasesPage(pages)
-                        Page.Tuner -> TunerPage(pages)
                         Page.AllMoods -> AllMoodsPage(pages)
                         Page.Pick -> ArtistPicker("YOUR ARTISTS", skip = false) { pages.back() }
                         Page.InkRadio -> InkRadioPage(pages)
@@ -1017,7 +1014,8 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
         // pulled, the page follows the finger down and the words under the tab row say what letting go does
         PullHint(pull, Modifier.padding(top = (head - BAND).coerceAtLeast(0.dp)))
         HorizontalPager(
-          pager, Modifier.fillMaxSize().nestedScroll(pulling).graphicsLayer { translationY = pull.px }, key = { tabs[it] },
+          // no swiping between the places (2026-12-04): the bar, the words or the menu switch them, the pager only slides to the one chosen
+          pager, Modifier.fillMaxSize().nestedScroll(pulling).graphicsLayer { translationY = pull.px }, key = { tabs[it] }, userScrollEnabled = false,
           flingBehavior = stillOnItsPage(pager, PagerDefaults.flingBehavior(pager, snapAnimationSpec = tween(Motion.ENTER, easing = Motion.expo))),
         ) { page -> place(page) }
       }
@@ -1945,7 +1943,6 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                         i?.audience?.takeIf { it.isNotEmpty() }?.lowercase()?.replace("monthly audience", "a month"),
                         count.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" },
                         theirs.size.takeIf { it > 0 }?.let { "$it of yours" },
-                        foundOnTuner(name),
                     ).joinToString("   ").ifEmpty { if (info == null && YouTubeAccount.available) "reading it from youtube music" else "" },
                     style = pixel(12.sp, Ink.mid),
                 )
@@ -2149,7 +2146,6 @@ private fun TvArtistSide(name: String, i: ArtistInfo?, room: Dp, records: Int, y
         i?.audience?.takeIf { it.isNotEmpty() }?.lowercase()?.replace("monthly audience", "a month"),
         records.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" },
         yours.takeIf { it > 0 }?.let { "$it of yours" },
-        foundOnTuner(name),
     ).joinToString("  ·  ").ifEmpty { if (reading && YouTubeAccount.available) "reading it from youtube music" else "" }, style = pixel(12.sp, Ink.mid))
     SupportLine(i?.name ?: name, i?.top.orEmpty().map { it.title }, Modifier.padding(top = 8.dp))
     Spacer(Modifier.height(14.dp))
@@ -2273,7 +2269,8 @@ fun Mosaic(songs: List<Song>, modifier: Modifier) {
     BoxWithConstraints(modifier.background(Ink.black)) {
         val cell = maxWidth / 2
         val px = with(LocalDensity.current) { cell.roundToPx() }
-        val four = songs.distinctBy { it.art ?: it.albumId }.take(4)
+        // four with a picture first (a pick with none left a hole, only three showing), the rest only to fill
+        val four = (songs.filter { it.art != null }.distinctBy { it.art } + songs.filter { it.art == null }.distinctBy { it.albumId }).take(4)
         Column {
             for (r in 0..1) Row {
                 for (c in 0..1) four.getOrNull(r * 2 + c)?.let {

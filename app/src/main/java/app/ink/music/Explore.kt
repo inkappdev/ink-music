@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
+
 import kotlinx.datetime.toJavaLocalDate
 import android.content.Context
 import android.content.Intent
@@ -128,7 +130,6 @@ fun ExplorePage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         today?.let { d -> item(key = "today") { RecordOfTheDay(d, pages) } }
         // the rest of the day's: a song, a station, one of your own you've never played
         if (!tv) item(key = "ofTheDay") { OfTheDay(songs, pages) }
-        if (!tv) item(key = "tuner") { TunerDoor(pages) }
         if (!tv && records.isNotEmpty()) item(key = "club") { RecordClubCard(records, today, pages) }
         if (air.isNotEmpty()) item(key = "air") {
             // who's on, said once: "kexp, kcrw and fip", "kexp, kcrw, fip and 3 more"
@@ -1175,7 +1176,7 @@ fun FestivalsShelf(pages: Pages) {
 /** A festival as its poster: when and where small, its name big, the lineup in type that shrinks down the bill, its dates. */
 @Composable
 private fun FestivalPoster(f: Festivals.Festival, onClick: () -> Unit) {
-    Column(Modifier.width(200.dp).aspectRatio(.78f).border(1.dp, Ink.line).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(14.dp)) {
+    Column(Modifier.width(200.dp).aspectRatio(.78f).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(14.dp)) {
         BasicText("${f.when_()} · ${f.city}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
         BasicText(f.name.head(), style = headline(22.sp).copy(lineHeight = 24.sp), maxLines = 2)

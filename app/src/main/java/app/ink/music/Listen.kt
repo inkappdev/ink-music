@@ -78,7 +78,7 @@ private fun Modifier.moving(scope: androidx.compose.foundation.lazy.LazyItemScop
 /** Listen's shelves in their usual order (Fresh.order moves them for the moment). */
 // listen is you, INK is the world (2026-11-12, Bronson): live sets, ink radio, the indie chart and stations are INK's;
 // your mix (your own music at a tempo) is here
-val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "videos", "tuner", "forYou", "dialedIn", "madeForYou", "jumpBack", "kept", "episodes", "tubeMixes", "spotify", "mixes", "yourMix", "nts", "because", "newToYou",
+val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "videos", "forYou", "dialedIn", "madeForYou", "jumpBack", "kept", "episodes", "tubeMixes", "spotify", "mixes", "yourMix", "nts", "because", "newToYou",
     "onRepeat", "fresh", "forgotten", "uploads", "tubeLists", "tubeArtists", "tubeRecords", "records", "newest", "yours")
 
 /** The shelves made of yours alone: all listen shows with just your music (JustYours). */
@@ -350,9 +350,6 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     val finds by Finds.weeks.collectAsState()
     finds[Finds.Kind.MONDAY]?.let { w -> sections["monday"] = { FindsShelf(Finds.Kind.MONDAY, w) } }
     finds[Finds.Kind.FRIDAY]?.let { w -> sections["friday"] = { FindsShelf(Finds.Kind.FRIDAY, w) } }
-    // what you liked on TUNER (2026-11-18), newest first: each its video's frame, a tap plays the song
-    val tunedLikes = remember(Listen.visit) { Fresh.tuned?.liked().orEmpty().take(16) }
-    if (tunedLikes.isNotEmpty()) sections["tuner"] = { FoundOnTuner(tunedLikes, pages) }
     // live DJ sets from four channels that film them (LiveSets, the full build's)
     LaunchedEffect(Unit) { LiveSets.start(ctx) }
     // new from your artists: out this week or picked lately, by artists you play (where ink weekly was: it's INK's cover now)
@@ -698,8 +695,9 @@ private fun MixTile(l: TubeList, onClick: () -> Unit) {
     }
     val mark = remember(l) { TubeMixes.mark(l.name, l.art) }
     Column(Modifier.width(140.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Ink.black)) {
-            face?.let { Mono(it, Modifier.fillMaxSize()) }
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).soft().background(Ink.black)) {
+            // the lighter grain: just a trace of it (it was film heavy)
+            face?.let { Mono(it, Modifier.fillMaxSize(), grain = Grain.tile) }
             BasicText(mark, style = headline(when { mark.length <= 2 -> 56.sp; mark.length <= 5 -> 30.sp; mark.length <= 7 -> 22.sp; else -> 18.sp }),
                 modifier = Modifier.padding(start = 8.dp, top = 6.dp))
             BasicText(l.name.head(), style = headline(14.sp), maxLines = 3, overflow = TextOverflow.Ellipsis,

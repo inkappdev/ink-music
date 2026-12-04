@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,7 +50,7 @@ fun SignalTile(station: Song, said: String, modifier: Modifier = Modifier, onCli
     val art = remember(station.id) { Stations.mixtapeArt(station.id)?.let { faceSong(station.title, it) } }
     val accent = rememberCover(art, 200)?.accent ?: Ink.ink
     Column(modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).background(Ink.black).border(1.dp, if (on) Ink.mid else Ink.line)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.black).border(1.dp, if (on) Ink.mid else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))) {
             val side = maxWidth
             val inset = side / 14
             art?.let { Covered(it, Modifier.padding(start = inset, top = inset).size(side / 3), px = 200) }

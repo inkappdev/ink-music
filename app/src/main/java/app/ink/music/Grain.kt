@@ -98,7 +98,7 @@ object Grain {
  * dimmed evenly for words over it. Faded in as it's made.
  */
 @Composable
-fun Mono(photo: Song, modifier: Modifier, words: Boolean = true) {
+fun Mono(photo: Song, modifier: Modifier, words: Boolean = true, grain: ImageBitmap = Grain.heavy) {
     val cover = rememberCover(photo, 600)
     val key = "mono|${photo.id}|${photo.albumId}|$words"
     val had = remember(key) { Grain.kept(key) }
@@ -112,7 +112,7 @@ fun Mono(photo: Song, modifier: Modifier, words: Boolean = true) {
     LaunchedEffect(key, pic) { if (pic != null && shown.value < 1f) { if (Moves.less.value) shown.snapTo(1f) else shown.animateTo(1f, tween(600, easing = Motion.expo)) } }
     Box(modifier.background(Color.Black).clipToBounds()) {
         pic?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) }
-        FilmGrain(Modifier.fillMaxSize(), tile = Grain.heavy)
+        FilmGrain(Modifier.fillMaxSize(), tile = grain)
     }
 }
 

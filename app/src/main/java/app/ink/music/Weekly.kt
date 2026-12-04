@@ -59,14 +59,22 @@ object Weekly {
         scope.launch {
             val f = File(c.filesDir, "weekly.json")
             runCatching { raw.value = parse(f.readText()) }
+            warm(c)
             // a new week comes Friday night: asked again once what's kept is a few hours old
             if (f.exists() && System.currentTimeMillis() - f.lastModified() < 3 * 3_600_000L) return@launch
             runCatching {
                 val text = listOf(BuildConfig.WEEKLY, GITHUB).distinct().firstNotNullOf { u -> runCatching { IndieChart.get(u).also { parse(it) } }.getOrNull() }
                 raw.value = parse(text)
                 f.writeText(text)
+                warm(c)
             }.onFailure { android.util.Log.d("ink-weekly", "read: $it") }
         }
+    }
+
+    /** The latest week's first covers read ahead, so INK's big block has them as it opens (2026-12-04: three of four, late). */
+    private fun warm(c: Context) {
+        val picks = raw.value.firstOrNull { it.look != "tape" }?.picks.orEmpty().filter { it.art != null }.distinctBy { it.art }.take(6)
+        picks.mapNotNull(::tube).forEach { s -> scope.launch { runCatching { Covers.of(c, s, 480) } } }
     }
 
     private fun parse(text: String): List<Raw> {

@@ -98,18 +98,14 @@ fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier, glitch: Int 
         }
     }
     val develop by animateFloatAsState(if (print != null) 1f else 0f, tween(if (still) 0 else 900, easing = Motion.expo), label = "dev")
-    val name = mix.title.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_') + ".mix"
-    val typed = remember(name) { Animatable(if (still) name.length.toFloat() else 0f) }
-    LaunchedEffect(name) { if (!still) typed.animateTo(name.length.toFloat(), tween(name.length * 45, easing = LinearEasing)) }
+    val typed = remember(mix.title) { Animatable(if (still) mix.title.length.toFloat() else 0f) }
+    LaunchedEffect(mix.title) { if (!still) typed.animateTo(mix.title.length.toFloat(), tween(mix.title.length * 45, easing = LinearEasing)) }
     val tear = remember { Animatable(0f) }
     LaunchedEffect(glitch) { if (glitch > 0 && !still) { tear.snapTo(1f); tear.animateTo(0f, tween(340, easing = LinearEasing)) } }
     Column(modifier.aspectRatio(1f).clip(frame).background(Ink.black).border(1.5.dp, ink, frame)) {
         Row(Modifier.fillMaxWidth().background(ink).padding(horizontal = 7.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            BasicText(name.take(typed.value.toInt()) + if (typed.value < name.length && on) "_" else "", style = pixel(12.sp, Color.Black), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).offset { IntOffset((tear.value * 7f * (if (glitch % 2 == 0) 1 else -1)).toInt(), 0) })
-            // the window's three buttons: two hollow, the last filled
-            Row(Modifier.padding(start = 6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                repeat(3) { Box(Modifier.size(7.dp).then(if (it == 2) Modifier.background(Color.Black) else Modifier.border(1.dp, Color.Black))) }
-            }
+            BasicText(mix.title.take(typed.value.toInt()) + if (typed.value < mix.title.length && on) "_" else "", style = pixel(12.sp, Color.Black), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).offset { IntOffset((tear.value * 7f * (if (glitch % 2 == 0) 1 else -1)).toInt(), 0) })
+
         }
         Box(Modifier.fillMaxWidth().weight(1f).border(1.dp, ink)) {
             print?.let { p ->

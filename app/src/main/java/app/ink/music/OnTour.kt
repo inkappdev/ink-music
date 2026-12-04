@@ -1,5 +1,8 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -195,7 +198,7 @@ internal fun CityPicker(onChosen: () -> Unit = {}) {
 @Composable
 private fun TourStub(s: Tours.Show, onClick: () -> Unit) {
     val day = remember(s.day) { runCatching { java.time.LocalDate.parse(s.day) }.getOrNull() }
-    Column(Modifier.width(170.dp).aspectRatio(.82f).border(1.dp, Ink.line)
+    Column(Modifier.width(170.dp).aspectRatio(.82f).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(14.dp)) {
         BasicText(day?.dayOfWeek?.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)?.lowercase() ?: "", style = pixel(12.sp, Ink.mid))
         BasicText(day?.let { java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH).format(it).uppercase() } ?: s.day,

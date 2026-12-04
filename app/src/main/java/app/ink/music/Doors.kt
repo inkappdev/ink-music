@@ -66,14 +66,14 @@ fun Shortcuts(pages: Pages) {
     val loved by Loved.ids.collectAsState()
     val keptNow by Offline.kept.collectAsState()
     // a word, its number where it has one (in Doto's dots), where it goes
-    class T(val word: String, val n: String?, val open: () -> Unit)
+    class T(val word: String, val n: String?, val glyph: List<String>? = null, val open: () -> Unit)
     val tiles = listOfNotNull(
         T("Loved", loved.size.toString()) { pages.open(Page.Loved) },
         T("Kept", keptNow.size.toString()) { pages.open(Page.Kept) },
         T("Your year", java.time.LocalDate.now().year.toString().takeLast(2)) { pages.open(Page.Year) },
-        T("Charts", null) { pages.open(Page.ChartsAll) }.takeIf { YouTubeMusic.available },
-        T("New", null) { pages.open(Page.NewReleases) }.takeIf { YouTubeMusic.available },
-        T("Moods", null) { pages.open(Page.AllMoods) }.takeIf { YouTubeMusic.available },
+        T("Charts", null, BARS) { pages.open(Page.ChartsAll) }.takeIf { YouTubeMusic.available },
+        T("New", null, SPARK) { pages.open(Page.NewReleases) }.takeIf { YouTubeMusic.available },
+        T("Moods", null, WAVE) { pages.open(Page.AllMoods) }.takeIf { YouTubeMusic.available },
     )
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -84,6 +84,7 @@ fun Shortcuts(pages: Pages) {
                         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = t.open)).padding(horizontal = 18.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         BasicText(t.word, style = headline(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (t.glyph != null) { Spacer(Modifier.weight(1f)); Sprite(t.glyph, Ink.mid, 2.5.dp) }
                         if (t.n != null) { Spacer(Modifier.weight(1f)); BasicText(t.n, style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 20.sp, color = Ink.mid), maxLines = 1) }
                     }
                 }
