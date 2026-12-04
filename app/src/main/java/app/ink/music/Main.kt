@@ -3559,7 +3559,8 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
                 .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 0.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(64.dp))
+                // concentric with the card: its 28 dp corner less the 10 dp between them
+                CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     BasicText(n.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
