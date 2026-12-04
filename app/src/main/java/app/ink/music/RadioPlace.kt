@@ -243,7 +243,11 @@ private fun RadioHead(ours: List<Stations.Curated>) {
     val now by Playback.now.collectAsState()
     val station = now?.song?.takeIf { it.station }
     Column {
-        BasicText("RADIO", style = headline(40.sp).copy(lineHeight = 40.sp))
+        // the count in dots, as the other places have (the page's own name is the tab's, over it)
+        Row(verticalAlignment = Alignment.Bottom) {
+            BasicText("${ours.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 48.sp, color = Ink.ink, lineHeight = 46.sp))
+            BasicText("stations", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 6.dp))
+        }
         Spacer(Modifier.height(6.dp))
         if (station != null) {
             val n = now
@@ -251,7 +255,7 @@ private fun RadioHead(ours: List<Stations.Curated>) {
             BasicText(station.title.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText((playing ?: station.artist).lowercase(), style = pixel(13.sp, Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
         } else {
-            BasicText("${ours.size} stations ink keeps, and every genre's", style = pixel(13.sp, Ink.mid))
+            BasicText("ink keeps these, and every genre's", style = pixel(13.sp, Ink.mid))
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
