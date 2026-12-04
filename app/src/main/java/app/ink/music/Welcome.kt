@@ -244,7 +244,7 @@ private const val SPREAD = .8f
 private fun Looked(d: Developed, shown: Float) {
     val f = d.frames
     if (shown <= 0f) { Box(Modifier.size(COVER)); return }
-    androidx.compose.foundation.Image(f[((shown * f.size).toInt()).coerceIn(0, f.size - 1)], null, Modifier.size(COVER),
+    androidx.compose.foundation.Image(f[((shown * f.size).toInt()).coerceIn(0, f.size - 1)], null, Modifier.size(COVER).soft(),
         contentScale = androidx.compose.ui.layout.ContentScale.Crop, filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
 }
 
@@ -547,7 +547,7 @@ private fun GenrePicker(onDone: () -> Unit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Stations.genres.forEach { (word, _) ->
                 val on = word in picked
-                Chip(word.lowercase(), on) { if (on) picked.remove(word) else picked.add(word) }
+                Chip(word.lowercase(), on, act = true) { if (on) picked.remove(word) else picked.add(word) }
             }
         }
         Spacer(Modifier.weight(1f))
