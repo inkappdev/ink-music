@@ -3915,6 +3915,9 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
     val keptIds by Offline.kept.collectAsState()
     val lists by Server.playlists.collectAsState()
     val mine by MyLists.all.collectAsState()
+    // smart playlists too (the grid never showed them: one made here seemed not to exist)
+    val smartAll by Smart.lists.collectAsState()
+    LaunchedEffect(Unit) { Smart.start(ctx) }
     val tubeLists by YouTubeAccount.playlists.collectAsState()
     val followed by FollowedLists.lists.collectAsState()
     val hidden by HiddenLists.ids.collectAsState()
@@ -3954,6 +3957,10 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
         items(if (onlyLoved) mine.filter { m -> m.songs.any { it.id in lovedIds } } else mine, key = { it.id }) { m ->
             ListTile(m.name, "${m.songs.size} ${if (m.songs.size == 1) "song" else "songs"}", { pages.open(Page.Mine(m.id)) },
                 held = Held.OfList(m.name, "${m.songs.size} songs", m.songs.firstOrNull(), { pages.open(Page.Mine(m.id)) }, { m.songs })) { Mosaic(m.songs, m.name) }
+        }
+        if (!onlyLoved) items(smartAll, key = { "smart" + it.id }) { l ->
+            val picked = smartSongs(l)
+            ListTile(l.name, "smart · ${SmartLists.said(l)}", { pages.open(Page.Smart(l.id)) }) { Mosaic(picked, l.name) }
         }
         items(if (onlyLoved) lists.filter { it.id in withLoved } else lists, key = { it.id }) { pl ->
             ListTile(pl.name, "${pl.count} ${if (pl.count == 1) "song" else "songs"}", { pages.open(Page.Playlist(pl.id, pl.name)) },
