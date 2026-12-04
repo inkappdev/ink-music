@@ -4121,12 +4121,14 @@ private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, below: @Comp
 @Composable
 private fun Segments(words: List<String>, now: Int, choose: (Int) -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    // a few words share the pill's width; more slide
+    val few = words.size <= 3
     Row(Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape).border(1.dp, Ink.line, shape).padding(3.dp)
-        .horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        .then(if (few) Modifier else Modifier.horizontalScroll(rememberScrollState())), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         words.forEachIndexed { i, w ->
             val on = i == now
-            BasicText(w, style = pixel(13.sp, if (on) Ink.black else Ink.mid), maxLines = 1,
-                modifier = Modifier.clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
+            BasicText(w, style = pixel(13.sp, if (on) Ink.black else Ink.mid).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
+                modifier = (if (few) Modifier.weight(1f) else Modifier).clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { choose(i) }).padding(horizontal = 16.dp, vertical = 10.dp))
         }
     }
