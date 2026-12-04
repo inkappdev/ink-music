@@ -1,5 +1,6 @@
 package app.ink.music
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import android.content.Context
@@ -37,7 +38,7 @@ object Covers {
     // minute on (2026-11-09: marked as none, The Marías' Clueless stayed ink's sleeve till the app was restarted)
     private val missed = java.util.concurrent.ConcurrentHashMap<String, Long>()
     // the server's asked a few at a time, as the computer does: an artist's page asked for all its records at once
-    private val asking = kotlinx.coroutines.sync.Semaphore(4)
+    private val asking = kotlinx.coroutines.sync.Semaphore(6)
     private val largest = java.util.concurrent.ConcurrentHashMap<String, Int>()   // a record whose picture is smaller than asked: as big as it gets
 
     fun kept(album: String): Cover? = kept.get(album)
@@ -146,6 +147,23 @@ object Covers {
         kotlinx.coroutines.flow.combine(Playback.now, Playback.queue) { n, q -> n?.index?.let { i -> listOfNotNull(q.getOrNull(i + 1)?.song, q.getOrNull(i - 1)?.song) } ?: emptyList() }
             .distinctUntilChanged { a, b -> a.map { it.albumId } == b.map { it.albumId } }
             .collectLatest { near -> near.filter { !it.station }.forEach { s -> runCatching { of(ctx, s, px) } } }
+    }
+
+    /**
+     * The library's server records, their covers read to the phone's disk in the background (on wifi, a few at a time,
+     * the newest first): scrolling the albums finds them there at once, not each asked of the server as it comes up
+     * (2026-12-04: a first scroll waited on Navidrome resizing each cover in turn).
+     */
+    suspend fun library(ctx: Context) {
+        val got = HashSet<String>()
+        Library.albums.collectLatest { all ->
+            if (Quality.metered(ctx)) return@collectLatest
+            val todo = all.mapNotNull { a -> a.songs.firstOrNull { it.server && it.art != null } }.filter { got.add(it.albumId) }
+            val gate = kotlinx.coroutines.sync.Semaphore(3)
+            kotlinx.coroutines.coroutineScope {
+                todo.forEach { s -> launch(Dispatchers.IO) { gate.withPermit { runCatching { keepOnDisk(ctx, s, 640) } } } }
+            }
+        }
     }
 
     /** A network picture fetched and kept on the phone only (read ahead: not held in memory, where it'd push out what's on screen). */

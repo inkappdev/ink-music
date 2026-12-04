@@ -229,6 +229,7 @@ open class Main : ComponentActivity() {
         setContent { TvFocus { Box(Modifier.fillMaxSize()) { App(); FlipLayer() } } }
         // the next song's cover (and the last's) ready before it plays (Covers.ahead)
         lifecycleScope.launch { Covers.ahead(this@Main) }
+        lifecycleScope.launch { Covers.library(this@Main) }
         // the genres opened most, their editors' songs read ahead (their pages open with them there)
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             Moods.kept(this@Main)
