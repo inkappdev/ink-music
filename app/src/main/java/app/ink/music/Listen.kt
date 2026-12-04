@@ -666,9 +666,9 @@ private fun ContinueHere(o: SyncPhone.Offer) {
         Column(Modifier.weight(1f)) {
             BasicText((if (o.playing) "playing on " else "on ") + o.from, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(o.song.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row {
-                Word("CONTINUE HERE", headline(14.sp), Modifier.padding(end = 18.dp), touch = 8.dp) { SyncPhone.take(o) }
-                Word("not now", pixel(12.sp, Ink.mid), touch = 8.dp) { SyncPhone.dismissed.value = o.at }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("CONTINUE HERE", filled = true) { SyncPhone.take(o) }
+                Chip("not now", false, act = true) { SyncPhone.dismissed.value = o.at }
             }
         }
     }
@@ -880,7 +880,7 @@ private fun KnowMeCard(shut: () -> Unit) {
             bringing = true; said = null
             Fresh.bringIn(ctx, name, brainz = where == "listenbrainz") { b -> bringing = false; if (b == null) said = "$where has no listening under that name" }
         }
-        Word("not now", pixel(13.sp, Ink.mid), touch = 8.dp) { runCatching { java.io.File(ctx.filesDir, "know-me-shut").writeText("") }; shut() }
+        Chip("not now", false, act = true) { runCatching { java.io.File(ctx.filesDir, "know-me-shut").writeText("") }; shut() }
     }
 }
 

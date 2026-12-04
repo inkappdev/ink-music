@@ -475,7 +475,7 @@ internal fun PickTile(s: Picks.Shown, pages: Pages, reason: String? = null, near
             // held: not for me, or send it (its page on inkhome.app, 2026-11-23)
             if (asking) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Chip("send", false, act = true) { asking = false; scope.launch { ShareCard.sendPick(ctx, s.pick.title, s.pick.artist, s.pick.record) } }
-                Word("not for me", pixel(12.sp, Ink.mid), touch = 6.dp) { asking = false; Fresh.notForMe(ctx, s.pick.artist, Fresh.key(s.pick)) }
+                Chip("not for me", false, act = true) { asking = false; Fresh.notForMe(ctx, s.pick.artist, Fresh.key(s.pick)) }
             }
             else (said ?: reason)?.let { BasicText(it, style = pixel(12.sp, if (said == null && near) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
@@ -701,10 +701,10 @@ private fun ArtistOfTheWeek(chart: List<IndieChart.Entry>, pages: Pages) {
             BasicText(it.head(), style = headline(18.sp).copy(lineHeight = 23.sp), maxLines = 5, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(if (onTv()) 26.dp else 8.dp)) {
             if (i.top.isNotEmpty()) Act("Play", filled = true, first = true) { Playback.play(i.top, 0) }
-            if (i.top.isNotEmpty()) Word("station", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.startRadio(i.top.first()) }
-            Word("their page", pixel(14.sp, Ink.mid), touch = 8.dp) { pages.open(Page.Artist(i.name)) }
+            if (i.top.isNotEmpty()) Act("Station") { Playback.startRadio(i.top.first()) }
+            Act("Their page") { pages.open(Page.Artist(i.name)) }
         }
     }
 }
@@ -934,7 +934,7 @@ fun MoodPage(m: TubeMood, pages: Pages) {
                 Spacer(Modifier.height(12.dp))
                 // finding the page's picks takes a moment: said meanwhile
                 var finding by remember(m.params) { mutableStateOf(false) }
-                Word(if (finding) "finding songs" else "start station", pixel(14.sp, if (finding) Ink.mid else Ink.ink), touch = 8.dp) {
+                Act(if (finding) "Finding songs" else "Start station", filled = !finding) {
                     if (!finding) scope.launch { finding = true; try { Moods.station(m, pickedSongs) } finally { finding = false } }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -1372,9 +1372,9 @@ private fun Headliner(name: String, played: Boolean, pages: Pages, modifier: Mod
                 BasicText(name.head(), style = headline(26.sp).copy(lineHeight = 26.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
                 info?.audience?.takeIf { it.isNotEmpty() }?.let { BasicText(it.lowercase().replace("monthly audience", "a month"), style = pixel(11.sp, Ink.mid)) }
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(if (onTv()) 18.dp else 8.dp)) {
                     info?.top?.takeIf { it.isNotEmpty() }?.let { top -> Act("Play", filled = true, first = true) { Playback.play(top, 0) } }
-                    Word("their page", pixel(13.sp, Ink.mid), touch = 8.dp, onClick = page)
+                    Act("Their page", onClick = page)
                 }
             }
         }

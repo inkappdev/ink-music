@@ -1283,8 +1283,8 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, card: Bool
         Spacer(Modifier.height(8.dp))
         if (!held) Box(Modifier.padding(horizontal = if (card) 4.dp else 0.dp).padding(bottom = if (card) 4.dp else 0.dp)) { UnderCover(a.title, said, pixel(12.sp, Ink.mid), gap = 3.dp) }
         else done?.let { BasicText(it, style = pixel(12.sp), modifier = Modifier.padding(vertical = 6.dp)) } ?: Column {
-            Word("play next", pixel(13.sp), touch = 6.dp) { Whole.next(a.songs); done = "playing next" }
-            Word("add to queue", pixel(13.sp), Modifier.padding(top = 4.dp), touch = 6.dp) { Whole.queue(a.songs); done = "queued" }
+            Chip("play next", false, act = true) { Whole.next(a.songs); done = "playing next" }
+            Chip("add to queue", false, Modifier.padding(top = 4.dp), act = true) { Whole.queue(a.songs); done = "queued" }
         }
     }
 }
@@ -1702,7 +1702,7 @@ internal fun KeepIt(name: String, found: List<Song>, pages: Pages, spotify: Stri
             made.containsKey(key) -> Column {
                 Row {
                     BasicText("made on $where", style = pixel(14.sp), modifier = Modifier.padding(end = 26.dp, top = 8.dp))
-                    made[key]?.let { page -> Word("open it", pixel(14.sp), touch = 8.dp) { pages.open(page) } }
+                    made[key]?.let { page -> Chip("open it", false, act = true) { pages.open(page) } }
                 }
                 // from Spotify, signed in: kept in step with it from now on (InStep), unless stopped
                 val target = when (val p = made[key]) { is Page.TubeList -> p.list.id; is Page.Playlist -> p.id; else -> null }

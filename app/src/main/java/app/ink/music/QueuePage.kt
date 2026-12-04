@@ -238,11 +238,11 @@ fun QueuePage(onClose: () -> Unit) {
                         // its record and its artist, the library's pages over the player let down (#4)
                         val song = q.song
                         val record = song?.let(::recordOf)
-                        if (record != null) { Spacer(Modifier.width(12.dp)); Word("record", pixel(13.sp, Ink.mid), touch = 10.dp) { options = null; Opening.asked.value = record } }
+                        if (record != null) { Spacer(Modifier.width(12.dp)); Chip("record", false, act = true) { options = null; Opening.asked.value = record } }
                         if (song != null && !song.station && !song.episode && song.artist.isNotBlank())
-                            { Spacer(Modifier.width(12.dp)); Word("artist", pixel(13.sp, Ink.mid), touch = 10.dp) { options = null; Opening.asked.value = Page.Artist(song.albumArtist.ifBlank { song.artist }) } }
+                            { Spacer(Modifier.width(12.dp)); Chip("artist", false, act = true) { options = null; Opening.asked.value = Page.Artist(song.albumArtist.ifBlank { song.artist }) } }
                         Spacer(Modifier.width(12.dp))
-                        Word("remove", pixel(13.sp), touch = 10.dp) { options = null; Playback.remove(i) }
+                        Chip("remove", false, act = true) { options = null; Playback.remove(i) }
                     } else if (i == playing) {
                         Spacer(Modifier.width(12.dp))
                         BasicText("playing", style = pixel(12.sp, Ink.mid))
