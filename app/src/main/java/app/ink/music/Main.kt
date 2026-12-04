@@ -3809,16 +3809,18 @@ internal fun ListTile(name: String, said: String, onClick: () -> Unit, heart: Bo
     // held: its options from the foot (Held), where it has them
     val tv = onTv()
     val haptic = LocalHapticFeedback.current
-    Column(Modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    // a raised card, as the albums': the art soft-cornered inside it, its words under
+    val card = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    Column(Modifier.clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(8.dp).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = if (held != null && !tv) ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.list(held) }) else null,
         onClick = felt(then = onClick))) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Ink.black)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).soft().background(Ink.black)) {
             art()
             // loved: ink's red heart in the corner (the one colour that isn't the art)
             if (heart) Box(Modifier.align(Alignment.TopStart).background(Ink.black).padding(7.dp)) { Sprite(HEART, HeartRed, 3.dp) }
         }
         Spacer(Modifier.height(8.dp))
-        UnderCover(name, said, pixel(12.sp, Ink.mid), gap = 3.dp)
+        Box(Modifier.padding(horizontal = 4.dp).padding(bottom = 4.dp)) { UnderCover(name, said, pixel(12.sp, Ink.mid), gap = 3.dp) }
     }
 }
 
@@ -3872,7 +3874,7 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
     val kept = remember(keptIds) { (keptIds.mapNotNull { Library.song(it) } + Offline.tubeSongs(ctx).filter { it.id in keptIds }).distinctBy { it.id } }
     LazyVerticalGrid(
         GridCells.Adaptive(150.dp), contentPadding = pad,
-        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "view") { ListsView() }
         if (FromSets.songs.value.isNotEmpty()) item(key = "fromSets") {
