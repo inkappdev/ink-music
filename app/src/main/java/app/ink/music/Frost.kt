@@ -59,25 +59,6 @@ fun Modifier.softEdge(state: HazeState, towardBottom: Boolean): Modifier {
     return this.onSizeChanged { height = it.height }.background(Ink.black).hazeBlur(HazeInput.Sources(state), style)
 }
 
-/**
- * What stands behind a floating card (the mini player, the bar): the page out of focus, as far as the soft edge reaches,
- * not a black rectangle (which showed as a hard line square beside the card's rounded corners, 2026-12-04). Black where
- * nothing blurs (less motion, a TV).
- */
-@Composable
-fun Modifier.softFill(state: HazeState, ramp: androidx.compose.ui.unit.Dp = 0.dp): Modifier {
-    if (Moves.less.collectAsState().value || Device.tv) return this.background(Ink.black)
-    // `ramp`: the first stretch of it comes in from sharp (the soft edge above the card), in one blur with the rest, so no seam shows where they meet
-    val px = with(androidx.compose.ui.platform.LocalDensity.current) { ramp.toPx() }
-    val style = remember(px) {
-        HazeBlurStyle {
-            blurRadius(EDGE); noiseFactor(0f)
-            if (px > 0f) progressive(HazeProgressive.verticalGradient(easing = FEATHER, startY = 0f, startIntensity = 0f, endY = px, endIntensity = 1f))
-        }
-    }
-    return this.background(Ink.black).hazeBlur(HazeInput.Sources(state), style)
-}
-
 /** The soft edge sideways: what slides along a row toward what stands at its end (the tabs, toward "find"). */
 @Composable
 fun Modifier.softEdgeEnd(state: HazeState): Modifier {

@@ -3667,7 +3667,8 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
         if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
     Column(Modifier.fillMaxWidth()) {
     val barBelow = TabBarState.mode
-    Box(Modifier.fillMaxWidth().softFill(frost, BAND).padding(start = 12.dp, end = 12.dp, top = BAND)) {
+    // no band behind it: the page scrolls on behind the floating card, which is solid (2026-12-04)
+    Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp)) {
         Column(
             Modifier.fillMaxWidth().pressScale().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
                 .clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)
