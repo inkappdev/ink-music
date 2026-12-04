@@ -72,7 +72,7 @@ object Moving {
     private val _artistVideo = MutableStateFlow(true)
     /** An artist's page opens on their moving photo (Apple Music's clip) where they have one, else their photo. */
     val artistVideo: StateFlow<Boolean> = _artistVideo
-    private val _artistDither = MutableStateFlow(true)
+    private val _artistDither = MutableStateFlow(false)
     /** An artist's photo and clip in the dither (the player's), or as they are. */
     val artistDither: StateFlow<Boolean> = _artistDither
     private val _artistGrain = MutableStateFlow(false)
@@ -102,7 +102,8 @@ object Moving {
         }
         // the artist page's lines, added 2026-11-09 (before: the photo, dithered)
         _artistVideo.value = said.getOrNull(3) != "artist photo"
-        _artistDither.value = said.getOrNull(4) != "artist as it is"
+        // as it is unless chosen (2026-12-04, the redesign; dithered before)
+        _artistDither.value = said.getOrNull(4) == "artist dithered"
         _artistGrain.value = said.getOrNull(4) == "artist grain"
         _artistXray.value = said.getOrNull(5) == "artist x-ray"
     }

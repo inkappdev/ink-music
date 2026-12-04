@@ -2,6 +2,7 @@ package app.ink.music
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
@@ -69,6 +70,7 @@ fun RadioPlace(pages: Pages, pad: PaddingValues, grid: LazyGridState) {
     var country by remember { mutableStateOf<RadioBrowser.Country?>(null) }
     var region by remember { mutableStateOf<String?>(null) }
     var order by remember { mutableStateOf(RadioBrowser.Order.PLAYED) }
+    var placesOpen by remember { mutableStateOf(false) }
     var pagesRead by remember(genre, country, region, order) { mutableIntStateOf(1) }
     val typed = Search.online(query)
     val searching = Search.enough(typed)
@@ -114,7 +116,8 @@ fun RadioPlace(pages: Pages, pad: PaddingValues, grid: LazyGridState) {
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }, key = "places") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!placesOpen && country == null) Word("in anywhere  +", pixel(13.sp, Ink.dim), touch = 8.dp) { placesOpen = true }
+                else LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     item { BasicText("in", style = pixel(13.sp, Ink.mid)) }
                     item { Word("anywhere", pixel(13.sp, if (country == null) Ink.ink else Ink.dim), touch = 8.dp) { country = null; region = null } }
                     items(places, key = { it.code }) { c ->
@@ -200,9 +203,14 @@ private fun KeepableStation(s: Song, on: Boolean, moving: Boolean, said: String,
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(Modifier.combinedClickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
         onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onKeep() }, onClick = onClick)) {
-        StationCover(s, Modifier.fillMaxWidth().aspectRatio(1f), moving = on && moving)
-        Spacer(Modifier.height(8.dp))
-        BasicText(s.title.uppercase(), style = headline(15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // a flat black square with a hairline (ink's, lit when it's on), the name in it; no rings (2026-12-04, the redesign)
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).background(Ink.black).border(1.dp, if (on) Ink.ink else Ink.line).padding(12.dp),
+            contentAlignment = Alignment.BottomStart,
+        ) {
+            BasicText(s.title.uppercase(), style = headline(15.sp), maxLines = 4, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(6.dp))
         BasicText(said.lowercase(), style = pixel(12.sp, if (on) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -229,72 +237,28 @@ private fun StationField(query: String) {
     }
 }
 
-/** The tower sending (in the colour of the station on), and under it what's on, or how many stations ink keeps; tune in anywhere. */
+/** RADIO, and under it what's on (or how many stations ink keeps); tune in anywhere (2026-12-04, the redesign: the tower is gone from this page). */
 @Composable
 private fun RadioHead(ours: List<Stations.Curated>) {
     val now by Playback.now.collectAsState()
     val station = now?.song?.takeIf { it.station }
-    val moving = station != null && now?.playing == true && !Moves.less.collectAsState().value
     Column {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(240.dp)) {
-            val density = LocalDensity.current.density
-            val w = (maxWidth.value / 3).toInt().coerceAtLeast(40); val h = 80
-            val dot = station?.let { StationSleeve.colorOf(it.id) } ?: QUIET
-            val frames by produceState<List<ImageBitmap>?>(null, w, h, moving, dot) {
-                value = withContext(Dispatchers.Default) {
-                    (0 until if (moving) RadioTower.FRAMES else 1).map {
-                        Bitmap.createBitmap(RadioTower.pixels(w, h, .5f, it, Ink.ink.toArgb(), dot), w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
-                    }
-                }
-            }
-            var frame by remember { mutableIntStateOf(0) }
-            LaunchedEffect(moving, frames) {
-                val count = frames?.size ?: return@LaunchedEffect
-                while (moving && count > 1) { delay(220); frame = (frame + 1) % count }
-            }
-            // three taps on the tower: lightning off its mast, and a station by chance (an easter egg)
-            var taps by remember { mutableIntStateOf(0) }
-            var lastTap by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-            var struck by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-            var flash by remember { mutableStateOf(false) }
-            val bolt by produceState<ImageBitmap?>(null, w, h, dot) {
-                value = withContext(Dispatchers.Default) { Bitmap.createBitmap(RadioTower.pixels(w, h, .5f, 0, Ink.ink.toArgb(), dot, bolts = true), w, h, Bitmap.Config.ARGB_8888).asImageBitmap() }
-            }
-            LaunchedEffect(struck) {
-                if (struck == 0L) return@LaunchedEffect
-                repeat(5) { flash = true; delay(90); flash = false; delay(70) }
-                ours.filter { it.song.id != station?.id }.randomOrNull()?.let { Playback.play(listOf(it.song), 0) }
-            }
-            val tower = Modifier.fillMaxSize().clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
-                val t = System.currentTimeMillis()
-                taps = if (t - lastTap < 500) taps + 1 else 1
-                lastTap = t
-                if (taps >= 3) { taps = 0; struck = t }
-            }
-            (if (flash) bolt else frames?.let { f -> f[frame % f.size] })?.let { Image(it, null, tower, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None) }
-        }
-        Spacer(Modifier.height(14.dp))
+        BasicText("RADIO", style = headline(40.sp).copy(lineHeight = 40.sp))
+        Spacer(Modifier.height(6.dp))
         if (station != null) {
-            BasicText(if (now?.playing == true) "ON THE AIR" else "TUNED TO", style = headline(14.sp, Ink.mid))
-            BasicText(station.title.uppercase(), style = headline(40.sp).copy(lineHeight = 40.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             val n = now
             val playing = n?.takeIf { it.title.isNotEmpty() && !it.title.equals(station.title, true) }?.let { listOf(it.title, it.artist).filter { s -> s.isNotEmpty() }.joinToString(" · ") }
+            BasicText(station.title.uppercase(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText((playing ?: station.artist).lowercase(), style = pixel(13.sp, Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
         } else {
-            BasicText("${ours.size} stations ink keeps, real djs from seattle to accra, and every genre's", style = pixel(13.sp, Ink.mid))
+            BasicText("${ours.size} stations ink keeps, and every genre's", style = pixel(13.sp, Ink.mid))
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Word("TUNE IN ANYWHERE", headline(20.sp), Modifier.padding(end = 24.dp), touch = 8.dp) {
+            Word("TUNE IN ANYWHERE", headline(16.sp), Modifier.padding(end = 24.dp), touch = 8.dp) {
                 ours.filter { it.song.id != station?.id }.randomOrNull()?.let { Playback.play(listOf(it.song), 0) }
             }
             if (station != null) Word(if (now?.playing == true) "pause" else "play", pixel(14.sp, Ink.mid), touch = 8.dp) { Playback.toggle() }
         }
     }
-}
-
-/** Ink at 55% over black, opaque: the tower's rings with no station on. */
-private val QUIET: Int = Ink.ink.toArgb().let { c ->
-    fun k(v: Int) = (v * .55f).toInt()
-    (255 shl 24) or (k(c shr 16 and 255) shl 16) or (k(c shr 8 and 255) shl 8) or k(c and 255)
 }

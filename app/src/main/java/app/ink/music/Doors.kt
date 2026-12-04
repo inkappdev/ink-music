@@ -57,6 +57,33 @@ fun Doors(pages: Pages) {
     }
 }
 
+/**
+ * The redesign's way in (2026-12-04): six hairline tiles, two across, the same size and shape, a word each, under the
+ * greeting. Loved, kept and your year are yours; charts, new and moods are YouTube Music's, left out without it.
+ */
+@Composable
+fun Shortcuts(pages: Pages) {
+    val tiles = listOfNotNull(
+        "LOVED" to { pages.open(Page.Loved) }, "KEPT" to { pages.open(Page.Kept) }, "YOUR YEAR" to { pages.open(Page.Year) },
+        ("CHARTS" to { pages.open(Page.ChartsAll) }).takeIf { YouTubeMusic.available },
+        ("NEW" to { pages.open(Page.NewReleases) }).takeIf { YouTubeMusic.available },
+        ("MOODS" to { pages.open(Page.AllMoods) }).takeIf { YouTubeMusic.available },
+    )
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        tiles.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { (word, open) ->
+                    Box(Modifier.weight(1f).height(56.dp).border(1.dp, Ink.line)
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = open)).padding(12.dp)) {
+                        BasicText(word, style = headline(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart))
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
 @Composable
 private fun Door(name: String, sprite: List<String>, modifier: Modifier, onClick: () -> Unit) {
     Box(modifier.height(72.dp).border(1.dp, Ink.line)

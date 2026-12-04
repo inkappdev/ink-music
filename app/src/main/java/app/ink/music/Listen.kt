@@ -311,6 +311,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     }
     // the shelves' order for this visit (held: a shelf doesn't move under your thumb)
     val order = remember(Listen.visit) { Fresh.order(LISTEN_SHELVES) }
+    var allShelves by remember { mutableStateOf(false) }
     // one of each on the page (Unique): the shelves in the order shown, each a record only once, the higher shelf
     // keeping it; on a shelf, an artist never twice in a row
     val one = remember(order, fromYoursNow, forYou, recentSongs, tubeRecent, onRepeat, forgotten, indie, records, tubeRecords, newest, yours, fresh, uploads) {
@@ -479,6 +480,8 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
                 Cog { pages.open(Page.Settings) }
             }
         }}
+        // six tiles, the same size, right under the greeting (the redesign, 2026-12-04; they were three ways in below)
+        if (!Device.tv && !JustYours.on) item(key = "doors") { Column(Modifier.cascade(1)) { Shortcuts(pages) } }
         // a newer ink music (the full build: GitHub's), first after the greeting
         update?.let { u -> item(key = "update") { Column(Modifier.cascade(1)) { UpdateCard(u) } } }
         // a year in (or two...): your first song here, on the day (an easter egg)
@@ -495,13 +498,16 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         // your frequency: one endless station made from you, steered as it plays (#16)
         if (!Device.tv) item(key = "frequency") { Column(Modifier.cascade(1)) { FrequencyCard() } }
         // three ways in, small: charts, new releases, moods & genres (2026-11-17, Bronson)
-        if (!Device.tv && !JustYours.on) item(key = "doors") { Column(Modifier.cascade(1)) { Doors(pages) } }
         // the shelves, in the moment's order (Fresh.order): each shown, and its taps counted, so the unopened sink
-        order.forEachIndexed { i, k ->
-            // just your music: only the shelves made of yours
-            if (JustYours.on && k !in JUST_YOURS_SHELVES) return@forEachIndexed
+        // four shelves, the rest behind "more shelves" (the redesign, 2026-12-04: fewer on the page at first)
+        val shelves = order.filter { k -> (!JustYours.on || k in JUST_YOURS_SHELVES) && sections[k] != null }
+        shelves.forEachIndexed { i, k ->
+            if (i >= 4 && !allShelves) return@forEachIndexed
             val body = sections[k] ?: return@forEachIndexed
             item(key = k) { Column(Modifier.cascade(2 + i).moving(this).shelf(k)) { ShelfShown(k); body() } }
+        }
+        if (shelves.size > 4 && !allShelves) item(key = "more-shelves") {
+            Word("MORE SHELVES", headline(16.sp), Modifier.padding(horizontal = 20.dp, vertical = 10.dp), touch = 8.dp) { allShelves = true }
         }
     }
     }

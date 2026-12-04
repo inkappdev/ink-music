@@ -36,11 +36,11 @@ enum class Look(val word: String, val alpha: Float, val crisp: Boolean) {
 }
 
 object Looks {
-    private val _on = MutableStateFlow(Look.BLUR)
+    private val _on = MutableStateFlow(Look.AS_IS)
     val on: StateFlow<Look> = _on
 
     private fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
-    fun start(c: Context) { _on.value = Look.entries.firstOrNull { it.name == prefs(c).getString("art", null) } ?: Look.BLUR }
+    fun start(c: Context) { _on.value = Look.entries.firstOrNull { it.name == prefs(c).getString("art", null) } ?: Look.AS_IS }
     fun set(c: Context, look: Look) {
         _on.value = look
         prefs(c).edit().putString("art", look.name).apply()
@@ -202,12 +202,12 @@ internal fun boxBlur(px: IntArray, n: Int, r: Int, rows: Boolean) {
  * moving, or still where they are (settings, the look; 2026-10-30). Kept beside the look's own choice.
  */
 /** How mixes and lists are drawn from their covers (settings, the look, COVERS): the dither, tiles or grain. */
-// tiles unless chosen otherwise (2026-11-15, Bronson: tiles the default)
+// as it is unless chosen otherwise (2026-12-04, the redesign: no effect till someone picks one; x-ray before)
 object CoverPrint {
-    private val _on = MutableStateFlow(Print.XRAY)
+    private val _on = MutableStateFlow(Print.CLEAR)
     val on: StateFlow<Print> = _on
     private fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
-    fun start(c: Context) { _on.value = Print.entries.firstOrNull { it.name == prefs(c).getString("print", null) } ?: Print.XRAY }
+    fun start(c: Context) { _on.value = Print.entries.firstOrNull { it.name == prefs(c).getString("print", null) } ?: Print.CLEAR }
     fun set(c: Context, print: Print) { _on.value = print; prefs(c).edit().putString("print", print.name).apply() }
 }
 
