@@ -1766,19 +1766,11 @@ private fun PlaylistPage(id: String, name: String, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> ListPageBody(frost, top, list, head = { Column(Modifier.cascade(0)) {
             ListTitle(name)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             val all = songs
-            BasicText(
-                if (all == null) "reading it" else listOfNotNull("${all.size} ${if (all.size == 1) "song" else "songs"}",
-                    all.sumOf { it.duration }.takeIf { it > 0 }?.let { "${it / 60_000} min" }).joinToString("   "),
-                style = pixel(12.sp, Ink.mid),
-            )
-            Spacer(Modifier.height(16.dp))
-            if (!all.isNullOrEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(all, 0, from = "server:$id" to name) }
-                Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all.shuffled(), 0, from = "server:$id" to name) }
-                MixWord(name, all, Modifier.padding(end = 26.dp))
-            }
+            ListFacts(all?.size, all?.sumOf { it.duration } ?: 0L)
+            Spacer(Modifier.height(12.dp))
+            if (!all.isNullOrEmpty()) ListActions(all, name, "server:$id" to name)
             MixProgress(name)
             if (!all.isNullOrEmpty() || mine) MoreWords {
                 if (!all.isNullOrEmpty()) FlowRow { CoversWord(Modifier.padding(end = 26.dp), size = 12.sp); KeepOffline(all, 12.sp) }
@@ -2141,12 +2133,56 @@ internal fun ListTitle(name: String, face: Song? = null, dither: Boolean = true)
     } else BasicText(name.head(), style = headline(if (Device.tv) 30.sp else 36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
 
+/** A list's facts: its count in dots, then its running time and where it's from. */
+@Composable
+internal fun ListFacts(count: Int?, ms: Long, source: String = "") {
+    if (count == null) { BasicText("reading it" + if (source.isNotEmpty()) " from $source" else "", style = pixel(12.sp, Ink.mid)); return }
+    Row(verticalAlignment = Alignment.Bottom) {
+        BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 48.sp, color = Ink.ink, lineHeight = 46.sp))
+        BasicText(if (count == 1) "song" else "songs", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 6.dp))
+        val said = listOfNotNull(ms.takeIf { it > 0 }?.let { if (it >= 3_600_000) "${it / 3_600_000} h ${it / 60_000 % 60} min" else "${it / 60_000} min" }, source.takeIf { it.isNotEmpty() }).joinToString("  ·  ")
+        if (said.isNotEmpty()) BasicText("  ·  $said", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 6.dp))
+    }
+}
+
+/** A list's three things to do: play (the one filled pill), shuffle (a hairline) and mix; words on a TV, where the remote focuses them. */
+@Composable
+internal fun ListActions(all: List<Song>, name: String, from: Pair<String, String>) {
+    if (onTv()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(all, 0, from = from) }
+            Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all.shuffled(), 0, from = from) }
+            MixWord(name, all, Modifier.padding(end = 26.dp))
+        }
+        return
+    }
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText("play", style = pixel(14.sp, Ink.black), modifier = Modifier.weight(1f).clip(pill).background(Ink.ink)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Playback.play(all, 0, from = from) })
+            .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+        BasicText("shuffle", style = pixel(14.sp, Ink.mid), modifier = Modifier.weight(1f).clip(pill).border(1.dp, Ink.line, pill)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Playback.play(all.shuffled(), 0, from = from) })
+            .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+        MixWord(name, all)
+    }
+}
+
 /** The words a list page keeps out of the way (keep offline, covers, hide...): one small word that unfolds them. */
 @Composable
 internal fun MoreWords(content: @Composable () -> Unit) {
     var more by remember { mutableStateOf(false) }
-    Word(if (more) "less" else "more", pixel(12.sp, Ink.mid), Modifier.padding(top = 4.dp), touch = 8.dp) { more = !more }
-    if (more) { Spacer(Modifier.height(6.dp)); content() }
+    if (onTv()) {
+        Word(if (more) "less" else "more", pixel(12.sp, Ink.mid), Modifier.padding(top = 4.dp), touch = 8.dp) { more = !more }
+        if (more) { Spacer(Modifier.height(6.dp)); content() }
+        return
+    }
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val card = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    Spacer(Modifier.height(8.dp))
+    BasicText(if (more) "less" else "more", style = pixel(13.sp, Ink.mid), modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill)
+        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { more = !more }).padding(horizontal = 16.dp, vertical = 10.dp))
+    if (more) Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(14.dp)) { content() }
 }
 
 /** A heading over a TV page's list, at the list's own left. */
@@ -3153,22 +3189,14 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> ListPageBody(frost, top, list, head = { Column(Modifier.cascade(0)) {
             ListTitle(pl.name, pl.art?.let { art -> remember(pl.id) { tubeFace(TubeAlbum("https://music.youtube.com/playlist?list=${pl.id}", pl.name, "", art)) } })
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             val all = songs
-            BasicText(
-                if (all == null) "reading it from youtube music" else listOfNotNull("${all.size} ${if (all.size == 1) "song" else "songs"}",
-                    all.sumOf { it.duration }.takeIf { it > 0 }?.let { "${it / 60_000} min" }, "youtube music").joinToString("   "),
-                style = pixel(12.sp, Ink.mid),
-            )
-            Spacer(Modifier.height(16.dp))
+            ListFacts(all?.size, all?.sumOf { it.duration } ?: 0L, "youtube music")
+            Spacer(Modifier.height(12.dp))
             // what it's for in one row; keeping it on the phone its own line (its count grows there); how it's shown and
             // whether it's here at all, small, under (they had wrapped into one ragged block, 2026-11-25)
             // centered: mix's drop-down word stands a little taller than a plain one, and sat low beside them
-            if (!all.isNullOrEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(all, 0, from = "tube:${pl.id}" to pl.name) }
-                Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(all.shuffled(), 0, from = "tube:${pl.id}" to pl.name) }
-                MixWord(pl.name, all)
-            }
+            if (!all.isNullOrEmpty()) ListActions(all, pl.name, "tube:${pl.id}" to pl.name)
             MixProgress(pl.name)
             // hide: out of ink music's lists and find, YouTube untouched (#1: "delete" alone read as that, and wasn't).
             // Yours (not a mix, not someone else's) can also be deleted from YouTube itself: said so, then "delete it

@@ -1,5 +1,11 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -284,28 +290,32 @@ fun MinePage(id: String, pages: Pages) {
                     modifier = Modifier.fillMaxWidth().focusRequester(focus))
                 Word("done", pixel(14.sp), Modifier.padding(top = 6.dp), touch = 8.dp) { done() }
             } else BasicText(m.name.head(), style = headline(if (Device.tv) 30.sp else 44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(8.dp))
-            BasicText(
-                listOfNotNull("${songs.size} ${if (songs.size == 1) "song" else "songs"}", songs.sumOf { it.duration }.takeIf { it > 0 }?.let { "${it / 60_000} min" },
-                    "on this ${Device.word}").joinToString("   "),
-                style = pixel(12.sp, Ink.mid),
-            )
-            Spacer(Modifier.height(16.dp))
-            if (songs.isNotEmpty()) FlowRow {
-                Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(songs, 0, from = "mine:$id" to m.name) }
-                Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(songs.shuffled(), 0, from = "mine:$id" to m.name) }
-                MixWord(m.name, songs, Modifier.padding(end = 26.dp))
-                CoversWord(Modifier.padding(end = 26.dp))
-                KeepOffline(songs)
-            }
+            Spacer(Modifier.height(10.dp))
+            ListFacts(songs.size, songs.sumOf { it.duration }, "on this ${Device.word}")
+            Spacer(Modifier.height(12.dp))
+            if (songs.isNotEmpty()) ListActions(songs, m.name, "mine:$id" to m.name)
             MixProgress(m.name)
-            FlowRow(Modifier.padding(top = 10.dp)) {
-                Word("rename", pixel(12.sp, Ink.mid), Modifier.padding(end = 22.dp), touch = 8.dp) { renaming = true }
-                if (songs.size > 1) Word(if (ordering) "done ordering" else "order", pixel(12.sp, if (ordering) Ink.ink else Ink.mid), Modifier.padding(end = 22.dp), touch = 8.dp) { ordering = !ordering }
-                // deleting asks once more: the word says so, lit, for a moment
-                Word(if (sure) "delete it" else "delete", pixel(12.sp, if (sure) Ink.ink else Ink.mid), touch = 8.dp) {
-                    if (!sure) sure = true else { pages.back(); MyLists.delete(id) }
+            if (onTv()) {
+                if (songs.isNotEmpty()) FlowRow(Modifier.padding(top = 10.dp)) { CoversWord(Modifier.padding(end = 26.dp)); KeepOffline(songs) }
+                FlowRow(Modifier.padding(top = 10.dp)) {
+                    Word("rename", pixel(12.sp, Ink.mid), Modifier.padding(end = 22.dp), touch = 8.dp) { renaming = true }
+                    if (songs.size > 1) Word(if (ordering) "done ordering" else "order", pixel(12.sp, if (ordering) Ink.ink else Ink.mid), Modifier.padding(end = 22.dp), touch = 8.dp) { ordering = !ordering }
+                    Word(if (sure) "delete it" else "delete", pixel(12.sp, if (sure) Ink.ink else Ink.mid), touch = 8.dp) {
+                        if (!sure) sure = true else { pages.back(); MyLists.delete(id) }
+                    }
                 }
+            } else {
+                // what to do to the list, as pills; delete asks once more (lit for a moment)
+                val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                @Composable fun Small(text: String, lit: Boolean = false, go: () -> Unit) = BasicText(text, style = pixel(13.sp, if (lit) Ink.ink else Ink.mid),
+                    modifier = Modifier.clip(pill).background(if (lit) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = go)).padding(horizontal = 16.dp, vertical = 10.dp))
+                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Small("rename") { renaming = true }
+                    if (songs.size > 1) Small(if (ordering) "done ordering" else "order", ordering) { ordering = !ordering }
+                    Small(if (sure) "delete it" else "delete", sure) { if (!sure) sure = true else { pages.back(); MyLists.delete(id) } }
+                }
+                if (songs.isNotEmpty()) MoreWords { FlowRow { CoversWord(Modifier.padding(end = 26.dp), size = 12.sp); KeepOffline(songs, 12.sp) } }
             }
             if (songs.isEmpty()) BasicText("hold any song, then add to playlist, and it's in here", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp))
             if (ordering) BasicText("hold a song and carry it to its place", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp))
