@@ -21,7 +21,15 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -49,10 +57,10 @@ import androidx.compose.ui.unit.sp
  * A made-for-you mix as a little program window (the soft look, 2026-12-04, Bronson's pick of three): a title bar in
  * the lead cover's colour with the mix's file name, the cover dithered to that one colour on black, the first songs
  * listed like a directory and a row of blocks for how long the mix is. Sharp-edged pixels in a soft frame; the colour
- * is the art's.
+ * is the art's. The file name types itself out once; a tap (`glitch` counting up) tears the print into bands that slide home.
  */
 @Composable
-fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier) {
+fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier, glitch: Int = 0) {
     // the first song whose cover has a picture (one with none is a name on grey); the first, till one is found
     val lead by produceState(mix.songs.firstOrNull(), mix) {
         repeat(40) {
@@ -90,9 +98,14 @@ fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier) {
         }
     }
     val develop by animateFloatAsState(if (print != null) 1f else 0f, tween(if (still) 0 else 900, easing = Motion.expo), label = "dev")
+    val name = mix.title.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_') + ".mix"
+    val typed = remember(name) { Animatable(if (still) name.length.toFloat() else 0f) }
+    LaunchedEffect(name) { if (!still) typed.animateTo(name.length.toFloat(), tween(name.length * 45, easing = LinearEasing)) }
+    val tear = remember { Animatable(0f) }
+    LaunchedEffect(glitch) { if (glitch > 0 && !still) { tear.snapTo(1f); tear.animateTo(0f, tween(340, easing = LinearEasing)) } }
     Column(modifier.aspectRatio(1f).clip(frame).background(Ink.black).border(1.5.dp, ink, frame)) {
         Row(Modifier.fillMaxWidth().background(ink).padding(horizontal = 7.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            BasicText(mix.title.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_') + ".mix", style = pixel(12.sp, Color.Black), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            BasicText(name.take(typed.value.toInt()) + if (typed.value < name.length && on) "_" else "", style = pixel(12.sp, Color.Black), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).offset { IntOffset((tear.value * 7f * (if (glitch % 2 == 0) 1 else -1)).toInt(), 0) })
             // the window's three buttons: two hollow, the last filled
             Row(Modifier.padding(start = 6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 repeat(3) { Box(Modifier.size(7.dp).then(if (it == 2) Modifier.background(Color.Black) else Modifier.border(1.dp, Color.Black))) }
@@ -102,7 +115,15 @@ fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier) {
             print?.let { p ->
                 Canvas(Modifier.fillMaxSize()) {
                     val y = size.height * develop
-                    clipRect(0f, 0f, size.width, y) { drawImage(p, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.None) }
+                    if (tear.value > 0f) {
+                        // torn: eight bands, each thrown sideways by a random amount that settles to nothing
+                        val rnd = kotlin.random.Random(glitch); val bands = 8; val rows = p.height / bands; val bh = size.height / bands
+                        for (b in 0 until bands) {
+                            val dx = ((rnd.nextFloat() - .5f) * 2f * size.width * .22f * tear.value).toInt()
+                            drawImage(p, srcOffset = IntOffset(0, b * rows), srcSize = IntSize(p.width, rows), dstOffset = IntOffset(dx, (b * bh).toInt()), dstSize = IntSize(size.width.toInt(), bh.toInt() + 1), filterQuality = FilterQuality.None)
+                            if (b % 3 == 1) drawRect(ink.copy(alpha = .4f * tear.value), Offset(0f, b * bh), Size(size.width, bh))
+                        }
+                    } else clipRect(0f, 0f, size.width, y) { drawImage(p, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.None) }
                     if (develop < 1f) drawRect(ink, Offset(0f, (y - 1.dp.toPx()).coerceAtLeast(0f)), Size(size.width, 2.dp.toPx()))
                     // scan lines over it, and a corner tick at each end of the window
                     var l = 0f; while (l < size.height) { drawRect(Color.Black.copy(alpha = .38f), Offset(0f, l), Size(size.width, 1.dp.toPx())); l += 3.dp.toPx() }
@@ -112,7 +133,11 @@ fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             mix.songs.take(2).forEachIndexed { i, s -> BasicText("0${i + 1} ${s.title.lowercase()}", style = pixel(12.sp, ink), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText("+${(mix.songs.size - 2).coerceAtLeast(0)} more", style = pixel(12.sp, ink.copy(alpha = .6f)), maxLines = 1)
+                // a play triangle, drawn (the font has none), then the word
+                Box(Modifier.padding(end = 5.dp).size(8.dp, 9.dp).drawBehind {
+                    drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, size.height / 2f); lineTo(0f, size.height); close() }, ink)
+                })
+                BasicText("play", style = pixel(12.sp, ink), maxLines = 1)
                 Box(Modifier.padding(start = 4.dp).size(6.dp, 10.dp).background(if (on) ink else Color.Transparent))
             }
         }

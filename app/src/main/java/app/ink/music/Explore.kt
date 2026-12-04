@@ -995,8 +995,9 @@ fun MadeForYouShelf() {
     Label("made for you")
     Shelf(mixes) { m ->
         LaunchedEffect(m.key) { if (Fresh.ready) Fresh.seen.shown("mix:${m.key}") }
-        Column(Modifier.width(150.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Fresh.tapped("mix:${m.key}"); Playback.play(m.songs, 0) })) {
-            TerminalCover(m)
+        var tore by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        Column(Modifier.width(150.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { tore++; Fresh.tapped("mix:${m.key}"); Playback.play(m.songs, 0) })) {
+            TerminalCover(m, glitch = tore)
             Spacer(Modifier.height(8.dp))
             // the name is the window's; under it, when it changes
             BasicText(m.fresh.ifEmpty { "${m.songs.size} songs" }, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
