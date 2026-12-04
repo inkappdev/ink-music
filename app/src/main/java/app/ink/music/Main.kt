@@ -1475,7 +1475,7 @@ private fun RecordPage(id: String, pages: Pages, tube: TubeAlbum? = null) {
             }
             if (side != null) { CoverOf(a.songs.first(), a.title, Modifier.size(side)); Spacer(Modifier.height(18.dp)); words(28.sp) }
             else Row(verticalAlignment = Alignment.CenterVertically) {
-                CoverOf(a.songs.first(), a.title, Modifier.size(128.dp))
+                CoverOf(a.songs.first(), a.title, Modifier.size(96.dp))
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) { words(26.sp) }
             }
@@ -2170,7 +2170,7 @@ internal fun ListTitle(name: String, face: Song? = null, dither: Boolean = true)
         // a small cover at the left, the name at its right and down at its foot (2026-12-03, Bronson: the full-width cover
         // was too much for a list; the name never goes over a cover, which often carries its own title)
         Row(verticalAlignment = Alignment.Bottom) {
-            val side = if (Device.tv) 168.dp else 128.dp
+            val side = if (Device.tv) 168.dp else 96.dp
             Box(Modifier.size(side)) {
                 // a playlist in the print chosen for lists, a record as it is
                 if (dither) Covered(face, Modifier.fillMaxSize(), px = 600) else CoverOf(face, name, Modifier.fillMaxSize(), px = 600)
