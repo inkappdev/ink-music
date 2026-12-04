@@ -17,6 +17,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
@@ -301,8 +303,10 @@ fun SinceYouWereHere(since: Long?, lines: List<NewLine>) {
         .then(if (less) Modifier else Modifier.animateContentSize(tween(Motion.ENTER, easing = Motion.expo)))) {
         BasicText((since?.let { Moment.since(it) } ?: "new today").head(), style = headline(22.sp), modifier = Modifier.coming(0, "head"))
         lines.take(4).forEachIndexed { i, l ->
-            Row(Modifier.fillMaxWidth().coming(i + 1, l.key).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Fresh.tapped(l.key); l.go() })
-                .padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).coming(i + 1, l.key).pressScale()
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Ink.raised)
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Fresh.tapped(l.key); l.go() })
+                .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
                 BasicText("+", style = pixel(14.sp), modifier = Modifier.width(22.dp))
                 Column(Modifier.weight(1f)) {
                     BasicText(l.title.head(), style = headline(17.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)

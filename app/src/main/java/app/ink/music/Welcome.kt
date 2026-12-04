@@ -221,7 +221,7 @@ private fun Hello(onNext: () -> Unit) {
             Spacer(Modifier.height(22.dp))
             BasicText("designed around the music you love", style = pixel(13.sp, Ink.mid))
             Spacer(Modifier.height(30.dp))
-            Word("BEGIN", headline(56.sp), touch = 12.dp, onClick = onNext)
+            Pill("Begin", filled = true, onClick = onNext)
         }
     }
 }
@@ -355,7 +355,7 @@ private fun Sources(onAllowed: () -> Unit, onNext: () -> Unit) {
             }
             Source("radio", "thousands of stations, every kind of music", true) {}
             Spacer(Modifier.height(30.dp))
-            Word("NEXT", headline(56.sp), touch = 12.dp, onClick = onNext)
+            Pill("Next", filled = true, onClick = onNext)
         }
     }
 }
@@ -386,17 +386,17 @@ private fun KnowMe(onNext: () -> Unit) {
         BasicText("your listening on last.fm or listenbrainz, brought in by your name, so ink music knows you from today. " +
             "nothing's sent there, and no password", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(26.dp))
-        Row {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (w in listOf("last.fm", "listenbrainz"))
-                Word(w.head(), headline(30.sp, if (where == w) Ink.ink else Ink.dim), Modifier.padding(end = 24.dp), touch = 8.dp) { where = w }
+                Chip(w, where == w) { where = w }
         }
         Spacer(Modifier.height(18.dp))
         Field("your $where name", name, { name = it }, "", androidx.compose.ui.text.input.KeyboardType.Text)
         said?.let { BasicText(it, style = pixel(12.sp, Ink.ink)); Spacer(Modifier.height(10.dp)) }
         Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Word("skip", pixel(13.sp, Ink.mid), Modifier.padding(end = 28.dp), touch = 10.dp, onClick = onNext)
-            Word(if (bringing) "BRINGING IT IN" else "BRING IT IN", headline(40.sp, if (name.isBlank() || bringing) Ink.dim else Ink.ink), touch = 10.dp) { go() }
+            Chip("skip", false, Modifier.padding(end = 12.dp), act = true, onClick = onNext)
+            Pill(if (bringing) "Bringing it in" else "Bring it in", filled = !(name.isBlank() || bringing), off = name.isBlank() || bringing) { go() }
         }
     }
 }
@@ -503,9 +503,9 @@ fun ArtistPicker(title: String, skip: Boolean, onDone: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicText(if (picked.isEmpty()) "pick a few" else "${picked.size} picked", style = pixel(12.sp, Ink.mid), modifier = Modifier.weight(1f))
-            if (skip) Word("skip", pixel(13.sp, Ink.mid), Modifier.padding(end = 24.dp), touch = 10.dp, onClick = onDone)
-            Word("DONE", headline(40.sp, if (picked.isEmpty()) Ink.dim else Ink.ink), touch = 10.dp) {
-                if (picked.isEmpty() && !skip) return@Word
+            if (skip) Chip("skip", false, Modifier.padding(end = 12.dp), act = true, onClick = onDone)
+            Pill("Done", filled = picked.isNotEmpty(), off = picked.isEmpty()) {
+                if (picked.isEmpty() && !skip) return@Pill
                 scope.launch {
                     val faces = withContext(Dispatchers.IO) { picked.map { n -> Seeds.Artist(n, YouTubeMusic.artist(n)?.face, Seeds.artists.value.firstOrNull { it.name == n }?.hit) } }
                     Seeds.setArtists(faces)
@@ -539,14 +539,14 @@ private fun GenrePicker(onDone: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         BasicText("radio for these comes first", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(24.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Stations.genres.forEach { (word, _) ->
                 val on = word in picked
-                Word(word.head(), headline(30.sp, if (on) Ink.ink else Ink.dim), touch = 6.dp) { if (on) picked.remove(word) else picked.add(word) }
+                Chip(word.lowercase(), on) { if (on) picked.remove(word) else picked.add(word) }
             }
         }
         Spacer(Modifier.weight(1f))
-        Word("DONE", headline(56.sp), touch = 12.dp) { Seeds.setGenres(picked.toList()); onDone() }
+        Pill("Done", filled = true) { Seeds.setGenres(picked.toList()); onDone() }
     }
 }
 

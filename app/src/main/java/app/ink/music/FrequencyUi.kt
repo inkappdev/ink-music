@@ -170,18 +170,9 @@ fun FrequencyCard() {
             Modifier.padding(top = 20.dp), touch = 8.dp) {
             if (!starting) { if (!on) YourFrequency.start(ctx) else Playback.toggle() }
         }
-        // play: Nothing's pill in DOT MATRIX, the one round button here
-        else Row(Modifier.padding(top = 24.dp).border(1.dp, if (starting) Ink.dim else Ink.ink, RoundedCornerShape(50))
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt {
-                if (starting) return@felt
-                if (!on) YourFrequency.start(ctx) else Playback.toggle()
-            }).padding(horizontal = 26.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(10.dp, 12.dp)) {
-                if (playing) { drawRect(Ink.ink, size = androidx.compose.ui.geometry.Size(size.width * .35f, size.height)); drawRect(Ink.ink, Offset(size.width * .65f, 0f), androidx.compose.ui.geometry.Size(size.width * .35f, size.height)) }
-                else drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, size.height / 2); lineTo(0f, size.height); close() }, if (starting) Ink.dim else Ink.ink)
-            }
-            Spacer(Modifier.width(10.dp))
-            BasicText(when { starting -> "FINDING"; playing -> "PAUSE"; else -> "PLAY" }, style = label(if (starting) Ink.dim else Ink.ink).copy(fontSize = 13.sp, letterSpacing = .1.em))
+        // play: the page's one thing, a filled pill
+        else Pill(when { starting -> "Finding"; playing -> "Pause"; else -> "Play" }, Modifier.padding(top = 24.dp), filled = !starting, off = starting) {
+            if (!starting) { if (!on) YourFrequency.start(ctx) else Playback.toggle() }
         }
     }
 }

@@ -328,8 +328,8 @@ fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, o
 fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean = false, onClick: () -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
     BasicText(text, maxLines = 1, style = pixel(14.sp, if (lit) Ink.ink else if (act) Ink.mid else Ink.dim),
-        modifier = modifier.clip(shape).border(1.dp, if (lit) Ink.mid else Ink.line, shape)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 8.dp))
+        modifier = modifier.pressScale().clip(shape).border(1.dp, if (lit) Ink.mid else Ink.line, shape)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 11.dp))
 }
 
 /**

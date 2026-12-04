@@ -3479,7 +3479,7 @@ internal fun NewPlaylist(song: Song?, focused: Boolean = false, make: suspend (S
 
 /** A row of a list as a raised, rounded card (the soft look): the whole of it one press. */
 @Composable
-internal fun Modifier.card(onClick: () -> Unit): Modifier = this.fillMaxWidth().padding(vertical = 4.dp)
+internal fun Modifier.card(onClick: () -> Unit): Modifier = this.fillMaxWidth().padding(vertical = 4.dp).pressScale()
     .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Ink.raised)
     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 16.dp, vertical = 12.dp)
 

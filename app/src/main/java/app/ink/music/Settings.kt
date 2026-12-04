@@ -605,7 +605,7 @@ private fun SettingsIndex(pages: Pages) {
     val soft = remember { !java.io.File(ctx.filesDir, "soft-off").exists() }
     @Composable
     fun Entry(word: String, said: String, part: String, order: Int) {
-        Column(Modifier.fillMaxWidth().cascade(order).then(if (order == 1) Modifier.tvFirst() else Modifier).padding(vertical = 5.dp)
+        Column(Modifier.fillMaxWidth().cascade(order).then(if (order == 1) Modifier.tvFirst() else Modifier).padding(vertical = 5.dp).pressScale()
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(Ink.raised)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SettingsPart(part)) }).padding(horizontal = 18.dp, vertical = 16.dp)) {
             // the word itself carries on into its page, as its title
