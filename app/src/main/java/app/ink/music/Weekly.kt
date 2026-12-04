@@ -76,7 +76,7 @@ object Weekly {
             Raw(w.getInt("week"), w.optString("date"), w.optString("title"), w.optString("note"), (0 until s.length()).map { s.getJSONObject(it) }.map {
                 Pick(it.getString("title"), it.getString("artist"), it.optString("album"), it.optInt("seconds"), it.optString("video"), it.optString("art").ifEmpty { null })
             }, w.optString("look"), w.optJSONArray("sides")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(), w.optString("label"))
-        }.sortedByDescending { it.week }
+        }.filter { it.look != "tape" }.sortedByDescending { it.week }   // the GTA mix special taken down (2026-12-04), whatever a copy still carries
     }
 
     /** A song YouTube Music plays (the full build only), its own cover. */
