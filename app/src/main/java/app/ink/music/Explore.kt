@@ -996,12 +996,10 @@ fun MadeForYouShelf() {
     Shelf(mixes) { m ->
         LaunchedEffect(m.key) { if (Fresh.ready) Fresh.seen.shown("mix:${m.key}") }
         Column(Modifier.width(150.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Fresh.tapped("mix:${m.key}"); Playback.play(m.songs, 0) })) {
-            val four = remember(m) { m.songs.distinctBy { it.albumId }.take(4) }
-            Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                four.chunked(2).forEach { pair -> Row(Modifier.weight(1f)) { pair.forEach { s -> CoverOf(s, s.album.ifEmpty { s.title }, Modifier.weight(1f).aspectRatio(1f)) } } }
-            }
+            MixCover(m)
             Spacer(Modifier.height(8.dp))
-            UnderCover(m.title, m.fresh, pixel(12.sp, Ink.mid))
+            // the name is on the cover; under it, when it changes
+            BasicText(m.fresh.ifEmpty { "${m.songs.size} songs" }, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
