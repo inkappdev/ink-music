@@ -945,7 +945,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 LazyVerticalGrid(GridCells.Adaptive(150.dp), state = artistGrid, contentPadding = pad,
                     horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
                     item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "sort") {
-                        Column { ArtistsView(); SortRow("artists", Sorts.ARTISTS) }
+                        ArtistsHead(artists.size)
                     }
                     items(artists, key = { it.name }) { a -> ArtistTile(a, firsts[a.name]) { pages.open(Page.Artist(a.name)) } }
                 }
@@ -955,7 +955,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                         .collectLatest { last -> kotlinx.coroutines.delay(250); YouTubeAccount.warmFaces(artists.drop(last).take(12).map { it.name }) }
                 }
             } else LazyColumn(state = artistList, contentPadding = pad) {
-                item(key = "sort") { Column { ArtistsView(); SortRow("artists", Sorts.ARTISTS) } }
+                item(key = "sort") { ArtistsHead(artists.size) }
                 items(artists, key = { it.name }) { a -> ArtistRow(a) { pages.open(Page.Artist(a.name)) } }
             }
             // lists: the songs you love, your year, then your playlists (and "new >" for one more)
@@ -1029,8 +1029,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 }
             }
             else -> LazyColumn(state = songList, contentPadding = pad) {
-                item(key = "sort") { SortRow("songs", Sorts.SONGS) }
-                if (counts.size > 1 || genres.isNotEmpty() || genre.isNotEmpty()) item(key = "filters") { SongFilters(counts, genres) }
+                item(key = "sort") { LibraryHead("songs", Sorts.SONGS, everySong.size) { if (counts.size > 1 || genres.isNotEmpty() || genre.isNotEmpty()) SongFilters(counts, genres) } }
                 itemsIndexed(everySong, key = { _, s -> s.id }) { i, s -> SongRow(s, swipe = false, onClick = { Playback.play(everySong, i) }) }
             }
         }
@@ -3719,17 +3718,6 @@ internal fun CoversWord(modifier: Modifier = Modifier, size: androidx.compose.ui
     Word("covers", pixel(size, if (on) Ink.ink else Ink.dim), modifier, touch = 8.dp) { ListCovers.set(ctx, !on) }
 }
 
-/** Artists as a list or a grid: two words, the one chosen lit. */
-@Composable
-private fun ArtistsView() {
-    val ctx = LocalContext.current
-    val grid by ArtistsGrid.on.collectAsState()
-    Row(Modifier.padding(bottom = 6.dp)) {
-        Word("list", pixel(14.sp, if (!grid) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 8.dp) { ArtistsGrid.set(ctx, false) }
-        Word("grid", pixel(14.sp, if (grid) Ink.ink else Ink.dim), touch = 8.dp) { ArtistsGrid.set(ctx, true) }
-    }
-}
-
 /**
  * An artist as a tile (as the computer's): their square picture from YouTube Music (YouTubeAccount.face: kept, else
  * asked once it's been in sight half a second, so a fast scroll asks for none; the next ones read ahead as the grid
@@ -4084,7 +4072,7 @@ private fun SongFilters(counts: Map<String, Int>, genres: List<Pair<String, Int>
     val sources = SongsFrom.WORDS.filter { (k, _) -> k != "all" && k in counts }
     val fromRows = listOf(Triple("everything", null as Int?, now == "all")) + sources.map { (k, w) -> Triple(w, counts[k], k == now) }
     val genreRows = listOf(Triple("every genre", null as Int?, genre.isEmpty())) + allGenres.map { (g, n) -> Triple(g, n.takeIf { it > 0 }, g == genre) }
-    Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
+    Column {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (counts.size > 1) DropTrigger(SongsFrom.WORDS.first { it.first == now }.second, now != "all", which == 1) { which = if (which == 1) 0 else 1 }
             if (allGenres.isNotEmpty()) DropTrigger(genre.ifEmpty { "every genre" }, genre.isNotEmpty(), which == 2) { which = if (which == 2) 0 else 2 }
@@ -4095,31 +4083,26 @@ private fun SongFilters(counts: Map<String, Int>, genres: List<Pair<String, Int>
 }
 
 /**
- * The albums page's top (2026-12-04): the library's size in big dots, the order as a drop-down pill (with "loved" beside it),
- * and where the records come from as a segmented pill when there's more than one place.
+ * A library tab's top (2026-12-04): its size in big dots, the order as a pill (with "loved" beside it) opening its words as a
+ * card in the page, and under them whatever else the tab filters by (`below`), all edge to edge.
  */
 @Composable
-private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
+private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, below: @Composable () -> Unit = {}) {
     val all by Sorts.chosen.collectAsState()
-    val c = all["albums"] ?: Sorts.Chosen()
+    val c = all[tab] ?: Sorts.Chosen()
     val only by LovedOnly.tabs.collectAsState()
-    val from by SongsFrom.records.collectAsState()
-    val now = if (from in counts) from else "all"
     var open by remember { mutableStateOf(false) }
-    val less by Moves.less.collectAsState()
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-                val loved = "albums" in only
+                val loved = tab in only
                 BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
                     modifier = Modifier.clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
-                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip("albums") }).padding(horizontal = 16.dp, vertical = 13.dp))
-                // the order: a pill that opens its words as a card in the page, under the source pill, edge to edge with it
-                val raised = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip(tab) }).padding(horizontal = 16.dp, vertical = 13.dp))
                 val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
-                Row(Modifier.clip(raised).background(if (open) Ink.raised else Ink.black).border(1.dp, Ink.line, raised)
+                Row(Modifier.clip(pill).background(if (open) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { open = !open })
                     .padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word, style = pixel(14.sp, Ink.ink))
@@ -4127,37 +4110,46 @@ private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
                 }
             }
         }
-        if (counts.size > 1) {
-            val sources = SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }
-            val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-            Row(Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape).border(1.dp, Ink.line, shape).padding(3.dp)
-                .horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                sources.forEach { (k, w) ->
-                    val on = k == now
-                    BasicText(w, style = pixel(13.sp, if (on) Ink.black else Ink.mid), maxLines = 1,
-                        modifier = Modifier.clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
-                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { SongsFrom.chooseRecords(k) }).padding(horizontal = 16.dp, vertical = 10.dp))
-                }
-            }
-        }
-        androidx.compose.animation.AnimatedVisibility(open,
-            enter = if (less) fadeIn(tween(Motion.FADE)) else androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
-            exit = if (less) fadeOut(tween(Motion.FADE)) else androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
-            val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
-            val chip = androidx.compose.foundation.shape.RoundedCornerShape(50)
-            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp).fillMaxWidth().clip(card).background(Ink.high).border(1.dp, Ink.line, card).padding(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Sorts.RECORDS.forEach { o ->
-                    val on = o == c.sort
-                    BasicText(if (o == Sort.AZ && on && c.turned) "z-a" else o.word, style = pixel(14.sp, if (on) Ink.black else Ink.mid),
-                        modifier = Modifier.clip(chip).then(if (on) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, chip))
-                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Sorts.tap("albums", o); Hints.did(Hints.ORDER); open = false })
-                            .padding(horizontal = 16.dp, vertical = 11.dp))
-                }
-            }
+        below()
+        DropCard(open, sorts.map { o -> Triple(if (o == Sort.AZ && o == c.sort && c.turned) "z-a" else o.word, null, o == c.sort) }) { i ->
+            Sorts.tap(tab, sorts[i]); Hints.did(Hints.ORDER); open = false
         }
     }
+}
+
+/** A row of words as one pill, the one chosen filled (where the records come from, a list or a grid): slides when it's wider than the page. */
+@Composable
+private fun Segments(words: List<String>, now: Int, choose: (Int) -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    Row(Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape).border(1.dp, Ink.line, shape).padding(3.dp)
+        .horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        words.forEachIndexed { i, w ->
+            val on = i == now
+            BasicText(w, style = pixel(13.sp, if (on) Ink.black else Ink.mid), maxLines = 1,
+                modifier = Modifier.clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { choose(i) }).padding(horizontal = 16.dp, vertical = 10.dp))
+        }
+    }
+}
+
+@Composable
+private fun AlbumsHead(count: Int, counts: Map<String, Int>) {
+    val from by SongsFrom.records.collectAsState()
+    val now = if (from in counts) from else "all"
+    LibraryHead("albums", Sorts.RECORDS, count) {
+        if (counts.size > 1) {
+            val sources = SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }
+            Segments(sources.map { it.second }, sources.indexOfFirst { it.first == now }) { SongsFrom.chooseRecords(sources[it].first) }
+        }
+    }
+}
+
+/** The artists tab's top: the count, the order, and list or grid. */
+@Composable
+private fun ArtistsHead(count: Int) {
+    val ctx = LocalContext.current
+    val grid by ArtistsGrid.on.collectAsState()
+    LibraryHead("artists", Sorts.ARTISTS, count) { Segments(listOf("list", "grid"), if (grid) 1 else 0) { ArtistsGrid.set(ctx, it == 1) } }
 }
 
 /** A group's heading on the albums page: its letter or year in dots, dim. */
