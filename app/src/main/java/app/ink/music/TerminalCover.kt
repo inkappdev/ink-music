@@ -1,0 +1,89 @@
+package app.ink.music
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * A made-for-you mix as a little program window (the soft look, 2026-12-04, Bronson's pick of three): a title bar in
+ * the lead cover's colour with the mix's file name, the cover dithered to that one colour on black, the first songs
+ * listed like a directory and a row of blocks for how long the mix is. Sharp-edged pixels in a soft frame; the colour
+ * is the art's.
+ */
+@Composable
+fun TerminalCover(mix: Discover.Mix, modifier: Modifier = Modifier) {
+    // the first song whose cover has a picture (one with none is a name on grey); the first, till one is found
+    val lead by produceState(mix.songs.firstOrNull(), mix) {
+        repeat(40) {
+            mix.songs.take(12).firstOrNull { Covers.kept(it.albumId) != null }?.let { value = it; return@produceState }
+            kotlinx.coroutines.delay(250)
+        }
+    }
+    val cover = rememberCover(lead, 320)
+    val ink = (cover?.accent ?: Ink.ink).let { lerp(it, Color.White, .22f) }
+    val frame = RoundedCornerShape(10.dp)
+    // the cover as 1 bit: ordered dither (a 4 by 4 grid of thresholds) at 70 by 34, the colour on, black off
+    val print by produceState<ImageBitmap?>(null, cover, ink) {
+        val c = cover ?: return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val src = c.image.asAndroidBitmap().let { if (it.config == android.graphics.Bitmap.Config.HARDWARE) it.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else it }
+            val w = 70; val h = 34
+            val cut = android.graphics.Bitmap.createBitmap(src, 0, (src.height * .2f).toInt(), src.width, (src.height * .5f).toInt())
+            val small = android.graphics.Bitmap.createScaledBitmap(cut, w, h, true)
+            val out = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            val on = (255 shl 24) or ((ink.red * 255).toInt() shl 16) or ((ink.green * 255).toInt() shl 8) or (ink.blue * 255).toInt()
+            for (y in 0 until h) for (x in 0 until w) {
+                val p = small.getPixel(x, y)
+                val l = ((p shr 16 and 255) * 299 + (p shr 8 and 255) * 587 + (p and 255) * 114) / 255_000f
+                out.setPixel(x, y, if (l * 1.25f > (BAYER[y % 4][x % 4] + .5f) / 16f) on else 0xFF000000.toInt())
+            }
+            out.asImageBitmap()
+        }
+    }
+    Column(modifier.aspectRatio(1f).clip(frame).background(Ink.black).border(1.5.dp, ink, frame)) {
+        Row(Modifier.fillMaxWidth().background(ink).padding(horizontal = 7.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            BasicText(mix.title.lowercase().replace(' ', '_') + ".mix", style = pixel(12.sp, Color.Black), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        }
+        Box(Modifier.fillMaxWidth().weight(1f).border(1.dp, ink)) {
+            print?.let { p -> Canvas(Modifier.fillMaxSize()) { drawImage(p, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.None) } }
+        }
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+            mix.songs.take(2).forEachIndexed { i, s -> BasicText("0${i + 1} ${s.title.lowercase()}", style = pixel(12.sp, ink), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            BasicText("+${(mix.songs.size - 2).coerceAtLeast(0)} more", style = pixel(12.sp, ink.copy(alpha = .6f)), maxLines = 1)
+        }
+        // how long the mix is, in ten blocks (a long one fills them)
+        val lit = (mix.songs.size / 4).coerceIn(1, 10)
+        Row(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 7.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            repeat(10) { Box(Modifier.weight(1f).height(6.dp).background(if (it < lit) ink else Color.White.copy(alpha = .22f))) }
+        }
+    }
+}
+
+private val BAYER = arrayOf(intArrayOf(0, 8, 2, 10), intArrayOf(12, 4, 14, 6), intArrayOf(3, 11, 1, 9), intArrayOf(15, 7, 13, 5))
