@@ -1368,37 +1368,37 @@ internal fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRe
                 ?: if (s.duration > 0) BasicText(clock(s.duration), style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp, bottom = 3.dp)) else Unit
         }
         }
-        if (open) FlowRow(Modifier.padding(start = (if (cover) 58.dp else 0.dp) + (if (number != null) 30.dp else 0.dp), top = 10.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+        if (open) FlowRow(Modifier.padding(start = (if (cover) 58.dp else 0.dp) + (if (number != null) 30.dp else 0.dp), top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // this one picked, and then any others tapped: all of them at once from the bar along the foot (PickBar)
-            Word("pick more", pixel(13.sp), touch = 8.dp) { open = false; Picking.toggle(s) }
-            Word("play next", pixel(13.sp), touch = 8.dp) { open = false; Playback.playNext(s) }
-            Word("add to queue", pixel(13.sp), touch = 8.dp) { open = false; Playback.add(s) }
-            Word("similar", pixel(13.sp), touch = 8.dp) { open = false; Playback.startRadio(s) }
+            Chip("pick more", false, act = true) { open = false; Picking.toggle(s) }
+            Chip("play next", false, act = true) { open = false; Playback.playNext(s) }
+            Chip("add to queue", false, act = true) { open = false; Playback.add(s) }
+            Chip("similar", false, act = true) { open = false; Playback.startRadio(s) }
             val lovedIds by Loved.ids.collectAsState()
-            Word(if (s.id in lovedIds) "unlove" else "love", pixel(13.sp), touch = 8.dp) { open = false; Loved.toggle(s) }
+            Chip(if (s.id in lovedIds) "unlove" else "love", false, act = true) { open = false; Loved.toggle(s) }
             val account by Server.account.collectAsState()
             // any song: your own playlists on the phone take every kind (MyLists)
             if (pages != null && MyLists.fits(s))
-                Word("add to playlist", pixel(13.sp), touch = 8.dp) { open = false; pages.open(Page.AddTo(s)) }
+                Chip("add to playlist", false, act = true) { open = false; pages.open(Page.AddTo(s)) }
             val sonic by Server.sonic.collectAsState()
             if (pages != null && sonic && account != null && Server.idOf(s) != null)
-                Word("path to", pixel(13.sp), touch = 8.dp) { open = false; pages.open(Page.Path(s)) }
+                Chip("path to", false, act = true) { open = false; pages.open(Page.Path(s)) }
             if (Offline.keepable(s)) {
                 val kept by Offline.kept.collectAsState()
                 val ctx2 = LocalContext.current
-                if (s.id in kept) Word("not offline", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; Offline.remove(ctx2, listOf(s.id)) }
-                else Word("keep offline", pixel(13.sp), touch = 8.dp) { open = false; Offline.keep(ctx2, listOf(s)) }
+                if (s.id in kept) Chip("not offline", false, act = true) { open = false; Offline.remove(ctx2, listOf(s.id)) }
+                else Chip("keep offline", false, act = true) { open = false; Offline.keep(ctx2, listOf(s)) }
             }
-            onRemove?.let { Word("remove", pixel(13.sp), touch = 8.dp) { open = false; it() } }
+            onRemove?.let { Chip("remove", false, act = true) { open = false; it() } }
             // the wrong YouTube version playing (a live take, the video): the right one's link pasted in (Versions)
-            if (pages != null && s.tube && YouTubeMusic.available) Word("youtube version", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Version(s)) }
-            if (pages != null && number == null && s.album.isNotEmpty() && !s.tube) Word("record", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Record(s.albumId)) }
-            if (pages != null) Word("artist", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; pages.open(Page.Artist(s.albumArtist)) }
+            if (pages != null && s.tube && YouTubeMusic.available) Chip("youtube version", false, act = true) { open = false; pages.open(Page.Version(s)) }
+            if (pages != null && number == null && s.album.isNotEmpty() && !s.tube) Chip("record", false, act = true) { open = false; pages.open(Page.Record(s.albumId)) }
+            if (pages != null) Chip("artist", false, act = true) { open = false; pages.open(Page.Artist(s.albumArtist)) }
             // never suggested again (Blocked; the computer's, 2026-11-15, a tester): a YouTube song's, last
             if (s.tube && !s.station && !s.episode) {
                 val ctxB = LocalContext.current
-                if (s.artist.isNotBlank() && s.artist != "unknown") Word("block artist", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; Blocked.blockArtist(ctxB, s.artist) }
-                Word("block song", pixel(13.sp, Ink.mid), touch = 8.dp) { open = false; Blocked.blockSong(ctxB, s) }
+                if (s.artist.isNotBlank() && s.artist != "unknown") Chip("block artist", false, act = true) { open = false; Blocked.blockArtist(ctxB, s.artist) }
+                Chip("block song", false, act = true) { open = false; Blocked.blockSong(ctxB, s) }
             }
         }
         // its family (the original, its covers, samples, remixes), asked once it's held (SongFamily)
