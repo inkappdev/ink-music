@@ -320,6 +320,17 @@ object Discover {
         }
     }
 
+    /**
+     * Each mix's four tile covers read ahead (2026-12-04: the made-for-you shelf took long to fill): a YouTube song with only
+     * its video's picture first looks its studio cover up, two at a time (iTunes turns a crowd away), and those lookups
+     * were left to the moment the shelf was on screen. Done once the mixes are made, kept on the phone as ever; the
+     * front of each mix first, a few dozen at most.
+     */
+    private fun warmCovers(c: Context, made: List<Mix>) {
+        val fronts = made.flatMap { m -> m.songs.distinctBy { it.albumId }.take(4) }.filter { it.tube && it.art != null }.take(40)
+        scope.launch { fronts.forEach { runCatching { Covers.of(c, it, 640) } } }
+    }
+
     private fun show(o: JSONObject) {
         fun songs(a: JSONArray?) = a?.let { (0 until it.length()).map { i -> songOf(it.getJSONObject(i)).also { s -> if (s.tube) YouTubeMusic.remember(s) } } }.orEmpty()
         mixes.value = o.optJSONArray("mixes")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map {
@@ -360,6 +371,7 @@ object Discover {
             if (yoursOnly) null else runCatching { spotlight(topArtists, library) }.getOrNull(), if (yoursOnly) null else runCatching { pickedForYou() }.getOrNull())
             .let { d -> if (yoursOnly) d else listOfNotNull(runCatching { onThisDay(c) }.getOrNull(), runCatching { favorites(c) }.getOrNull(), runCatching { usedToLove(c, all) }.getOrNull()) + d }
         mixes.value = weekly + daily
+        warmCovers(c, mixes.value)
         out.put("mixes", JSONArray(mixes.value.map { m ->
             JSONObject().put("key", m.key).put("title", m.title).put("said", m.said).put("fresh", m.fresh).put("songs", JSONArray(m.songs.map { it.json() }))
         }))
