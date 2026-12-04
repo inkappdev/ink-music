@@ -79,13 +79,16 @@ object Hand {
     /** For the few huge words (the player's giant name): null, the headline's. */
     @Volatile var display: FontFamily? = null
     @Volatile var dots = false
+    /** Another headline face's size (a wide one smaller, a narrow one larger) and tracking (em). */
+    @Volatile var headlineScale = 1.14f
+    @Volatile var headlineTracking = 0f
 }
 
 fun headline(size: TextUnit, color: Color = Ink.ink) = TextStyle(
     fontFamily = Hand.headline ?: Archivo,
     // another hand's headline (a serif is narrower and smaller than Archivo Black): a step up, its letters let go
-    fontSize = if (Hand.headline != null) (size.value * 1.14f).sp else size, color = color,
-    letterSpacing = if (Hand.headline != null) 0.sp else (-0.02).em, lineHeight = 0.95.em, lineHeightStyle = tight,
+    fontSize = if (Hand.headline != null) (size.value * Hand.headlineScale).sp else size, color = color,
+    letterSpacing = if (Hand.headline != null) Hand.headlineTracking.em else (-0.02).em, lineHeight = 0.95.em, lineHeightStyle = tight,
 )
 
 fun pixel(size: TextUnit, color: Color = Ink.ink) = Hand.small?.let { face ->
