@@ -679,7 +679,7 @@ private fun Sleeve(t: Now, side: Dp, modifier: Modifier) {
     // a cover still on its way: black a moment, never the gray name cover flashing first; that only for a
     // record with none to be found
     val late by produceState(false, t.song?.albumId) { delay(1_500); value = true }
-    Box(modifier.size(side).dotShadow().soft()) {
+    Box(modifier.size(side).soft()) {
         if (c != null) Image(drawn ?: c.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
             filterQuality = if (drawn != null && look?.crisp == true) FilterQuality.None else FilterQuality.Low)
         else if (t.song?.station == true) StationCover(t.song, Modifier.fillMaxSize(), moving = t.moving)
