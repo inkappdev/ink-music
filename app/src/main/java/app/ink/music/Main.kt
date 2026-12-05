@@ -3819,7 +3819,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     if (Device.tv) {
         // a tall card in the rail's foot: the cover big, the song under it, its progress along the foot
         val tall = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
-        Column(Modifier.padding(start = 26.dp, end = 26.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
+        Column(Modifier.padding(start = 38.dp, end = 38.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
             .border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), tall)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)).padding(10.dp)) {
             CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)))
@@ -3827,8 +3827,8 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
             BasicText(n.title.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             BasicText(n.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) { Line(n, cover?.accent ?: Ink.ink) }
-            Pill(if (n.playing) "Pause" else "Play", Modifier.fillMaxWidth(), filled = true) { Playback.toggle() }
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp)) { Line(n, cover?.accent ?: Ink.ink) }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Pill(if (n.playing) "Pause" else "Play", filled = true) { Playback.toggle() } }
         }
         return
     }
