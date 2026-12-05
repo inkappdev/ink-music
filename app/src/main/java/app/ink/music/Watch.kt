@@ -209,7 +209,18 @@ fun WatchPage(c: MusicVideos.Clip, list: List<MusicVideos.Clip>, pages: Pages) {
     var said by remember(c.id) { mutableStateOf("finding it") }
     val stream by produceState<Pair<String, String?>?>(null, c.id) {
         // 1080p on wifi (the screen's 1440 across, 3120 sideways), 720p on someone's data
-        value = withContext(Dispatchers.IO) { runCatching { MusicVideos.stream(c.id, if (Quality.metered(ctx)) 720 else 1080) }.getOrNull() }
+        // a second try a moment on: a stream read that fails once (a stalled ask on the onn, 2026-12-05; the same video
+        // played from the computer at that minute) mostly comes the second time
+        value = withContext(Dispatchers.IO) {
+            var got: Pair<String, String?>? = null
+            for (attempt in 1..2) {
+                got = runCatching { MusicVideos.stream(c.id, if (Quality.metered(ctx)) 720 else 1080) }
+                    .onFailure { android.util.Log.d("ink-youtube", "watch ${c.id}: try $attempt failed: $it") }.getOrNull()
+                if (got != null) break
+                if (attempt == 1) { android.util.Log.d("ink-youtube", "watch ${c.id}: try 1 found nothing, again"); kotlinx.coroutines.delay(800) }
+            }
+            got
+        }
         android.util.Log.d("ink-youtube", "watch ${c.id}: ${if (value == null) "no stream" else if (value?.second == null) "one stream" else "picture and sound"}")
         if (value == null) said = "youtube wouldn't play this one"
     }
