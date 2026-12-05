@@ -168,7 +168,7 @@ fun StationCover(station: Song, modifier: Modifier = Modifier, moving: Boolean =
                 station.title.head(), style = headline(size.sp, androidx.compose.ui.graphics.Color(0xFFF1F0EC)).copy(lineHeight = (size * 1.02f).sp),
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
                 // one solid banner across the foot (2026-12-04), not a cutout
-                modifier = Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color.Black).padding(start = side / 14, end = side / 20, top = side / 30, bottom = side / 30),
+                modifier = Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color.Black).padding(start = maxOf(side / 14, 9.dp), end = side / 20, top = maxOf(side / 30, 3.dp), bottom = maxOf(side / 30, 6.dp)),
             )
         }
     }
