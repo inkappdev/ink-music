@@ -367,13 +367,13 @@ private fun RecordOfTheDay(d: Picks.Shown, pages: Pages) {
                 BasicText("— ${d.pick.from}", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
             }
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(if (tvHere) 26.dp else 8.dp)) {
                 if (YouTubeMusic.available) {
                     Act("Play", filled = true, first = true) { go(true) }
-                    Word("its page", pixel(14.sp, Ink.mid), touch = 8.dp) { go(false) }
+                    Act("Its page") { go(false) }
                 }
                 // not on a TV: a review opened in a browser there is no place to read (2026-11-10)
-                if (d.pick.link.isNotBlank() && !tvHere) Word("read it", pixel(14.sp, Ink.mid), touch = 8.dp) {
+                if (d.pick.link.isNotBlank() && !tvHere) Chip("read it", false, act = true) {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(d.pick.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }
                 // sent as its page on inkhome.app: where to hear it, its card in a chat (2026-11-23)
