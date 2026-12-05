@@ -89,6 +89,15 @@ object SpotifyShelves {
                 val seen = HashSet<String>()
                 var first: String? = null
                 for (part in listOf(said.take(2)) + said.drop(2).chunked(8)) {
+                    // a long list (Liked: thousands) is found as it's played, not all at once: no more than a couple of dozen
+                    // songs ahead of the one playing, the rest when it comes down (2026-12-05: all of it at once starved the screens)
+                    while (first != null) {
+                        val q = Playback.queue.value
+                        if (q.isNotEmpty() && q.none { it.song?.id == first }) return@launch
+                        val at = Playback.now.value?.index ?: 0
+                        if (q.size - at - 1 <= 20) break
+                        kotlinx.coroutines.delay(8_000)
+                    }
                     val songs = Import.match(part).filterNotNull().filter { seen.add(it.id) }
                     if (songs.isEmpty()) continue
                     if (first == null) {
