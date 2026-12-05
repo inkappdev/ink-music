@@ -1298,7 +1298,7 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, card: Bool
     Column(modifier.pressScale().then(if (card) Modifier.clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(8.dp) else Modifier)
         .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (tv) held = !held else Held.record(a) },
-        onClick = { if (held) held = false else tap() })) {
+        onClick = { if (held) held = false else tap() }).then(if (tv && !card) Modifier.padding(8.dp) else Modifier)) {
         CoverOf(a.songs.first(), a.title, Modifier.fillMaxWidth().aspectRatio(1f))
         Spacer(Modifier.height(8.dp))
         if (!held) Box(Modifier.padding(horizontal = if (card) 4.dp else 0.dp).padding(bottom = if (card) 4.dp else 0.dp)) { UnderCover(a.title, said, pixel(12.sp, Ink.mid), gap = 3.dp) }
@@ -1600,7 +1600,7 @@ fun TvBeside(frost: HazeState, top: Dp, list: androidx.compose.foundation.lazy.L
         // back from the side: to the row it was on (2026-11-10: from records, over to shuffle and back, it went to yours)
         LazyColumn(state = list, modifier = Modifier.weight(1f).focusRequester(first).focusRestorer().hazeSource(frost).feather(list, 28.dp, 44.dp)
             .onFocusChanged { f -> if (f.hasFocus) TvKeys.besideLeft = go else if (TvKeys.besideLeft === go) TvKeys.besideLeft = null },
-            contentPadding = PaddingValues(bottom = 24.dp)) { rows() }
+            contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp)) { rows() }
     }
     }
 }
@@ -1659,6 +1659,36 @@ private fun LovedPage(pages: Pages) {
     var find by remember { mutableStateOf("") }
     val shown = remember(theirs, find) { matching(theirs, find) }
     val list = pageList()
+    // a TV: the title and what to do held still at the left, the songs at the right (as a record's and an artist's)
+    if (onTv()) {
+        FrostedPage(onClose = { pages.close() }) { frost, top0 ->
+            TvBeside(frost, top0, list, { _ ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BasicText("Loved", style = headline(44.sp))
+                    Spacer(Modifier.width(14.dp)); Heartbeat { Sprite(HEART, HeartRed, 5.dp) }
+                }
+                Spacer(Modifier.height(8.dp))
+                BasicText("${theirs.size} ${if (theirs.size == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
+                Spacer(Modifier.height(22.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (theirs.isNotEmpty()) {
+                        Act("Play", filled = true, first = true) { Playback.play(theirs, 0) }
+                        Act("Shuffle") { Playback.play(theirs.shuffled(), 0) }
+                        Chip("latest", recent, Modifier.padding(end = 12.dp)) { Loved.order(true) }
+                        Chip("a to z", !recent, Modifier.padding(end = 12.dp)) { Loved.order(false) }
+                    }
+                    if (who != null && liked.isNotEmpty()) {
+                        Chip("everything", !only, Modifier.padding(end = 12.dp)) { onlyLiked = false }
+                        Chip("youtube likes", only, Modifier.padding(end = 12.dp)) { onlyLiked = true }
+                    }
+                    CoversWord()
+                }
+            }) {
+                itemsIndexed(shown, key = { _, s -> s.id }) { i, s -> SongRow(s, pages = pages, cover = covers) { Playback.play(shown, i) } }
+            }
+        }
+        return
+    }
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
@@ -1929,22 +1959,22 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                 }
                 if (records.isNotEmpty() || tubeAlbums.isNotEmpty()) item(key = "records") {
                     TvLabel("records")
-                    LazyRow(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        items(shelf, key = ::shelfKey) { r -> ShelfTile(r, 140.dp) }
+                    LazyRow(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                        items(shelf, key = ::shelfKey) { r -> ShelfTile(r, 156.dp) }
                     }
                 }
                 singlesNewest.takeIf { it.isNotEmpty() }?.let { singles -> item(key = "singles") {
                     TvLabel("singles and eps")
-                    LazyRow(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        items(singles, key = { it.url }) { r -> TubeTile(r, Modifier.width(120.dp), said = r.dated.ifEmpty { "single" }) { pages.open(Page.Tube(r)) } }
+                    LazyRow(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                        items(singles, key = { it.url }) { r -> TubeTile(r, Modifier.width(136.dp), said = r.dated.ifEmpty { "single" }) { pages.open(Page.Tube(r)) } }
                     }
                 } }
                 alsoLike.takeIf { it.isNotEmpty() }?.let { like -> item(key = "like") {
                     TvLabel("fans also like")
-                    LazyRow(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    LazyRow(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                         items(like, key = { it.id.ifEmpty { it.name } }) { a ->
-                            Column(Modifier.width(120.dp).clickable(remember { MutableInteractionSource() }, indication = null,
-                                onClick = felt { pages.open(Page.TubeArtist(a)) })) {
+                            Column(Modifier.width(136.dp).clickable(remember { MutableInteractionSource() }, indication = null,
+                                onClick = felt { pages.open(Page.TubeArtist(a)) }).padding(8.dp)) {
                                 CoverOf(remember(a.face) { a.face?.let { faceSong(a.name, it) } }, a.name, Modifier.fillMaxWidth().aspectRatio(1f), px = 300)
                                 Spacer(Modifier.height(8.dp))
                                 UnderCover(a.name, "artist", pixel(12.sp, Ink.mid))
@@ -2288,7 +2318,7 @@ private fun TvLabel(text: String) = BasicText(text.head(), style = headline(18.s
 @Composable
 private fun TvArtistSide(name: String, i: ArtistInfo?, room: Dp, records: Int, yours: Int, playable: List<Song>, reading: Boolean) {
     val side = room.coerceAtMost(240.dp)
-    Box(Modifier.size(side)) {
+    Box(Modifier.size(side).dotShadow().soft()) {
         val photo = i?.photo
         if (photo != null) {
             val still = remember(photo) { photoSong(name, photo) }
@@ -2296,7 +2326,7 @@ private fun TvArtistSide(name: String, i: ArtistInfo?, room: Dp, records: Int, y
             AsItIs(still, Modifier.fillMaxSize())
         } else Box(Modifier.fillMaxSize().background(Ink.black))
     }
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(22.dp))
     BasicText((i?.name ?: name).head(), style = headline(30.sp).copy(lineHeight = 30.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(6.dp))
     BasicText(listOfNotNull(
@@ -2324,13 +2354,8 @@ private fun FromSetsPage(pages: Pages) {
     val covers by ListCovers.on.collectAsState()
     val songs by FromSets.songs.collectAsState()
     val list = pageList()
-    FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
-        state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
-        contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
-    ) {
-        item {
-            Column(Modifier.padding(horizontal = 20.dp)) {
+    FrostedPage(onClose = { pages.close() }) { frost, top -> ListPageBody(frost, top, list, head = {
+            Column {
                 BasicText("FROM DJ SETS", style = headline(36.sp), maxLines = 2)
                 Spacer(Modifier.height(6.dp))
                 BasicText("${songs.size} songs heard in the sets you played, the newest first", style = pixel(12.sp, Ink.mid))
@@ -2344,8 +2369,8 @@ private fun FromSetsPage(pages: Pages) {
                 MixProgress("from dj sets")
                 Spacer(Modifier.height(10.dp))
             }
-        }
-        itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> Box(Modifier.padding(horizontal = 20.dp)) { SongRow(s, pages = pages, cover = covers) { Playback.play(songs, i) } } }
+        }) {
+        itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> Box { SongRow(s, pages = pages, cover = covers) { Playback.play(songs, i) } } }
     } }
 }
 
@@ -2361,13 +2386,8 @@ private fun KeptPage(pages: Pages) {
     var find by remember { mutableStateOf("") }
     val shown = remember(songs, find) { matching(songs, find) }
     val list = pageList()
-    FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
-        state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
-        contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
-    ) {
-        item {
-            Column(Modifier.padding(horizontal = 20.dp)) {
+    FrostedPage(onClose = { pages.close() }) { frost, top -> ListPageBody(frost, top, list, head = {
+            Column {
                 BasicText("KEPT ON THIS PHONE", style = headline(36.sp), maxLines = 2)
                 Spacer(Modifier.height(6.dp))
                 BasicText("${songs.size} songs, to play with no signal · %.1f gb".format(java.util.Locale.ROOT, Offline.bytes(ctx) / 1e9), style = pixel(12.sp, Ink.mid))
@@ -2381,9 +2401,9 @@ private fun KeptPage(pages: Pages) {
                 MixProgress("kept")
                 Spacer(Modifier.height(10.dp))
             }
-        }
-        if (songs.size > 8) item(key = "find") { Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, songs.size, find) } }
-        itemsIndexed(shown, key = { _, s -> s.id }) { i, s -> Box(Modifier.padding(horizontal = 20.dp)) { SongRow(s, pages = pages, cover = covers) { Playback.play(shown, i) } } }
+        }) {
+        if (songs.size > 8) item(key = "find") { Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, songs.size, find) } }
+        itemsIndexed(shown, key = { _, s -> s.id }) { i, s -> Box { SongRow(s, pages = pages, cover = covers) { Playback.play(shown, i) } } }
     } }
 }
 
@@ -3194,7 +3214,7 @@ fun TubeTile(a: TubeAlbum, modifier: Modifier, said: String = a.artist, onClick:
     val haptic = LocalHapticFeedback.current
     val tv = onTv()
     Column(modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
-        onLongClick = { if (!tv) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.tube(a) } }, onClick = felt(then = onClick))) {
+        onLongClick = { if (!tv) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.tube(a) } }, onClick = felt(then = onClick)).then(if (tv) Modifier.padding(8.dp) else Modifier)) {
         // YouTube's own playlists (its mixes, charts, editors' lists) in the dither, its lettering made ink's
         if (Curation.tubeBranded(a.url, a.artist) && a.art != null) Covered(face, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
         else CoverOf(face, a.title, Modifier.fillMaxWidth().aspectRatio(1f))
@@ -3543,7 +3563,11 @@ internal fun NewPlaylist(song: Song?, focused: Boolean = false, make: suspend (S
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    if (focused) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // a TV: the keyboard waits for a press (a field the remote lands on opens it at once, over the page)
+    val onTvNow = onTv()
+    var asked by remember { mutableStateOf(!onTvNow) }
+    if (focused && asked) LaunchedEffect(asked) { runCatching { focus.requestFocus() } }
+    if (!asked) { Chip("new playlist", false, act = true) { asked = true }; return }
     fun make() {
         val n = name.trim()
         if (n.isEmpty()) return

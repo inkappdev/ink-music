@@ -111,14 +111,14 @@ fun QueuePage(onClose: () -> Unit) {
             .noFocus().clickable(remember { MutableInteractionSource() }, indication = null) { options = null }
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)).navigationBarsPadding(),
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp), verticalAlignment = Alignment.Top) {
+        Row(Modifier.fillMaxWidth().padding(start = if (onTv()) 48.dp else 20.dp, end = 20.dp, top = if (onTv()) 36.dp else 14.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 BasicText("UP NEXT", style = headline(40.sp))
                 Spacer(Modifier.height(6.dp))
                 // how to move one, till one has been moved (Hints)
                 val hinted by Hints.done.collectAsState()
                 BasicText(
-                    if (queue.isEmpty()) "nothing queued" else (now?.takeIf { queue.size > 1 }?.let { "song ${it.index + 1} of ${queue.size}" } ?: "${queue.size} songs") + if (Hints.QUEUE in hinted) "" else "   hold one to move it",
+                    if (queue.isEmpty()) "nothing queued" else (now?.takeIf { queue.size > 1 }?.let { "song ${it.index + 1} of ${queue.size}" } ?: "${queue.size} songs") + if (Hints.QUEUE in hinted || onTv()) "" else "   hold one to move it",
                     style = pixel(12.sp, Ink.mid),
                 )
                 // radio: lit, the queue's end brings more like it
@@ -153,7 +153,7 @@ fun QueuePage(onClose: () -> Unit) {
         // the list softens just under the heading as it goes behind it
         val soft = dev.chrisbanes.haze.rememberHazeState()
         Box(Modifier.fillMaxSize()) {
-        LazyColumn(state = list, modifier = Modifier.fillMaxSize().hazeSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp)) {
+        LazyColumn(state = list, modifier = Modifier.fillMaxSize().hazeSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = if (onTv()) 36.dp else 8.dp, end = if (onTv()) 36.dp else 8.dp, top = 8.dp, bottom = 24.dp)) {
             // no keys: one song can be queued twice
             itemsIndexed(queue) { i, q ->
                 val l = lifted

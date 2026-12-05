@@ -517,7 +517,7 @@ private fun Mode(text: String, color: Color, tv: Boolean, onClick: () -> Unit) {
     // a TV: the same pill, bigger, that the remote lights (the ring then is the pill's own size)
     BasicText(text, style = pixel(if (tv) 16.sp else 14.sp, color), maxLines = 1,
         modifier = (if (tv) Modifier.tvLit() else Modifier).clip(pill).border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = if (tv) 20.dp else 14.dp, vertical = if (tv) 11.dp else 9.dp))
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = if (tv) 16.dp else 14.dp, vertical = if (tv) 11.dp else 9.dp))
 }
 
 /**
@@ -546,7 +546,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     }
     // stopped, the player goes too (the mini player's gone with it: nothing left to come back down to)
     val stop: @Composable () -> Unit = { Mode("stop", if (n.playing) SAID else OFF, tv) { Playback.stop(); onStop() } }
-    if (tv) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (tv) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Mode("queue", SAID, tv, onClick = onQueue)
         middle()
         // how one song turns into the next: a tap the next of no fades, crossfade, automix (a TV, no automix); lit while on
