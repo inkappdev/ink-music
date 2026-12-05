@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.animation.core.animateFloat
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -141,8 +142,8 @@ fun StationCover(station: Song, modifier: Modifier = Modifier, moving: Boolean =
         val density = LocalDensity.current.density
         val side = (sidePx / density).dp
         val px = sidePx.toFloat()
-        // DOT MATRIX: the rings as a halftone of round dots in the station's colour, travelling as they do
-        if (Hand.dots) DotRings(station, px, density, moving) else {
+        // DOT MATRIX: the station as one lit dot in a halftone field, its neighbors answering and a ripple going out while it plays
+        if (Hand.dots) DotMap(station, moving) else {
             val frames by produceState<List<ImageBitmap>?>(null, station.id, px, moving) {
                 val n = StationSleeve.cells(px, density)
                 value = withContext(Dispatchers.Default) {
@@ -171,28 +172,37 @@ fun StationCover(station: Song, modifier: Modifier = Modifier, moving: Boolean =
     }
 }
 
-/** The sleeve's rings in DOT MATRIX: about 6 dp apart, each dot as wide as its ring is lit there, the station's own colour. */
+/**
+ * The sleeve in DOT MATRIX: every station one dot in a field of 18 by 18, this one's place from its id, lit in its
+ * own colour with its neighbors warming toward it; playing, they pulse outward and a ripple goes out from it (2026-12-04).
+ */
 @Composable
-private fun DotRings(station: Song, px: Float, density: Float, moving: Boolean) {
-    val n = (px / (6 * density)).roundToInt().coerceIn(18, 72)
-    val frames by produceState<List<FloatArray>?>(null, station.id, n, moving) {
-        value = withContext(Dispatchers.Default) { (0 until if (moving) StationSleeve.FRAMES else 1).map { StationSleeve.levels(station.id, n, .96f, it) } }
-    }
-    var frame by remember { mutableIntStateOf(0) }
-    LaunchedEffect(moving, frames) {
-        val count = frames?.size ?: return@LaunchedEffect
-        while (moving && count > 1) { delay(220); frame = (frame + 1) % count }
-    }
+private fun DotMap(station: Song, moving: Boolean) {
     val colour = androidx.compose.ui.graphics.Color(StationSleeve.colorOf(station.id))
-    frames?.let { f ->
-        val v = f[frame % f.size]
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(1.dp)) {
-            val step = size.width / n
-            for (j in 0 until n) for (i in 0 until n) {
-                val l = v[j * n + i].coerceAtMost(1f)
-                if (l < .06f) continue
-                drawCircle(colour, step * .48f * kotlin.math.sqrt(l), androidx.compose.ui.geometry.Offset((i + .5f) * step, (j + .5f) * step))
-            }
+    val paper = androidx.compose.ui.graphics.Color(0xFFF1F0EC)
+    val at = Math.floorMod(station.id.hashCode(), 324)
+    // kept above the name tab (the lower third), and off the edge
+    val hx = 2 + at % 14; val hy = 2 + (at / 14) % 9
+    val t = if (moving) androidx.compose.animation.core.rememberInfiniteTransition(label = "map").let { it.animateFloat(0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "t") }.value else 0f
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(1.dp)) {
+        val step = size.width / 18f
+        for (j in 0 until 18) for (i in 0 until 18) {
+            if (i == hx && j == hy) continue
+            val d = kotlin.math.hypot((i - hx).toFloat(), (j - hy).toFloat())
+            val near = (1f - d / 5f).coerceAtLeast(0f)
+            val alpha = if (moving && d < 6f) {
+                val p = .5f + .5f * kotlin.math.sin(2 * Math.PI.toFloat() * (t - d * .075f))
+                (.25f + near * .3f) + (.9f - .25f - near * .3f) * p
+            } else .22f + near * .5f
+            drawCircle((if (near > 0f) colour else paper).copy(alpha = alpha), step * (.1f + .13f * near),
+                androidx.compose.ui.geometry.Offset((i + .5f) * step, (j + .5f) * step))
+        }
+        val c = androidx.compose.ui.geometry.Offset((hx + .5f) * step, (hy + .5f) * step)
+        drawCircle(colour, step * .4f, c)
+        if (moving) for (k in 0..1) {
+            val u = (t + k * .5f) % 1f
+            drawCircle(colour.copy(alpha = .9f * (1f - u)), step * (.4f + 5.2f * u), c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
         }
     }
 }
