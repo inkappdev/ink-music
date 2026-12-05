@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawBehind
 import android.content.Context
 import android.net.ConnectivityManager
@@ -95,6 +96,8 @@ object TvKeys {
     var ownLight by mutableStateOf(0)
     /** The remote's on a word that shows it with its own dot (the rail's small words): no ring round it. */
     var dotted by mutableStateOf(false)
+    /** The mini player's height, px: the ring stops above it (a shelf scrolling under the bar drew it over the player). */
+    var footPx by mutableStateOf(0f)
     var wake: (() -> Boolean)? = null
     /** Whether anything has the remote now. */
     @Volatile var lit = false
@@ -218,11 +221,13 @@ fun TvFocus(content: @Composable () -> Unit) {
             if (r != null) last = r
             val moving = r ?: last
             Canvas(Modifier.fillMaxSize()) {
+              clipRect(bottom = size.height - TvKeys.footPx) {
                 // the lit thing's own size, a capsule round a small one (a pill, a word), a soft corner round a cover
                 val lit = moving
                 val round = if (lit.height < 56.dp.toPx()) lit.height / 2 else 12.dp.toPx()
                 drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(round),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+              }
             }
         }
     }

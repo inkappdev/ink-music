@@ -578,7 +578,7 @@ private fun App() {
         // the bar under the mini player, on the library's own page only (not a TV, not while songs are picked)
         val barMode = MenuStyle.bottom.collectAsState().value && !onTv() && TabBarState.tabs.isNotEmpty() && pages.stack.isEmpty() && !picking
         SideEffect { TabBarState.mode = barMode }
-        Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { foot = with(density) { it.height.toDp() } }) {
+        Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { foot = with(density) { it.height.toDp() }; TvKeys.footPx = it.height.toFloat() }) {
         Box {
             // a TV: only while something plays; paused or stopped it was in the way (2026-11-03), and "now
             // playing" at the top is the way back to the player
