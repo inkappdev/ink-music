@@ -3780,8 +3780,9 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 10.dp)) { Line(n, cover?.accent ?: Ink.ink) }
         }
     }
-    // below the card, black: the page softens round the card's corners, not down to the screen's foot
-    Box(Modifier.fillMaxWidth().background(Ink.black).then(if (barBelow) Modifier.height(6.dp) else Modifier.padding(top = 12.dp).navigationBarsPadding()))
+    // below the card: the gap to the bar is clear, the page scrolling on behind it (a black band there read as a seam, 2026-12-04);
+    // with no bar, black down to the screen's foot
+    Box(Modifier.fillMaxWidth().then(if (barBelow) Modifier.height(6.dp) else Modifier.background(Ink.black).padding(top = 12.dp).navigationBarsPadding()))
     }
 }
 
