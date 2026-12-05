@@ -520,9 +520,8 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     // the words with no drawing everyone reads, stop last, away from next (it ends everything and closes the player)
     // a TV: the words together from the left under shuffle, not spread the width (they sat oddly far apart, 2026-11-10)
     val tv = onTv()
-    Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = if (tv) 14.dp else 20.dp),
-        horizontalArrangement = if (tv) Arrangement.spacedBy(44.dp) else Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Mode("up next", SAID, tv, onClick = onQueue)
+    // lyrics, a playlist, an episode's silence: the words between up next and stop
+    val middle: @Composable () -> Unit = {
         if (lyricsWord) Mode(lyrics, if (lyricsOn) Ink.ink else OFF, tv) { onFind?.invoke() ?: Lyrics.toggle() }
         // into one of your playlists (lit a moment once it's in)
         if (onAdd != null) Mode(if (added != null) "added" else "playlist", if (added != null) Ink.ink else SAID, tv, onClick = onAdd)
@@ -531,13 +530,25 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
             var skip by remember { mutableStateOf(Podcasts.skipSilence) }
             Word("skip silence", pixel(style, if (skip) Ink.ink else OFF), Modifier.tvLit(), touch = 10.dp) { skip = !skip; Playback.skipSilence(skip) }
         }
-        // how one song turns into the next (2026-11-15, Bronson: easier from the player than settings): a tap the next of
-        // no fades, crossfade, automix (a TV, no automix); lit while on. What each does is in settings
+    }
+    // stopped, the player goes too (the mini player's gone with it: nothing left to come back down to)
+    val stop: @Composable () -> Unit = { Mode("stop", if (n.playing) SAID else OFF, tv) { Playback.stop(); onStop() } }
+    if (tv) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Mode("up next", SAID, tv, onClick = onQueue)
+        middle()
+        // how one song turns into the next: a tap the next of no fades, crossfade, automix (a TV, no automix); lit while on
         // (on the phone it's in the top row since 2026-11-24: five words here were too many)
-        if (tv && !episode && n.song?.station != true) FadesWord(pixel(style, SAID), Modifier.tvLit())
-        // stopped, the player goes too (the mini player's gone with it: nothing left to come back down to)
-        Mode("stop", if (n.playing) SAID else OFF, tv) { Playback.stop(); onStop() }
+        if (!episode && n.song?.station != true) FadesWord(pixel(style, SAID), Modifier.tvLit())
+        stop()
     } }
+    // the phone: what's between sits in the true middle of the row (2026-12-04: SpaceBetween left lyrics off centre,
+    // the words either side being different widths)
+    else Fit(least = 12f / 14) { Centred(
+        start = { Mode("up next", SAID, tv, onClick = onQueue) },
+        middle = { Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { middle() } },
+        end = stop,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+    ) }
 }
 
 
