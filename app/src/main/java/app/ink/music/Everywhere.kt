@@ -268,12 +268,13 @@ fun RemoteMini(frost: HazeState, r: Everywhere.Remote, onOpen: () -> Unit) {
     val card = if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, if (Ink.paper) .10f else .24f) else Ink.high
     val barBelow = TabBarState.mode
     Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp)) {
+        // a TV: under the page, beside the rail, not across the whole screen
+        Box(Modifier.fillMaxWidth().padding(start = if (Device.tv) TV_RAIL else 12.dp, end = if (Device.tv) 24.dp else 12.dp)) {
             Column(Modifier.fillMaxWidth().pressScale().clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
                 .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 0.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    CoverOf(r.song, r.song.album.ifEmpty { r.song.title }, Modifier.size(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)))
+                    CoverOf(r.song, r.song.album.ifEmpty { r.song.title }, Modifier.size(if (Device.tv) 48.dp else 64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(if (Device.tv) 14.dp else 18.dp)))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         BasicText(r.song.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)

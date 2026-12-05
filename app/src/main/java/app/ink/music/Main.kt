@@ -3791,7 +3791,8 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
     val barBelow = TabBarState.mode
     // no band behind it: the page scrolls on behind the floating card, which is solid (2026-12-04)
-    Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp)) {
+    // a TV: under the page, beside the rail, not across the whole screen
+    Box(Modifier.fillMaxWidth().padding(start = if (Device.tv) TV_RAIL else 12.dp, end = if (Device.tv) 24.dp else 12.dp)) {
         Column(
             Modifier.fillMaxWidth().pressScale().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
                 .clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)
@@ -3806,7 +3807,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // concentric with the card: its 28 dp corner less the 10 dp between them
-                CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)))
+                CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(if (Device.tv) 48.dp else 64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(if (Device.tv) 14.dp else 18.dp)))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     BasicText(n.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -4773,7 +4774,7 @@ private fun SmartEditPage(id: String?, pages: Pages) {
 
 
 /** How wide a TV's rail of places is. */
-private val TV_RAIL = 220.dp
+internal val TV_RAIL = 220.dp
 
 /**
  * A TV's places, ink tv's way (2026-11-10, after Prism's TV and ink tv's own launcher): stacked words down the left, the

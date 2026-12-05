@@ -193,7 +193,11 @@ fun TvFocus(content: @Composable () -> Unit) {
         val ring by androidx.compose.animation.core.animateFloatAsState(if (r != null && r.width > 0f && TvKeys.ownLight == 0) 1f else 0f,
             tween(Motion.ENTER, easing = Motion.expo), label = "ring")
         if (r != null && r.width > 0f || ring > 0f) {
-            val moving by animateRectAsState(r ?: Rect.Zero, if (Moves.less.value) snap() else tween(Motion.ENTER, easing = Motion.expo), label = "focus")
+            // the ring jumps to what's lit, no glide: gliding, it crossed the screen as an outline of a card (the onn, 2026-12-05)
+            // (where it was while it fades, not the screen's corner)
+            var last by remember { mutableStateOf(Rect.Zero) }
+            if (r != null) last = r
+            val moving = r ?: last
             Canvas(Modifier.fillMaxSize()) {
                 val lit = moving.inflate(5.dp.toPx())
                 drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
