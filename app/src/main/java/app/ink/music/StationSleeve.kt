@@ -136,7 +136,7 @@ fun StationCover(station: Song, modifier: Modifier = Modifier, moving: Boolean =
     // its size read as it's placed, not with a layout pass of its own (BoxWithConstraints in each of a grid's sleeves:
     // radio scrolled at 29 ms a frame on the onn, 2026-11-10)
     var sidePx by remember { mutableIntStateOf(0) }
-    Box(modifier.soft().background(Ink.black).border(1.dp, Ink.ink, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).onSizeChanged { sidePx = it.width }) {
+    Box(modifier.soft().background(androidx.compose.ui.graphics.Color.Black).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).onSizeChanged { sidePx = it.width }) {
         if (sidePx == 0) return@Box
         val density = LocalDensity.current.density
         val side = (sidePx / density).dp
@@ -163,9 +163,9 @@ fun StationCover(station: Song, modifier: Modifier = Modifier, moving: Boolean =
             val longest = station.title.split(' ').maxOfOrNull { it.length } ?: 1
             val size = minOf(side.value / 5.6f, side.value * .84f / (longest * .74f))
             BasicText(
-                station.title.head(), style = headline(size.sp).copy(lineHeight = (size * 1.02f).sp),
+                station.title.head(), style = headline(size.sp, androidx.compose.ui.graphics.Color(0xFFF1F0EC)).copy(lineHeight = (size * 1.02f).sp),
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.background(Ink.black).padding(start = side / 14, end = side / 20, top = side / 40),
+                modifier = Modifier.background(androidx.compose.ui.graphics.Color.Black).padding(start = side / 14, end = side / 20, top = side / 40),
             )
         }
     }

@@ -204,13 +204,8 @@ private fun KeepableStation(s: Song, on: Boolean, moving: Boolean, said: String,
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(Modifier.combinedClickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
         onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onKeep() }, onClick = onClick)) {
-        // a flat black square with a hairline (ink's, lit when it's on), the name in it; no rings (2026-12-04, the redesign)
-        androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).background(Ink.raised).border(1.dp, if (on) Ink.ink else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).padding(12.dp),
-            contentAlignment = Alignment.BottomStart,
-        ) {
-            BasicText(s.title.head(), style = headline(15.sp), maxLines = 4, overflow = TextOverflow.Ellipsis)
-        }
+        // the station's sleeve: ink's rings in its colour, the name on them
+        StationCover(s, Modifier.fillMaxWidth().aspectRatio(1f), moving = on && moving)
         Spacer(Modifier.height(6.dp))
         BasicText(said.lowercase(), style = pixel(12.sp, if (on) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
