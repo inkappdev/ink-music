@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.launch
 
 import androidx.compose.animation.fadeIn
@@ -85,7 +86,7 @@ fun MenuAt(at: Offset, accent: androidx.compose.ui.graphics.Color, groups: List<
             exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
         ) {
             Column(Modifier.width(IntrinsicSize.Max).widthIn(min = 180.dp)
-                .background(Ink.black).border(1.dp, Ink.line).padding(horizontal = 18.dp, vertical = 12.dp)) {
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
                 var n = 0
                 groups.filter { it.isNotEmpty() }.forEachIndexed { g, words ->
                     if (g > 0) Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(1.dp).background(Ink.line))

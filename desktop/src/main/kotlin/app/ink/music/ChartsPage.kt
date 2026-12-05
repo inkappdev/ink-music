@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -104,7 +104,7 @@ fun ChartTile(c: Charts.Chart, modifier: Modifier, onClick: () -> Unit) {
 /** A chart's face, `k` its scale (a tile 1, the chart's page bigger). */
 @Composable
 fun ChartFace(c: Charts.Chart, modifier: Modifier, k: Float) {
-    Box(modifier.background(Ink.black).border(1.dp, Ink.line).padding((12 * k).dp)) {
+    Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding((12 * k).dp)) {
         val what = when (c.kind) {
             Charts.Kind.GENRE, Charts.Kind.TOP -> "top"
             Charts.Kind.TODAY -> "today's top"

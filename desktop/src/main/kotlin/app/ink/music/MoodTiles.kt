@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
 import kotlinx.datetime.toJavaLocalDate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,7 +30,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -227,7 +227,7 @@ fun FestivalsShelf(open: (Page) -> Unit) {
 /** A festival as its poster: when and where small, its name big, the lineup in type that shrinks down the bill, its dates at the foot. */
 @Composable
 fun FestivalPoster(f: Festivals.Festival, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.aspectRatio(.8f).border(1.dp, Ink.line).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(16.dp)) {
+    Column(modifier.aspectRatio(.8f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(16.dp)) {
         BasicText("${f.when_()} · ${f.city}", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(6.dp))
         BasicText(f.name.uppercase(), style = headline(26.sp).copy(lineHeight = 28.sp), maxLines = 2)

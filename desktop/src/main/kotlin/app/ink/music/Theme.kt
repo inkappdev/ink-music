@@ -6,7 +6,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -57,6 +56,9 @@ object Ink {
     val dim get() = ink.copy(alpha = if (sun) .55f else .35f)   // unselected
     val line get() = ink.copy(alpha = .12f)  // hairlines
     val plate get() = if (paper) Color(0xFFE4E3DE) else Color(0xFF141414)
+    /** Depth by surface (the soft look, the phone's 2026-12-04): the page black, a card or tile one step up, a sheet, menu or the bar two. */
+    val raised get() = if (paper) Color(0xFFEAE9E4) else Color(0xFF0E0E0E)
+    val high get() = if (paper) Color(0xFFE0DFDA) else Color(0xFF1A1A1A)
 }
 
 // Two fonts, never a third: Archivo Black UPPERCASE, Silkscreen lowercase.
@@ -80,11 +82,16 @@ object Hand {
     /** For the few huge words (the player's giant name): null, the headline's. */
     @Volatile var display: FontFamily? = null
     @Volatile var dots = false
+    /** Another headline face's size (a wide one smaller, a narrow one larger) and tracking (em). */
+    @Volatile var headlineScale = 1.14f
+    @Volatile var headlineTracking = 0f
 }
 
 fun headline(size: TextUnit, color: Color = Ink.ink) = TextStyle(
-    fontFamily = Hand.headline ?: Archivo, fontSize = settable(size), color = color,
-    letterSpacing = (-0.02).em, lineHeight = 0.95.em, lineHeightStyle = tight,
+    fontFamily = Hand.headline ?: Archivo,
+    // another hand's headline (narrower and smaller than Archivo Black): a step up, its letters let go
+    fontSize = settable(if (Hand.headline != null) (size.value * Hand.headlineScale).sp else size), color = color,
+    letterSpacing = if (Hand.headline != null) Hand.headlineTracking.em else (-0.02).em, lineHeight = 0.95.em, lineHeightStyle = tight,
 )
 
 /**

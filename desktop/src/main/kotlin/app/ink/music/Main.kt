@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.isCtrlPressed as pointerCtrl
 import androidx.compose.ui.input.pointer.isMetaPressed as pointerMeta
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -62,7 +63,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameMillis
@@ -1122,7 +1122,7 @@ private fun SongGrid(songs: List<Song>) {
                 Box {
                     CoverOf(s, s.album.ifEmpty { s.title }, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
                     // picking: the list's square, on the cover's corner, filled once it's picked
-                    if (picking) Box(Modifier.padding(8.dp).size(14.dp).background(if (picked) Ink.ink else Ink.black.copy(alpha = .6f)).border(1.dp, if (picked) Ink.ink else Ink.mid))
+                    if (picking) Box(Modifier.padding(8.dp).size(14.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (picked) Ink.ink else Ink.black.copy(alpha = .6f)).border(1.dp, if (picked) Ink.ink else Ink.mid, androidx.compose.foundation.shape.CircleShape))
                 }
                 Spacer(Modifier.height(8.dp))
                 BasicText(s.title.uppercase(), style = headline(14.sp, if (now?.song?.id == s.id || Selected.id == s.id || picked) Ink.ink else Ink.ink.copy(alpha = .9f)), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1210,7 +1210,7 @@ fun SongRow(
                 Box(Modifier.width(3.dp).height(30.dp).background(bar)); Spacer(Modifier.width(12.dp))
             }
             // picking: a square before it, filled once it's picked
-            if (picking) { Box(Modifier.size(12.dp).then(if (picked) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.mid))); Spacer(Modifier.width(14.dp)) }
+            if (picking) { Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).then(if (picked) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.mid, androidx.compose.foundation.shape.CircleShape))); Spacer(Modifier.width(14.dp)) }
             // its record's cover beside it, small and square (a list's covers word)
             if (cover) { CoverOf(s, s.album.ifEmpty { s.title }, Modifier.size(44.dp), px = 160); Spacer(Modifier.width(14.dp)) }
             // under the mouse, a ▶ where its number is (or, with none, where its length is): one click plays
@@ -1372,7 +1372,7 @@ internal fun SongMenu(s: Song, open: ((Page) -> Unit)?, onRemove: (() -> Unit)?,
         ) {
             // as wide as its longest word (a popup's given the whole window to fill), the hairlines across that
             Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(min = 180.dp)
-                .background(Ink.black).border(1.dp, Ink.line).padding(horizontal = 18.dp, vertical = 12.dp)) {
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
                 // the song's cover colour (its progress line's), what a word lights in under the mouse
                 val accent = rememberCover(s, 300)?.accent ?: Ink.ink
                 var n = 0
@@ -1472,7 +1472,7 @@ private fun BarMenu(groups: List<List<Pair<String, () -> Unit>>>, accent: Color,
             exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
         ) {
             Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(min = 160.dp)
-                .background(Ink.black).border(1.dp, Ink.line).padding(horizontal = 18.dp, vertical = 12.dp)) {
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
                 var n = 0
                 groups.forEachIndexed { g, words ->
                     if (g > 0) Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(1.dp).background(Ink.line))
@@ -1594,7 +1594,8 @@ fun CoverOf(song: Song?, name: String, modifier: Modifier, px: Int = 640, moving
     androidx.compose.runtime.LaunchedEffect(cover != null) {
         if (cover != null && shown.value < 1f) shown.animateTo(1f, androidx.compose.animation.core.tween(DEVELOP, easing = Motion.expo))
     }
-    BoxWithConstraints(modifier) {
+    // the soft look: every cover's corners rounded alike, a dot shadow under one wide enough to float
+    BoxWithConstraints(modifier.dotShadow().soft()) {
         // (`nameless`: over something else, a picture that won't come leaves that showing, not its name)
         if (cover == null && (late || song == null) && !nameless) NameCover(name, maxWidth)
         if (cover != null) Image(cover.image, null, Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop)
@@ -2579,7 +2580,7 @@ fun DropWord(label: String, lit: Boolean, rows: List<DropRow>, size: androidx.co
             enter = androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
             exit = androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
         ) {
-            Column(Modifier.background(Ink.black).border(1.dp, Ink.line).heightIn(max = 440.dp)
+            Column(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).heightIn(max = 440.dp)
                 .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp)) {
                 rows.forEachIndexed { i, r ->
                     // each row rising in 30 ms after the one before (the first dozen; the rest with the last)

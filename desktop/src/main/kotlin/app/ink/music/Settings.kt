@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
@@ -29,7 +30,6 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -997,7 +997,7 @@ private fun BlockedBox(name: String, count: Int, text: String, hint: String, kee
         if (value != text) Word("keep", pixel(12.sp), Modifier.padding(start = 20.dp), touch = 8.dp) { keep(value) }
     }
     Spacer(Modifier.height(6.dp))
-    Box(Modifier.fillMaxWidth().height(160.dp).border(1.dp, Ink.line).padding(10.dp)) {
+    Box(Modifier.fillMaxWidth().height(160.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(10.dp)) {
         if (value.isEmpty()) BasicText(hint, style = pixel(13.sp, Ink.dim))
         androidx.compose.foundation.text.BasicTextField(
             value, { value = it }, textStyle = pixel(13.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink.ink),
@@ -1099,7 +1099,7 @@ private fun LookSetting(opened: Opened) {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             DeskIcon.CHOICES.forEachIndexed { i, (word, _) ->
                 Column(Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = felt { DeskIcon.choose(i) })) {
-                    androidx.compose.foundation.Image(DeskIcon.painter(i), word, Modifier.size(64.dp).border(1.dp, if (icon == i) Ink.ink else Ink.line))
+                    androidx.compose.foundation.Image(DeskIcon.painter(i), word, Modifier.size(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).border(1.dp, if (icon == i) Ink.ink else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
                     BasicText(word, style = pixel(12.sp, if (icon == i) Ink.ink else Ink.mid), modifier = Modifier.padding(top = 6.dp))
                 }
             }
@@ -1134,7 +1134,7 @@ private fun LookPreview() {
     val names by Marquees.on.collectAsState()
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(16 / 10f)
-        .background(Ink.black).border(1.dp, Ink.line).clipToBounds()) {
+        .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).clipToBounds()) {
         if (behind != Look.PLAIN) Backdrop(c, behind, song, true)
         val side = maxHeight * .58f
         val off = side * .05f
@@ -1245,13 +1245,13 @@ private fun MixesPreview(modifier: Modifier) {
             History.read().asReversed().distinctBy { it.artist.substringBefore(", ").lowercase() }.mapNotNull { Library.song(it.id) ?: YouTube.known(it.id) }.take(4)
         }
     }
-    Column(modifier.border(1.dp, Ink.line).padding(12.dp)) {
+    Column(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(12.dp)) {
         BasicText("mixes, lists", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             recent.forEach { s ->
                 Column(Modifier.width(PREVIEW_TILE)) {
-                    androidx.compose.runtime.key(s.id, print) { Dithered(s, Modifier.size(PREVIEW_TILE).border(1.dp, Ink.line), px = 300, print = print) }
+                    androidx.compose.runtime.key(s.id, print) { Dithered(s, Modifier.size(PREVIEW_TILE).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)), px = 300, print = print) }
                     BasicText("${s.artist.substringBefore(", ").uppercase()} MIX", style = headline(11.sp), maxLines = 1, modifier = Modifier.padding(top = 6.dp))
                 }
             }
@@ -1267,13 +1267,13 @@ private fun ArtistLookPreview(modifier: Modifier) {
         if (value.isEmpty()) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { History.read().lastOrNull()?.artist?.substringBefore(", ").orEmpty() }
     }
     val info by androidx.compose.runtime.produceState<ArtistInfo?>(null, name) { if (name.isNotEmpty()) Artists.of(name).collect { if (it != null) value = it } }
-    Column(modifier.border(1.dp, Ink.line).padding(12.dp)) {
+    Column(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(12.dp)) {
         BasicText("artist pages", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(8.dp))
         val photo = info?.photo
         if (photo == null) BasicText(if (name.isEmpty()) "play something, and see their page here" else name.lowercase(), style = pixel(12.sp, Ink.dim))
         else Row(verticalAlignment = Alignment.Bottom) {
-            ArtistPhoto(remember(photo) { faceSong(name, photo, photo = true) }, Modifier.size(PREVIEW_TILE).border(1.dp, Ink.line))
+            ArtistPhoto(remember(photo) { faceSong(name, photo, photo = true) }, Modifier.size(PREVIEW_TILE).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
             BasicText(name.uppercase(), style = headline(18.sp), maxLines = 2, modifier = Modifier.padding(start = 12.dp))
         }
     }

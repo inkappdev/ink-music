@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -22,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items as rowItems
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -64,10 +65,10 @@ fun Doors(open: (Page) -> Unit) {
 private fun Door(name: String, sprite: List<String>, modifier: Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
-    Box(modifier.widthIn(max = 260.dp).fillMaxWidth().height(76.dp).border(1.dp, if (over) Ink.mid else Ink.line).hoverable(src)
+    Box(modifier.widthIn(max = 260.dp).fillMaxWidth().height(76.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, if (over) Ink.mid else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).hoverable(src)
         .clickable(src, indication = null, onClick = felt(then = onClick)).padding(14.dp)) {
         Sprite(sprite, if (over) Ink.ink else Ink.mid, 3.dp, Modifier.align(Alignment.TopStart))
-        BasicText(name, style = headline(15.sp, if (over) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        BasicText(name.head(), style = headline(15.sp, if (over) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart))
     }
 }

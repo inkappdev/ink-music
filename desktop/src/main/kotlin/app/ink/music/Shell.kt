@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -250,7 +249,8 @@ fun NowColumn(onTuck: () -> Unit, open: (Page) -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) { if (over || dragging) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = TOP + 40.dp).background(if (dragging) Ink.mid else Ink.line)) }
-    Column(Modifier.width(wide).fillMaxHeight().padding(end = SIDE, top = TOP + 4.dp, bottom = 16.dp)) {
+    // the soft look: the column a raised card beside the page (depth by surface, 2026-12-05)
+    Column(Modifier.width(wide).fillMaxHeight().padding(end = (SIDE - 12.dp).coerceAtLeast(8.dp), top = (TOP - 8.dp).coerceAtLeast(12.dp), bottom = 16.dp).card(24.dp).padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp)) {
         // tucked away, down into the bar along the foot (it shows what's playing instead; its ↑ brings this back)
         Box(Modifier.fillMaxWidth().height(36.dp)) {
             Pixel(TUCK, "down into the bar", Ink.mid, Modifier.align(Alignment.CenterEnd).offset(x = 8.dp), onClick = onTuck)
@@ -331,15 +331,15 @@ fun NowColumn(onTuck: () -> Unit, open: (Page) -> Unit) {
         val tight = maxWidth < 300.dp
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             // the lyrics are the player's (2026-10-28)
-            for (w in listOf("up next", "play on")) Word(w, pixel(13.sp, if (w == shows) Ink.ink else Ink.dim), touch = 6.dp) { shows = w }
+            for (w in listOf("up next", "play on")) Chip(w, w == shows) { shows = w }
             // stop: the music over, the queue let go, this column gone (the phone's)
-            Word("stop", pixel(13.sp, Ink.dim), touch = 6.dp) { Player.stop() }
+            Chip("stop", false, act = true) { Player.stop() }
             // sleep: each click the next (15, 30, 60 minutes, the song's end, off), lit while it's set, the minutes left
             val sleep by Sleep.at.collectAsState()
             val tick by androidx.compose.runtime.produceState(0L, sleep) { while (sleep > 0) { value = System.currentTimeMillis(); kotlinx.coroutines.delay(20_000) } }
-            Word(remember(sleep, tick, tight) {
+            remember(sleep, tick, tight) {
                 if (sleep == 0L) "sleep" else Sleep.said().removePrefix("sleep · ").let { if (tight && it == "song's end") "end" else it }
-            }, pixel(13.sp, if (sleep != 0L) Ink.ink else Ink.dim), touch = 6.dp) { Sleep.next() }
+            }.let { w -> Chip(w, sleep != 0L, act = true) { Sleep.next() } }
         }
         }
         Spacer(Modifier.height(8.dp))

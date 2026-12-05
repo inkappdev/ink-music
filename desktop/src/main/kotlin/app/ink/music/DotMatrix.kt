@@ -31,9 +31,19 @@ object DotMatrix {
     val GroteskBold = FontFamily(androidx.compose.ui.text.platform.Font("space-grotesk-700", bytes("space_grotesk"), FontWeight.Bold, FontStyle.Normal,
         FontVariation.Settings(FontVariation.weight(700))))
     val Mono = FontFamily(androidx.compose.ui.text.platform.Font("space-mono", bytes("space_mono")))
+    // the soft look's faces (the phone's, 2026-12-04): Bricolage Grotesque for headlines, Instrument Sans for the small words
+    val Bricolage = FontFamily(androidx.compose.ui.text.platform.Font("bricolage-700", bytes("bricolage"), FontWeight.Bold, FontStyle.Normal,
+        FontVariation.Settings(FontVariation.weight(700))))
+    val InstrumentSans = FontFamily(androidx.compose.ui.text.platform.Font("instrument-sans-450", bytes("instrument_sans"), FontWeight.Normal, FontStyle.Normal,
+        FontVariation.Settings(FontVariation.weight(450))))
 
     private val file = File(Home.dir, "dot-matrix")
     private val foundFile = File(Home.dir, "dot-matrix-found")
+    // the soft look (2026-12-05, the phone's of 2026-12-04 brought over): DOT MATRIX the hand unless turned off; once, for
+    // everyone, on (those who'd found it and left it off too: the redesign is drawn in it), then as chosen
+    private val softFile = File(Home.dir, "soft-look").also { f ->
+        if (!f.exists()) runCatching { file.createNewFile(); f.createNewFile() }
+    }
     /** On, and found (shown in settings once it's been found). */
     val on = MutableStateFlow(file.exists())
     val found = MutableStateFlow(file.exists() || foundFile.exists())
@@ -44,8 +54,9 @@ object DotMatrix {
     fun start() = apply()
 
     private fun apply() {
-        Hand.headline = if (on.value) GroteskBold else null
-        Hand.small = if (on.value) Mono else null
+        Hand.headline = if (on.value) Bricolage else null
+        Hand.small = if (on.value) InstrumentSans else null
+        Hand.headlineScale = 1.08f; Hand.headlineTracking = -0.01f
         Hand.display = if (on.value) Doto else null
         Hand.dots = on.value
     }

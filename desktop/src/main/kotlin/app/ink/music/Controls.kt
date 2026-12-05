@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -258,7 +258,7 @@ fun Pixel(rows: List<String>, name: String, colour: Color, modifier: Modifier = 
 /** What a control does, said beside the mouse ([Pixel]). */
 @Composable
 private fun Said(name: String) = Box(
-    Modifier.background(Ink.black).border(1.dp, Ink.line).padding(horizontal = 8.dp, vertical = 5.dp),
+    Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
 ) { BasicText(name.lowercase(), style = pixel(12.sp, Ink.ink)) }
 
 /** One step up ink's brightness: off (35%) to 70%, 70% to ink. */

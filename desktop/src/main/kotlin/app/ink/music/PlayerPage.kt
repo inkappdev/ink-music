@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,7 +44,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -405,7 +405,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
         ) {
             // as tall as its speakers; scrolled only where they'd run past half the window and a bit
             Column(
-                Modifier.width(340.dp).heightIn(max = maxHeight * .55f).background(Ink.black).border(1.dp, Ink.line)
+                Modifier.width(340.dp).heightIn(max = maxHeight * .55f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     .clickable(remember { MutableInteractionSource() }, indication = null) {}
                     .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
             ) {
