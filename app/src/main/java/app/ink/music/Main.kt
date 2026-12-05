@@ -3339,7 +3339,11 @@ fun AddToList(s: Song, onDone: (String) -> Unit, onClose: () -> Unit) {
     AddToList(listOf(s), { name -> YourFrequency.listed(ctx, s); onDone(name) }, onClose)
 }
 
-/** Several songs into one playlist (picked: Picking): the server's ones there, every one found on YouTube Music there. */
+/**
+ * Several songs into one playlist (picked: Picking). One list of every playlist the songs can go into, wherever it lives
+ * (this phone, your server, YouTube Music): a tap puts them in, the place only named when there is more than one. A new
+ * playlist is made on the phone unless another place is chosen under its name.
+ */
 @Composable
 fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) {
     val s = songs.first()
@@ -3351,13 +3355,13 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
     val mine = remember(lists, server) { if (server) lists.filter { it.mine } else emptyList() }
     val who by YouTubeAccount.who.collectAsState()
     val tubeLists by YouTubeAccount.playlists.collectAsState()
-    // yours on the phone: any song goes in (MyLists), the one last added to first
+    val tube = who != null && onTube.isNotEmpty()
     val onPhone = songs.filter(MyLists::fits)
     val hereAll by MyLists.all.collectAsState()
     val here = remember(hereAll) { ListsFile.latest(hereAll) }
     val scope = rememberCoroutineScope()
     var failed by remember { mutableStateOf(false) }
-    // the one tapped, till the server answers: a slow answer must not take a second tap (the song went in again each time)
+    // the one tapped, till the answer comes: a slow server must not take a second tap (the song went in again each time)
     var adding by remember { mutableStateOf<String?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
     fun put(key: String, name: String, go: suspend () -> Boolean?) {
@@ -3367,6 +3371,26 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
     }
     // your server's lists as they are now (one made in another app since)
     LaunchedEffect(Unit) { Server.readPlaylists() }
+    // where a new one is made
+    val places = listOfNotNull(if (onPhone.isNotEmpty()) "this ${Device.word}" else null, if (server) "your server" else null, if (tube) "youtube music" else null)
+    var where by remember { mutableStateOf(0) }
+    val many = places.size > 1
+    class Dest(val key: String, val name: String, val said: String, val place: String, val run: () -> Unit)
+    val dests = buildList {
+        here.forEach { pl ->
+            val had = onPhone.count { x -> pl.songs.any { it.id == x.id } }
+            add(Dest("h" + pl.id, pl.name, "${pl.songs.size} ${if (pl.songs.size == 1) "song" else "songs"}" + if (had == onPhone.size) "   in it already" else "", "this ${Device.word}") {
+                MyLists.add(pl.id, onPhone); onDone(pl.name) })
+        }
+        mine.forEach { pl ->
+            add(Dest("s" + pl.id, pl.name, "${pl.count} ${if (pl.count == 1) "song" else "songs"}", "your server") {
+                put("s" + pl.id, pl.name) { Server.addAll(pl.id, onServer)?.let { it > 0 } } })
+        }
+        if (tube) tubeLists.forEach { pl ->
+            add(Dest("y" + pl.id, pl.name, pl.said.lowercase(), "youtube music") {
+                put("y" + pl.id, pl.name) { onTube.map { YouTubeAccount.addTo(pl, it) }.all { it }.takeIf { it } } })
+        }
+    }
     val list = rememberLazyListState()
     FrostedPage(onClose = onClose) { frost, top -> LazyColumn(
         state = list,
@@ -3380,51 +3404,25 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
             Spacer(Modifier.height(18.dp))
             if (failed) BasicText("that didn't take", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp))
             said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp)) }
-            if (onPhone.isNotEmpty()) {
-                if (server || who != null) Section("on this ${Device.word}")
-                // the keyboard up at once only when there's no list anywhere to tap
-                NewPlaylist(s, focused = here.isEmpty() && !server && who == null, make = { MyLists.make(it, onPhone); true }) { onDone("a new playlist") }
-                Spacer(Modifier.height(6.dp))
-            }
-        }
-        if (onPhone.isNotEmpty()) items(here, key = { "h" + it.id }) { pl ->
-            Column(Modifier.card { MyLists.add(pl.id, onPhone); onDone(pl.name) }) {
-                BasicText(pl.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val n = pl.songs.size
-                val had = onPhone.count { s -> pl.songs.any { it.id == s.id } }
-                BasicText("$n ${if (n == 1) "song" else "songs"}" + if (had == onPhone.size) "   in it already" else "", style = pixel(12.sp, Ink.mid))
-            }
-        }
-        item {
-            if (server) {
-                Spacer(Modifier.height(14.dp))
-                Section("on your server")
-                NewPlaylist(s, make = { Server.makePlaylist(it, onServer) }) { ok -> if (ok) onDone("a new playlist") else failed = true }
-                if (mine.isEmpty()) BasicText("no playlists of yours on your server yet: new > makes one, named as you type", style = pixel(12.sp, Ink.mid),
-                    modifier = Modifier.padding(top = 6.dp))
-                Spacer(Modifier.height(14.dp))
-            }
-        }
-        items(mine, key = { it.id }) { pl ->
-            Column(Modifier.card { put(pl.id, pl.name) { Server.addAll(pl.id, onServer)?.let { it > 0 } } }) {
-                BasicText(pl.name.head(), style = headline(22.sp, if (adding == pl.id) Ink.mid else Ink.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                BasicText(if (adding == pl.id) "adding" else "${pl.count} ${if (pl.count == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
-            }
-        }
-        // your playlists on YouTube Music (signed in): a song from elsewhere found there by its words
-        if (who != null) {
-            item {
-                Spacer(Modifier.height(10.dp))
-                Section("on youtube music")
-                NewPlaylist(s, make = { if (onTube.size == 1) YouTubeAccount.makePlaylist(it, s) else YouTubeAccount.makePlaylistOf(it, onTube) != null }) { ok -> if (ok) onDone("a new playlist") else failed = true }
-                Spacer(Modifier.height(14.dp))
-            }
-            items(tubeLists, key = { "y" + it.id }) { pl ->
-                Column(Modifier.card { put("y" + pl.id, pl.name) { onTube.map { YouTubeAccount.addTo(pl, it) }.all { it }.takeIf { it } } }) {
-                    BasicText(pl.name.head(), style = headline(22.sp, if (adding == "y" + pl.id) Ink.mid else Ink.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (adding == "y" + pl.id) BasicText("adding", style = pixel(12.sp, Ink.mid), maxLines = 1)
-                    else if (pl.said.isNotEmpty()) BasicText(pl.said.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1)
+            // the keyboard up at once only when there's no list anywhere to tap
+            NewPlaylist(s, focused = dests.isEmpty(), make = {
+                when (places.getOrNull(where)) {
+                    "your server" -> Server.makePlaylist(it, onServer)
+                    "youtube music" -> if (onTube.size == 1) YouTubeAccount.makePlaylist(it, s) else YouTubeAccount.makePlaylistOf(it, onTube) != null
+                    else -> { MyLists.make(it, onPhone); true }
                 }
+            }) { ok -> if (ok) onDone("a new playlist") else failed = true }
+            if (many) androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BasicText("new one on", style = pixel(12.sp, Ink.mid), modifier = Modifier.align(Alignment.CenterVertically).padding(end = 4.dp))
+                places.forEachIndexed { i, w -> Chip(w, i == where) { where = i } }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        items(dests, key = { it.key }) { d ->
+            Column(Modifier.card { d.run() }) {
+                BasicText(d.name.head(), style = headline(22.sp, if (adding == d.key) Ink.mid else Ink.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val line = if (adding == d.key) "adding" else listOf(d.said, if (many) d.place else "").filter { it.isNotBlank() }.joinToString("   ")
+                if (line.isNotBlank()) BasicText(line, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     } }
