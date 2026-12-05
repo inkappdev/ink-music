@@ -3563,7 +3563,10 @@ val BAND = 16.dp
 @Composable
 fun FrostedPage(onClose: (() -> Unit)? = null, content: @Composable (HazeState, Dp) -> Unit) {
     val frost = rememberHazeState()
-    val bar = bars.asPaddingValues().calculateTopPadding()
+    // in the look's small picture of a page the density is shrunk but the status bar is still real pixels: say it in the page's own dp
+    val bar = bars.asPaddingValues().calculateTopPadding().let {
+        if (LocalPreview.current) it * androidx.compose.ui.platform.LocalDensity.current.density / LocalContext.current.resources.displayMetrics.density else it
+    }
     val top = bar + if (onClose != null) CLOSE_ROW else 0.dp
     // pulled down from its top (anywhere: an artist's photo, a list at its start), the page comes with the finger,
     // as the player does; past a fifth of the screen or flung, it closes, else it settles back. Its close is a down

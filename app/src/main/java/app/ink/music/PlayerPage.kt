@@ -1771,9 +1771,9 @@ fun PlayerPreview(which: Int, modifier: Modifier = Modifier) {
                             Spacer(Modifier.height(8.dp))
                             BasicText(n.artist.lowercase(), style = pixel(SMALL, SAID), maxLines = 1)
                         }
-                        // the player's foot on black, as it is (2026-11-25): the backdrop above, the controls on black
+                        // the player's foot, as it is: a rounded block with a little of the cover's colour, the controls on it
                         Spacer(Modifier.height(18.dp))
-                        Column(Modifier.weight(1f).fillMaxWidth().background(Ink.black)) {
+                        Column(Modifier.weight(1f).fillMaxWidth().background(androidx.compose.ui.graphics.lerp(Ink.raised, cover?.accent ?: Ink.ink, .16f), androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {
                             Spacer(Modifier.weight(1f))
                             Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Sprite(SHUFFLE, OFF, 3.dp); Sprite(BACK, Ink.ink, 4.dp); Sprite(PLAY, Ink.ink, 4.dp); Sprite(NEXT, Ink.ink, 4.dp); Sprite(REPEAT, OFF, 3.dp)
