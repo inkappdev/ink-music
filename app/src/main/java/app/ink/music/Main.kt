@@ -3805,6 +3805,15 @@ private fun MiniPlayer(frost: HazeState, onOpen: () -> Unit) {
     ) { last?.let { MiniPlayerOf(it, frost, onOpen) } }
 }
 
+/** Off the TV's mini player by the remote: up to the rail's last word, right to the page (where it was), left and down stay. */
+private fun Modifier.miniExits() = focusProperties {
+    val none = androidx.compose.ui.focus.FocusRequester.Default
+    up = TvKeys.rail.lastOrNull { it != null } ?: none
+    right = TvKeys.lastShelf ?: TvKeys.placeIn ?: none
+    left = androidx.compose.ui.focus.FocusRequester.Cancel
+    down = androidx.compose.ui.focus.FocusRequester.Cancel
+}
+
 @Composable
 private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     val cover = rememberCover(n.song)
@@ -3822,6 +3831,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
         val tall = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
             .border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), tall)
+            .miniExits()
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                 CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.fillMaxSize())
@@ -3830,6 +3840,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
                 Box(Modifier.align(Alignment.BottomEnd).padding(10.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.ink)
                     .then(if (on) Modifier.border(3.dp, Ink.black, androidx.compose.foundation.shape.CircleShape) else Modifier)
                     .onFocusChanged { on = it.isFocused }
+                    .miniExits()
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = press),
                     contentAlignment = Alignment.Center) {
                     androidx.compose.foundation.Canvas(Modifier.size(14.dp)) {
