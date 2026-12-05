@@ -675,9 +675,10 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     // the places hidden in settings left out (Places); listen back first if none of yours would be left (nothing read yet)
     val hiddenPlaces by Places.hidden.collectAsState()
     // with the bottom bar INK is a door on listen, not a place (InkDoor)
+    val tvHere = onTv()   // no INK tab on a TV: its pages were slow on the box
     val inkAsDoor = MenuStyle.bottom.collectAsState().value && !onTv()
-    val tabs = remember(every, hiddenPlaces, inkAsDoor) {
-        every.filter { it !in hiddenPlaces && !(inkAsDoor && it == "ink") }.let { t -> if (t.none { it in setOf("listen", "albums", "artists", "songs") }) listOf("listen") + t else t }
+    val tabs = remember(every, hiddenPlaces, inkAsDoor, tvHere) {
+        every.filter { it !in hiddenPlaces && !(inkAsDoor && it == "ink") && !(tvHere && it == "ink") }.let { t -> if (t.none { it in setOf("listen", "albums", "artists", "songs") }) listOf("listen") + t else t }
     }
     val pager = rememberPagerState(tabs.indexOf(tab).coerceAtLeast(0)) { tabs.size }
     // the places' menu, dropped down from the place's word
