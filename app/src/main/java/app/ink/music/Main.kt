@@ -1045,12 +1045,12 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
        }
       }
       // (a TV: the place itself asked for, when its word in the rail is pressed)
-      if (tv) Column(Modifier.fillMaxSize()) {
+      if (tv) Column(Modifier.fillMaxSize().focusRequester(placeIn)) {
         // the library one place on a TV (as Prism's): its four, a row of chips over the list
         if (tab in libraryTabs) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             libraryTabs.forEach { t -> Chip(t.place(), t == tab) { tab = t } }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().focusRequester(placeIn)) { place(tabs.indexOf(tab).coerceAtLeast(0)) }
+        Box(Modifier.weight(1f).fillMaxWidth()) { place(tabs.indexOf(tab).coerceAtLeast(0)) }
       }
       else {
         // pulled, the page follows the finger down and the words under the tab row say what letting go does
@@ -4802,8 +4802,7 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
         BasicText("INK MUSIC", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 12.dp))
         tabs.forEachIndexed { i, t ->
             var focused by remember { mutableStateOf(false) }
-            // resting on a place a moment shows it; passing through doesn't
-            LaunchedEffect(focused) { if (focused && t != tab) { delay(350); onPlace(t) } }
+            // a place changes when it's pressed, not by resting on it (Prism's way; the page behind redrew as the remote passed)
             // the place shown sits on a raised pill (the soft look); the others are plain words
             val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
             Word(t.place().head(), headline(21.sp, if (t == tab) Ink.ink else Ink.mid),
