@@ -360,6 +360,19 @@ object Server {
         call(it, "updatePlaylist", "playlistId" to playlist, "songIdToAdd" to (idOf(song) ?: return@change null))
     }.also { if (it) bump(playlist, +1) }
 
+    /**
+     * These songs into a playlist in one call, those already in it left out (Navidrome adds a song again every time it's
+     * asked; a slow answer made people tap again). How many went in, 0 if all were there; null if the server refused.
+     */
+    suspend fun addAll(playlist: String, songs: List<Song>): Int? {
+        val have = playlist(playlist).map { it.id }.toSet()
+        val ids = songs.filter { it.id !in have }.mapNotNull(::idOf).distinct()
+        if (ids.isEmpty()) return 0
+        val ok = change { call(it, "updatePlaylist", "playlistId" to playlist, *ids.map { id -> "songIdToAdd" to id }.toTypedArray()) }
+        if (ok) bump(playlist, ids.size)
+        return if (ok) ids.size else null
+    }
+
     /** The song at `index` (from 0) out of a playlist. */
     suspend fun removeFrom(playlist: String, index: Int): Boolean = change {
         call(it, "updatePlaylist", "playlistId" to playlist, "songIndexToRemove" to index)

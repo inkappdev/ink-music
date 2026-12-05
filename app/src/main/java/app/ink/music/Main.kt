@@ -3357,6 +3357,14 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
     val here = remember(hereAll) { ListsFile.latest(hereAll) }
     val scope = rememberCoroutineScope()
     var failed by remember { mutableStateOf(false) }
+    // the one tapped, till the server answers: a slow answer must not take a second tap (the song went in again each time)
+    var adding by remember { mutableStateOf<String?>(null) }
+    var said by remember { mutableStateOf<String?>(null) }
+    fun put(key: String, name: String, go: suspend () -> Boolean?) {
+        if (adding != null) return
+        adding = key; failed = false; said = null
+        scope.launch { val r = go(); adding = null; if (r == null) failed = true else if (r) onDone(name) else said = "already in $name" }
+    }
     // your server's lists as they are now (one made in another app since)
     LaunchedEffect(Unit) { Server.readPlaylists() }
     val list = rememberLazyListState()
@@ -3371,6 +3379,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
             BasicText(if (songs.size == 1) s.title.lowercase() else "${songs.size} songs", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(18.dp))
             if (failed) BasicText("that didn't take", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp))
+            said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp)) }
             if (onPhone.isNotEmpty()) {
                 if (server || who != null) Section("on this ${Device.word}")
                 // the keyboard up at once only when there's no list anywhere to tap
@@ -3397,9 +3406,9 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
             }
         }
         items(mine, key = { it.id }) { pl ->
-            Column(Modifier.card { scope.launch { if (onServer.map { Server.addTo(pl.id, it) }.all { it }) onDone(pl.name) else failed = true } }) {
-                BasicText(pl.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                BasicText("${pl.count} ${if (pl.count == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
+            Column(Modifier.card { put(pl.id, pl.name) { Server.addAll(pl.id, onServer)?.let { it > 0 } } }) {
+                BasicText(pl.name.head(), style = headline(22.sp, if (adding == pl.id) Ink.mid else Ink.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(if (adding == pl.id) "adding" else "${pl.count} ${if (pl.count == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
             }
         }
         // your playlists on YouTube Music (signed in): a song from elsewhere found there by its words
@@ -3411,9 +3420,10 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
                 Spacer(Modifier.height(14.dp))
             }
             items(tubeLists, key = { "y" + it.id }) { pl ->
-                Column(Modifier.card { scope.launch { if (onTube.map { YouTubeAccount.addTo(pl, it) }.all { it }) onDone(pl.name) else failed = true } }) {
-                    BasicText(pl.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (pl.said.isNotEmpty()) BasicText(pl.said.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1)
+                Column(Modifier.card { put("y" + pl.id, pl.name) { onTube.map { YouTubeAccount.addTo(pl, it) }.all { it }.takeIf { it } } }) {
+                    BasicText(pl.name.head(), style = headline(22.sp, if (adding == "y" + pl.id) Ink.mid else Ink.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (adding == "y" + pl.id) BasicText("adding", style = pixel(12.sp, Ink.mid), maxLines = 1)
+                    else if (pl.said.isNotEmpty()) BasicText(pl.said.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1)
                 }
             }
         }
