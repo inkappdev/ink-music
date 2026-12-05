@@ -93,6 +93,8 @@ fun Modifier.tvLit(): Modifier {
 object TvKeys {
     /** Screens lighting their own controls, up now ([LocalTvOwnLight]): the screen-wide dim waits. */
     var ownLight by mutableStateOf(0)
+    /** The remote's on a word that shows it with its own dot (the rail's small words): no ring round it. */
+    var dotted by mutableStateOf(false)
     var wake: (() -> Boolean)? = null
     /** Whether anything has the remote now. */
     @Volatile var lit = false
@@ -207,7 +209,7 @@ fun TvFocus(content: @Composable () -> Unit) {
     ) {
         content()
         val r = at
-        val ring by androidx.compose.animation.core.animateFloatAsState(if (r != null && r.width > 0f && TvKeys.ownLight == 0) 1f else 0f,
+        val ring by androidx.compose.animation.core.animateFloatAsState(if (r != null && r.width > 0f && TvKeys.ownLight == 0 && !TvKeys.dotted) 1f else 0f,
             tween(Motion.ENTER, easing = Motion.expo), label = "ring")
         if (r != null && r.width > 0f || ring > 0f) {
             // the ring jumps to what's lit, no glide: gliding, it crossed the screen as an outline of a card (the onn, 2026-12-05)
