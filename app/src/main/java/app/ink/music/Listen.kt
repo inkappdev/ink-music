@@ -78,7 +78,7 @@ private fun Modifier.moving(scope: androidx.compose.foundation.lazy.LazyItemScop
 /** Listen's shelves in their usual order (Fresh.order moves them for the moment). */
 // listen is you, INK is the world (2026-11-12, Bronson): live sets, ink radio, the indie chart and stations are INK's;
 // your mix (your own music at a tempo) is here
-val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "videos", "forYou", "dialedIn", "madeForYou", "jumpBack", "kept", "episodes", "tubeMixes", "spotify", "mixes", "yourMix", "nts", "because", "newToYou",
+val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "videos", "forYou", "dialedIn", "madeForYou", "jumpBack", "kept", "episodes", "tubeMixes", "spotify", "spotifyMine", "mixes", "yourMix", "nts", "because", "newToYou",
     "onRepeat", "fresh", "forgotten", "uploads", "tubeLists", "tubeArtists", "tubeRecords", "records", "newest", "yours")
 
 /** The shelves made of yours alone: all listen shows with just your music (JustYours). */
@@ -404,6 +404,9 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         Shelf(tubeMixes) { l -> MixTile(l) { pages.open(Page.TubeList(l)) } }
     }
     if (spotifyHome.isNotEmpty()) sections["spotify"] = { SpotifyShelvesShown(SpotifyHome.shelves(spotifyHome)) { pages.open(it) } }
+    // your own playlists on Spotify (liked songs first), once signed in and read (2026-12-04)
+    val spotifyMine by SpotifyShelves.mine.collectAsState()
+    if (spotifyMine.isNotEmpty()) sections["spotifyMine"] = { SpotifyMineShelf(spotifyMine) { pages.open(it) } }
     if (mixes.isNotEmpty()) sections["mixes"] = {
         Label("mixes for you")
         Shelf(mixes) { a -> Tile(a.hit, a.name, "mix", face = a.face, dither = true) { scope.launch { Listen.mix(a.hit!!) } } }

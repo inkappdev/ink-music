@@ -22,6 +22,8 @@ object SpotifyShelves {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     /** The thing whose songs are being found, so its tile can say so. */
     val finding = MutableStateFlow<String?>(null)
+    /** Your own playlists on Spotify, liked songs first (the shelf on listen); empty signed out. */
+    val mine = MutableStateFlow<List<SpotifyLibrary.Theirs>>(emptyList())
 
     fun start(c: Context) {
         SpotifyHome.keepIn(File(c.cacheDir, "spotify-home.json"))
@@ -37,6 +39,7 @@ object SpotifyShelves {
         if (!Spotify.signedIn()) {
             if (SpotifyHome.sections.value.isNotEmpty()) SpotifyHome.forget()
             if (SpotifyTaste.known) SpotifyTaste.forget()
+            mine.value = emptyList()
             SpotifyPassKept.forget(c.filesDir)
             return@launch
         }
@@ -44,6 +47,7 @@ object SpotifyShelves {
         SpotifyPassKept.write(c.filesDir, pass)
         SpotifyHome.refresh(pass)
         SpotifyTaste.refresh(pass)
+        Spotify.playlists()?.let { all -> mine.value = all.filter { it.name != "Your Episodes" } }
     }
 
     /** All of a playlist's or record's songs as ones that play (for the sheet: play next, add to queue, keep). */
@@ -98,6 +102,21 @@ fun SpotifyShelvesShown(sections: List<SpotifyHome.Section>, open: (Page) -> Uni
     }
 }
 
+/** Your own Spotify playlists as a shelf: a tap opens one, a hold its options (play, keep, import to YouTube Music). */
+@Composable
+fun SpotifyMineShelf(lists: List<SpotifyLibrary.Theirs>, open: (Page) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Heading("your spotify playlists", "liked songs and every playlist, played from youtube music")
+    Shelf(lists) { l ->
+        val item = SpotifyHome.Item(SpotifyHome.Kind.PLAYLIST, "spotify:playlist:${l.id}", l.name,
+            if (l.id == SpotifyLibrary.LIKED_ID) "yours" else l.by.lowercase().let { if (it.isEmpty()) "playlist" else "by $it" }, null)
+        Tile(null, l.name, item.said, held = { Held.list(Held.OfList(l.name, item.said, null, { open(Page.SpotifyList(item)) },
+            // your liked songs are thousands: they play from the page as they're found, not all found for a menu
+            songs = if (l.id == SpotifyLibrary.LIKED_ID) null else ({ SpotifyShelves.matched(ctx, item) }), keep = l.id != SpotifyLibrary.LIKED_ID,
+            import = { open(Page.ImportOf(l.id, l.name)) })) }) { open(Page.SpotifyList(item)) }
+    }
+}
+
 /** One of Spotify's playlists, records or artists as a tile: a playlist dithered as YouTube's mixes are, opened by a tap, its options held; an artist their page. */
 @Composable
 fun SpotifyTile(item: SpotifyHome.Item, open: (Page) -> Unit) {
@@ -106,7 +125,8 @@ fun SpotifyTile(item: SpotifyHome.Item, open: (Page) -> Unit) {
     val artist = item.kind == SpotifyHome.Kind.ARTIST
     Tile(null, item.name, if (finding == item.uri) "finding it on youtube music" else item.said, face = item.art, dither = item.kind == SpotifyHome.Kind.PLAYLIST,
         held = if (artist) null else ({ Held.list(Held.OfList(item.name, item.said, item.art?.let { faceSong(item.name, it) }, { open(Page.SpotifyList(item)) },
-            songs = { SpotifyShelves.matched(ctx, item) }, keep = true)) })) {
+            songs = { SpotifyShelves.matched(ctx, item) }, keep = true,
+            import = if (item.kind == SpotifyHome.Kind.PLAYLIST) ({ open(Page.ImportOf(item.id, item.name)) }) else null)) })) {
         open(if (artist) Page.Artist(item.name) else Page.SpotifyList(item))
     }
 }

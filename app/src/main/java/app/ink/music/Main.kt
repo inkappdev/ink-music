@@ -364,6 +364,8 @@ sealed interface Page {
     /** A smart playlist made or changed: null, a new one. */
     data class SmartEdit(val id: String?) : Page
     data object Import : Page
+    /** The import, one of your Spotify playlists already picked (its long-press menu, the shelf): read, found, made on YouTube Music. */
+    data class ImportOf(val id: String, val name: String) : Page
     data object Equalizer : Page
     data object HandOver : Page
     /** A song's words found or typed by hand (WordsPage). */
@@ -549,6 +551,7 @@ private fun App() {
                         is Page.Smart -> SmartPage(p.id, pages)
                         is Page.SmartEdit -> SmartEditPage(p.id, pages)
                         Page.Import -> ImportPage(pages)
+                        is Page.ImportOf -> ImportPage(pages, SpotifyLibrary.Theirs(p.id, p.name, ""))
                         Page.Equalizer -> EqualizerPage(pages)
                         Page.HandOver -> HandOverPage(pages)
                         is Page.Words -> WordsPage(p.title, p.artist, pages)
@@ -2522,7 +2525,7 @@ private fun WeeklyPage(number: Int, pages: Pages) {
  * playlists (YouTube Music, your server), or played as it is. What wasn't found is listed, dim.
  */
 @Composable
-private fun ImportPage(pages: Pages) {
+private fun ImportPage(pages: Pages, start: SpotifyLibrary.Theirs? = null) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var lists by remember { mutableStateOf<List<SpotifyLibrary.Listed>?>(null) }
@@ -2566,6 +2569,8 @@ private fun ImportPage(pages: Pages) {
     }
     // a long list shows after its first page of 40 and fills behind (2,000 liked songs made the page wait for every one)
     var finding by remember { mutableStateOf(false) }
+    // opened with one picked: read at once, as if tapped
+    LaunchedEffect(Unit) { start?.let { open(it) } }
     LaunchedEffect(chosen) {
         val c = chosen ?: return@LaunchedEffect
         progress = 0; matched = null; said = null; finding = true
