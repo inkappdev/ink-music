@@ -1735,7 +1735,7 @@ fun PlayerPreview(which: Int, modifier: Modifier = Modifier) {
         val top = full.second
         val k = minOf(maxWidth / full.first, maxHeight / top, 1f)
         val d = LocalDensity.current
-        Box(Modifier.size(full.first * k, top * k).clipToBounds().border(1.dp, Ink.line)) {
+        Box(Modifier.size(full.first * k, top * k).soft().border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape((full.first * k * Soft.COVER / 100).coerceAtLeast(6.dp)))) {
             if (n == null) BasicText("play something, and see it here", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(12.dp))
             // drawn small from the start, a smaller density, not a full one scaled down: a moving cover's shader
             // inside a scaled layer stopped moving (and its dots and squares come out in proportion)
