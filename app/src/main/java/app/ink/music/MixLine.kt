@@ -119,7 +119,7 @@ fun MixBar(mix: Mix, k: Float, old: Color, new: Color, line: Dp, modifier: Modif
 }
 
 /**
- * The line with this song's mix point (its own whole length shown): played in its accent, the mix point a tick, and
+ * The line with this song's mix point (its own whole length shown): played in its accent, the mix point a tick centred on it (as far below as above), and
  * past it, what'll be heard under the next song, dotted.
  */
 @Composable
@@ -135,7 +135,7 @@ fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: 
                 val x = (i * step + r).coerceAtMost(w - r)
                 drawCircle(if (x > cut) Ink.dim else if (x / w <= frac) accent else Ink.line, r, Offset(x, size.height - r))
             }
-            drawRect(lerp(Ink.mid, Ink.ink, .5f), Offset(cut - 1.dp.toPx() / 2, size.height - d - 5.dp.toPx()), Size(1.dp.toPx(), 5.dp.toPx() + d))
+            drawRect(lerp(Ink.mid, Ink.ink, .5f), Offset(cut - 1.dp.toPx() / 2, size.height - d - 4.dp.toPx()), Size(1.dp.toPx(), 8.dp.toPx() + d))
             return@Canvas
         }
         drawRect(Ink.line, Offset(0f, y), Size(cut, line.toPx()))
@@ -144,7 +144,7 @@ fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: 
         val dot = 2.dp.toPx(); var dx = cut + dot * 2
         while (dx < w) { drawRect(Ink.dim, Offset(dx, y), Size(dot, line.toPx())); dx += dot * 3 }
         // the mix point
-        drawRect(lerp(Ink.mid, Ink.ink, .5f), Offset(cut - 1.dp.toPx() / 2, y - 5.dp.toPx()), Size(1.dp.toPx(), 5.dp.toPx() + line.toPx()))
+        drawRect(lerp(Ink.mid, Ink.ink, .5f), Offset(cut - 1.dp.toPx() / 2, y - 4.dp.toPx()), Size(1.dp.toPx(), 8.dp.toPx() + line.toPx()))
     }
 }
 
