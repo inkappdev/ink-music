@@ -1737,11 +1737,17 @@ private fun HeardWord(n: Now, typing: Boolean, onOpen: () -> Unit) {
                     if (less) return@drawWithContent
                     val w = 1.dp.toPx(); val h = size.height - w; val perim = 2 * (size.width - w - h) + PI.toFloat() * h
                     val head = t * perim
-                    for ((len, alpha) in listOf(.18f to .14f, .11f to .22f, .05f to .38f)) {
-                        drawRoundRect(glow.copy(alpha = alpha), Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, h),
-                            androidx.compose.ui.geometry.CornerRadius(h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(w,
-                                cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(perim * len, perim), perim * len - head)))
+                    // a comet: many short pieces fading smoothly behind the head, each a hairline with a wider, fainter halo under it
+                    val n = 30; val seg = perim * .24f / n
+                    for (k in 0 until n) {
+                        val a = .36f * Math.pow(1.0 - k / n.toDouble(), 1.8).toFloat()
+                        val phase = k * seg + seg * 1.6f - head
+                        for ((width, f) in listOf(5.dp.toPx() to .12f, 3.dp.toPx() to .22f, w to 1f)) {
+                            drawRoundRect(glow.copy(alpha = a * f), Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, h),
+                                androidx.compose.ui.geometry.CornerRadius(h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(width,
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(seg * 1.6f, perim), phase)))
+                        }
                     }
                 }.padding(horizontal = 10.dp, vertical = 3.dp), onClick = onOpen) } }
     }
