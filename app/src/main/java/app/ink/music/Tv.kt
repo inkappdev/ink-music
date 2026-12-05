@@ -212,8 +212,10 @@ fun TvFocus(content: @Composable () -> Unit) {
             if (r != null) last = r
             val moving = r ?: last
             Canvas(Modifier.fillMaxSize()) {
-                val lit = moving.inflate(5.dp.toPx())
-                drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
+                // the lit thing's own size, a capsule round a small one (a pill, a word), a soft corner round a cover
+                val lit = moving
+                val round = if (lit.height < 56.dp.toPx()) lit.height / 2 else 12.dp.toPx()
+                drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(round),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
             }
         }
