@@ -269,7 +269,7 @@ fun RemoteMini(frost: HazeState, r: Everywhere.Remote, onOpen: () -> Unit) {
     val barBelow = TabBarState.mode
     Column(Modifier.fillMaxWidth()) {
         // a TV: under the page, beside the rail, not across the whole screen
-        Box(Modifier.fillMaxWidth().padding(start = if (Device.tv) TV_RAIL else 12.dp, end = if (Device.tv) 24.dp else 12.dp)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             Column(Modifier.fillMaxWidth().pressScale().clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
                 .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 0.dp)) {

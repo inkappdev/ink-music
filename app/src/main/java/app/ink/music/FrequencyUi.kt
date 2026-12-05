@@ -189,8 +189,11 @@ fun FrequencyCard() {
 fun FrequencyBackdrop(modifier: Modifier = Modifier) {
     val d by YourFrequency.dials.collectAsState()
     val (hz, unit) = FrequencyMix.hz(d.tuned)
+    val playing = Playback.now.collectAsState().value?.playing == true
+    val starting by YourFrequency.starting.collectAsState()
     Box(modifier.alpha(.22f)) {
-        DotSpectrum(d.tuned.toFloat(), true, Ink.ink, Ink.dim, Modifier.fillMaxSize())
+        // moving while music plays (a TV's "less" motion included: this is the card's life), still when it's paused
+        DotSpectrum(d.tuned.toFloat(), playing || starting, Ink.ink, Ink.dim, Modifier.fillMaxSize(), always = true)
         Row(Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), verticalAlignment = Alignment.Bottom) {
             BasicText(hz, style = hero(120.sp))
             BasicText(unit.uppercase(), style = label(), modifier = Modifier.padding(start = 8.dp, bottom = 18.dp))
@@ -199,11 +202,11 @@ fun FrequencyBackdrop(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DotSpectrum(tuned: Float, moving: Boolean, needle: Color, newColour: Color, modifier: Modifier) {
+private fun DotSpectrum(tuned: Float, moving: Boolean, needle: Color, newColour: Color, modifier: Modifier, always: Boolean = false) {
     val cols = 26; val rows = 13
     var tick by remember { mutableIntStateOf(0) }
     val less by Moves.less.collectAsState()
-    LaunchedEffect(moving, less) { if (moving && !less) while (true) { kotlinx.coroutines.delay(140); tick++ } }
+    LaunchedEffect(moving, less) { if (moving && (!less || always)) while (true) { kotlinx.coroutines.delay(140); tick++ } }
     Canvas(modifier) {
         val sx = size.width / cols; val sy = size.height / rows
         val r = minOf(sx, sy) * .32f

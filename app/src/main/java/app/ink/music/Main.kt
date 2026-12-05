@@ -578,7 +578,9 @@ private fun App() {
         // the bar under the mini player, on the library's own page only (not a TV, not while songs are picked)
         val barMode = MenuStyle.bottom.collectAsState().value && !onTv() && TabBarState.tabs.isNotEmpty() && pages.stack.isEmpty() && !picking
         SideEffect { TabBarState.mode = barMode }
-        Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { foot = with(density) { it.height.toDp() }; TvKeys.footPx = it.height.toFloat() }) {
+        // a TV: the mini player tucks into the rail's empty foot at the left, so the pages keep the whole height (no foot)
+        Column((if (onTv()) Modifier.align(Alignment.BottomStart).width(TV_RAIL) else Modifier.align(Alignment.BottomCenter))
+            .onSizeChanged { if (!Device.tv) { foot = with(density) { it.height.toDp() }; TvKeys.footPx = it.height.toFloat() } }) {
         Box {
             // a TV: only while something plays; paused or stopped it was in the way (2026-11-03), and "now
             // playing" at the top is the way back to the player
@@ -3814,11 +3816,26 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     val accent = cover?.accent
     val card by androidx.compose.animation.animateColorAsState(
         if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, if (Ink.paper) .10f else .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
+    if (Device.tv) {
+        // a tall card in the rail's foot: the cover big, the song under it, its progress along the foot
+        val tall = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+        Column(Modifier.padding(start = 20.dp, end = 12.dp, bottom = 16.dp).fillMaxWidth().pressScale().clip(tall).background(card)
+            .border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), tall)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)).padding(10.dp)) {
+            CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)))
+            Spacer(Modifier.height(10.dp))
+            BasicText(n.title.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(2.dp))
+            BasicText(n.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp)) { Line(n, cover?.accent ?: Ink.ink) }
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth()) {
     val barBelow = TabBarState.mode
     // no band behind it: the page scrolls on behind the floating card, which is solid (2026-12-04)
     // a TV: under the page, beside the rail, not across the whole screen
-    Box(Modifier.fillMaxWidth().padding(start = if (Device.tv) TV_RAIL else 12.dp, end = if (Device.tv) 24.dp else 12.dp)) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         Column(
             Modifier.fillMaxWidth().pressScale().offset { androidx.compose.ui.unit.IntOffset((drag * .35f).toInt(), 0) }
                 .clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)
