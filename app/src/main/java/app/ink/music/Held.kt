@@ -223,7 +223,7 @@ private fun SongHeld(h: Held.OfSong, pages: Pages) {
         Option("play") { Playback.play(listOf(s), 0) }
         Option("play next") { Playback.playNext(s) }
         Option("add to queue") { Playback.add(s) }
-        if (!s.station && !s.episode) Option("similar") { Playback.startRadio(s) }
+        if (!s.station && !s.episode) Option("start radio") { Playback.startRadio(s) }
         val lovedIds by Loved.ids.collectAsState()
         if (!s.station && !s.episode) Option(if (s.id in lovedIds) "unlove" else "love") { Loved.toggle(s) }
         if (MyLists.fits(s)) Option("add to playlist") { pages.open(Page.AddTo(s)) }
@@ -234,7 +234,7 @@ private fun SongHeld(h: Held.OfSong, pages: Pages) {
     }
     Option("play next") { Playback.playNext(s) }
     Option("add to queue") { Playback.add(s) }
-    Option("similar") { Playback.startRadio(s) }
+    Option("start radio") { Playback.startRadio(s) }
     val lovedIds by Loved.ids.collectAsState()
     Option(if (s.id in lovedIds) "unlove" else "love") { Loved.toggle(s) }
     // any song: your own playlists on the phone take every kind (MyLists)
@@ -319,7 +319,7 @@ private fun ArtistHeld(h: Held.OfArtist, pages: Pages) {
     if (theirs.isNotEmpty()) {
         Option("play") { Playback.play(theirs, 0) }
         Option("shuffle") { Playback.play(theirs.shuffled(), 0) }
-        Option("similar") { Playback.startRadio(theirs.random()) }
+        Option("start radio") { Playback.startRadio(theirs.random()) }
         Option("play next") { Whole.next(theirs) }
         Option("add to queue") { Whole.queue(theirs) }
     }

@@ -1404,7 +1404,7 @@ internal fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRe
             Chip("pick more", false, act = true) { open = false; Picking.toggle(s) }
             Chip("play next", false, act = true) { open = false; Playback.playNext(s) }
             Chip("add to queue", false, act = true) { open = false; Playback.add(s) }
-            Chip("similar", false, act = true) { open = false; Playback.startRadio(s) }
+            Chip("start radio", false, act = true) { open = false; Playback.startRadio(s) }
             val lovedIds by Loved.ids.collectAsState()
             Chip(if (s.id in lovedIds) "unlove" else "love", false, act = true) { open = false; Loved.toggle(s) }
             val account by Server.account.collectAsState()
@@ -2092,7 +2092,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                 if (playable.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Act("Play", filled = true, first = true) { Playback.play(playable, 0) }
                     Act("Shuffle") { Playback.play(playable.shuffled(), 0) }
-                    Act("Similar") { Playback.startRadio(playable.first()) }
+                    Act("Start radio") { Playback.startRadio(playable.first()) }
                     // signed in: followed there (lit), or not
                     val who by YouTubeAccount.who.collectAsState()
                     val followed by YouTubeAccount.followed.collectAsState()
@@ -2346,7 +2346,7 @@ private fun TvArtistSide(name: String, i: ArtistInfo?, room: Dp, records: Int, y
     if (playable.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Act("Play", filled = true, first = true) { Playback.play(playable, 0) }
         Act("Shuffle") { Playback.play(playable.shuffled(), 0) }
-        Act("Similar") { Playback.startRadio(playable.first()) }
+        Act("Start radio") { Playback.startRadio(playable.first()) }
     }
     i?.about?.let { Bio.of(it) }?.first?.takeIf { it.isNotEmpty() }?.let { about ->
         val said = remember(about) { pullQuote(about).first ?: about }
