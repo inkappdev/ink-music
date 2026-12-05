@@ -481,9 +481,9 @@ private fun SleepWord(n: Now, open: Boolean, onOpen: () -> Unit) {
         at > 0 -> "sleep ${((left + 59_999) / 60_000).coerceAtLeast(1)}m"
         else -> "sleep"
     }
-    Word(said, pixel(TOP, if (at != 0L || open) Ink.ink else SAID), touch = 10.dp) {
-        if (at != 0L) Playback.sleep(0) else onOpen()
-    }
+    val tap = { if (at != 0L) Playback.sleep(0) else onOpen() }
+    if (!onTv()) Mode(said, if (at != 0L || open) Ink.ink else SAID, false, onClick = tap)
+    else Word(said, pixel(TOP, if (at != 0L || open) Ink.ink else SAID), touch = 10.dp, onClick = tap)
 }
 
 /** Sleep's choices, in the second row's place: a tap sets it and they close. */
@@ -1968,9 +1968,11 @@ private fun FadesWord(style: androidx.compose.ui.text.TextStyle, modifier: Modif
     val ctx = LocalContext.current
     var mode by remember { mutableStateOf(Crossfade.mode(ctx)) }
     val ways = if (onTv()) listOf(Crossfade.OFF, Crossfade.CROSSFADE) else listOf(Crossfade.OFF, Crossfade.CROSSFADE, Crossfade.AUTOMIX)
-    Word(if (mode == Crossfade.OFF) "no fades" else mode, style.copy(color = if (mode != Crossfade.OFF) Ink.ink else OFF), modifier, touch = 10.dp) {
-        mode = ways[(ways.indexOf(mode) + 1) % ways.size]; Crossfade.set(ctx, mode)
-    }
+    val next = { mode = ways[(ways.indexOf(mode) + 1) % ways.size]; Crossfade.set(ctx, mode) }
+    val said = if (mode == Crossfade.OFF) "no fades" else mode
+    // the phone: a pill as the second row's (2026-12-04); a TV keeps the word its remote lights
+    if (!onTv()) Mode(said, if (mode != Crossfade.OFF) Ink.ink else OFF, false, onClick = next)
+    else Word(said, style.copy(color = if (mode != Crossfade.OFF) Ink.ink else OFF), modifier, touch = 10.dp, onClick = next)
 }
 
 /**
