@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
@@ -36,6 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,6 +104,7 @@ fun HeldSheet(pages: Pages) {
                 exit = androidx.compose.animation.slideOutHorizontally(tween(Motion.EXIT, easing = Motion.expo)) { it / 3 } + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
                 val w = shown[0] ?: return@AnimatedVisibility
                 val into = remember { androidx.compose.ui.focus.FocusRequester() }
+                androidx.compose.runtime.DisposableEffect(Unit) { TvKeys.ownLight++; onDispose { TvKeys.ownLight-- } }
                 androidx.compose.runtime.LaunchedEffect(w) { kotlinx.coroutines.delay(Motion.ENTER.toLong()); runCatching { into.requestFocus() } }
                 // back where the remote was once it's put away (the shelf it was on)
                 androidx.compose.runtime.DisposableEffect(Unit) { onDispose { TvKeys.lastShelf?.let { sh -> runCatching { sh.restoreFocusedChild() || sh.requestFocus() } } } }
@@ -158,6 +162,20 @@ fun HeldSheet(pages: Pages) {
 /** The sheet's head: the cover small, the name, the word under it. */
 @Composable
 private fun HeldHead(face: Song?, name: String, said: String) {
+    // a TV: the cover bigger, soft, on its dotted shadow, the name beside it
+    if (Device.tv) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.dotShadow()) { CoverOf(face, name, Modifier.size(96.dp).soft(), px = 240) }
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f)) {
+                BasicText(name.head(), style = headline(24.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (said.isNotBlank()) BasicText(said.lowercase(), style = pixel(14.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        return
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         CoverOf(face, name, Modifier.size(56.dp))
         Spacer(Modifier.width(14.dp))
@@ -170,9 +188,26 @@ private fun HeldHead(face: Song?, name: String, said: String) {
     Spacer(Modifier.height(14.dp))
 }
 
+/**
+ * One option on a TV: the whole row the remote's on, lit as a filled pill (ink, the word black), the rest plain words;
+ * the lesser ones (going somewhere, lyrics) smaller and dim (2026-12-05: raised boxes each with a ring round the word read
+ * as a stack of buttons inside buttons).
+ */
+@Composable
+private fun TvOption(word: String, dim: Boolean, act: () -> Unit) {
+    var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    Box(Modifier.padding(vertical = 1.dp).fillMaxWidth().clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
+        .onFocusChanged { on = it.isFocused }
+        .clickable(remember { MutableInteractionSource() }, indication = null) { Held.close(); act() }
+        .padding(horizontal = 20.dp, vertical = if (dim) 8.dp else 10.dp)) {
+        BasicText(word.head(), style = if (dim) headline(16.sp, if (on) Ink.black else Ink.mid) else headline(19.sp, if (on) Ink.black else Ink.ink))
+    }
+}
+
 /** One option: a big word, the sheet put away as it's done. */
 @Composable
-private fun Option(word: String, dim: Boolean = false, act: () -> Unit) =
+private fun Option(word: String, dim: Boolean = false, act: () -> Unit) = if (Device.tv) TvOption(word, dim, act) else
     Box(Modifier.padding(vertical = 2.dp).fillMaxWidth().background(Ink.raised, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(horizontal = 16.dp)) {
         Word(word.head(), headline(17.sp, if (dim) Ink.mid else Ink.ink), Modifier.fillMaxWidth().padding(vertical = 5.dp), touch = 6.dp) { Held.close(); act() }
     }
@@ -190,7 +225,7 @@ private fun SongHeld(h: Held.OfSong, pages: Pages) {
     // any song: your own playlists on the phone take every kind (MyLists)
     if (MyLists.fits(s)) Option("add to playlist") { pages.open(Page.AddTo(s)) }
     // this one picked, and then any others tapped: all of them at once from the bar along the foot (PickBar)
-    Option("pick more") { Picking.toggle(s) }
+    if (!Device.tv) Option("pick more") { Picking.toggle(s) }
     val account by Server.account.collectAsState()
     val sonic by Server.sonic.collectAsState()
     if (sonic && account != null && Server.idOf(s) != null) Option("path to") { pages.open(Page.Path(s)) }
@@ -205,7 +240,7 @@ private fun SongHeld(h: Held.OfSong, pages: Pages) {
     // its words found or typed by hand (WordsPage)
     if (!s.station && !s.episode) Option("lyrics", dim = true) { pages.open(Page.Words(s.title, s.artist)) }
     // the wrong YouTube version playing (a live take, the video): the right one's link pasted in (Versions)
-    if (s.tube && YouTubeMusic.available) Option("youtube version", dim = true) { pages.open(Page.Version(s)) }
+    if (s.tube && YouTubeMusic.available && !Device.tv) Option("youtube version", dim = true) { pages.open(Page.Version(s)) }
     // never suggested again (Blocked), a YouTube song's, last
     if (s.tube && !s.station && !s.episode) {
         if (s.artist.isNotBlank() && s.artist != "unknown") Option("block artist", dim = true) { Blocked.blockArtist(ctx, s.artist) }
