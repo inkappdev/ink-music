@@ -133,6 +133,8 @@ import kotlin.math.atan2
  * the times, the top row) at 75%, not 55%; what's off (shuffle, repeat, sleep, lyrics) at 32%, not 17%.
  */
 private val SMALL = 13.sp
+/** The artist and record under the title (2026-12-04: a little bigger, they were hard to read). */
+private val WORDS = 15.sp
 /** The top row's words (how songs turn, sleep), a step up from SMALL: read over the background (2026-11-25, Bronson). */
 private val TOP = 15.sp
 private val SAID = Ink.ink.copy(alpha = .75f)
@@ -678,12 +680,12 @@ private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHea
         Row(Modifier.fillMaxWidth()) {
           Row(Modifier.weight(1f)) {
             val song = t.song
-            FadeText(t.artist.lowercase(), pixel(SMALL, SAID), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            FadeText(t.artist.lowercase(), pixel(WORDS, SAID), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false).tvLit().clickable(remember { MutableInteractionSource() }, indication = null,
                     onClick = felt { Hints.did(Hints.NAME); if (song?.episode == true) showOf(song)?.let(onOpen) else (artistOf(t) ?: aired(t)?.artist?.substringBefore(", "))?.let { onOpen(Page.Artist(it)) } }))
             if (t.album.isNotBlank() && song?.episode != true) {
                 Spacer(Modifier.width(14.dp))
-                FadeText(t.album.lowercase(), pixel(SMALL, SAID), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                FadeText(t.album.lowercase(), pixel(WORDS, SAID), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).tvLit().clickable(remember { MutableInteractionSource() }, indication = null,
                         onClick = felt { song?.let { openRecord(it, recordScope, onOpen) } }))
             }
