@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.combinedClickable
@@ -790,7 +792,10 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
         Column(Modifier.padding(bottom = 26.dp)) {
             BasicText(title.head(), style = headline(20.sp), modifier = Modifier.padding(start = 20.dp))
             BasicText(line, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 3.dp, bottom = 10.dp))
-            TvGlide { LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), content = content) }
+            // nothing drawn in the row's leading 12 dp (2026-12-05: as the row glides, the cover before the lit one showed there,
+            // a sliver at its left); the lit one pinned just past it
+            TvGlide { LazyRow(Modifier.tvShelf().clipLead(12.dp),
+                state = tvRowState(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), content = content) }
         }
     }
     @Composable
@@ -952,4 +957,10 @@ private fun FindsShelf(k: Finds.Kind, w: Finds.Week) {
     }
     val songs = w.songs.unblocked { it.title to it.artist }
     ShelfIndexed(songs) { i, s -> Tile(s, s.title, s.artist) { Playback.play(songs, i) } }
+}
+
+
+/** Nothing drawn in a row's leading [lead] (the TV's shelves: what's scrolled past it hidden, not left as a sliver). */
+private fun Modifier.clipLead(lead: androidx.compose.ui.unit.Dp) = drawWithContent {
+    clipRect(left = lead.toPx(), top = -size.height, right = size.width * 2, bottom = size.height * 2) { this@drawWithContent.drawContent() }
 }
