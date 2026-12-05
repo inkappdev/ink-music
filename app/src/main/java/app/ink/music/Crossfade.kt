@@ -1390,8 +1390,10 @@ class Crossfade(
                 }
             }
             codec.stop(); codec.release()
+            if (first < 0 || size == 0) android.util.Log.d("ink-crossfade", "decode ${fromMs / 1000}-${toMs / 1000}s: nothing came out (first $first, $size frames)")
             return if (first < 0 || size == 0) null else Pcm(first, out.copyOf(size), rate, channels, all?.copyOf(allSize))
         } catch (e: Exception) {
+            android.util.Log.d("ink-crossfade", "decode ${fromMs / 1000}-${toMs / 1000}s failed: $e")
             return null
         } finally { x.release() }
     }

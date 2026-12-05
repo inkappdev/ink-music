@@ -226,7 +226,8 @@ class Blend : BaseAudioProcessor() {
                 android.util.Log.d("ink-crossfade", "blend: $was ended at ${endedMs / 1000.0}s, its end from frame ${found.toLong()} " +
                     if (early === t) "(its decode already playing)" else "(expected ${expected.toLong()}, match ${"%.2f".format(matched)}${if (early != null) "; the decode playing was another plan's" else ""})")
             } else if (t != null) {
-                android.util.Log.d("ink-crossfade", "blend: $was ended at ${endedMs / 1000.0}s, not where it was cut (${t.cutMs / 1000.0}s): not mixed")
+                android.util.Log.d("ink-crossfade", "blend: $was ended at ${endedMs / 1000.0}s (cut at ${t.cutMs / 1000.0}s): not mixed, " +
+                    when { id == null -> "the new song unknown"; t.channels != format.channelCount -> "its end ${t.channels} channels, the new one ${format.channelCount}"; else -> "not where it was cut" })
             }
             if (id != null) { reached.keys.retainAll(setOf(id, was)); reached[id] = offsetUs / 1000 }
         }
