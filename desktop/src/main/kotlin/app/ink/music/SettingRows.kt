@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -61,8 +63,10 @@ fun SettingRow(name: String, said: String, opened: Opened, why: String? = null, 
     val open = opened.name == name
     val src = remember { MutableInteractionSource() }
     val hover by src.collectIsHoveredAsState()
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(if (hover) Ink.mid else Ink.line))
+    // the soft look: each setting a raised card, its hairline brighter under the mouse (hairlines between rows till 2026-12-05)
+    val edge by androidx.compose.animation.animateColorAsState(if (hover || open) Ink.dim else Ink.line, tween(Motion.FADE), label = "edge")
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(shape).background(Ink.raised).border(1.dp, edge, shape).padding(horizontal = 18.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp).hoverable(src)
                 .clickable(src, indication = null, onClick = felt { opened.name = if (open) null else name })
@@ -85,9 +89,9 @@ fun SettingRow(name: String, said: String, opened: Opened, why: String? = null, 
     }
 }
 
-/** The hairline under a part's last row. */
+/** Once the hairline under a part's last row; the rows are cards now (the soft look), nothing under them. */
 @Composable
-fun RowsEnd() = Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
+fun RowsEnd() = Unit
 
 /** A row of words to choose from, the chosen one lit. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -95,7 +99,7 @@ fun RowsEnd() = Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
 fun Pick(words: List<Pair<String, Boolean>>, pick: (Int) -> Unit) {
     FlowRow {
         words.forEachIndexed { i, (w, lit) ->
-            Word(w, pixel(14.sp, if (lit) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp, bottom = 4.dp), touch = 8.dp) { pick(i) }
+            Chip(w, lit, Modifier.padding(end = 8.dp, bottom = 8.dp)) { pick(i) }
         }
     }
 }

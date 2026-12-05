@@ -101,12 +101,12 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
         // each word rising in as the rail opens, 40 ms after the one before (the places menu's motion)
         Places.shown().forEachIndexed { i, p ->
           if (i == 0) Row(Modifier.rising(0), verticalAlignment = Alignment.CenterVertically) {
-            Word(p.uppercase(), headline(22.sp, if (p == place) Ink.ink else Ink.dim), Modifier.padding(vertical = 2.dp), touch = 6.dp) { onPlace(p) }
+            Word(p.place().uppercase(), headline(22.sp, if (p == place) Ink.ink else Ink.dim), Modifier.padding(vertical = 2.dp), touch = 6.dp) { onPlace(p) }
             Spacer(Modifier.weight(1f))
             // fold the rail in (⌘⇧\): only the INK wordmark left, an arrow by it to bring it out
             Pixel(FOLD_LEFT, "fold the places away", Ink.dim, Modifier.padding(end = 18.dp), cell = 2.dp) { RailFold.set(true) }
           } else
-            Word(p.uppercase(), headline(22.sp, if (p == place) Ink.ink else Ink.dim), Modifier.rising(i).padding(vertical = 2.dp), touch = 6.dp) { onPlace(p) }
+            Word(p.place().uppercase(), headline(22.sp, if (p == place) Ink.ink else Ink.dim), Modifier.rising(i).padding(vertical = 2.dp), touch = 6.dp) { onPlace(p) }
         }
         Spacer(Modifier.height(28.dp))
         // find, the lens (⌘F)
