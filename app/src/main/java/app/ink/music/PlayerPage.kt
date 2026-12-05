@@ -88,6 +88,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -1726,7 +1727,20 @@ private fun HeardWord(n: Now, typing: Boolean, onOpen: () -> Unit) {
         last?.let { if (Device.tv) BasicText(it.word, style = pixel(SMALL, if (it.lossless) Ink.ink else SAID))
             // a hairline pill round it (2026-12-04): it opens the signal path, and plain it didn't look like it would
             else { val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-                Word(it.word, pixel(SMALL, if (it.lossless) Ink.ink else SAID), Modifier.tvLit().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 10.dp, vertical = 3.dp), onClick = onOpen) } }
+                // and a faint circular glow breathing out from it, slowly (still under less motion)
+                val less by Moves.less.collectAsState()
+                val t = if (!less) androidx.compose.animation.core.rememberInfiniteTransition(label = "heard").animateFloat(0f, 1f,
+                    androidx.compose.animation.core.infiniteRepeatable(tween(3200, easing = androidx.compose.animation.core.LinearEasing)), label = "t").value else 0f
+                val glow = Ink.ink
+                Word(it.word, pixel(SMALL, if (it.lossless) Ink.ink else SAID), Modifier.tvLit().drawBehind {
+                    if (less) return@drawBehind
+                    val c = Offset(size.width / 2, size.height / 2)
+                    for (ph in floatArrayOf(0f, .5f)) {
+                        val u = (t + ph) % 1f
+                        val r = size.height * .7f + size.width * .55f * u
+                        drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.Transparent, glow.copy(alpha = .13f * (1f - u)), Color.Transparent), c, r), r, c)
+                    }
+                }.clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 10.dp, vertical = 3.dp), onClick = onOpen) } }
     }
 }
 
