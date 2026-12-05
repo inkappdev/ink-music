@@ -790,7 +790,7 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
         Column(Modifier.padding(bottom = 26.dp)) {
             BasicText(title.head(), style = headline(20.sp), modifier = Modifier.padding(start = 20.dp))
             BasicText(line, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 3.dp, bottom = 10.dp))
-            LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), content = content)
+            TvGlide { LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), content = content) }
         }
     }
     @Composable

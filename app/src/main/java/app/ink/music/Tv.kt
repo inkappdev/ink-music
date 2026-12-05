@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawBehind
@@ -147,9 +148,20 @@ fun Modifier.tvCard(round: androidx.compose.ui.unit.Dp): Modifier = tvHug { TvKe
 private fun Modifier.tvHug(make: () -> TvKeys.Hug): Modifier = composed {
     if (!Device.tv) return@composed Modifier
     val h = remember { make() }
+    var on by remember { mutableStateOf(false) }
+    // a cover lit lifts a little; while one is lit, the others step back (the focus styles' B, 2026-12-05)
+    val lift by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, tween(420, easing = Motion.expo), label = "lift")
+    val anyLit = TvKeys.hug?.let { it.aspect > 0f } == true
+    val back by androidx.compose.animation.core.animateFloatAsState(if (h.aspect > 0f && anyLit && !on) 1f else 0f, tween(420, easing = Motion.expo), label = "back")
     onFocusChanged { f ->
+        on = f.hasFocus
         if (f.hasFocus) TvKeys.hug = h else if (TvKeys.hug === h) TvKeys.hug = null
-    }
+    }.then(if (h.aspect > 0f) Modifier.graphicsLayer {
+        val s = 1f + .05f * lift
+        scaleX = s; scaleY = s
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, .4f)
+        alpha = 1f - .4f * back
+    } else Modifier)
 }
 
 /** One of the library's rail ([TvKeys.rail]): its place in it, and whether it has the remote. */
@@ -250,29 +262,45 @@ fun TvFocus(content: @Composable () -> Unit) {
         val ring by androidx.compose.animation.core.animateFloatAsState(if (r != null && r.width > 0f && TvKeys.ownLight == 0 && !TvKeys.dotted) 1f else 0f,
             tween(Motion.ENTER, easing = Motion.expo), label = "ring")
         if (r != null && r.width > 0f || ring > 0f) {
-            // the ring jumps to what's lit, no glide: gliding, it crossed the screen as an outline of a card (the onn, 2026-12-05)
             // (where it was while it fades, not the screen's corner)
             var last by remember { mutableStateOf(Rect.Zero) }
             if (r != null) last = r
             val moving = r ?: last
-            Canvas(Modifier.fillMaxSize()) {
-              clipRect(bottom = if (moving.top >= size.height - TvKeys.footPx - 4.dp.toPx()) size.height else size.height - TvKeys.footPx) {
-                // the lit thing's own size, a capsule round a small one (a pill, a word), a soft corner round a cover
-                val hug = TvKeys.hug
-                val lit = if (hug != null && hug.aspect > 0f) {
-                    // the cover itself, inset in what has the remote, and the ring a hair off its edge
-                    val i = hug.inset.toPx(); val w = moving.width - 2 * i; val g = 3.dp.toPx()
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val hug = TvKeys.hug
+            val cover = hug != null && hug.aspect > 0f
+            // the lit thing's own size, a capsule round a small one (a pill, a word), the cover itself (inset in what has the
+            // remote, the ring a hair off its edge), a card's own corner
+            val target = with(density) {
+                if (cover) {
+                    val i = hug!!.inset.toPx(); val w = moving.width - 2 * i; val g = 3.dp.toPx()
                     Rect(moving.left + i - g, moving.top + i - g, moving.left + i + w + g, moving.top + i + w / hug.aspect + g)
                 } else moving
-                val round = when {
-                    hug != null && hug.aspect > 0f -> hug.round.toPx() + 3.dp.toPx()
+            }
+            val round = with(density) {
+                when {
+                    cover -> hug!!.round.toPx() + 3.dp.toPx()
                     hug != null -> hug.round.toPx()
-                    lit.height < 56.dp.toPx() -> lit.height / 2
+                    target.height < 56.dp.toPx() -> target.height / 2
                     else -> 12.dp.toPx()
                 }
+            }
+            // from cover to cover nearby the ring glides on the curve (2026-12-05, the focus styles' C); anything else, or far,
+            // it jumps (gliding across the screen it read as an outline of a card flying over everything, the onn, 2026-12-05)
+            val glide = remember { androidx.compose.animation.core.Animatable(target, Rect.VectorConverter) }
+            var wasCover by remember { mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(target) {
+                val near = kotlin.math.abs(glide.value.center.x - target.center.x) < with(density) { 420.dp.toPx() } &&
+                    kotlin.math.abs(glide.value.center.y - target.center.y) < with(density) { 40.dp.toPx() }
+                if (cover && wasCover && near && glide.value.width > 0f) glide.animateTo(target, tween(420, easing = Motion.expo))
+                else glide.snapTo(target)
+                wasCover = cover
+            }
+            val lit = glide.value
+            Canvas(Modifier.fillMaxSize()) {
+              clipRect(bottom = if (moving.top >= size.height - TvKeys.footPx - 4.dp.toPx()) size.height else size.height - TvKeys.footPx) {
                 // a cover's or video's ring stays in the page, off the rail and the mini player (moving fast it was drawn big and
                 // across them), and a node too wide to be a cover (a whole row passing the remote) draws none
-                val cover = hug != null && hug.aspect > 0f
                 if (!cover || moving.width < 520.dp.toPx()) clipRect(left = if (cover) TV_RAIL.toPx() else 0f) {
                     drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(round),
                         style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
@@ -281,6 +309,25 @@ fun TvFocus(content: @Composable () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * A TV shelf's scroll (2026-12-05, the focus styles): the lit cover brought to a fifth of the way in on the one curve,
+ * so the shelf glides under a steady place rather than nudging the last cover just into view.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private val TvRowSpec = object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    @Suppress("OVERRIDE_DEPRECATION")
+    override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> = tween(480, easing = Motion.expo)
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - containerSize * .2f
+}
+
+/** A TV's shelves (rows of covers) scroll with [TvRowSpec]; elsewhere as they are. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun TvGlide(content: @Composable () -> Unit) {
+    if (!Device.tv) { content(); return }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides TvRowSpec, content = content)
 }
 
 /**
