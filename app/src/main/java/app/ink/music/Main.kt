@@ -1689,7 +1689,7 @@ private fun LovedPage(pages: Pages) {
  * once (a second tap made a second playlist), then "open it".
  */
 @Composable
-internal fun KeepIt(name: String, found: List<Song>, pages: Pages, spotify: String? = null, songs: List<SpotifyLibrary.Said> = emptyList()) {
+internal fun KeepIt(name: String, found: List<Song>, pages: Pages, spotify: String? = null, songs: List<SpotifyLibrary.Said> = emptyList(), auto: Boolean = false) {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
     // where it's being made ("youtube", "server"), and once made, the page that opens it
@@ -1712,18 +1712,24 @@ internal fun KeepIt(name: String, found: List<Song>, pages: Pages, spotify: Stri
                 if (spotify != null && target != null) InStepLine(key, target, name)
             }
             making == key -> BasicText("making it on $where", style = pixel(14.sp, Ink.dim), modifier = Modifier.padding(top = 8.dp))
-            else -> Word("make it on $where", pixel(14.sp, Ink.mid), touch = 8.dp) {
-                if (making != null) return@Word
-                making = key
-                scope.launch {
-                    val (ok, opened) = make()
-                    if (ok) {
-                        made[key] = opened
-                        val target = when (opened) { is Page.TubeList -> opened.list.id; is Page.Playlist -> opened.id; else -> null }
-                        if (spotify != null && target != null) InStep.link(ctx, spotify, name, key, target, songs)
+            else -> {
+                val start = {
+                    if (making == null) {
+                        making = key
+                        scope.launch {
+                            val (ok, opened) = make()
+                            if (ok) {
+                                made[key] = opened
+                                val target = when (opened) { is Page.TubeList -> opened.list.id; is Page.Playlist -> opened.id; else -> null }
+                                if (spotify != null && target != null) InStep.link(ctx, spotify, name, key, target, songs)
+                            }
+                            making = null
+                        }
                     }
-                    making = null
                 }
+                // brought in from signed-in Spotify (the import pill): made at once, on YouTube Music if signed in, else on the server
+                LaunchedEffect(auto) { if (auto && key == (if (who != null) "youtube" else "server")) start() }
+                Word("make it on $where", pixel(14.sp, Ink.mid), touch = 8.dp) { start() }
             }
         }
     }
@@ -2627,7 +2633,7 @@ private fun ImportPage(pages: Pages) {
                     Spacer(Modifier.height(16.dp))
                     Word("play it", pixel(14.sp), touch = 8.dp) { Playback.play(found, 0) }
                     // kept only when every song's been looked for (the copy made is the whole list)
-                    if (!finding) KeepIt(c.name, found, pages, spotify = fromSpotify, songs = c.songs)
+                    if (!finding) KeepIt(c.name, found, pages, spotify = fromSpotify, songs = c.songs, auto = fromSpotify != null)
                     said?.let { Spacer(Modifier.height(10.dp)); BasicText(it, style = pixel(12.sp, Ink.mid)) }
                     Spacer(Modifier.height(14.dp))
                 }
@@ -3944,6 +3950,10 @@ private fun NewPlaylistBar(pages: Pages) {
             BasicText("smart playlist", style = pixel(14.sp, Ink.mid),
                 modifier = Modifier.weight(1f).clip(pill).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SmartEdit(null)) })
                     .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+            // a Spotify playlist, brought in and made on YouTube Music (2026-12-04; the full build): pick one, the rest follows
+            if (Spotify.available) BasicText("import", style = pixel(14.sp, Ink.mid),
+                modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.Import) })
+                    .padding(horizontal = 20.dp, vertical = 13.dp))
         }
         androidx.compose.animation.AnimatedVisibility(naming,
             enter = if (less) fadeIn(tween(Motion.FADE)) else androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
