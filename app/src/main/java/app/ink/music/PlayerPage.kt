@@ -88,6 +88,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -190,6 +192,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
     val scrub = remember { Scrub() }
     androidx.activity.compose.BackHandler(queueUp) { queueUp = false }
     androidx.activity.compose.BackHandler(addUp) { addUp = false }
+    androidx.activity.compose.BackHandler(heardUp) { heardUp = false }
     // sleep's choices in the controls' second row, open (#7: sleep back on the player, 2026-11-24)
     var sleepUp by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(sleepUp) { sleepUp = false }
@@ -1606,9 +1609,13 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
             }
         }
     } + (h?.exact?.takeIf { it.isNotEmpty() && !it.startsWith("yes") }?.let { "\nexact to a usb dac: $it" } ?: "")
+    // a TV: the remote taken into it as it opens, and kept there till back
+    val into = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (Device.tv) LaunchedEffect(Unit) { delay(Motion.ENTER.toLong()); runCatching { into.requestFocus() } }
     Column(
         Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
-            .navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp)
+            .navigationBarsPadding().padding(horizontal = if (Device.tv) 48.dp else 20.dp, vertical = if (Device.tv) 36.dp else 14.dp)
+            .then(if (Device.tv) Modifier.focusRequester(into).focusProperties { onExit = { cancelFocusChange() } }.focusGroup() else Modifier)
             .verticalScroll(androidx.compose.foundation.rememberScrollState()),
     ) {
         Row(Modifier.fillMaxWidth()) {
@@ -1725,10 +1732,10 @@ private fun HeardWord(n: Now, typing: Boolean, onOpen: () -> Unit) {
     if (h != null) last = h
     androidx.compose.animation.AnimatedVisibility(h != null && !typing,
         enter = fadeIn(tween(SETTLE, easing = SETTLING)), exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
-        // a TV: only said, not a way into the sound's path (2026-11-10: one stop fewer for the remote)
-        last?.let { if (Device.tv) BasicText(it.word, style = pixel(SMALL, if (it.lossless) Ink.ink else SAID))
+        // a TV too since 2026-12-05 (Bronson: open the path from it), the remote's stop on it
+        last?.let {
             // a hairline pill round it (2026-12-04): it opens the signal path, and plain it didn't look like it would
-            else { val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            run { val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
                 // and a faint light running round its hairline, a racetrack, a short fading tail behind (still under less motion)
                 val less by Moves.less.collectAsState()
                 val t = if (!less) androidx.compose.animation.core.rememberInfiniteTransition(label = "heard").animateFloat(0f, 1f,

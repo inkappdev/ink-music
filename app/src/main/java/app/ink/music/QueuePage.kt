@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.launch
 
 import kotlinx.coroutines.delay
@@ -106,6 +108,7 @@ fun QueuePage(onClose: () -> Unit) {
         lastTarget = target
     }
 
+    if (Device.tv) { TvQueue(queue, now, playing, list, finding); return }
     Column(
         Modifier.fillMaxSize().background(Ink.black)
             .noFocus().clickable(remember { MutableInteractionSource() }, indication = null) { options = null }
@@ -254,6 +257,73 @@ fun QueuePage(onClose: () -> Unit) {
             finding?.let { a -> item { FindingRows(a) } }
         }
         Box(Modifier.fillMaxWidth().height(BAND).softEdge(soft, towardBottom = false))
+        }
+    }
+}
+
+/**
+ * Up next on a TV (2026-12-05, Bronson: a design pass; one long list the screen's width, no covers, read as a spreadsheet):
+ * what's playing at the left, its cover big on its dots, its name filling as it plays, the similar switch under it; the
+ * queue at the right, each a small cover, its name and its length, the ring hugging the row. OK plays one, held its options
+ * (remove among them); back closes.
+ */
+@Composable
+private fun TvQueue(queue: List<Queued>, now: Now?, playing: Int, list: androidx.compose.foundation.lazy.LazyListState, finding: String?) {
+    val current = queue.getOrNull(playing)
+    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { delay(Motion.ENTER.toLong()); runCatching { first.requestFocus() } }
+    Row(Modifier.fillMaxSize().background(Ink.black).padding(start = 48.dp, top = 36.dp, end = 36.dp)) {
+        Column(Modifier.width(300.dp)) {
+            BasicText("UP NEXT", style = headline(40.sp))
+            Spacer(Modifier.height(6.dp))
+            BasicText(if (queue.isEmpty()) "nothing queued" else now?.takeIf { queue.size > 1 }?.let { "song ${it.index + 1} of ${queue.size}" } ?: "${queue.size} songs",
+                style = pixel(12.sp, Ink.mid))
+            Spacer(Modifier.height(28.dp))
+            if (current != null) {
+                Box(Modifier.dotShadow()) { CoverOf(current.song, current.title, Modifier.size(220.dp).soft(), px = 440) }
+                Spacer(Modifier.height(16.dp))
+                val n = now
+                if (n != null && n.duration > 0) PlayingTitle(current.title.uppercase(), Ink.ink, n)
+                else BasicText(current.title.head(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(current.artist.lowercase(), style = pixel(13.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(20.dp))
+            // radio: lit, the queue's end brings more like it
+            val on = now?.radio != false
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Pill("similar", off = !on) { Playback.radio(!on) }
+                Spacer(Modifier.width(12.dp))
+                BasicText(if (on) "more like it at the end" else "stops at the end", style = pixel(12.sp, Ink.mid))
+            }
+        }
+        Spacer(Modifier.width(36.dp))
+        LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 36.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+            itemsIndexed(queue) { i, q ->
+                val tone = when { i == playing -> Ink.ink; i < playing -> Ink.dim; else -> Ink.mid }
+                val song = q.song
+                val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                Row(
+                    Modifier.fillMaxWidth().then(if (i == playing.coerceAtLeast(0)) Modifier.focusRequester(first) else Modifier)
+                        .then(if (song != null) Modifier.tvHold { Held.song(song) { Playback.remove(i) } } else Modifier)
+                        .tvCard(16.dp).clip(shape).background(if (i == playing) Ink.raised else Ink.black)
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Playback.jump(i) })
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CoverOf(song, q.title, Modifier.size(48.dp).soft().graphicsLayer { alpha = if (i < playing) .5f else 1f }, px = 120)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        BasicText(q.title.head(), style = headline(18.sp, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText(q.artist.lowercase(), style = pixel(12.sp, if (i < playing) Ink.dim else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (i == playing) BasicText("playing", style = pixel(12.sp, Ink.mid))
+                    else song?.duration?.takeIf { it > 0 }?.let { ms -> BasicText("${ms / 60_000}:${"%02d".format((ms / 1000) % 60)}", style = pixel(12.sp, Ink.mid)) }
+                    Spacer(Modifier.width(8.dp))
+                }
+            }
+            finding?.let { a -> item { FindingRows(a) } }
         }
     }
 }
