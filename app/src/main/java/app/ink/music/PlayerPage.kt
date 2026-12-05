@@ -481,7 +481,11 @@ private fun SleepWord(n: Now, open: Boolean, onOpen: () -> Unit) {
         at > 0 -> "sleep ${((left + 59_999) / 60_000).coerceAtLeast(1)}m"
         else -> "sleep"
     }
-    val tap = { if (at != 0L) Playback.sleep(0) else onOpen() }
+    var step by remember { mutableStateOf(0) }
+    LaunchedEffect(at) { if (at == 0L) step = 0 }
+    // the phone: each tap on the pill is the next choice, in place (2026-12-04), the last one back to off
+    val tap = if (onTv()) ({ if (at != 0L) Playback.sleep(0) else onOpen() })
+        else ({ step = (step + 1) % (SLEEPS.size + 1); Playback.sleep(if (step == 0) 0L else SLEEPS[step - 1].second) })
     if (!onTv()) Mode(said, if (at != 0L || open) Ink.ink else SAID, false, onClick = tap)
     else Word(said, pixel(TOP, if (at != 0L || open) Ink.ink else SAID), touch = 10.dp, onClick = tap)
 }
