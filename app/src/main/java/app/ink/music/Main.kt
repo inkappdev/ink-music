@@ -4812,11 +4812,13 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
             // a place changes when it's pressed, not by resting on it (Prism's way; the page behind redrew as the remote passed)
             // the place shown sits on a raised pill (the soft look); the others are plain words
             val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-            Word(t.place().head(), headline(21.sp, if (t == tab) Ink.ink else Ink.mid),
-                Modifier.railItem(i, home = t == tab).then(if (t == tab) Modifier.tvFirst() else Modifier)
+            // the pill itself takes the remote (the press before the padding), so the ring round it is the pill's size
+            BasicText(t.place().head(), style = headline(21.sp, if (t == tab) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.railItem(i, home = t == tab).then(if (t == tab) Modifier.tvFirst() else Modifier)
                     .onFocusChanged { focused = it.isFocused }.padding(vertical = 2.dp).fillMaxWidth()
                     .clip(pill).then(if (t == tab) Modifier.background(Ink.raised).border(1.dp, Ink.line, pill) else Modifier)
-                    .padding(horizontal = 16.dp, vertical = 6.dp), touch = 4.dp) { into(t) }
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { into(t) })
+                    .padding(horizontal = 16.dp, vertical = 6.dp))
         }
         Spacer(Modifier.height(16.dp))
         // the small words: lit white with a square before them while the remote's on one (2026-11-10: grey to begin
