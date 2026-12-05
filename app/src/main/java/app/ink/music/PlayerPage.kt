@@ -1150,11 +1150,11 @@ internal fun Pixel(
     ) { Sprite(rows, c, cell, inner) }
 }
 
-/** "play on" as a small pill beside the heart: lit while a speaker plays it, a tap opens every speaker. */
+/** "cast" (play on a speaker) as a small pill beside the heart: lit while a speaker plays it, a tap opens every speaker. */
 @Composable
 private fun PlayOnPill(casting: Boolean, modifier: Modifier) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-    BasicText("play on", style = pixel(14.sp, if (casting) Ink.ink else SAID), maxLines = 1,
+    BasicText("cast", style = pixel(14.sp, if (casting) Ink.ink else SAID), maxLines = 1,
         modifier = modifier.clip(pill).border(1.dp, if (casting) Ink.mid else Ink.line, pill)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { PlayOnAsk.asked.value = true }).padding(horizontal = 14.dp, vertical = 8.dp))
 }
