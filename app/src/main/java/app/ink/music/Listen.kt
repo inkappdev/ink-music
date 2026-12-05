@@ -12,6 +12,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -492,9 +493,9 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         // what's new since you were here, a line each (Fresh)
         // knowing nothing of you yet (little played here, nothing brought in, no artists picked): your listening on
         // Last.fm or ListenBrainz asked for, as the computer's listen does (2026-11-11); "not now" puts it away
-        if (!Device.tv && YouTubeMusic.available && LastFm.available && brought.isEmpty() && heard.size < 40 && !knowMeShut)
+        if (YouTubeMusic.available && LastFm.available && brought.isEmpty() && heard.size < 40 && !knowMeShut)
             item(key = "know-me") { Column(Modifier.cascade(1).padding(horizontal = 20.dp).padding(bottom = 14.dp)) { KnowMeCard { knowMeShut = true } } }
-        if (!Device.tv && sinceLines.isNotEmpty()) item(key = "since") { Column(Modifier.cascade(1).moving(this)) { SinceYouWereHere(since, sinceLines) } }
+        if (sinceLines.isNotEmpty()) item(key = "since") { Column(Modifier.cascade(1).moving(this)) { SinceYouWereHere(since, sinceLines) } }
         // your frequency: one endless station made from you, steered as it plays (#16)
         if (!Device.tv) item(key = "frequency") { Column(Modifier.cascade(1)) { FrequencyCard() } }
         // three ways in, small: charts, new releases, moods & genres (2026-11-17, Bronson)
@@ -502,12 +503,11 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         // four shelves, the rest behind "more shelves" (the redesign, 2026-12-04: fewer on the page at first)
         val shelves = order.filter { k -> (!JustYours.on || k in JUST_YOURS_SHELVES) && sections[k] != null }
         shelves.forEachIndexed { i, k ->
-            // a TV: three shelves and no more (kept simple, and light on a slow box)
-            if (i >= (if (Device.tv) 3 else 4) && !allShelves) return@forEachIndexed
+            if (i >= 4 && !allShelves) return@forEachIndexed
             val body = sections[k] ?: return@forEachIndexed
             item(key = k) { Column(Modifier.cascade(2 + i).moving(this).shelf(k)) { ShelfShown(k); body() } }
         }
-        if (!Device.tv && shelves.size > 4 && !allShelves) item(key = "more-shelves") {
+        if (shelves.size > 4 && !allShelves) item(key = "more-shelves") {
             Pill("MORE SHELVES", Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { allShelves = true }
         }
     }
@@ -752,7 +752,7 @@ fun faceSong(name: String, face: String, photo: Boolean = false) = Song(
  * coming and going by the hour, no moving covers, nothing animating while it scrolls.
  */
 @Composable
-fun TvListenPage(pages: Pages, state: LazyListState) {
+fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) {
     val ctx = LocalContext.current
     val albums by Library.albums.collectAsState()
     val seed by Order.seed.collectAsState()
@@ -774,7 +774,6 @@ fun TvListenPage(pages: Pages, state: LazyListState) {
     val fromYours = remember(pickedRecords, freshReleases, listened, allSongs, broughtIn) { Picks.yours(listened, allSongs, broughtIn) }.unblocked { it.pick.title to it.pick.artist }
     LaunchedEffect(Unit) { LiveSets.start(ctx) }
     val sets by LiveSets.clips.collectAsState()
-    val ink = remember { Stations.curated(ctx).sortedByDescending { it.star } }
     val yours = remember(albums, seed) { Order.of(albums, seed) { it.id }.take(16) }
     val now by Playback.now.collectAsState()
     @Composable
@@ -793,49 +792,54 @@ fun TvListenPage(pages: Pages, state: LazyListState) {
         }
     }
     LazyColumn(state = state, contentPadding = PaddingValues(top = 6.dp, bottom = 40.dp)) {
+        // what plays, big, as a raised card with the one thing to do (Prism's TV opens on it too); else the greeting
         item(key = "hello") {
-            BasicText(Listen.greeting(), style = headline(40.sp), modifier = Modifier.padding(start = 20.dp, bottom = 22.dp))
-        }
-        if (recent.isNotEmpty() || tubeRecent.isNotEmpty()) item(key = "back") {
-            Row("jump back in") {
-                itemsIndexed(recent, key = { _, s -> "r" + s.id }) { i, s ->
-                    Cover(s, s.album.ifEmpty { s.title }, s.artist, first = i == 0) {
-                        val record = albums.firstOrNull { it.id == s.albumId }
-                        if (record != null) pages.open(Page.Record(record.id)) else Playback.play(listOf(s), 0)
+            val n = now?.song
+            val playing = now?.playing == true
+            if (n == null) BasicText(Listen.greeting(), style = headline(40.sp), modifier = Modifier.padding(start = 20.dp, bottom = 22.dp))
+            else {
+                val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+                Row(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 26.dp).fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    CoverOf(n, n.album.ifEmpty { n.title }, Modifier.size(132.dp), px = 320)
+                    Spacer(Modifier.width(20.dp))
+                    Column(Modifier.weight(1f)) {
+                        BasicText(if (playing) "NOW PLAYING" else "PAUSED", style = pixel(12.sp, Ink.mid))
+                        BasicText(n.title.head(), style = headline(30.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        BasicText(n.artist.lowercase(), style = pixel(14.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     }
-                }
-                itemsIndexed(tubeRecent, key = { _, s -> "t" + s.id }) { i, s -> Cover(s, s.title, s.artist, first = i == 0 && recent.isEmpty()) { Playback.play(tubeRecent, i) } }
-            }
-        }
-        if (fromYours.isNotEmpty()) item(key = "yours-new") {
-            Row("new from your artists") {
-                items(fromYours, key = { "n" + Curation.key(it.pick) }) { y ->
-                    Cover(y.face, y.pick.title, y.pick.artist) { pages.open(Page.Find); pages.query = "${y.pick.artist} ${y.pick.title}" }
+                    Spacer(Modifier.width(20.dp))
+                    Pill("OPEN", filled = true, onClick = onPlayer)
                 }
             }
         }
         if (sets.isNotEmpty()) item(key = "sets") {
             Row("live dj sets") {
                 items(sets, key = { "s" + it.id }) { c ->
-                    Column(Modifier.width(TV_TILE * 16 / 9).clickable(remember { MutableInteractionSource() }, indication = null,
+                    Column(Modifier.width(TV_FEATURE * 16 / 9).then(if (c === sets.first()) Modifier.bootFirst() else Modifier).clickable(remember { MutableInteractionSource() }, indication = null,
                         onClick = felt { pages.open(Page.Watch(c, sets)) })) {
-                        ClipFrame(c, Modifier.width(TV_TILE * 16 / 9).height(TV_TILE))
+                        ClipFrame(c, Modifier.width(TV_FEATURE * 16 / 9).height(TV_FEATURE))
                         Spacer(Modifier.height(8.dp))
                         UnderCover(c.title, "${c.artist}  ·  ${agoOf(c.at)}", pixel(12.sp, Ink.mid))
                     }
                 }
             }
         }
-        if (ink.isNotEmpty()) item(key = "radio") {
-            Row("ink radio") {
-                itemsIndexed(ink, key = { _, st -> "i" + st.song.id }) { i, st ->
-                    val on = now?.song?.id == st.song.id
-                    Column(Modifier.width(TV_TILE).clickable(remember { MutableInteractionSource() }, indication = null,
-                        onClick = felt { Playback.play(ink.drop(i).map { it.song }, 0) })) {
-                        StationCover(st.song, Modifier.size(TV_TILE), moving = false)
-                        Spacer(Modifier.height(8.dp))
-                        UnderCover(st.song.title, if (on) "on now" else st.city, pixel(12.sp, Ink.mid))
+        if (recent.isNotEmpty() || tubeRecent.isNotEmpty()) item(key = "back") {
+            Row("jump back in") {
+                itemsIndexed(recent, key = { _, s -> "r" + s.id }) { i, s ->
+                    Cover(s, s.album.ifEmpty { s.title }, s.artist, first = i == 0 && sets.isEmpty()) {
+                        val record = albums.firstOrNull { it.id == s.albumId }
+                        if (record != null) pages.open(Page.Record(record.id)) else Playback.play(listOf(s), 0)
                     }
+                }
+                itemsIndexed(tubeRecent, key = { _, s -> "t" + s.id }) { i, s -> Cover(s, s.title, s.artist, first = i == 0 && recent.isEmpty() && sets.isEmpty()) { Playback.play(tubeRecent, i) } }
+            }
+        }
+        if (fromYours.isNotEmpty()) item(key = "yours-new") {
+            Row("new from your artists") {
+                items(fromYours, key = { "n" + Curation.key(it.pick) }) { y ->
+                    Cover(y.face, y.pick.title, y.pick.artist) { pages.open(Page.Find); pages.query = "${y.pick.artist} ${y.pick.title}" }
                 }
             }
         }
@@ -849,6 +853,9 @@ fun TvListenPage(pages: Pages, state: LazyListState) {
 
 /** A TV row's covers: one size, for the sofa. */
 private val TV_TILE = 168.dp
+
+/** The live dj sets, the one thing a TV is for: bigger than the covers. */
+private val TV_FEATURE = 210.dp
 
 
 /** How many pixels a shelf's cover is read at: a TV's tiles at their own size (a 640 px read, four times the pixels, was memory and decoding a slow box hasn't got), a phone's as it was. */

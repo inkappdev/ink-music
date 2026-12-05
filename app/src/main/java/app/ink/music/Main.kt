@@ -874,7 +874,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
        Box(Modifier.fillMaxSize().nestedScroll(keepSideways)) {
         when (tabs[page]) {
             // a TV: listen made light, five rows of covers (TvListenPage)
-            "listen" -> if (tv) TvListenPage(pages, listenList) else ListenPage(pages, pad, listenList)
+            "listen" -> if (tv) TvListenPage(pages, listenList, onPlayer) else ListenPage(pages, pad, listenList)
             "ink" -> ExplorePage(pages, pad, exploreList)
             // radio, a place of its own: the tower, what's on, every station
             "radio" -> RadioPlace(pages, pad, radioGrid)
@@ -4793,9 +4793,13 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
             var focused by remember { mutableStateOf(false) }
             // resting on a place a moment shows it; passing through doesn't
             LaunchedEffect(focused) { if (focused && t != tab) { delay(350); onPlace(t) } }
+            // the place shown sits on a raised pill (the soft look); the others are plain words
+            val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
             Word(t.place().head(), headline(21.sp, if (t == tab) Ink.ink else Ink.mid),
                 Modifier.railItem(i, home = t == tab).then(if (t == tab) Modifier.tvFirst() else Modifier)
-                    .onFocusChanged { focused = it.isFocused }.padding(vertical = 1.dp), touch = 4.dp) { into(t) }
+                    .onFocusChanged { focused = it.isFocused }.padding(vertical = 2.dp).fillMaxWidth()
+                    .clip(pill).then(if (t == tab) Modifier.background(Ink.raised).border(1.dp, Ink.line, pill) else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 6.dp), touch = 4.dp) { into(t) }
         }
         Spacer(Modifier.height(16.dp))
         // the small words: lit white with a square before them while the remote's on one (2026-11-10: grey to begin
