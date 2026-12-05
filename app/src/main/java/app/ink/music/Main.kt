@@ -1301,10 +1301,10 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, card: Bool
     val tv = onTv()
     // card: raised, a hairline round it, the cover and its words inside (the albums page)
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
-    Column(modifier.pressScale().then(if (card) Modifier.clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(8.dp) else Modifier)
+    Column(modifier.pressScale().then(if (tv && !card) Modifier.tvArt(1f) else Modifier).then(if (card) Modifier.clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(8.dp) else Modifier)
         .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (tv) held = !held else Held.record(a) },
-        onClick = { if (held) held = false else tap() }).then(if (tv && !card) Modifier.tvArt(1f).padding(8.dp) else Modifier)) {
+        onClick = { if (held) held = false else tap() }).then(if (tv && !card) Modifier.padding(8.dp) else Modifier)) {
         CoverOf(a.songs.first(), a.title, Modifier.fillMaxWidth().aspectRatio(1f))
         Spacer(Modifier.height(8.dp))
         if (!held) Box(Modifier.padding(horizontal = if (card) 4.dp else 0.dp).padding(bottom = if (card) 4.dp else 0.dp)) { UnderCover(a.title, said, pixel(12.sp, Ink.mid), gap = 3.dp) }
@@ -1979,8 +1979,8 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                     TvLabel("fans also like")
                     LazyRow(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                         items(like, key = { it.id.ifEmpty { it.name } }) { a ->
-                            Column(Modifier.width(136.dp).clickable(remember { MutableInteractionSource() }, indication = null,
-                                onClick = felt { pages.open(Page.TubeArtist(a)) }).tvArt(1f).padding(8.dp)) {
+                            Column(Modifier.width(136.dp).tvArt(1f).clickable(remember { MutableInteractionSource() }, indication = null,
+                                onClick = felt { pages.open(Page.TubeArtist(a)) }).padding(8.dp)) {
                                 CoverOf(remember(a.face) { a.face?.let { faceSong(a.name, it) } }, a.name, Modifier.fillMaxWidth().aspectRatio(1f), px = 300)
                                 Spacer(Modifier.height(8.dp))
                                 UnderCover(a.name, "artist", pixel(12.sp, Ink.mid))
@@ -3219,8 +3219,8 @@ fun TubeTile(a: TubeAlbum, modifier: Modifier, said: String = a.artist, onClick:
     val face = remember(a.url) { tubeFace(a) }
     val haptic = LocalHapticFeedback.current
     val tv = onTv()
-    Column(modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
-        onLongClick = { if (!tv) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.tube(a) } }, onClick = felt(then = onClick)).then(if (tv) Modifier.tvArt(1f).padding(8.dp) else Modifier)) {
+    Column(modifier.then(if (tv) Modifier.tvArt(1f) else Modifier).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+        onLongClick = { if (!tv) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.tube(a) } }, onClick = felt(then = onClick)).then(if (tv) Modifier.padding(8.dp) else Modifier)) {
         // YouTube's own playlists (its mixes, charts, editors' lists) in the dither, its lettering made ink's
         if (Curation.tubeBranded(a.url, a.artist) && a.art != null) Covered(face, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
         else CoverOf(face, a.title, Modifier.fillMaxWidth().aspectRatio(1f))

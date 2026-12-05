@@ -293,7 +293,10 @@ fun TvFocus(content: @Composable () -> Unit) {
             val moving = r ?: last
             val density = androidx.compose.ui.platform.LocalDensity.current
             val hug = TvKeys.hug
-            val cover = hug != null && hug.aspect > 0f
+            // (a cover the remote just left, its hug gone with it, still isn't drawn round while the ring fades)
+            var wasCover by remember { mutableStateOf(false) }
+            if (r != null) wasCover = hug != null && hug.aspect > 0f
+            val cover = (hug != null && hug.aspect > 0f) || (r == null && wasCover)
             // the lit thing's own size, a capsule round a small one (a pill, a word), the cover itself (inset in what has the
             // remote, the ring a hair off its edge), a card's own corner
             val target = with(density) {
