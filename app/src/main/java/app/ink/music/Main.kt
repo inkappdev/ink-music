@@ -1034,7 +1034,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
             }
             else -> LazyColumn(state = songList, contentPadding = pad) {
                 item(key = "sort") { LibraryHead("songs", Sorts.SONGS, everySong.size, songDrops(counts, genres)) }
-                itemsIndexed(everySong, key = { _, s -> s.id }) { i, s -> SongRow(s, swipe = false, onClick = { Playback.play(everySong, i) }) }
+                itemsIndexed(everySong, key = { _, s -> s.id }) { i, s -> SongRow(s, pages = pages, swipe = false, onClick = { Playback.play(everySong, i) }) }
             }
         }
        }
@@ -3260,7 +3260,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
             Spacer(Modifier.height(14.dp))
         }}
         val all = songs.orEmpty()
-        itemsIndexed(all) { i, s -> Box(Modifier.cascade(i + 1)) { SongRow(s, number = "${i + 1}") { Playback.play(all, i) } }}
+        itemsIndexed(all) { i, s -> Box(Modifier.cascade(i + 1)) { SongRow(s, number = "${i + 1}", pages = pages) { Playback.play(all, i) } }}
     } }
 }
 
@@ -3314,7 +3314,7 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
         val shown = matching(all, find)
         if (all.size > 8) item(key = "find") { Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, all.size, find) } }
         // no keys: a playlist can hold one song twice
-        itemsIndexed(shown) { i, s -> Box(Modifier.cascade(i + 1)) { SongRow(s, cover = covers) { Playback.play(shown, i, from = "tube:${pl.id}" to pl.name) } }}
+        itemsIndexed(shown) { i, s -> Box(Modifier.cascade(i + 1)) { SongRow(s, pages = pages, cover = covers) { Playback.play(shown, i, from = "tube:${pl.id}" to pl.name) } }}
     } }
 }
 
