@@ -17,6 +17,10 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
@@ -88,6 +92,35 @@ fun HeldSheet(pages: Pages) {
     AnimatedVisibility(held != null, enter = fadeIn(tween(Motion.ENTER, easing = Motion.expo)), exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
         Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = .6f))
             .clickable(remember { MutableInteractionSource() }, indication = null) { Held.close() })
+    }
+    // a TV: the options at the right, the screen's height, the remote kept in them till one is chosen or back
+    if (Device.tv) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+            AnimatedVisibility(held != null,
+                enter = androidx.compose.animation.slideInHorizontally(tween(Motion.ENTER, easing = Motion.expo)) { it / 3 } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+                exit = androidx.compose.animation.slideOutHorizontally(tween(Motion.EXIT, easing = Motion.expo)) { it / 3 } + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
+                val w = shown[0] ?: return@AnimatedVisibility
+                val into = remember { androidx.compose.ui.focus.FocusRequester() }
+                androidx.compose.runtime.LaunchedEffect(w) { kotlinx.coroutines.delay(Motion.ENTER.toLong()); runCatching { into.requestFocus() } }
+                // back where the remote was once it's put away (the shelf it was on)
+                androidx.compose.runtime.DisposableEffect(Unit) { onDispose { TvKeys.lastShelf?.let { sh -> runCatching { sh.restoreFocusedChild() || sh.requestFocus() } } } }
+                Column(Modifier.width(440.dp).fillMaxHeight().padding(vertical = 24.dp).padding(end = 24.dp)
+                    .background(Ink.high, androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
+                    .focusRequester(into).focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
+                    .verticalScroll(rememberScrollState()).padding(24.dp)) {
+                    when (w) {
+                        is Held.OfSong -> SongHeld(w, pages)
+                        is Held.OfRecord -> RecordHeld(w.a, pages)
+                        is Held.OfTube -> TubeHeld(w.a, pages)
+                        is Held.OfPick -> PickHeld(w.s, pages)
+                        is Held.OfArtist -> ArtistHeld(w, pages)
+                        is Held.OfList -> ListHeld(w)
+                        is Held.OfStation -> StationHeld(w)
+                    }
+                }
+            }
+        }
+        return
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(held != null,

@@ -794,9 +794,9 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
         }
     }
     @Composable
-    fun Cover(song: Song?, name: String, said: String, first: Boolean = false, onClick: () -> Unit) {
+    fun Cover(song: Song?, name: String, said: String, first: Boolean = false, hold: (() -> Unit)? = song?.let { { Held.song(it) } }, onClick: () -> Unit) {
         // 8 dp inside what the remote lights, so its ring stands off the cover and the words under it
-        Column(Modifier.width(TV_TILE + 16.dp).then(if (first) Modifier.bootFirst() else Modifier).tvArt(1f).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(8.dp)) {
+        Column(Modifier.width(TV_TILE + 16.dp).then(if (first) Modifier.bootFirst() else Modifier).then(hold?.let { Modifier.tvHold(it) } ?: Modifier).tvArt(1f).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(8.dp)) {
             CoverOf(song, name, Modifier.size(TV_TILE), px = 320)
             Spacer(Modifier.height(8.dp))
             UnderCover(name, said, pixel(12.sp, Ink.mid))
@@ -891,13 +891,13 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
         if (fromYours.isNotEmpty()) item(key = "yours-new") {
             Row("new from your artists", "fresh out, from the ones you keep") {
                 items(fromYours, key = { "n" + Curation.key(it.pick) }) { y ->
-                    Cover(y.face, y.pick.title, y.pick.artist) { pages.open(Page.Find); pages.query = "${y.pick.artist} ${y.pick.title}" }
+                    Cover(y.face, y.pick.title, y.pick.artist, hold = { Held.pick(y) }) { pages.open(Page.Find); pages.query = "${y.pick.artist} ${y.pick.title}" }
                 }
             }
         }
         if (yours.isNotEmpty()) item(key = "records") {
             Row("your records", "a few to go back to") {
-                items(yours, key = { "a" + it.id }) { a -> Cover(a.songs.firstOrNull(), a.title, a.artist) { pages.open(Page.Record(a.id)) } }
+                items(yours, key = { "a" + it.id }) { a -> Cover(a.songs.firstOrNull(), a.title, a.artist, hold = { Held.record(a) }) { pages.open(Page.Record(a.id)) } }
             }
         }
     }

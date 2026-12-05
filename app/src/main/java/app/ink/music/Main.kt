@@ -641,7 +641,7 @@ private fun App() {
             exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
         ) { remote?.let { RemotePlayerPage(it) { remoteUp = false } } }
         // a song or a record held anywhere: its options from the foot (Held)
-        if (!onTv()) HeldSheet(pages)
+        HeldSheet(pages)
     }
 }
 
@@ -1301,7 +1301,7 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, card: Bool
     val tv = onTv()
     // card: raised, a hairline round it, the cover and its words inside (the albums page)
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
-    Column(modifier.pressScale().then(if (tv && !card) Modifier.tvArt(1f) else Modifier).then(if (card) Modifier.clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(8.dp) else Modifier)
+    Column(modifier.pressScale().tvHold { Held.record(a) }.then(if (tv && !card) Modifier.tvArt(1f) else Modifier).then(if (card) Modifier.clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(8.dp) else Modifier)
         .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (tv) held = !held else Held.record(a) },
         onClick = { if (held) held = false else tap() }).then(if (tv && !card) Modifier.padding(8.dp) else Modifier)) {
@@ -1354,6 +1354,7 @@ internal fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRe
             // the playing one on a raised pill reaching 10 dp past the row's sides, so its words keep their place
             .drawBehind { if (on) drawRoundRect(Ink.raised, androidx.compose.ui.geometry.Offset(-10.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(size.width + 20.dp.toPx(), size.height), androidx.compose.ui.geometry.CornerRadius(16.dp.toPx())) }
             .warmOnRest(s)
+            .tvHold { Held.song(s, onRemove) }
             // a tap and a hold the remote gives too (OK, OK held): a finger-only gesture left a TV's songs unreachable
             .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
                 onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (picking) Picking.toggle(s) else if (pages != null && !tv) { Held.song(s, onRemove); Hints.did(Hints.SWIPE) } else { open = !open; Hints.did(Hints.SWIPE) } },
@@ -3219,7 +3220,7 @@ fun TubeTile(a: TubeAlbum, modifier: Modifier, said: String = a.artist, onClick:
     val face = remember(a.url) { tubeFace(a) }
     val haptic = LocalHapticFeedback.current
     val tv = onTv()
-    Column(modifier.then(if (tv) Modifier.tvArt(1f) else Modifier).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    Column(modifier.tvHold { Held.tube(a) }.then(if (tv) Modifier.tvArt(1f) else Modifier).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { if (!tv) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.tube(a) } }, onClick = felt(then = onClick)).then(if (tv) Modifier.padding(8.dp) else Modifier)) {
         // YouTube's own playlists (its mixes, charts, editors' lists) in the dither, its lettering made ink's
         if (Curation.tubeBranded(a.url, a.artist) && a.art != null) Covered(face, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)

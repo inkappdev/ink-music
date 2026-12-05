@@ -109,6 +109,8 @@ object TvKeys {
     var onMini by mutableStateOf(false)
     /** The mini player takes the remote only from the rail, or when asked (left from the bottom shelf), never from a press down. */
     var miniAllowed = false
+    /** What OK held does on the lit thing ([tvHold]): its options (Held). */
+    var hold: (() -> Unit)? = null
     val miniReq = androidx.compose.ui.focus.FocusRequester()
     /** Whether anything has the remote now. */
     @Volatile var lit = false
@@ -138,6 +140,17 @@ object TvKeys {
     var railHome: androidx.compose.ui.focus.FocusRequester? = null
     /** A page side by side ([TvBeside]) with the remote in its list: left goes to its side's first press (play). */
     var besideLeft: (() -> Boolean)? = null
+}
+
+/**
+ * OK held on this thing opens [act] (its options, Held's sheet): the remote's long press, the phone's hold. Put before its
+ * press, so it sees the press's focus.
+ */
+fun Modifier.tvHold(act: () -> Unit): Modifier = composed {
+    if (!Device.tv) return@composed Modifier
+    val now = androidx.compose.runtime.rememberUpdatedState(act)
+    val mine = remember { { now.value() } }
+    onFocusChanged { f -> if (f.hasFocus) TvKeys.hold = mine else if (TvKeys.hold === mine) TvKeys.hold = null }
 }
 
 /** The ring round this thing hugs its cover (a cover or video of the given aspect, inset in the node): same corner for all. */
@@ -208,6 +221,7 @@ fun TvFocus(content: @Composable () -> Unit) {
     var at by remember { mutableStateOf<Rect?>(null) }
     var focused by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var lastRepeat by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    var okHeld by remember { mutableStateOf(false) }
     fun where(c: LayoutCoordinates?) = c?.takeIf { it.isAttached }?.let { f -> root?.takeIf { it.isAttached }?.localBoundingBoxOf(f, false) }
     val fm = androidx.compose.ui.platform.LocalFocusManager.current
     // measured again while it's lit: a page's slide or a row filling moves the thing without telling us. On SDMC's
@@ -246,6 +260,14 @@ fun TvFocus(content: @Composable () -> Unit) {
             // evenly instead of flooding the slow box with moves it draws late
             .onPreviewKeyEvent { e ->
                 val n = e.nativeKeyEvent
+                // OK held: the lit thing's options once (its repeats were presses, again and again), and its letting go
+                // isn't a press too
+                val ok = n.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || n.keyCode == android.view.KeyEvent.KEYCODE_ENTER
+                if (ok && n.action == android.view.KeyEvent.ACTION_DOWN && n.repeatCount > 0) {
+                    if (!okHeld) { okHeld = true; TvKeys.hold?.invoke() }
+                    return@onPreviewKeyEvent true
+                }
+                if (ok && n.action == android.view.KeyEvent.ACTION_UP && okHeld) { okHeld = false; return@onPreviewKeyEvent true }
                 val vertical = n.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP || n.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN
                 val horizontal = n.keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT || n.keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT
                 if (n.action != android.view.KeyEvent.ACTION_DOWN || n.repeatCount == 0 || !(vertical || horizontal)) return@onPreviewKeyEvent false
