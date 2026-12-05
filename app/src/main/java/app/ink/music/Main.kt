@@ -3196,7 +3196,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
             Spacer(Modifier.height(8.dp))
             // a record's artist, their page; a playlist's byline (its maker, "auto playlist") only words
             if (a.playlist || Curation.tubeBranded(a.url, a.artist)) BasicText(a.artist.lowercase(), style = pixel(13.sp, Ink.mid))
-            else Word(a.artist.lowercase(), pixel(13.sp, Ink.mid), touch = 6.dp) { pages.open(Page.Artist(a.artist)) }
+            else Word(a.artist.lowercase(), pixel(13.sp, Ink.mid), Modifier.offset(x = (-6).dp), touch = 6.dp) { pages.open(Page.Artist(a.artist)) }
             Spacer(Modifier.height(4.dp))
             val all = songs
             BasicText(if (all == null) "reading it from youtube music" else "${all.size} songs   youtube music", style = pixel(12.sp, Ink.mid))
@@ -3220,7 +3220,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
                 if (who != null && !a.playlist) {
                     val saved = remember(records, a.url) { YouTubeAccount.saved(a) }
                     val scope = rememberCoroutineScope()
-                    Word(if (saved) "saved" else "save", pixel(14.sp, if (saved) Ink.ink else Ink.mid), touch = 8.dp) { scope.launch { YouTubeAccount.save(a, !saved) } }
+                    Chip(if (saved) "saved" else "save", saved, act = true) { scope.launch { YouTubeAccount.save(a, !saved) } }
                 }
             }
             // kept on the phone: its own line under the row (as the computer's: beside the rest it was cut short)
