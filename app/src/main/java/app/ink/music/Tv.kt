@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
@@ -182,6 +183,18 @@ fun TvFocus(content: @Composable () -> Unit) {
     // (focusProperties). What's lit is a ring round it, not the rest of the screen dimmed.
     Box(
         Modifier.fillMaxSize().onGloballyPositioned { root = it }
+            // a direction nothing answers stays where it is: unhandled, the bottom shelf's down went on to the right
+            .onKeyEvent { e ->
+                val dir = when (e.key) {
+                    androidx.compose.ui.input.key.Key.DirectionDown -> androidx.compose.ui.focus.FocusDirection.Down
+                    androidx.compose.ui.input.key.Key.DirectionUp -> androidx.compose.ui.focus.FocusDirection.Up
+                    androidx.compose.ui.input.key.Key.DirectionLeft -> androidx.compose.ui.focus.FocusDirection.Left
+                    androidx.compose.ui.input.key.Key.DirectionRight -> androidx.compose.ui.focus.FocusDirection.Right
+                    else -> return@onKeyEvent false
+                }
+                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) fm.moveFocus(dir)
+                true
+            }
             .onFocusedBoundsChanged { c ->
                 focused = c
                 at = where(c)

@@ -777,9 +777,10 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
     val yours = remember(albums, seed) { Order.of(albums, seed) { it.id }.take(16) }
     val now by Playback.now.collectAsState()
     @Composable
-    fun Row(title: String, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+    fun Row(title: String, line: String = "", content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
         Column(Modifier.padding(bottom = 26.dp)) {
-            BasicText(title.head(), style = headline(20.sp), modifier = Modifier.padding(start = 20.dp, bottom = 10.dp))
+            BasicText(title.head(), style = headline(20.sp), modifier = Modifier.padding(start = 20.dp))
+            BasicText(line, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 3.dp, bottom = 10.dp))
             LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), content = content)
         }
     }
@@ -792,31 +793,54 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
         }
     }
     LazyColumn(state = state, contentPadding = PaddingValues(top = 6.dp, bottom = 40.dp)) {
-        // what plays, big, as a raised card with the one thing to do (Prism's TV opens on it too); else the greeting
+        // the top: what plays as a raised card (its cover with the dotted shadow under it, its place in dots along the foot),
+        // or the greeting and the day; either way your frequency one press away, the remote's first stop (Prism's TV opens on its hero)
         item(key = "hello") {
             val n = now?.song
             val playing = now?.playing == true
-            if (n == null) BasicText(Listen.greeting(), style = headline(40.sp), modifier = Modifier.padding(start = 20.dp, bottom = 22.dp))
-            else {
-                val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
-                Row(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 26.dp).fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(16.dp),
+            val freq by YourFrequency.starting.collectAsState()
+            LaunchedEffect(Unit) { YourFrequency.load(ctx) }
+            val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+            if (n == null) {
+                Column(Modifier.padding(start = 20.dp, bottom = 6.dp)) {
+                    BasicText(Listen.greeting(), style = headline(40.sp))
+                    BasicText(java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.getDefault()).format(java.util.Date()).lowercase(), style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
+                }
+                Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 26.dp).fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(horizontal = 24.dp, vertical = 20.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    CoverOf(n, n.album.ifEmpty { n.title }, Modifier.size(132.dp), px = 320)
-                    Spacer(Modifier.width(20.dp))
                     Column(Modifier.weight(1f)) {
-                        BasicText(if (playing) "NOW PLAYING" else "PAUSED", style = pixel(12.sp, Ink.mid))
-                        BasicText(n.title.head(), style = headline(30.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                        BasicText(n.artist.lowercase(), style = pixel(14.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                        BasicText("YOUR FREQUENCY", style = pixel(12.sp, Ink.mid))
+                        BasicText("Your music, never ends", style = headline(30.sp), modifier = Modifier.padding(top = 6.dp))
+                        BasicText("songs you'll like, one after another, tuned to what you play", style = pixel(14.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
                     }
                     Spacer(Modifier.width(20.dp))
-                    Pill("OPEN", filled = true, onClick = onPlayer)
+                    Pill(if (freq) "FINDING" else "PLAY", filled = !freq, off = freq, modifier = Modifier.bootFirst()) { if (!freq) YourFrequency.start(ctx) }
+                }
+            } else {
+                val accent = rememberCover(n, 200)?.accent ?: Ink.ink
+                Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 26.dp).fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.padding(bottom = 10.dp).dotShadow()) { CoverOf(n, n.album.ifEmpty { n.title }, Modifier.size(132.dp).soft(), px = 320) }
+                        Spacer(Modifier.width(20.dp))
+                        Column(Modifier.weight(1f)) {
+                            BasicText(if (playing) "NOW PLAYING" else "PAUSED", style = pixel(12.sp, Ink.mid))
+                            BasicText(n.title.head(), style = headline(30.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                            BasicText(n.artist.lowercase(), style = pixel(14.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                        }
+                        Spacer(Modifier.width(20.dp))
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Pill("OPEN", filled = true, modifier = Modifier.bootFirst(), onClick = onPlayer)
+                            Pill(if (freq) "FINDING" else "FREQUENCY", off = freq) { if (!freq) YourFrequency.start(ctx) }
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 6.dp)) { Line(now!!, accent) }
                 }
             }
         }
         if (sets.isNotEmpty()) item(key = "sets") {
-            Row("live dj sets") {
+            Row("live dj sets", "full sets to put on, played from the dance floor") {
                 items(sets, key = { "s" + it.id }) { c ->
-                    Column(Modifier.width(TV_FEATURE * 16 / 9).then(if (c === sets.first()) Modifier.bootFirst() else Modifier).clickable(remember { MutableInteractionSource() }, indication = null,
+                    Column(Modifier.width(TV_FEATURE * 16 / 9).clickable(remember { MutableInteractionSource() }, indication = null,
                         onClick = felt { pages.open(Page.Watch(c, sets)) })) {
                         ClipFrame(c, Modifier.width(TV_FEATURE * 16 / 9).height(TV_FEATURE))
                         Spacer(Modifier.height(8.dp))
@@ -826,25 +850,25 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
             }
         }
         if (recent.isNotEmpty() || tubeRecent.isNotEmpty()) item(key = "back") {
-            Row("jump back in") {
+            Row("jump back in", "what you played lately") {
                 itemsIndexed(recent, key = { _, s -> "r" + s.id }) { i, s ->
-                    Cover(s, s.album.ifEmpty { s.title }, s.artist, first = i == 0 && sets.isEmpty()) {
+                    Cover(s, s.album.ifEmpty { s.title }, s.artist, first = false) {
                         val record = albums.firstOrNull { it.id == s.albumId }
                         if (record != null) pages.open(Page.Record(record.id)) else Playback.play(listOf(s), 0)
                     }
                 }
-                itemsIndexed(tubeRecent, key = { _, s -> "t" + s.id }) { i, s -> Cover(s, s.title, s.artist, first = i == 0 && recent.isEmpty() && sets.isEmpty()) { Playback.play(tubeRecent, i) } }
+                itemsIndexed(tubeRecent, key = { _, s -> "t" + s.id }) { i, s -> Cover(s, s.title, s.artist, first = false) { Playback.play(tubeRecent, i) } }
             }
         }
         if (fromYours.isNotEmpty()) item(key = "yours-new") {
-            Row("new from your artists") {
+            Row("new from your artists", "fresh out, from the ones you keep") {
                 items(fromYours, key = { "n" + Curation.key(it.pick) }) { y ->
                     Cover(y.face, y.pick.title, y.pick.artist) { pages.open(Page.Find); pages.query = "${y.pick.artist} ${y.pick.title}" }
                 }
             }
         }
         if (yours.isNotEmpty()) item(key = "records") {
-            Row("your records") {
+            Row("your records", "a few to go back to") {
                 items(yours, key = { "a" + it.id }) { a -> Cover(a.songs.firstOrNull(), a.title, a.artist) { pages.open(Page.Record(a.id)) } }
             }
         }

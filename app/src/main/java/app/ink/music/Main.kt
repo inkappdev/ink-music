@@ -3832,7 +3832,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
 
 /** The 1 px line filling with the song in the cover's colour (no times: the player has them). */
 @Composable
-private fun Line(n: Now, accent: androidx.compose.ui.graphics.Color) {
+internal fun Line(n: Now, accent: androidx.compose.ui.graphics.Color) {
     val pos by androidx.compose.runtime.produceState(n.positionNow(), n) {
         while (true) { value = n.positionNow(); if (!n.moving) break; kotlinx.coroutines.delay(500) }
     }
@@ -4806,7 +4806,7 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
             enter = { TvKeys.railHome ?: androidx.compose.ui.focus.FocusRequester.Default }
             exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) TvKeys.placeIn ?: androidx.compose.ui.focus.FocusRequester.Default else androidx.compose.ui.focus.FocusRequester.Default }
         }.focusGroup()) {
-        BasicText("INK MUSIC", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 12.dp))
+        BasicText("ink music".head(), style = headline(28.sp), maxLines = 1, modifier = Modifier.padding(start = 16.dp, bottom = 18.dp))
         tabs.forEachIndexed { i, t ->
             var focused by remember { mutableStateOf(false) }
             // a place changes when it's pressed, not by resting on it (Prism's way; the page behind redrew as the remote passed)
