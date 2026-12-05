@@ -492,9 +492,9 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         // what's new since you were here, a line each (Fresh)
         // knowing nothing of you yet (little played here, nothing brought in, no artists picked): your listening on
         // Last.fm or ListenBrainz asked for, as the computer's listen does (2026-11-11); "not now" puts it away
-        if (YouTubeMusic.available && LastFm.available && brought.isEmpty() && heard.size < 40 && !knowMeShut)
+        if (!Device.tv && YouTubeMusic.available && LastFm.available && brought.isEmpty() && heard.size < 40 && !knowMeShut)
             item(key = "know-me") { Column(Modifier.cascade(1).padding(horizontal = 20.dp).padding(bottom = 14.dp)) { KnowMeCard { knowMeShut = true } } }
-        if (sinceLines.isNotEmpty()) item(key = "since") { Column(Modifier.cascade(1).moving(this)) { SinceYouWereHere(since, sinceLines) } }
+        if (!Device.tv && sinceLines.isNotEmpty()) item(key = "since") { Column(Modifier.cascade(1).moving(this)) { SinceYouWereHere(since, sinceLines) } }
         // your frequency: one endless station made from you, steered as it plays (#16)
         if (!Device.tv) item(key = "frequency") { Column(Modifier.cascade(1)) { FrequencyCard() } }
         // three ways in, small: charts, new releases, moods & genres (2026-11-17, Bronson)
@@ -502,11 +502,12 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         // four shelves, the rest behind "more shelves" (the redesign, 2026-12-04: fewer on the page at first)
         val shelves = order.filter { k -> (!JustYours.on || k in JUST_YOURS_SHELVES) && sections[k] != null }
         shelves.forEachIndexed { i, k ->
-            if (i >= 4 && !allShelves) return@forEachIndexed
+            // a TV: three shelves and no more (kept simple, and light on a slow box)
+            if (i >= (if (Device.tv) 3 else 4) && !allShelves) return@forEachIndexed
             val body = sections[k] ?: return@forEachIndexed
             item(key = k) { Column(Modifier.cascade(2 + i).moving(this).shelf(k)) { ShelfShown(k); body() } }
         }
-        if (shelves.size > 4 && !allShelves) item(key = "more-shelves") {
+        if (!Device.tv && shelves.size > 4 && !allShelves) item(key = "more-shelves") {
             Pill("MORE SHELVES", Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { allShelves = true }
         }
     }
