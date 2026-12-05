@@ -1300,7 +1300,7 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, card: Bool
     Column(modifier.pressScale().then(if (card) Modifier.clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(8.dp) else Modifier)
         .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (tv) held = !held else Held.record(a) },
-        onClick = { if (held) held = false else tap() }).then(if (tv && !card) Modifier.padding(8.dp) else Modifier)) {
+        onClick = { if (held) held = false else tap() }).then(if (tv && !card) Modifier.tvArt(1f).padding(8.dp) else Modifier)) {
         CoverOf(a.songs.first(), a.title, Modifier.fillMaxWidth().aspectRatio(1f))
         Spacer(Modifier.height(8.dp))
         if (!held) Box(Modifier.padding(horizontal = if (card) 4.dp else 0.dp).padding(bottom = if (card) 4.dp else 0.dp)) { UnderCover(a.title, said, pixel(12.sp, Ink.mid), gap = 3.dp) }
@@ -1976,7 +1976,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                     LazyRow(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                         items(like, key = { it.id.ifEmpty { it.name } }) { a ->
                             Column(Modifier.width(136.dp).clickable(remember { MutableInteractionSource() }, indication = null,
-                                onClick = felt { pages.open(Page.TubeArtist(a)) }).padding(8.dp)) {
+                                onClick = felt { pages.open(Page.TubeArtist(a)) }).tvArt(1f).padding(8.dp)) {
                                 CoverOf(remember(a.face) { a.face?.let { faceSong(a.name, it) } }, a.name, Modifier.fillMaxWidth().aspectRatio(1f), px = 300)
                                 Spacer(Modifier.height(8.dp))
                                 UnderCover(a.name, "artist", pixel(12.sp, Ink.mid))
@@ -3216,7 +3216,7 @@ fun TubeTile(a: TubeAlbum, modifier: Modifier, said: String = a.artist, onClick:
     val haptic = LocalHapticFeedback.current
     val tv = onTv()
     Column(modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
-        onLongClick = { if (!tv) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.tube(a) } }, onClick = felt(then = onClick)).then(if (tv) Modifier.padding(8.dp) else Modifier)) {
+        onLongClick = { if (!tv) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.tube(a) } }, onClick = felt(then = onClick)).then(if (tv) Modifier.tvArt(1f).padding(8.dp) else Modifier)) {
         // YouTube's own playlists (its mixes, charts, editors' lists) in the dither, its lettering made ink's
         if (Curation.tubeBranded(a.url, a.artist) && a.art != null) Covered(face, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
         else CoverOf(face, a.title, Modifier.fillMaxWidth().aspectRatio(1f))
@@ -3812,6 +3812,8 @@ private fun Modifier.miniExits() = focusProperties {
     right = TvKeys.lastShelf ?: TvKeys.placeIn ?: none
     left = androidx.compose.ui.focus.FocusRequester.Cancel
     down = androidx.compose.ui.focus.FocusRequester.Cancel
+    // the card takes the remote from the rail (down from settings) or when asked (left from the bottom shelf), never a press down from a page
+    canFocus = TvKeys.onMini || TvKeys.miniAllowed || TvKeys.railAt >= 0
 }
 
 @Composable
@@ -3831,7 +3833,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
         val tall = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
             .border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), tall)
-            .miniExits()
+            .miniExits().tvCard(22.dp).focusRequester(TvKeys.miniReq).onFocusChanged { TvKeys.onMini = it.hasFocus }
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
             .padding(1.dp)) {   // inside the hairline, so the cover doesn't cover it
             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp))) {
@@ -3841,7 +3843,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
                 Box(Modifier.align(Alignment.BottomEnd).padding(10.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.ink)
                     .then(if (on) Modifier.border(3.dp, Ink.black, androidx.compose.foundation.shape.CircleShape) else Modifier)
                     .onFocusChanged { on = it.isFocused }
-                    .miniExits()
+                    .miniExits().tvCard(20.dp)
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = press),
                     contentAlignment = Alignment.Center) {
                     androidx.compose.foundation.Canvas(Modifier.size(14.dp)) {

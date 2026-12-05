@@ -796,7 +796,7 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
     @Composable
     fun Cover(song: Song?, name: String, said: String, first: Boolean = false, onClick: () -> Unit) {
         // 8 dp inside what the remote lights, so its ring stands off the cover and the words under it
-        Column(Modifier.width(TV_TILE + 16.dp).then(if (first) Modifier.bootFirst() else Modifier).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(8.dp)) {
+        Column(Modifier.width(TV_TILE + 16.dp).then(if (first) Modifier.bootFirst() else Modifier).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).tvArt(1f).padding(8.dp)) {
             CoverOf(song, name, Modifier.size(TV_TILE), px = 320)
             Spacer(Modifier.height(8.dp))
             UnderCover(name, said, pixel(12.sp, Ink.mid))
@@ -852,11 +852,23 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
                 }
             }
         }
+        // jump back in first, under the top card (Bronson, 2026-12-05)
+        if (recent.isNotEmpty() || tubeRecent.isNotEmpty()) item(key = "back") {
+            Row("jump back in", "what you played lately") {
+                itemsIndexed(recent, key = { _, s -> "r" + s.id }) { i, s ->
+                    Cover(s, s.album.ifEmpty { s.title }, s.artist, first = false) {
+                        val record = albums.firstOrNull { it.id == s.albumId }
+                        if (record != null) pages.open(Page.Record(record.id)) else Playback.play(listOf(s), 0)
+                    }
+                }
+                itemsIndexed(tubeRecent, key = { _, s -> "t" + s.id }) { i, s -> Cover(s, s.title, s.artist, first = false) { Playback.play(tubeRecent, i) } }
+            }
+        }
         if (sets.isNotEmpty()) item(key = "sets") {
             Row("live dj sets", "full sets to put on, played from the dance floor") {
                 items(sets, key = { "s" + it.id }) { c ->
                     Column(Modifier.width(TV_FEATURE * 16 / 9 + 16.dp).clickable(remember { MutableInteractionSource() }, indication = null,
-                        onClick = felt { pages.open(Page.Watch(c, sets)) }).padding(8.dp)) {
+                        onClick = felt { pages.open(Page.Watch(c, sets)) }).tvArt(16 / 9f).padding(8.dp)) {
                         ClipFrame(c, Modifier.width(TV_FEATURE * 16 / 9).height(TV_FEATURE))
                         Spacer(Modifier.height(8.dp))
                         UnderCover(c.title, "${c.artist}  ·  ${agoOf(c.at)}", pixel(12.sp, Ink.mid))
@@ -868,23 +880,12 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
             Row("live sessions", "kexp, tiny desk, colors and more") {
                 items(sessionClips, key = { "ls" + it.first.id }) { (c, says) ->
                     Column(Modifier.width(TV_FEATURE * 16 / 9 + 16.dp).clickable(remember { MutableInteractionSource() }, indication = null,
-                        onClick = felt { pages.open(Page.Watch(c, sessionClips.map { it.first })) }).padding(8.dp)) {
+                        onClick = felt { pages.open(Page.Watch(c, sessionClips.map { it.first })) }).tvArt(16 / 9f).padding(8.dp)) {
                         ClipFrame(c, Modifier.width(TV_FEATURE * 16 / 9).height(TV_FEATURE))
                         Spacer(Modifier.height(8.dp))
                         UnderCover(c.title, "${c.artist}  ·  $says", pixel(12.sp, Ink.mid))
                     }
                 }
-            }
-        }
-        if (recent.isNotEmpty() || tubeRecent.isNotEmpty()) item(key = "back") {
-            Row("jump back in", "what you played lately") {
-                itemsIndexed(recent, key = { _, s -> "r" + s.id }) { i, s ->
-                    Cover(s, s.album.ifEmpty { s.title }, s.artist, first = false) {
-                        val record = albums.firstOrNull { it.id == s.albumId }
-                        if (record != null) pages.open(Page.Record(record.id)) else Playback.play(listOf(s), 0)
-                    }
-                }
-                itemsIndexed(tubeRecent, key = { _, s -> "t" + s.id }) { i, s -> Cover(s, s.title, s.artist, first = false) { Playback.play(tubeRecent, i) } }
             }
         }
         if (fromYours.isNotEmpty()) item(key = "yours-new") {

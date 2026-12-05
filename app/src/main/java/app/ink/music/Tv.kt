@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawBehind
 import android.content.Context
@@ -99,6 +100,14 @@ object TvKeys {
     /** The mini player's height, px: the ring stops above it (a shelf scrolling under the bar drew it over the player). */
     var footPx by mutableStateOf(0f)
     var wake: (() -> Boolean)? = null
+    /** What the ring should hug on the lit thing: a cover or video inset in its focus node (its aspect, and the inset), or a card's own corner. */
+    class Hug(val aspect: Float, val inset: androidx.compose.ui.unit.Dp, val round: androidx.compose.ui.unit.Dp)
+    var hug by mutableStateOf<Hug?>(null)
+    /** The remote's on the mini player's card or its button. */
+    var onMini by mutableStateOf(false)
+    /** The mini player takes the remote only from the rail, or when asked (left from the bottom shelf), never from a press down. */
+    var miniAllowed = false
+    val miniReq = androidx.compose.ui.focus.FocusRequester()
     /** Whether anything has the remote now. */
     @Volatile var lit = false
     /**
@@ -127,6 +136,20 @@ object TvKeys {
     var railHome: androidx.compose.ui.focus.FocusRequester? = null
     /** A page side by side ([TvBeside]) with the remote in its list: left goes to its side's first press (play). */
     var besideLeft: (() -> Boolean)? = null
+}
+
+/** The ring round this thing hugs its cover (a cover or video of the given aspect, inset in the node): same corner for all. */
+fun Modifier.tvArt(aspect: Float, inset: androidx.compose.ui.unit.Dp = 8.dp): Modifier = tvHug { TvKeys.Hug(aspect, inset, 12.dp) }
+
+/** The ring round this thing is its own size with a corner of [round] (a card). */
+fun Modifier.tvCard(round: androidx.compose.ui.unit.Dp): Modifier = tvHug { TvKeys.Hug(0f, 0.dp, round) }
+
+private fun Modifier.tvHug(make: () -> TvKeys.Hug): Modifier = composed {
+    if (!Device.tv) return@composed Modifier
+    val h = remember { make() }
+    onFocusChanged { f ->
+        if (f.hasFocus) TvKeys.hug = h else if (TvKeys.hug === h) TvKeys.hug = null
+    }
 }
 
 /** One of the library's rail ([TvKeys.rail]): its place in it, and whether it has the remote. */
@@ -201,7 +224,16 @@ fun TvFocus(content: @Composable () -> Unit) {
                     androidx.compose.ui.input.key.Key.DirectionRight -> androidx.compose.ui.focus.FocusDirection.Right
                     else -> return@onKeyEvent false
                 }
-                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && !fm.moveFocus(dir) && dir == androidx.compose.ui.focus.FocusDirection.Up) {
+                // left from the bottom shelf's edge goes to the mini player in the rail's foot, not the rail's word
+                val from = at
+                val bottomShelf = from != null && TabBarState.miniUp && from.bottom > (root?.size?.height ?: 0) * .62f
+                val moved = e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && fm.moveFocus(dir)
+                if (moved && bottomShelf && dir == androidx.compose.ui.focus.FocusDirection.Left && TvKeys.railAt >= 0) {
+                    TvKeys.miniAllowed = true
+                    runCatching { TvKeys.miniReq.requestFocus() }
+                    TvKeys.miniAllowed = false
+                }
+                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && !moved && dir == androidx.compose.ui.focus.FocusDirection.Up) {
                     // up from the mini player found nothing: back into the shelf the remote came down from
                     TvKeys.lastShelf?.let { sh -> runCatching { sh.restoreFocusedChild() || sh.requestFocus() } }
                 }
@@ -226,8 +258,18 @@ fun TvFocus(content: @Composable () -> Unit) {
             Canvas(Modifier.fillMaxSize()) {
               clipRect(bottom = if (moving.top >= size.height - TvKeys.footPx - 4.dp.toPx()) size.height else size.height - TvKeys.footPx) {
                 // the lit thing's own size, a capsule round a small one (a pill, a word), a soft corner round a cover
-                val lit = moving
-                val round = if (lit.height < 56.dp.toPx()) lit.height / 2 else 12.dp.toPx()
+                val hug = TvKeys.hug
+                val lit = if (hug != null && hug.aspect > 0f) {
+                    // the cover itself, inset in what has the remote, and the ring a hair off its edge
+                    val i = hug.inset.toPx(); val w = moving.width - 2 * i; val g = 3.dp.toPx()
+                    Rect(moving.left + i - g, moving.top + i - g, moving.left + i + w + g, moving.top + i + w / hug.aspect + g)
+                } else moving
+                val round = when {
+                    hug != null && hug.aspect > 0f -> hug.round.toPx() + 3.dp.toPx()
+                    hug != null -> hug.round.toPx()
+                    lit.height < 56.dp.toPx() -> lit.height / 2
+                    else -> 12.dp.toPx()
+                }
                 drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(round),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
               }
