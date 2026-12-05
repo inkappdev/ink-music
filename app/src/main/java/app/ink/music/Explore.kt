@@ -234,7 +234,7 @@ private fun Issue(records: List<Picks.Shown>, chart: List<IndieChart.Entry>, fri
         BasicText("no. ${Moment.issue()}   $day", style = pixel(12.sp, Ink.mid))
         note?.let { BasicText(it, style = pixel(12.sp, Ink.ink).copy(lineHeight = 20.sp), modifier = Modifier.padding(top = 6.dp)) }
         // one issue only, ever: a word about ink, the launcher (InkLauncher)
-        if (remember { InkLauncher.sayToday(ctx) }) Word("ink, the launcher in this look, is on google play >", pixel(12.sp, Ink.mid), Modifier.padding(top = 6.dp), touch = 6.dp) {
+        if (remember { InkLauncher.sayToday(ctx) }) Do("ink, the launcher in this look, is on google play >", Modifier.padding(top = 6.dp)) {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(InkLauncher.PLAY)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
     }
@@ -531,7 +531,7 @@ private fun InkWeeklyCover(pages: Pages) {
             Act("Shuffle") { Playback.play(w.songs.shuffled(), 0) }
             // the week as a DJ's arc, as on its page (the same mix: its progress shows in both)
             MixWord("ink weekly ${w.week}", w.songs)
-            Word("${w.songs.size} songs", pixel(14.sp, Ink.mid), touch = 8.dp) { pages.open(Page.Weekly(w.week)) }
+            Do("${w.songs.size} songs") { pages.open(Page.Weekly(w.week)) }
         }
         if (tv) {
             // a TV: the covers at a header's size, and beside them (where was black) the week's note, play the week and
@@ -595,7 +595,7 @@ private fun InkRadioShelf(pages: Pages) {
     if (ink.isEmpty()) return
     // a TV: no "all" (the shelf is every station already)
     Heading("ink radio", "real djs") {
-        if (!Device.tv) Word("all", pixel(13.sp, Ink.mid), touch = 8.dp) { pages.open(Page.InkRadio) }
+        if (!Device.tv) Do("all") { pages.open(Page.InkRadio) }
     }
     ShelfIndexed(ink) { i, st ->
         val on = now?.song?.id == st.song.id
@@ -615,7 +615,7 @@ private fun OutThisFriday(w: Curation.Week, pages: Pages) {
     var kind by remember(w) { mutableStateOf<String?>(null) }
     val shown = kind?.let { k -> kinds.firstOrNull { it.first == k }?.second } ?: w.releases
     Heading("out friday", "${w.releases.size} records") {
-        Word("thread", pixel(13.sp, Ink.mid), touch = 8.dp) {
+        Do("thread") {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(w.thread)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
     }
@@ -956,10 +956,10 @@ fun MoodPage(m: TubeMood, pages: Pages) {
                 Spacer(Modifier.height(10.dp))
                 Row {
                     for (t in Mixes.TEMPOS)
-                        Word("$t", pixel(14.sp, if (bpm == t) Ink.ink else Ink.dim), Modifier.padding(end = 18.dp), touch = 8.dp) { bpm = t }
+                        Chip("$t", bpm == t, Modifier.padding(end = 8.dp)) { bpm = t }
                 }
                 Spacer(Modifier.height(12.dp))
-                Word(if (ours != null && !ours.done && ours.bpm == bpm) "MIXING" else "START THE MIX", headline(28.sp), touch = 8.dp) { Mixes.genre(ctx, m.title, bpm) }
+                Act(if (ours != null && !ours.done && ours.bpm == bpm) "Mixing" else "Start the mix", filled = true) { Mixes.genre(ctx, m.title, bpm) }
                 ours?.let { st -> Spacer(Modifier.height(14.dp)); MixFinding(st) }
                 Spacer(Modifier.height(10.dp))
             }
@@ -1041,7 +1041,7 @@ fun NewToYouShelf(pages: Pages) {
     Row(verticalAlignment = Alignment.Bottom) {
         Label("new to you")
         Spacer(Modifier.weight(1f))
-        Word("station", pixel(12.sp), Modifier.padding(end = 20.dp), touch = 8.dp) { Discover.station() }
+        Do("station", Modifier.padding(end = 20.dp)) { Discover.station() }
     }
     Shelf(list) { n -> Tile(null, n.artist.name, "via ${n.via.lowercase()}", face = n.artist.face, dither = true, lookup = true,
         held = { Held.artist(n.artist.name, n.artist.face?.let { faceSong(n.artist.name, it) }) }) { pages.open(Page.TubeArtist(n.artist)) } }
@@ -1245,14 +1245,14 @@ fun FestivalPage(name: String, pages: Pages) {
                 Spacer(Modifier.height(16.dp))
                 BasicText(f.when_().head(), style = headline(32.sp))
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Word("PLAY THE LINEUP", headline(20.sp), touch = 8.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Act("Play the lineup", filled = true) {
                         scope.launch { said = "finding their songs"; said = if (Fests.play(f)) null else "couldn't find their songs" }
                     }
                     // where to buy them, the festival's own site (the festivals file says where; plain links)
-                    if (f.tickets.isNotBlank()) Word("TICKETS", headline(20.sp, Ink.mid), touch = 8.dp) { browse(f.tickets) }
+                    if (f.tickets.isNotBlank()) Act("Tickets") { browse(f.tickets) }
                 }
-                if (f.link.isNotBlank()) Word("the lineup, announced", pixel(12.sp, Ink.mid), Modifier.padding(top = 6.dp), touch = 8.dp) { browse(f.link) }
+                if (f.link.isNotBlank()) Do("the lineup, announced", Modifier.padding(top = 6.dp)) { browse(f.link) }
                 said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp)) }
                 if (yours.isNotEmpty()) {
                     Spacer(Modifier.height(16.dp))
@@ -1527,10 +1527,10 @@ internal fun YourMix() {
     Column(Modifier.padding(horizontal = 20.dp)) {
         Row {
             for (t in Mixes.TEMPOS)
-                Word("$t", pixel(14.sp, if (bpm == t) Ink.ink else Ink.dim), Modifier.padding(end = 18.dp), touch = 8.dp) { bpm = t }
+                Chip("$t", bpm == t, Modifier.padding(end = 8.dp)) { bpm = t }
         }
         Spacer(Modifier.height(12.dp))
-        Word(if (ours != null && !ours.done && ours.bpm == bpm) "MIXING" else "START THE MIX", headline(28.sp), touch = 8.dp) { Mixes.yours(ctx, bpm) }
+        Act(if (ours != null && !ours.done && ours.bpm == bpm) "Mixing" else "Start the mix", filled = true) { Mixes.yours(ctx, bpm) }
         ours?.let { Spacer(Modifier.height(14.dp)); MixFinding(it) }
         Spacer(Modifier.height(24.dp))
     }

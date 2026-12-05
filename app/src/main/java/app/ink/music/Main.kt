@@ -930,7 +930,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 // the records you've hidden: a dim word at the foot, then them, dim, once asked for (#1)
                 val hiddenRecords = hiddenAlbums
                 if (hiddenRecords.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "hidden") {
-                    Word(if (showHiddenRecords) "hide them again" else "${hiddenRecords.size} hidden", pixel(12.sp, Ink.dim), Modifier.padding(vertical = 12.dp), touch = 8.dp) {
+                    Do(if (showHiddenRecords) "hide them again" else "${hiddenRecords.size} hidden", Modifier.padding(vertical = 12.dp)) {
                         showHiddenRecords = !showHiddenRecords
                     }
                 }
@@ -1024,7 +1024,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                     }
                     val hiddenLists = if (onlyLoved) emptyList() else tubeLists.filter { it.id in hidden }
                     if (hiddenLists.isNotEmpty()) item {
-                        Word(if (showHidden) "hide them again" else "${hiddenLists.size} hidden", pixel(12.sp, Ink.dim), Modifier.padding(vertical = 12.dp), touch = 8.dp) { showHidden = !showHidden }
+                        Do(if (showHidden) "hide them again" else "${hiddenLists.size} hidden", Modifier.padding(vertical = 12.dp)) { showHidden = !showHidden }
                     }
                     if (showHidden) items(hiddenLists, key = { "yh" + it.id }) { pl ->
                         Box(Modifier.alpha(0.5f)) { ListRow(pl.name, "hidden   youtube music") { pages.open(Page.TubeList(pl)) } }
@@ -1434,7 +1434,7 @@ fun Critics(title: String, artist: String, most: Int = 2) {
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText("\u2014 ${p.from.lowercase()}", style = pixel(12.sp, Ink.mid))
             // not on a TV: a review opened in a browser there is no place to read
-            if (p.link.isNotBlank() && !tv) Word("read it", pixel(12.sp, Ink.mid), Modifier.padding(start = 16.dp), touch = 8.dp) {
+            if (p.link.isNotBlank() && !tv) Do("read it", Modifier.padding(start = 16.dp)) {
                 runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(p.link)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
         }
@@ -2238,6 +2238,12 @@ internal fun Act(text: String, filled: Boolean = false, off: Boolean = false, fi
     if (onTv()) Word(text.lowercase(), pixel(14.sp, if (filled) Ink.ink else if (off) Ink.dim else Ink.mid),
         Modifier.padding(end = 26.dp).then(if (first) Modifier.tvFirst() else Modifier), touch = 8.dp, onClick = onClick)
     else Pill(text, filled = filled, off = off, onClick = onClick)
+}
+
+/** A small thing to do: a hairline chip, a plain word on a TV. */
+@Composable
+internal fun Do(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    if (onTv()) Word(text, pixel(14.sp, Ink.mid), modifier, touch = 8.dp, onClick = onClick) else Chip(text, false, modifier, act = true, onClick = onClick)
 }
 
 /** The words a list page keeps out of the way (keep offline, covers, hide...): one small word that unfolds them. */
@@ -3492,12 +3498,12 @@ private fun PathPage(from: Song, pages: Pages) {
                 Row {
                     if (!way.isNullOrEmpty()) {
                         Act("Play", filled = true, first = true) { Playback.play(way, 0) }
-                        Word(when (kept) { true -> "kept"; false -> "the server didn't take it"; null -> "keep" }, pixel(14.sp, Ink.mid),
-                            Modifier.padding(end = 26.dp), touch = 8.dp) {
+                        Do(when (kept) { true -> "kept"; false -> "the server didn't take it"; null -> "keep" },
+                            Modifier.padding(end = 26.dp)) {
                             if (kept == null) scope.launch { kept = Server.makePlaylist("${from.title} to ${end.title}", way) }
                         }
                     }
-                    Word("another", pixel(14.sp, Ink.mid), touch = 8.dp) { to = null }
+                    Do("another") { to = null }
                 }
                 Spacer(Modifier.height(14.dp))
             }
@@ -3535,7 +3541,7 @@ internal fun NewPlaylist(song: Song?, focused: Boolean = false, make: suspend (S
             keyboardActions = KeyboardActions(onDone = { make() }),
             modifier = Modifier.weight(1f).focusRequester(focus),
         )
-        if (name.isNotBlank()) Word("make", pixel(14.sp), touch = 8.dp) { make() }
+        if (name.isNotBlank()) Do("make") { make() }
     }
 }
 
@@ -4127,7 +4133,7 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
         // word at the foot, then them, dim, once asked for
         val hiddenLists = if (onlyLoved) emptyList() else tubeLists.filter { it.id in hidden }
         if (hiddenLists.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "hidden") {
-            Word(if (showHidden) "hide them again" else "${hiddenLists.size} hidden", pixel(12.sp, Ink.dim), Modifier.padding(vertical = 12.dp), touch = 8.dp) { showHidden = !showHidden }
+            Do(if (showHidden) "hide them again" else "${hiddenLists.size} hidden", Modifier.padding(vertical = 12.dp)) { showHidden = !showHidden }
         }
         if (showHidden) items(hiddenLists, key = { "yh" + it.id }) { pl ->
             Box(Modifier.alpha(0.5f)) {
@@ -4466,18 +4472,18 @@ private fun PickBar(pages: Pages) {
         .windowInsetsPadding(bars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(said ?: "${picked.size} PICKED", style = headline(20.sp), modifier = Modifier.weight(1f))
-            Word("done", pixel(13.sp, Ink.mid), touch = 8.dp) { Picking.clear() }
+            Do("done") { Picking.clear() }
         }
         Spacer(Modifier.height(10.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // play next keeps them in the order picked: each put after the one before
-            Word("play next", pixel(13.sp), touch = 8.dp) { picked.reversed().forEach { Playback.playNext(it) }; said = "PLAYING NEXT" }
-            Word("add to queue", pixel(13.sp), touch = 8.dp) { picked.forEach { Playback.add(it) }; said = "QUEUED" }
+            Do("play next") { picked.reversed().forEach { Playback.playNext(it) }; said = "PLAYING NEXT" }
+            Do("add to queue") { picked.forEach { Playback.add(it) }; said = "QUEUED" }
             if (picked.any(MyLists::fits))
-                Word("add to playlist", pixel(13.sp), touch = 8.dp) { pages.open(Page.AddToMany(picked)) }
-            if (picked.any { it.id !in lovedIds }) Word("love", pixel(13.sp), touch = 8.dp) { picked.filter { it.id !in lovedIds }.forEach { Loved.toggle(it) }; said = "LOVED" }
+                Do("add to playlist") { pages.open(Page.AddToMany(picked)) }
+            if (picked.any { it.id !in lovedIds }) Do("love") { picked.filter { it.id !in lovedIds }.forEach { Loved.toggle(it) }; said = "LOVED" }
             val keep = picked.filter { Offline.keepable(it) }
-            if (keep.isNotEmpty()) Word("keep offline", pixel(13.sp), touch = 8.dp) { Offline.keep(ctx, keep); said = "KEEPING OFFLINE" }
+            if (keep.isNotEmpty()) Do("keep offline") { Offline.keep(ctx, keep); said = "KEEPING OFFLINE" }
         }
     }
 }
