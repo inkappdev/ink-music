@@ -1045,7 +1045,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
        }
       }
       // (a TV: the place itself asked for, when its word in the rail is pressed)
-      if (tv) Column(Modifier.fillMaxSize().focusRequester(placeIn)) {
+      if (tv) Column(Modifier.fillMaxSize().focusRequester(placeIn).focusRestorer()) {
         // the library one place on a TV (as Prism's): its four, a row of chips over the list
         if (tab in libraryTabs) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             libraryTabs.forEach { t -> Chip(t.place(), t == tab) { tab = t } }
@@ -4781,6 +4781,7 @@ private val TV_RAIL = 220.dp
  * list shows its reel), OK goes at once. Then find, what's playing, your year and settings, smaller. Right goes into the
  * place, left from the place's edge comes back here.
  */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, placeIn: androidx.compose.ui.focus.FocusRequester, onFind: () -> Unit, onPlayer: () -> Unit,
                    onSettings: () -> Unit, onYear: () -> Unit, foot: Dp) {
@@ -4798,7 +4799,12 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
         }
     }
     // a little smaller, and scrolled if it must be, so settings stays above the mini player (it went under it)
-    Column(Modifier.width(TV_RAIL).fillMaxHeight().padding(bottom = foot).verticalScroll(rememberScrollState()).padding(start = 28.dp, top = 24.dp, bottom = 12.dp)) {
+    // a focus group: coming into it (left from a place) lands on the place shown, right out of it goes into the place (Prism's way)
+    Column(Modifier.width(TV_RAIL).fillMaxHeight().padding(bottom = foot).verticalScroll(rememberScrollState()).padding(start = 28.dp, top = 24.dp, bottom = 12.dp)
+        .focusProperties {
+            enter = { TvKeys.railHome ?: androidx.compose.ui.focus.FocusRequester.Default }
+            exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) TvKeys.placeIn ?: androidx.compose.ui.focus.FocusRequester.Default else androidx.compose.ui.focus.FocusRequester.Default }
+        }.focusGroup()) {
         BasicText("INK MUSIC", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 12.dp))
         tabs.forEachIndexed { i, t ->
             var focused by remember { mutableStateOf(false) }

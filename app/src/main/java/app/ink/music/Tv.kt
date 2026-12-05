@@ -177,73 +177,11 @@ fun TvFocus(content: @Composable () -> Unit) {
         TvKeys.wake = { fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) || fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Next) }
         onDispose { TvKeys.wake = null }
     }
+    // Prism's way (2026-12-05): Compose's own focus search moves the remote, with no keys taken over here; each place and
+    // the rail are focus groups that remember where the remote was (focusRestorer) and say where it goes on leaving
+    // (focusProperties). What's lit is a ring round it, not the rest of the screen dimmed.
     Box(
         Modifier.fillMaxSize().onGloballyPositioned { root = it }
-            // up or down finding nothing goes on in order instead: Compose's search never crossed from a bar drawn
-            // over a page (the place's word, the welcome's DONE) into the page under it (the onn, 2026-11-03)
-            .onPreviewKeyEvent { e ->
-                if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                val at = TvKeys.topAt
-                fun step(by: Int): Boolean {
-                    var i = at + by
-                    while (i in TvKeys.topRow.indices) {
-                        TvKeys.topRow[i]?.let { r -> if (runCatching { r.requestFocus(androidx.compose.ui.focus.FocusDirection.Enter) }.getOrDefault(false)) return true }
-                        i += by
-                    }
-                    return true   // the row's end: stays
-                }
-                // the rail: up and down along it, right into the place, left stays; left from the place's edge, the rail
-                val railAt = TvKeys.railAt
-                fun railStep(by: Int): Boolean {
-                    var i = railAt + by
-                    while (i in TvKeys.rail.indices) {
-                        TvKeys.rail[i]?.let { r -> if (runCatching { r.requestFocus() }.getOrDefault(false)) return true }
-                        i += by
-                    }
-                    return true
-                }
-                if (railAt >= 0) return@onPreviewKeyEvent when (e.key) {
-                    androidx.compose.ui.input.key.Key.DirectionUp -> railStep(-1)
-                    androidx.compose.ui.input.key.Key.DirectionDown -> railStep(1)
-                    // into the place, its first thing (the search right from listen went down the rail to settings)
-                    // (nothing to take it yet, the place still coming in: it stays, never the search)
-                    // back to the shelf and cover it came from (2026-11-10: from the critics' records, left and back,
-                    // it went to the festivals at the top); a place not yet gone into, its first thing
-                    androidx.compose.ui.input.key.Key.DirectionRight -> { intoPlace(); true }
-                    androidx.compose.ui.input.key.Key.DirectionLeft -> true
-                    else -> false
-                }
-                // left from a side-by-side page's list: its side's first press (play), not the word level with the row
-                // (along a row of records first: only from its first, or off the list, 2026-11-10: left from the second
-                // record went to play)
-                if (e.key == androidx.compose.ui.input.key.Key.DirectionLeft) TvKeys.besideLeft?.let { go ->
-                    val moved = fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Left)
-                    if (!moved || TvKeys.besideLeft !== go) go()
-                    return@onPreviewKeyEvent true
-                }
-                // left from the place: on along it where there's more; at its edge, the rail's word for the place shown
-                // (not whichever word is level with it: that one, rested on, showed another place, 2026-11-10)
-                if (e.key == androidx.compose.ui.input.key.Key.DirectionLeft && at < 0 && TvKeys.railHome != null) {
-                    val moved = fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Left)
-                    if (!moved || TvKeys.railAt >= 0) runCatching { TvKeys.railHome?.requestFocus() }
-                    return@onPreviewKeyEvent true
-                }
-                when (e.key) {
-                    androidx.compose.ui.input.key.Key.DirectionLeft -> if (at >= 0) step(-1) else false
-                    androidx.compose.ui.input.key.Key.DirectionRight -> if (at >= 0) step(1) else false
-                    // down finding nothing: on in order only from near the top (a bar over a page into it); at a
-                    // page's foot it stays (2026-11-10: Next from the last row went right, along the row)
-                    androidx.compose.ui.input.key.Key.DirectionDown ->
-                        fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) ||
-                            (litTop()?.let { it < tall() * 0.25f } == true && fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Next)) || true
-                    // on the top row, up stays; up from the first row of covers found nothing (measured): the place's
-                    // word; a page with no top row of its own goes on to the previous in order
-                    androidx.compose.ui.input.key.Key.DirectionUp -> at >= 0 || fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Up) ||
-                        TvKeys.topRow[0]?.let { runCatching { it.requestFocus(androidx.compose.ui.focus.FocusDirection.Up) }.getOrDefault(false) } == true ||
-                        fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Previous)
-                    else -> false
-                }
-            }
             .onFocusedBoundsChanged { c ->
                 focused = c
                 at = where(c)
@@ -252,21 +190,14 @@ fun TvFocus(content: @Composable () -> Unit) {
     ) {
         content()
         val r = at
-        val dim by androidx.compose.animation.core.animateFloatAsState(if (r != null && r.width > 0f && TvKeys.ownLight == 0) 0.6f else 0f,
-            tween(Motion.ENTER, easing = Motion.expo), label = "dim")
-        if (r != null && r.width > 0f || dim > 0f) {
+        val ring by androidx.compose.animation.core.animateFloatAsState(if (r != null && r.width > 0f && TvKeys.ownLight == 0) 1f else 0f,
+            tween(Motion.ENTER, easing = Motion.expo), label = "ring")
+        if (r != null && r.width > 0f || ring > 0f) {
             val moving by animateRectAsState(r ?: Rect.Zero, if (Moves.less.value) snap() else tween(Motion.ENTER, easing = Motion.expo), label = "focus")
             Canvas(Modifier.fillMaxSize()) {
-                // the screen less the lit place (a little room round it, in the gaps between things), at 55%
-                val lit = moving.inflate(6.dp.toPx())
-                // four rectangles round it, not one even-odd path: SDMC's box (2026-12-03) filled the path whole, no hole
-                val c = Ink.black.copy(alpha = dim)
-                val l = lit.left.coerceIn(0f, size.width); val t = lit.top.coerceIn(0f, size.height)
-                val rr = lit.right.coerceIn(l, size.width); val b = lit.bottom.coerceIn(t, size.height)
-                drawRect(c, Offset.Zero, androidx.compose.ui.geometry.Size(size.width, t))
-                drawRect(c, Offset(0f, b), androidx.compose.ui.geometry.Size(size.width, size.height - b))
-                drawRect(c, Offset(0f, t), androidx.compose.ui.geometry.Size(l, b - t))
-                drawRect(c, Offset(rr, t), androidx.compose.ui.geometry.Size(size.width - rr, b - t))
+                val lit = moving.inflate(5.dp.toPx())
+                drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
             }
         }
     }
