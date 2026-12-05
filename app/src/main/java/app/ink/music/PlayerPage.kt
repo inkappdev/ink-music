@@ -1143,8 +1143,10 @@ private fun artistOf(n: Now): String? = n.song?.takeUnless { it.station || it.ep
  * mini player under it, past the page.
  */
 @Composable
-fun CloseArrow(colour: androidx.compose.ui.graphics.Color = Ink.mid, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    Pixel(CLOSE, "close", colour, if (Device.tv) modifier.noFocus() else modifier, onClick = onClick)
+fun CloseArrow(colour: androidx.compose.ui.graphics.Color = Ink.mid, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // a TV: none (back closes every page; the arrow only sat there unreachable)
+    if (!Device.tv) Pixel(CLOSE, "close", colour, modifier, onClick = onClick)
+}
 
 /** A pixel control: dimmer while pressed (as a word is), felt, room round it to touch, its name for a screen reader. */
 @Composable

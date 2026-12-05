@@ -924,16 +924,21 @@ fun TvSettingsPage(pages: Pages) {
     @Composable
     fun Choice(word: String, lit: Boolean, onClick: () -> Unit) = Chip(word, lit, onClick = onClick)
     @Composable
-    fun Head(text: String) { BasicText(text, style = headline(32.sp)); Spacer(Modifier.height(10.dp)) }
+    fun Head(text: String) { BasicText(text.head(), style = headline(26.sp)); Spacer(Modifier.height(12.dp)) }
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize().hazeSource(frost),
         contentPadding = PaddingValues(start = 40.dp, end = 40.dp, top = top + 14.dp, bottom = LocalFoot.current + 40.dp),
     ) {
         item {
-            Column(Modifier.widthIn(max = 640.dp)) {
-                BasicText("SETTINGS", style = headline(48.sp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            // the soft look: each part a raised card, two columns across the screen (the page sat in its left third)
+            val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+            @Composable
+            fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+                Column(modifier.fillMaxWidth().padding(bottom = 20.dp).clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(28.dp)) { content() }
+            Column(Modifier.padding(top = 26.dp)) {
+                BasicText("Settings".head(), style = headline(48.sp))
+                Row(Modifier.padding(top = 6.dp, bottom = 26.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText("ink music ${BuildConfig.VERSION_NAME}", style = pixel(13.sp, Ink.mid))
                     if (Updates.manual) {
                         Spacer(Modifier.width(24.dp))
@@ -943,45 +948,51 @@ fun TvSettingsPage(pages: Pages) {
                 if (Updates.manual) {
                     val said by Updates.said.collectAsState()
                     val offer by Updates.offer.collectAsState()
-                    said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp)) }
-                    offer?.let { Spacer(Modifier.height(12.dp)); UpdateCard(it, side = 0.dp) }
+                    said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 12.dp)) }
+                    offer?.let { UpdateCard(it, side = 0.dp); Spacer(Modifier.height(20.dp)) }
                 }
-                Spacer(Modifier.height(36.dp))
-                TvPhoneSetting()
-                Spacer(Modifier.height(36.dp))
-                Head("SIGNED IN")
-                val on = listOfNotNull(account?.let { "your server" }, who?.let { "youtube music" }, lb?.let { "listenbrainz" }, fm?.let { "last.fm" })
-                BasicText(if (on.isEmpty()) "nothing yet: sign in on your phone, then pair it above" else on.joinToString("  ·  "), style = pixel(15.sp))
-                BasicText("change these on your phone", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
-                Spacer(Modifier.height(36.dp))
-                // the look: its own page, the player beside its choices, each showing there at once (2026-11-10)
-                val moving by Moving.whenOn.collectAsState()
-                Column(Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
-                    onClick = felt { pages.open(Page.SettingsPart("look")) })) {
-                    BasicText("THE LOOK", style = headline(32.sp), modifier = Modifier.carried("settings-look"))
-                    Spacer(Modifier.height(4.dp))
-                    BasicText(listOfNotNull(look.word, if (Moving.available && moving != Moving.OFF && Moving.canvasOn.collectAsState().value) "spotify canvas" else null).joinToString(" · "),
-                        style = pixel(12.sp, Ink.mid))
-                }
-                Spacer(Modifier.height(36.dp))
-                Head("ONE SONG INTO THE NEXT")
-                Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    // (no automix on a TV: too much for a TV box, 2026-11-10)
-                    listOf(Crossfade.OFF to "one after another", Crossfade.CROSSFADE to "crossfade").forEach { (m, word) ->
-                        Choice(word, mode == m) { Crossfade.set(ctx, m); mode = m }
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Card { TvPhoneSetting() }
+                        Card {
+                            Head("SIGNED IN")
+                            val on = listOfNotNull(account?.let { "your server" }, who?.let { "youtube music" }, lb?.let { "listenbrainz" }, fm?.let { "last.fm" })
+                            BasicText(if (on.isEmpty()) "nothing yet: sign in on your phone, then pair it above" else on.joinToString("  ·  "), style = pixel(15.sp))
+                            BasicText("change these on your phone", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        // the look: its own page, the player beside its choices, each showing there at once (2026-11-10)
+                        val moving by Moving.whenOn.collectAsState()
+                        Card(Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SettingsPart("look")) })) {
+                            BasicText("THE LOOK", style = headline(32.sp), modifier = Modifier.carried("settings-look"))
+                            Spacer(Modifier.height(4.dp))
+                            BasicText(listOfNotNull(look.word, if (Moving.available && moving != Moving.OFF && Moving.canvasOn.collectAsState().value) "spotify canvas" else null).joinToString(" · "),
+                                style = pixel(12.sp, Ink.mid))
+                        }
+                        Card {
+                            Head("ONE SONG INTO THE NEXT")
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                // (no automix on a TV: too much for a TV box, 2026-11-10)
+                                listOf(Crossfade.OFF to "one after another", Crossfade.CROSSFADE to "crossfade").forEach { (m, word) ->
+                                    Choice(word, mode == m) { Crossfade.set(ctx, m); mode = m }
+                                }
+                            }
+                        }
+                        // how good a stream is (Quality): a TV is on its wifi or wire, so one choice, kept for both (2026-12-03,
+                        // the bedroom TV on data saver)
+                        Card {
+                            Head("QUALITY")
+                            var tvQuality by remember { mutableStateOf(Quality.read(ctx).first) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Quality.words.forEachIndexed { q, word ->
+                                    Choice(word, tvQuality == q) { Quality.set(ctx, q, q); tvQuality = q }
+                                }
+                            }
+                            BasicText("original, the file as it is; high, mp3 320; data saver, the smallest", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 8.dp))
+                        }
                     }
                 }
-                Spacer(Modifier.height(36.dp))
-                // how good a stream is (Quality): a TV is on its wifi or wire, so one choice, kept for both (2026-12-03,
-                // the bedroom TV on data saver)
-                Head("QUALITY")
-                var tvQuality by remember { mutableStateOf(Quality.read(ctx).first) }
-                Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    Quality.words.forEachIndexed { q, word ->
-                        Choice(word, tvQuality == q) { Quality.set(ctx, q, q); tvQuality = q }
-                    }
-                }
-                BasicText("original, the file as it is; high, mp3 320; data saver, the smallest", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
             }
         }
     } }

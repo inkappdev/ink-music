@@ -575,8 +575,8 @@ fun TvPhoneSetting() {
     // only the phones it's linked to and itself (2026-11-10): the computers in step through the phone, and forgetting,
     // are the phone's to show and do
     val phones = peers.filter { !it.hub }
-    BasicText("YOUR PHONE", style = headline(32.sp))
-    Spacer(Modifier.height(10.dp))
+    BasicText("YOUR PHONE".head(), style = headline(26.sp))
+    Spacer(Modifier.height(12.dp))
     val tick by androidx.compose.runtime.produceState(System.currentTimeMillis()) { while (true) { kotlinx.coroutines.delay(30_000); value = System.currentTimeMillis() } }
     phones.forEach { p ->
         BasicText(p.name.head(), style = headline(22.sp))
@@ -586,7 +586,7 @@ fun TvPhoneSetting() {
     BasicText("this tv: ${TvHub.name.removePrefix("ink music on ")}", style = pixel(13.sp, Ink.mid))
     Spacer(Modifier.height(14.dp))
     if (pairing) PairPhone()
-    else Word(if (phones.isEmpty()) "SIGN IN FROM YOUR PHONE" else "LINK ANOTHER PHONE", headline(24.sp), touch = 10.dp) { pairing = true }
+    else Pill(if (phones.isEmpty()) "Sign in from your phone" else "Link another phone") { pairing = true }
 }
 
 /**

@@ -1371,7 +1371,7 @@ internal fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRe
                 val at = when { pulled > reach -> 1; pulled < -reach -> -1; else -> 0 }
                 if (at != armed) { armed = at; if (at != 0) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick) }
             }
-        }).padding(vertical = 9.dp),
+        }).padding(vertical = if (tv) 12.dp else 9.dp, horizontal = if (tv) 20.dp else 0.dp),   // a TV: the remote's ring stands off the words
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
         // picking: a square before it, filled once it's picked
@@ -2249,15 +2249,15 @@ internal fun ListActions(all: List<Song>, name: String, from: Pair<String, Strin
 /** An action on a record, artist or loved page: a pill (the filled one is the page's one thing, `off` dims a switch that is off); a word on a TV. */
 @Composable
 internal fun Act(text: String, filled: Boolean = false, off: Boolean = false, first: Boolean = false, onClick: () -> Unit) {
-    if (onTv()) Word(text.lowercase(), pixel(14.sp, if (filled) Ink.ink else if (off) Ink.dim else Ink.mid),
-        Modifier.padding(end = 26.dp).then(if (first) Modifier.tvFirst() else Modifier), touch = 8.dp, onClick = onClick)
+    // a TV: the same pills, with room between for the ring the remote draws round the lit one
+    if (onTv()) Pill(text, Modifier.padding(end = 12.dp).then(if (first) Modifier.tvFirst() else Modifier), filled = filled, off = off, onClick = onClick)
     else Pill(text, filled = filled, off = off, onClick = onClick)
 }
 
 /** A small thing to do: a hairline chip, a plain word on a TV. */
 @Composable
 internal fun Do(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    if (onTv()) Word(text, pixel(14.sp, Ink.mid), modifier, touch = 8.dp, onClick = onClick) else Chip(text, false, modifier, act = true, onClick = onClick)
+    Chip(text, false, if (onTv()) modifier.padding(end = 12.dp) else modifier, act = true, onClick = onClick)
 }
 
 /** The words a list page keeps out of the way (keep offline, covers, hide...): one small word that unfolds them. */
@@ -2265,7 +2265,7 @@ internal fun Do(text: String, modifier: Modifier = Modifier, onClick: () -> Unit
 internal fun MoreWords(content: @Composable () -> Unit) {
     var more by remember { mutableStateOf(false) }
     if (onTv()) {
-        Word(if (more) "less" else "more", pixel(12.sp, Ink.mid), Modifier.padding(top = 4.dp), touch = 8.dp) { more = !more }
+        Chip(if (more) "less" else "more", false, Modifier.padding(top = 4.dp), act = true) { more = !more }
         if (more) { Spacer(Modifier.height(6.dp)); content() }
         return
     }
@@ -3033,7 +3033,7 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
     FrostedPage { frost, top -> LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
-        contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
+        contentPadding = PaddingValues(top = top + (if (onTv()) 40.dp else 14.dp), bottom = LocalFoot.current + 24.dp),
     ) {
         item {
             Row(row, verticalAlignment = Alignment.CenterVertically) {
@@ -3055,7 +3055,7 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
                 )
                 if (query.isNotEmpty()) Word("clear", pixel(12.sp, Ink.mid), touch = 10.dp) { onQuery("") }
               }
-                Spacer(Modifier.width(14.dp))
+                if (!onTv()) Spacer(Modifier.width(14.dp))
                 CloseArrow { pages.close() }
             }
             Spacer(Modifier.height(18.dp))
@@ -3980,11 +3980,11 @@ private fun NewPlaylistBar(pages: Pages) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // a hairline like its neighbour; raised and lit only while the name card is open
             BasicText(if (naming) "cancel" else "new playlist", style = pixel(14.sp, if (naming) Ink.ink else Ink.mid),
-                modifier = Modifier.weight(1f).clip(pill).background(if (naming) Ink.raised else Ink.black).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { naming = !naming })
-                    .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+                modifier = (if (onTv()) Modifier else Modifier.weight(1f)).clip(pill).background(if (naming) Ink.raised else Ink.black).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { naming = !naming })
+                    .padding(vertical = 13.dp, horizontal = if (onTv()) 26.dp else 0.dp).wrapContentWidth(Alignment.CenterHorizontally))
             BasicText("smart playlist", style = pixel(14.sp, Ink.mid),
-                modifier = Modifier.weight(1f).clip(pill).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SmartEdit(null)) })
-                    .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
+                modifier = (if (onTv()) Modifier else Modifier.weight(1f)).clip(pill).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SmartEdit(null)) })
+                    .padding(vertical = 13.dp, horizontal = if (onTv()) 26.dp else 0.dp).wrapContentWidth(Alignment.CenterHorizontally))
             // a Spotify playlist, brought in and made on YouTube Music (2026-12-04; the full build): pick one, the rest follows
             if (Spotify.available) BasicText("import", style = pixel(14.sp, Ink.mid),
                 modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.Import) })
@@ -4353,13 +4353,15 @@ private fun Segments(words: List<String>, now: Int, choose: (Int) -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
     // a few words share the pill's width; more slide
     val few = words.size <= 3
-    Row(Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape).border(1.dp, Ink.line, shape).padding(3.dp)
+    // a TV: the pill as wide as its words, not the page
+    val tv = onTv()
+    Row(Modifier.padding(top = 8.dp).then(if (tv) Modifier else Modifier.fillMaxWidth()).clip(shape).border(1.dp, Ink.line, shape).padding(3.dp)
         .then(if (few) Modifier else Modifier.horizontalScroll(rememberScrollState())), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         words.forEachIndexed { i, w ->
             val on = i == now
             BasicText(w, style = pixel(13.sp, if (on) Ink.black else Ink.mid).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
-                modifier = (if (few) Modifier.weight(1f) else Modifier).clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { choose(i) }).padding(horizontal = 16.dp, vertical = 10.dp))
+                modifier = (if (few && !tv) Modifier.weight(1f) else Modifier).clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { choose(i) }).padding(horizontal = if (tv) 26.dp else 16.dp, vertical = 10.dp))
         }
     }
 }
@@ -4393,6 +4395,8 @@ private fun DotHead(word: String) {
  */
 @Composable
 private fun LetterRail(letters: List<String>, modifier: Modifier, go: (Int) -> Unit) {
+    // touch only: a remote has no use for it
+    if (onTv()) return
     val haptic = LocalHapticFeedback.current
     var hot by remember { mutableIntStateOf(-1) }
     Column(modifier.padding(end = 2.dp).width(30.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.black.copy(alpha = .6f))
