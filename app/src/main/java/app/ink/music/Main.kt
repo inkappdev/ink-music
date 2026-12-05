@@ -680,6 +680,11 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     val tabs = remember(every, hiddenPlaces, inkAsDoor, tvHere) {
         every.filter { it !in hiddenPlaces && !(inkAsDoor && it == "ink") && !(tvHere && it in setOf("ink", "radio", "podcasts")) }.let { t -> if (t.none { it in setOf("listen", "albums", "artists", "songs") }) listOf("listen") + t else t }
     }
+    // a TV: albums, artists, songs and playlists are one place in the rail, "library", opened where it was last
+    val libraryTabs = remember(tabs) { tabs.filter { it in setOf("albums", "artists", "songs", "lists") } }
+    val railTabs = remember(tabs, libraryTabs) { tabs.filter { it !in libraryTabs }.toMutableList().also { if (libraryTabs.isNotEmpty()) it.add(1.coerceAtMost(it.size), "library") } }
+    var lastLibrary by remember(libraryTabs) { mutableStateOf(libraryTabs.firstOrNull() ?: "songs") }
+    LaunchedEffect(tab) { if (tab in libraryTabs) lastLibrary = tab }
     val pager = rememberPagerState(tabs.indexOf(tab).coerceAtLeast(0)) { tabs.size }
     // the places' menu, dropped down from the place's word
     var menu by remember { mutableStateOf(false) }
@@ -1040,7 +1045,13 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
        }
       }
       // (a TV: the place itself asked for, when its word in the rail is pressed)
-      if (tv) Box(Modifier.fillMaxSize().focusRequester(placeIn)) { place(tabs.indexOf(tab).coerceAtLeast(0)) }
+      if (tv) Column(Modifier.fillMaxSize()) {
+        // the library one place on a TV (as Prism's): its four, a row of chips over the list
+        if (tab in libraryTabs) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            libraryTabs.forEach { t -> Chip(t.place(), t == tab) { tab = t } }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().focusRequester(placeIn)) { place(tabs.indexOf(tab).coerceAtLeast(0)) }
+      }
       else {
         // pulled, the page follows the finger down and the words under the tab row say what letting go does
         PullHint(pull, Modifier.padding(top = (head - BAND).coerceAtLeast(0.dp)))
@@ -1052,7 +1063,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
       }
     }
     // a TV: the places as a rail down the left, ink tv's (2026-11-10, in place of the place's word and its menu)
-    if (tv) TvRail(tabs, tab, onPlace = { tab = it }, placeIn = placeIn, onFind = { pages.open(Page.Find) }, onPlayer = onPlayer,
+    if (tv) TvRail(railTabs, if (tab in libraryTabs) "library" else tab, onPlace = { tab = if (it == "library") lastLibrary else it }, placeIn = placeIn, onFind = { pages.open(Page.Find) }, onPlayer = onPlayer,
         onSettings = { pages.open(Page.Settings) }, onYear = { pages.open(Page.Year) }, foot = foot)
     // the tab row on black; what scrolls up toward it softens just under it (not on a TV: the rail has the places)
     if (!tv) Column(Modifier.fillMaxWidth().onSizeChanged { head = with(density) { it.height.toDp() } }) {
@@ -4813,7 +4824,7 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
                 Word(word, pixel(15.sp, if (on) Ink.ink else Ink.mid), Modifier.railItem(i).onFocusChanged { on = it.isFocused }, touch = 6.dp, onClick = onClick)
             }
         }
-        var at = tabs.size
+        var at = tabs.size   // (the rail's own places, as passed)
         Small("find", at++, onFind)
         if (playing) Small("now playing", at++, onPlayer) else at++
         // (your year not on a TV, 2026-11-10: a phone's thing, read up close)
