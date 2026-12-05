@@ -181,6 +181,8 @@ object SpotifyHome {
     private fun fromJson(a: JSONArray) = (0 until a.length()).mapNotNull { i ->
         val o = a.optJSONObject(i) ?: return@mapNotNull null
         val items = o.optJSONArray("items") ?: return@mapNotNull null
-        Section(o.optString("title"), (0 until items.length()).mapNotNull { j -> items.optJSONObject(j)?.let(Item::of) }).takeIf { it.items.isNotEmpty() }
+        Section(o.optString("title"), (0 until items.length()).mapNotNull { j -> items.optJSONObject(j)?.let(Item::of) }
+            // a copy kept before the DJ was hidden still has it
+            .filterNot { it.uri.endsWith("37i9dQZF1EYkqdzj48dyYq") || (it.name == "DJ" && it.said == "playlist") }).takeIf { it.items.isNotEmpty() }
     }
 }
