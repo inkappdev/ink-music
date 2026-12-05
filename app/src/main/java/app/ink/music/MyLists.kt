@@ -250,16 +250,6 @@ fun MineRows(pages: Pages, lovedOnly: Set<String>? = null) {
         held = Held.OfList(m.name, "${m.songs.size} songs", m.songs.firstOrNull(), { pages.open(Page.Mine(m.id)) }, { m.songs })) { pages.open(Page.Mine(m.id)) } }
 }
 
-/** "new playlist", and once tapped its name typed in place: made on the phone and opened. */
-@Composable
-fun NewMine(pages: Pages) {
-    var naming by remember { mutableStateOf(false) }
-    if (naming) Box(Modifier.padding(vertical = 8.dp)) {
-        NewPlaylist(null, focused = true, make = { val m = MyLists.make(it, emptyList()); pages.open(Page.Mine(m.id)); true }) { naming = false }
-    }
-    else Chip("new playlist", false, Modifier.padding(vertical = 8.dp), act = true) { naming = true }
-}
-
 private val ROW = 58.dp   // carried rows all one height, so the one carried knows the place it's over
 
 /**

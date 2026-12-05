@@ -236,36 +236,5 @@ object LovedOnly {
     fun flip(tab: String) { tabs.value = if (tab in tabs.value) tabs.value - tab else tabs.value + tab }
 }
 
-/** The row of orders at a tab's top: lit is the one in use (a pixel arrow beside it says which way; tapped, it turns). */
-@Composable
-fun SortRow(tab: String, sorts: List<Sort>, modifier: Modifier = Modifier, end: @Composable () -> Unit = {}) {
-    val all by Sorts.chosen.collectAsState()
-    val c = all[tab] ?: Sorts.Chosen()
-    // it slides when it's wider than the page (Android's own text size), softened at its end while there's more
-    val slid = rememberScrollState()
-    val soft = dev.chrisbanes.haze.rememberHazeState()
-    androidx.compose.foundation.layout.Box(modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-    Row(
-        Modifier.fillMaxWidth().hazeSource(soft).horizontalScroll(slid),
-        horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        sorts.forEach { s ->
-            val on = s == c.sort
-            val word = if (s == Sort.AZ && on && c.turned) "z-a" else s.word
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Word(word, pixel(13.sp, if (on) Ink.ink else Ink.dim), touch = 8.dp) { Sorts.tap(tab, s); Hints.did(Hints.ORDER) }
-                if (on && s.turns && s != Sort.AZ) Sprite(if (c.turned) UP else DOWN, Ink.ink, 2.dp, Modifier.padding(start = 2.dp))
-            }
-        }
-        val only by LovedOnly.tabs.collectAsState()
-        Word("loved", pixel(13.sp, if (tab in only) Ink.ink else Ink.dim), touch = 8.dp) { LovedOnly.flip(tab) }
-        end()
-    }
-    if (slid.value < slid.maxValue) androidx.compose.foundation.layout.Box(
-        Modifier.matchParentSize().wrapContentWidth(Alignment.End).width(BAND).softEdgeEnd(soft),
-    )
-    }
-}
-
 private val DOWN = listOf("#####", ".###.", "..#..")
 private val UP = listOf("..#..", ".###.", "#####")
