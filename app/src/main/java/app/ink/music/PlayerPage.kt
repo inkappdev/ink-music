@@ -1724,7 +1724,9 @@ private fun HeardWord(n: Now, typing: Boolean, onOpen: () -> Unit) {
         enter = fadeIn(tween(SETTLE, easing = SETTLING)), exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
         // a TV: only said, not a way into the sound's path (2026-11-10: one stop fewer for the remote)
         last?.let { if (Device.tv) BasicText(it.word, style = pixel(SMALL, if (it.lossless) Ink.ink else SAID))
-            else Word(it.word, pixel(SMALL, if (it.lossless) Ink.ink else SAID), Modifier.tvLit(), onClick = onOpen) }
+            // a hairline pill round it (2026-12-04): it opens the signal path, and plain it didn't look like it would
+            else { val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                Word(it.word, pixel(SMALL, if (it.lossless) Ink.ink else SAID), Modifier.tvLit().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 10.dp, vertical = 3.dp), onClick = onOpen) } }
     }
 }
 
