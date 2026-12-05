@@ -815,6 +815,8 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
                         BasicText("songs you'll like, one after another, tuned to what you play", style = pixel(14.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
                     }
                     Spacer(Modifier.width(20.dp))
+                    FrequencyFlair(Modifier.width(220.dp))
+                    Spacer(Modifier.width(24.dp))
                     Pill(if (freq) "FINDING" else "PLAY", filled = !freq, off = freq, modifier = Modifier.bootFirst()) { if (!freq) YourFrequency.start(ctx) }
                 }
             } else {
@@ -829,6 +831,8 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
                             BasicText(n.artist.lowercase(), style = pixel(14.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                         }
                         Spacer(Modifier.width(20.dp))
+                        FrequencyFlair(Modifier.width(190.dp))
+                        Spacer(Modifier.width(24.dp))
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Pill("OPEN", filled = true, modifier = Modifier.bootFirst(), onClick = onPlayer)
                             Pill(if (freq) "FINDING" else "FREQUENCY", off = freq) { if (!freq) YourFrequency.start(ctx) }

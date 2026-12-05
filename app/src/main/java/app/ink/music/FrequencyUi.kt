@@ -182,6 +182,21 @@ fun FrequencyCard() {
  * near, then the cover's colour for new), the needle a whole column of the cover's colour. While playing the columns rise
  * and fall (seven times a second; still with less motion); at rest they hold a quiet shape.
  */
+/** The frequency's face, for looking at: its Hz in the big hand over the dot spectrum, moving while it starts (the TV's card). */
+@Composable
+fun FrequencyFlair(modifier: Modifier = Modifier) {
+    val d by YourFrequency.dials.collectAsState()
+    val starting by YourFrequency.starting.collectAsState()
+    val (hz, unit) = FrequencyMix.hz(d.tuned)
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            BasicText(hz, style = hero(56.sp))
+            BasicText(unit.uppercase(), style = label(), modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
+        }
+        DotSpectrum(d.tuned.toFloat(), starting, Ink.ink, Ink.dim, Modifier.fillMaxWidth().padding(top = 8.dp).height(96.dp))
+    }
+}
+
 @Composable
 private fun DotSpectrum(tuned: Float, moving: Boolean, needle: Color, newColour: Color, modifier: Modifier) {
     val cols = 26; val rows = 13
