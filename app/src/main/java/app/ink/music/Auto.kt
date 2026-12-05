@@ -138,14 +138,15 @@ object Auto {
 
     /**
      * A Spotify playlist's or record's songs as YouTube Music has them: the first two found at once (the car waits on
-     * a browse), the rest in the background and the car told as they come ([changed]). Played, it waits for them all
+     * a browse), the rest, to twenty in all, in the background and the car told as they come ([changed]). Played, it waits for them all
      * (half a minute at most). The passes are what the screens kept; none fresh, none.
      */
     private suspend fun spotifySongs(c: Context, uri: String, whole: Boolean): List<Song> {
         if (!spotify.containsKey(uri)) {
             val item = shelves(c).flatMap { it.items }.firstOrNull { it.uri == uri } ?: return emptyList()
             val pass = SpotifyPassKept.read(c.filesDir) ?: return emptyList()
-            val said = withContext(Dispatchers.IO) { runCatching { SpotifyHome.songs(item, pass) }.getOrDefault(emptyList()) }
+            // the first twenty only (2026-12-05: a long list, Liked's thousands, was all searched for at once and starved the app)
+            val said = withContext(Dispatchers.IO) { runCatching { SpotifyHome.songs(item, pass) }.getOrDefault(emptyList()) }.take(20)
             if (said.isEmpty()) return emptyList()
             val seen = HashSet<String>()
             val first = withContext(Dispatchers.IO) { Import.match(said.take(2)).filterNotNull().filter { seen.add(it.id) } }
