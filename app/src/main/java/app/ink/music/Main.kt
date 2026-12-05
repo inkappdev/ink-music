@@ -1305,7 +1305,7 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, card: Bool
     val tv = onTv()
     // card: raised, a hairline round it, the cover and its words inside (the albums page)
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
-    Column(modifier.pressScale().tvHold { Held.record(a) }.then(if (tv && !card) Modifier.tvArt(1f) else Modifier).then(if (card) Modifier.clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(8.dp) else Modifier)
+    Column(modifier.pressScale().tvHold { Held.record(a) }.then(if (tv) Modifier.tvArt(1f, if (card) 9.dp else 8.dp) else Modifier).then(if (card) Modifier.clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(8.dp) else Modifier)
         .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (tv) held = !held else Held.record(a) },
         onClick = { if (held) held = false else tap() }).then(if (tv && !card) Modifier.padding(8.dp) else Modifier)) {
@@ -1359,6 +1359,8 @@ internal fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRe
             .drawBehind { if (on) drawRoundRect(Ink.raised, androidx.compose.ui.geometry.Offset(-10.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(size.width + 20.dp.toPx(), size.height), androidx.compose.ui.geometry.CornerRadius(16.dp.toPx())) }
             .warmOnRest(s)
             .tvHold { Held.song(s, onRemove) }
+            // a TV: the ring round the row's own rounded edge, as listen's hug their covers
+            .then(if (tv) Modifier.tvCard(16.dp) else Modifier)
             // a tap and a hold the remote gives too (OK, OK held): a finger-only gesture left a TV's songs unreachable
             .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
                 onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (picking) Picking.toggle(s) else if (pages != null && !tv) { Held.song(s, onRemove); Hints.did(Hints.SWIPE) } else { open = !open; Hints.did(Hints.SWIPE) } },
@@ -1632,7 +1634,7 @@ private fun Heartbeat(content: @Composable () -> Unit) {
 internal fun ListRow(name: String, said: String, heart: Boolean = false, held: Held.OfList? = null, onClick: () -> Unit) {
     val tv = onTv()
     val haptic = LocalHapticFeedback.current
-    Column(Modifier.fillMaxWidth().combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    Column(Modifier.fillMaxWidth().then(if (tv) Modifier.tvCard(16.dp) else Modifier).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = if (held != null && !tv) ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.list(held) }) else null,
         onClick = felt(then = onClick)).padding(vertical = 9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3978,7 +3980,7 @@ private fun ArtistTile(a: ArtistEntry, record: Song?, onClick: () -> Unit) {
     // held: their options from the foot (Held)
     val tv = onTv()
     val haptic = LocalHapticFeedback.current
-    Column(Modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    Column(Modifier.then(if (tv) Modifier.tvArt(1f, 0.dp) else Modifier).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { if (!tv) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.artist(a.name, pic ?: record) } }, onClick = felt(then = onClick))) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             // the record under, once it's stood in; the picture over it, developing in
@@ -4104,7 +4106,7 @@ internal fun ListTile(name: String, said: String, onClick: () -> Unit, heart: Bo
     val haptic = LocalHapticFeedback.current
     // a raised card, as the albums': the art soft-cornered inside it, its words under
     val card = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
-    Column(Modifier.clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(8.dp).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    Column(Modifier.then(if (Device.tv) Modifier.tvArt(1f, 9.dp) else Modifier).clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(8.dp).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = if (held != null && !tv) ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.list(held) }) else null,
         onClick = felt(then = onClick))) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).soft().background(Ink.black)) {
