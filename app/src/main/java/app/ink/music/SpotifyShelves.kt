@@ -1,8 +1,10 @@
 package app.ink.music
 
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.CoroutineScope
@@ -124,7 +126,10 @@ fun SpotifyMineShelf(lists: List<SpotifyLibrary.Theirs>, open: (Page) -> Unit) {
     Shelf(lists) { l ->
         val item = SpotifyHome.Item(SpotifyHome.Kind.PLAYLIST, "spotify:playlist:${l.id}", l.name,
             if (l.id == SpotifyLibrary.LIKED_ID) "yours" else l.by.lowercase().let { if (it.isEmpty()) "playlist" else "by $it" }, l.art)
-        Tile(null, l.name, item.said, face = l.art, dither = true, held = { Held.list(Held.OfList(l.name, item.said, l.art?.let { faceSong(l.name, it) }, { open(Page.SpotifyList(item)) },
+        val liked = l.id == SpotifyLibrary.LIKED_ID
+        // liked songs has no picture on Spotify: ink's own red pixel heart on a plate
+        Tile(null, l.name, item.said, face = l.art, dither = true,
+            plate = if (liked) ({ m -> androidx.compose.foundation.layout.Box(m.background(Ink.raised), androidx.compose.ui.Alignment.Center) { Sprite(HEART, HeartRed, 11.dp) } }) else null, held = { Held.list(Held.OfList(l.name, item.said, l.art?.let { faceSong(l.name, it) }, { open(Page.SpotifyList(item)) },
             // your liked songs are thousands: they play from the page as they're found, not all found for a menu
             songs = if (l.id == SpotifyLibrary.LIKED_ID) null else ({ SpotifyShelves.matched(ctx, item) }), keep = l.id != SpotifyLibrary.LIKED_ID,
             import = { open(Page.ImportOf(l.id, l.name)) })) }) { open(Page.SpotifyList(item)) }

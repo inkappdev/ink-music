@@ -146,6 +146,8 @@ fun ExplorePage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         if (sessions.isNotEmpty() && !tv) item(key = "sessions") { LiveSessionsShelf(sessions, pages) }
         if (liveSets.isNotEmpty()) item(key = "liveSets") { LiveSetsShelf(liveSets, pages) }
         item(key = "radio") { InkRadioShelf(pages) }
+        // NTS's infinite mixtapes, beside ink radio (from listen, 2026-12-04)
+        item(key = "nts") { NtsShelf() }
         item(key = "festivals") { FestivalsShelf(pages) }
         // your artists playing near the city you chose (OnTour)
         if (!tv) item(key = "tours") { OnTourShelf() }
@@ -1548,4 +1550,14 @@ private fun CoolListsShelf(pages: Pages) {
     Heading("playlists", "youtube music's own, the ones with your artists in them")
     Shelf(lists) { l -> Tile(null, l.list.name, l.why, face = l.list.art, dither = true, held = { Held.list(tubeListHeld(l.list, pages, hide = false)) }) { pages.open(Page.TubeList(l.list)) } }
     Spacer(Modifier.height(12.dp))
+}
+
+/** NTS's infinite mixtapes (2026-11-24; INK's since 2026-12-04), each a signal tile: as kept at once, then read again once a day. */
+@Composable
+private fun NtsShelf() {
+    val ctx = LocalContext.current
+    val mixtapes by produceState(remember { Stations.mixtapes(ctx) }) { if (!JustYours.on) value = Stations.freshMixtapes(ctx).ifEmpty { value } }
+    if (mixtapes.isEmpty()) return
+    Heading("nts mixtapes", "endless, themed, from nts")
+    ShelfIndexed(mixtapes) { i, (s, said) -> SignalTile(s, said, Modifier.width(140.dp)) { Playback.play(mixtapes.drop(i).map { it.first }, 0) } }
 }

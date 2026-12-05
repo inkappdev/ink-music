@@ -78,7 +78,7 @@ private fun Modifier.moving(scope: androidx.compose.foundation.lazy.LazyItemScop
 /** Listen's shelves in their usual order (Fresh.order moves them for the moment). */
 // listen is you, INK is the world (2026-11-12, Bronson): live sets, ink radio, the indie chart and stations are INK's;
 // your mix (your own music at a tempo) is here
-val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "videos", "forYou", "dialedIn", "madeForYou", "jumpBack", "kept", "episodes", "tubeMixes", "spotify", "spotifyMine", "mixes", "yourMix", "nts", "because", "newToYou",
+val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "videos", "forYou", "spotifyMine", "spotify", "dialedIn", "madeForYou", "jumpBack", "kept", "episodes", "tubeMixes", "mixes", "yourMix", "because", "newToYou",
     "onRepeat", "fresh", "forgotten", "uploads", "tubeLists", "tubeArtists", "tubeRecords", "records", "newest", "yours")
 
 /** The shelves made of yours alone: all listen shows with just your music (JustYours). */
@@ -413,12 +413,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     }
     // your own music at a tempo, from INK (2026-11-12): made from yours, so it's listen's
     if (!Device.tv) sections["yourMix"] = { YourMix() }
-    // NTS's infinite mixtapes (2026-11-24), each a signal tile: as kept at once, then read again once a day
-    val mixtapes by androidx.compose.runtime.produceState(remember { Stations.mixtapes(ctx) }) { if (!JustYours.on) value = Stations.freshMixtapes(ctx).ifEmpty { value } }
-    if (mixtapes.isNotEmpty()) sections["nts"] = {
-        Heading("nts mixtapes", "endless, themed, from nts")
-        ShelfIndexed(mixtapes) { i, (s, said) -> SignalTile(s, said, Modifier.width(140.dp)) { Playback.play(mixtapes.drop(i).map { it.first }, 0) } }
-    }
+    // (NTS's mixtapes moved to INK, 2026-12-04: they're the world's, not yours: NtsShelf)
     sections["because"] = { BecauseYouLovedShelf() }
     sections["newToYou"] = { NewToYouShelf(pages) }
     if (uOnRepeat.size >= 3) sections["onRepeat"] = {
@@ -714,7 +709,8 @@ private fun MixTile(l: TubeList, onClick: () -> Unit) {
 /** A tile: a cover (or an artist's photo), a name big, a word small; numbered on a chart. */
 @Composable
 internal fun Tile(song: Song?, name: String, said: String, face: String? = null, number: Int? = null, dither: Boolean = false,
-                  held: (() -> Unit)? = null, lookup: Boolean = false, onClick: () -> Unit) {
+                  held: (() -> Unit)? = null, lookup: Boolean = false,
+                  /** A cover drawn here in place of one found (liked songs: no picture on Spotify). */ plate: (@Composable (Modifier) -> Unit)? = null, onClick: () -> Unit) {
     // an artist with no face given (`lookup`): their photo read from their page as it's needed, not a name on a plate for good
     val found by androidx.compose.runtime.produceState<String?>(null, name, face, lookup) {
         if (lookup && face == null && song == null) YouTubeAccount.artist(name).collect { p -> p?.photo?.let { value = it } }
@@ -730,7 +726,8 @@ internal fun Tile(song: Song?, name: String, said: String, face: String? = null,
         onLongClick = if (hold != null && !tv) ({ haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); hold() }) else null,
         onClick = felt(then = onClick))) {
         // a mix or a playlist: its picture in the dither (YouTube's lettering on it made ink's)
-        if (dither && shown?.art != null) Covered(shown, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
+        if (plate != null) plate(Modifier.fillMaxWidth().aspectRatio(1f).soft())
+        else if (dither && shown?.art != null) Covered(shown, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
         else CoverOf(shown, name, Modifier.fillMaxWidth().aspectRatio(1f), px = TILE_PX)
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.Top) {
