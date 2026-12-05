@@ -3832,8 +3832,9 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
             .border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), tall)
             .miniExits()
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
+            .padding(1.dp)) {   // inside the hairline, so the cover doesn't cover it
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp))) {
                 CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.fillMaxSize())
                 var on by remember { mutableStateOf(false) }
                 val press = felt { Playback.toggle() }
