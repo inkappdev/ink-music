@@ -739,7 +739,11 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
         else if (tv) tab = tabs[0]
         else scope.launch { pager.animateScrollToPage(0, animationSpec = tween(Motion.ENTER, easing = Motion.expo)) }
     }
-    val listenList = rememberLazyListState()
+    // a TV: two covers of the next shelf made ready as it comes near, so it scrolls in drawn (NuvioTV's nested prefetch)
+    @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+    val listenList = if (Device.tv) androidx.compose.runtime.saveable.rememberSaveable(saver = androidx.compose.foundation.lazy.LazyListState.Saver) {
+        androidx.compose.foundation.lazy.LazyListState(prefetchStrategy = androidx.compose.foundation.lazy.LazyListPrefetchStrategy(nestedPrefetchItemCount = 2))
+    } else rememberLazyListState()
     val exploreList = rememberLazyListState()
     val radioGrid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val podcastGrid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
