@@ -3,6 +3,7 @@ package app.ink.music
 // From ink (the launcher): the marquee, the word you press, the coverless sleeve. Kept as ink has
 // them, so the two read as one family.
 
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.collectAsState
@@ -315,10 +316,16 @@ fun Modifier.soft(): Modifier = this.clip(androidx.compose.foundation.shape.Roun
 fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, off: Boolean = false, onClick: () -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
     val src = remember { MutableInteractionSource() }
+    // a TV: the pill the remote's on has a ring round it, off its edge (a filled one showed no change)
+    var on by remember { mutableStateOf(false) }
     BasicText(
         text, maxLines = 1, overflow = TextOverflow.Ellipsis,
         style = (if (filled) headline(14.sp, Ink.black) else headline(14.sp, if (off) Ink.dim else Ink.ink)),
-        modifier = modifier.pressScale().clip(shape).then(if (filled) Modifier.background(Ink.ink) else Modifier.background(Ink.raised).border(1.dp, if (off) Ink.line else Ink.mid, shape))
+        modifier = modifier.then(if (!Device.tv) Modifier else Modifier.onFocusChanged { on = it.hasFocus }
+            .drawBehind { if (on) { val g = 5.dp.toPx(); drawRoundRect(Ink.ink, androidx.compose.ui.geometry.Offset(-g, -g),
+                androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g),
+                androidx.compose.ui.geometry.CornerRadius(size.height / 2 + g), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx())) } })
+            .pressScale().clip(shape).then(if (filled) Modifier.background(Ink.ink) else Modifier.background(Ink.raised).border(1.dp, if (off) Ink.line else Ink.mid, shape))
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 20.dp, vertical = 11.dp),
     )
 }

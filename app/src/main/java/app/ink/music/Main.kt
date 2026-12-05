@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package app.ink.music
 
 import androidx.compose.runtime.SideEffect
@@ -1045,7 +1047,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
        }
       }
       // (a TV: the place itself asked for, when its word in the rail is pressed)
-      if (tv) Column(Modifier.fillMaxSize().focusRequester(placeIn).focusRestorer()) {
+      if (tv) Column(Modifier.fillMaxSize().focusRequester(placeIn).focusRestorer { TvKeys.placeFirst ?: androidx.compose.ui.focus.FocusRequester.Default }) {
         // the library one place on a TV (as Prism's): its four, a row of chips over the list
         if (tab in libraryTabs) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             libraryTabs.forEach { t -> Chip(t.place(), t == tab) { tab = t } }

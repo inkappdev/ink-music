@@ -547,7 +547,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     // stopped, the player goes too (the mini player's gone with it: nothing left to come back down to)
     val stop: @Composable () -> Unit = { Mode("stop", if (n.playing) SAID else OFF, tv) { Playback.stop(); onStop() } }
     if (tv) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Mode("queue", SAID, tv, onClick = onQueue)
+        Mode(if (n.count > 1) "queue ${n.index + 1} of ${n.count}" else "queue", SAID, tv, onClick = onQueue)
         middle()
         // how one song turns into the next: a tap the next of no fades, crossfade, automix (a TV, no automix); lit while on
         // (on the phone it's in the top row since 2026-11-24: five words here were too many)
@@ -681,16 +681,17 @@ private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHea
         // the artist and the record, each a way to its page
         val recordScope = rememberCoroutineScope()
         Row(Modifier.fillMaxWidth()) {
-          Row(Modifier.weight(1f)) {
+          // a TV: the plate the remote lights has room round the words (it sat tight on the letters); the row steps back so they stay aligned
+          Row(Modifier.weight(1f).then(if (Device.tv) Modifier.offset(x = (-14).dp) else Modifier)) {
             val song = t.song
             FadeText(t.artist.lowercase(), pixel(WORDS, SAID), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false).tvLit().clickable(remember { MutableInteractionSource() }, indication = null,
-                    onClick = felt { Hints.did(Hints.NAME); if (song?.episode == true) showOf(song)?.let(onOpen) else (artistOf(t) ?: aired(t)?.artist?.substringBefore(", "))?.let { onOpen(Page.Artist(it)) } }))
+                    onClick = felt { Hints.did(Hints.NAME); if (song?.episode == true) showOf(song)?.let(onOpen) else (artistOf(t) ?: aired(t)?.artist?.substringBefore(", "))?.let { onOpen(Page.Artist(it)) } }).tvRoom())
             if (t.album.isNotBlank() && song?.episode != true) {
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(if (Device.tv) 6.dp else 14.dp))
                 FadeText(t.album.lowercase(), pixel(WORDS, SAID), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).tvLit().clickable(remember { MutableInteractionSource() }, indication = null,
-                        onClick = felt { song?.let { openRecord(it, recordScope, onOpen) } }))
+                        onClick = felt { song?.let { openRecord(it, recordScope, onOpen) } }).tvRoom())
             }
           }
             // the song's link to send; held, its poster for a story
@@ -1934,12 +1935,8 @@ private fun TvPlayer(
         return@CompositionLocalProvider
     }
     Column(Modifier.fillMaxSize()) {
-        Centred(
-            start = { Word(if (n.count > 1) "${n.index + 1} of ${n.count}" else "queue", pixel(SMALL, SAID), Modifier.tvLit(), touch = 10.dp, onClick = onQueue) },
-            middle = { PlayOnSpeaker(n.device.isNotEmpty(), Modifier, onClick = onSpeaker) },
-            end = { CloseArrow(SAID, onClick = onClose) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-        )
+        // no top row on a TV: the speaker and the close arrow gone (back closes; where it plays is the phone's), the count in the queue pill
+        Spacer(Modifier.height(36.dp))
         // the name moving along the foot, or (chosen in the look, 2026-11-10) big and still over the cover's lower left
         val moving = Marquees.on.collectAsState().value
         Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp)) {
@@ -2023,3 +2020,6 @@ private fun DotLine(frac: Float, accent: androidx.compose.ui.graphics.Color, thi
         }
     }
 }
+
+/** A TV: room inside a lit word's plate (the phone: none). */
+private fun Modifier.tvRoom(): Modifier = if (Device.tv) this.padding(horizontal = 14.dp, vertical = 6.dp) else this
