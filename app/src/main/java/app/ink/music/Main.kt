@@ -1076,8 +1076,11 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
             // a TV: what's playing a word away at the top, not a scroll down to the mini player at the foot
             if (tv && Playback.now.collectAsState().value != null) Word("now playing", pixel(14.sp, Ink.mid), Modifier.padding(end = 28.dp).topRow(1), touch = 8.dp, onClick = onPlayer)
             // the bar has find; its place for settings, which the menu held, is the top's
-            if (!tv && atBottom) Word("settings", pixel(14.sp, Ink.mid), Modifier.topRow(2), touch = 8.dp) { pages.open(Page.Settings) }
-            else Word("find", pixel(14.sp, Ink.mid), Modifier.topRow(2), touch = 8.dp) { menu = false; pages.open(Page.Find) }
+            // a hairline pill on the phone (2026-12-04), as the player's top row; a TV keeps the word its remote lights
+            val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            val pill = if (tv) Modifier else Modifier.clip(pillShape).border(1.dp, Ink.line, pillShape).padding(horizontal = 14.dp, vertical = 7.dp)
+            if (!tv && atBottom) Word("settings", pixel(14.sp, Ink.mid), Modifier.topRow(2).then(pill), touch = if (tv) 8.dp else 0.dp) { pages.open(Page.Settings) }
+            else Word("find", pixel(14.sp, Ink.mid), Modifier.topRow(2).then(pill), touch = if (tv) 8.dp else 0.dp) { menu = false; pages.open(Page.Find) }
         }
         // the first days: how to find, then the places, typed under the place's word till each is used (Hints)
         if (!tv) {
