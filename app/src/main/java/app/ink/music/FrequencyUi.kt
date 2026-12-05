@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -182,18 +184,17 @@ fun FrequencyCard() {
  * near, then the cover's colour for new), the needle a whole column of the cover's colour. While playing the columns rise
  * and fall (seven times a second; still with less motion); at rest they hold a quiet shape.
  */
-/** The frequency's face, for looking at: its Hz in the big hand over the dot spectrum, moving while it starts (the TV's card). */
+/** The frequency's face behind a card (the TV's listen top): the dot spectrum moving across it, its Hz big, all dimmed. */
 @Composable
-fun FrequencyFlair(modifier: Modifier = Modifier) {
+fun FrequencyBackdrop(modifier: Modifier = Modifier) {
     val d by YourFrequency.dials.collectAsState()
-    val starting by YourFrequency.starting.collectAsState()
     val (hz, unit) = FrequencyMix.hz(d.tuned)
-    Column(modifier) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            BasicText(hz, style = hero(56.sp))
-            BasicText(unit.uppercase(), style = label(), modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
+    Box(modifier.alpha(.22f)) {
+        DotSpectrum(d.tuned.toFloat(), true, Ink.ink, Ink.dim, Modifier.fillMaxSize())
+        Row(Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), verticalAlignment = Alignment.Bottom) {
+            BasicText(hz, style = hero(120.sp))
+            BasicText(unit.uppercase(), style = label(), modifier = Modifier.padding(start = 8.dp, bottom = 18.dp))
         }
-        DotSpectrum(d.tuned.toFloat(), starting, Ink.ink, Ink.dim, Modifier.fillMaxWidth().padding(top = 8.dp).height(96.dp))
     }
 }
 

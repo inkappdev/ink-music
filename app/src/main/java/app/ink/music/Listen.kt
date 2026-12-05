@@ -807,21 +807,23 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
                     BasicText(Listen.greeting(), style = headline(40.sp))
                     BasicText(java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.getDefault()).format(java.util.Date()).lowercase(), style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
                 }
-                Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 26.dp).fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(horizontal = 24.dp, vertical = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 26.dp).fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card)) {
+                FrequencyBackdrop(Modifier.matchParentSize())
+                Row(Modifier.padding(horizontal = 24.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         BasicText("YOUR FREQUENCY", style = pixel(12.sp, Ink.mid))
                         BasicText("Your music, never ends", style = headline(30.sp), modifier = Modifier.padding(top = 6.dp))
                         BasicText("songs you'll like, one after another, tuned to what you play", style = pixel(14.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
                     }
                     Spacer(Modifier.width(20.dp))
-                    FrequencyFlair(Modifier.width(220.dp))
-                    Spacer(Modifier.width(24.dp))
                     Pill(if (freq) "FINDING" else "PLAY", filled = !freq, off = freq, modifier = Modifier.bootFirst()) { if (!freq) YourFrequency.start(ctx) }
+                }
                 }
             } else {
                 val accent = rememberCover(n, 200)?.accent ?: Ink.ink
-                Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 26.dp).fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(16.dp)) {
+                Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 26.dp).fillMaxWidth().clip(card).background(Ink.raised).border(1.dp, Ink.line, card)) {
+                FrequencyBackdrop(Modifier.matchParentSize())
+                Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.padding(bottom = 10.dp).dotShadow()) { CoverOf(n, n.album.ifEmpty { n.title }, Modifier.size(132.dp).soft(), px = 320) }
                         Spacer(Modifier.width(20.dp))
@@ -831,14 +833,13 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
                             BasicText(n.artist.lowercase(), style = pixel(14.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                         }
                         Spacer(Modifier.width(20.dp))
-                        FrequencyFlair(Modifier.width(190.dp))
-                        Spacer(Modifier.width(24.dp))
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Pill("OPEN", filled = true, modifier = Modifier.bootFirst(), onClick = onPlayer)
                             Pill(if (freq) "FINDING" else "FREQUENCY", off = freq) { if (!freq) YourFrequency.start(ctx) }
                         }
                     }
                     Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 6.dp)) { Line(now!!, accent) }
+                }
                 }
             }
         }

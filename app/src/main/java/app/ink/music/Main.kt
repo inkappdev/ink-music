@@ -4840,15 +4840,16 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
         tabs.forEachIndexed { i, t ->
             var focused by remember { mutableStateOf(false) }
             // a place changes when it's pressed, not by resting on it (Prism's way; the page behind redrew as the remote passed)
-            // the place shown sits on a raised pill (the soft look); the others are plain words
-            val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-            // the pill itself takes the remote (the press before the padding), so the ring round it is the pill's size
-            BasicText(t.place().head(), style = headline(21.sp, if (t == tab) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.railItem(i, home = t == tab).then(if (t == tab) Modifier.tvFirst() else Modifier)
-                    .onFocusChanged { focused = it.isFocused }.padding(vertical = 2.dp).fillMaxWidth()
-                    .clip(pill).then(if (t == tab) Modifier.background(Ink.raised).border(1.dp, Ink.line, pill) else Modifier)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { into(t) })
-                    .padding(horizontal = 16.dp, vertical = 6.dp))
+            // the place shown is the bright word; the remote's on one when a dot stands before it (as the small words)
+            Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).background(if (focused) Ink.ink else Ink.black, if (Hand.dots) androidx.compose.foundation.shape.CircleShape else androidx.compose.ui.graphics.RectangleShape))
+                Spacer(Modifier.width(8.dp))
+                BasicText(t.place().head(), style = headline(21.sp, if (t == tab || focused) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.railItem(i, home = t == tab).then(if (t == tab) Modifier.tvFirst() else Modifier)
+                        .onFocusChanged { val was = focused; focused = it.isFocused; if (focused) TvKeys.dotted = true else if (was) TvKeys.dotted = false }
+                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { into(t) })
+                        .padding(vertical = 6.dp, horizontal = 4.dp))
+            }
         }
         Spacer(Modifier.height(16.dp))
         // the small words: lit white with a square before them while the remote's on one (2026-11-10: grey to begin
