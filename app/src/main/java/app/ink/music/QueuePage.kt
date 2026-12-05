@@ -118,7 +118,7 @@ fun QueuePage(onClose: () -> Unit) {
                 // how to move one, till one has been moved (Hints)
                 val hinted by Hints.done.collectAsState()
                 BasicText(
-                    if (queue.isEmpty()) "nothing queued" else "${queue.size} songs" + if (Hints.QUEUE in hinted) "" else "   hold one to move it",
+                    if (queue.isEmpty()) "nothing queued" else (now?.takeIf { queue.size > 1 }?.let { "song ${it.index + 1} of ${queue.size}" } ?: "${queue.size} songs") + if (Hints.QUEUE in hinted) "" else "   hold one to move it",
                     style = pixel(12.sp, Ink.mid),
                 )
                 // radio: lit, the queue's end brings more like it

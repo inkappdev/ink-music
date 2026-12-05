@@ -547,7 +547,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     // stopped, the player goes too (the mini player's gone with it: nothing left to come back down to)
     val stop: @Composable () -> Unit = { Mode("stop", if (n.playing) SAID else OFF, tv) { Playback.stop(); onStop() } }
     if (tv) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Mode(if (n.count > 1) "queue ${n.index + 1} of ${n.count}" else "queue", SAID, tv, onClick = onQueue)
+        Mode("queue", SAID, tv, onClick = onQueue)
         middle()
         // how one song turns into the next: a tap the next of no fades, crossfade, automix (a TV, no automix); lit while on
         // (on the phone it's in the top row since 2026-11-24: five words here were too many)
