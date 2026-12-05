@@ -188,7 +188,7 @@ object Fresh {
      * fans like. "You play them" goes without saying on a shelf of yours; who picked it, once, elsewhere. Null: nothing.
      */
     fun reason(s: Picks.Shown, stretch: Boolean, t: Taste = taste.value): String? {
-        if (stretch) return "a stretch"
+        // ("a stretch" left unsaid, 2026-12-04: it sat low and odd under a tile; the pick still comes from outside your taste)
         return when (val w = t.why(s.pick.artist)) {
             Taste.Why.Loved -> "you love them"
             is Taste.Why.Like -> "if you like ${w.of.lowercase()}"
@@ -217,6 +217,8 @@ object Fresh {
         }
         if (now.friday) { b("fromYours", -6.0); b("forYou", -5.0); b("fresh", -9.0); b("newest", -9.0) }
         if (now.weekend) { b("liveSets", -2.0); b("yours", -10.0); b("records", -8.0); b("forgotten", -4.0) }
+        // your spotify shelves stay near the top whatever the hour (2026-12-04, Bronson: bump them up)
+        b("spotifyMine", -5.0); b("spotify", -4.0)
         val day = Moment.issue().toLong()
         val place = keys.withIndex().associate { (i, k) ->
             val shelf = "shelf:$k"
