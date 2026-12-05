@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.drawBehind
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.nsd.NsdManager
@@ -81,8 +82,11 @@ val LocalTvOwnLight = androidx.compose.runtime.staticCompositionLocalOf { false 
 fun Modifier.tvLit(): Modifier {
     if (!LocalTvOwnLight.current) return this
     var on by remember { mutableStateOf(false) }
-    val a by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0.55f, tween(Motion.ENTER, easing = Motion.expo), label = "lit")
-    return this.graphicsLayer { alpha = a }.onFocusChanged { on = it.hasFocus }
+    val f by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "lit")
+    // dim at rest, full and on a lighter plate when the remote's on it (55% and a plain word read as no change)
+    return this.graphicsLayer { alpha = 0.4f + 0.6f * f }
+        .drawBehind { drawRoundRect(Ink.ink.copy(alpha = 0.32f * f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(minOf(size.height / 2, 28.dp.toPx()))) }
+        .onFocusChanged { on = it.hasFocus }
 }
 
 /** The remote with nothing focused (a page just opened, focus let go): the first thing on screen takes it. */

@@ -1941,7 +1941,7 @@ private fun TvPlayer(
         Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp)) {
             // the cover as big as the height leaves after the line and the times over it (and the name under it)
             BoxWithConstraints(Modifier.fillMaxHeight()) {
-                val room = (maxHeight - if (moving) 44.dp else 124.dp).coerceIn(160.dp, 460.dp)
+                val room = (maxHeight - if (moving) 4.dp else 84.dp).coerceIn(160.dp, 460.dp)
                 // held to the cover's width: the name runs past it without widening it (it squeezed the controls)
                 Box(Modifier.width(room)) {
                     Column(Modifier.width(room)) {
@@ -1949,7 +1949,6 @@ private fun TvPlayer(
                             // the line as wide as the cover (it touches its top edge), whatever room the cover's given
                             BoxWithConstraints {
                               Column(Modifier.width(minOf(maxWidth, 420.dp, room))) {
-                                Scrubber(line, accent, scrub, k = mixK, old = oldAccent, new = newAccent) { HeardWord(n, typing, onHeard) }
                                 Song(n, dir, small = false, scrub, onOpen, share, onHeard = onHeard, words = false) { t -> Moment(t, onTyping); if (SetHeard.isSet(t)) SetSleeve(t.artist, t.title, onOpen) }
                               }
                             }
@@ -1964,6 +1963,12 @@ private fun TvPlayer(
             Spacer(Modifier.width(48.dp))
             // beside it: the song's words, its lyrics when they're on (big, read from the sofa), the controls at the foot
             Column(Modifier.weight(1f).fillMaxHeight().padding(top = 36.dp)) {
+                // the line and its times above the controls, off the cover (the remote's reach is the controls)
+                val controls = @Composable {
+                    Scrubber(line, accent, scrub, line = 3.dp, k = mixK, old = oldAccent, new = newAccent, low = true) { HeardWord(n, typing, onHeard) }
+                    Spacer(Modifier.height(14.dp))
+                    controls()
+                }
                 SongWords(n, onOpen, share, onHeard, title = 44.sp)
                 when {
                     sing && notes != null -> { NotesBlock(notes, Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp, bottom = 16.dp)); controls() }
