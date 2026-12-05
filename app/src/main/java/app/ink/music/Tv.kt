@@ -270,8 +270,13 @@ fun TvFocus(content: @Composable () -> Unit) {
                     lit.height < 56.dp.toPx() -> lit.height / 2
                     else -> 12.dp.toPx()
                 }
-                drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(round),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                // a cover's or video's ring stays in the page, off the rail and the mini player (moving fast it was drawn big and
+                // across them), and a node too wide to be a cover (a whole row passing the remote) draws none
+                val cover = hug != null && hug.aspect > 0f
+                if (!cover || moving.width < 520.dp.toPx()) clipRect(left = if (cover) TV_RAIL.toPx() else 0f) {
+                    drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(round),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                }
               }
             }
         }
