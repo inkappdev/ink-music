@@ -217,6 +217,21 @@ private fun SongHeld(h: Held.OfSong, pages: Pages) {
     val s = h.s
     val ctx = LocalContext.current
     HeldHead(s, s.title, s.artist)
+    // a TV's short list (2026-12-05): what a sofa does with a song, play it now or soon, more like it, love it, keep it in a
+    // list, go to who and what it's from; the phone's keeping offline, paths, lyrics, blocking and its family left there
+    if (Device.tv) {
+        Option("play") { Playback.play(listOf(s), 0) }
+        Option("play next") { Playback.playNext(s) }
+        Option("add to queue") { Playback.add(s) }
+        if (!s.station && !s.episode) Option("similar") { Playback.startRadio(s) }
+        val lovedIds by Loved.ids.collectAsState()
+        if (!s.station && !s.episode) Option(if (s.id in lovedIds) "unlove" else "love") { Loved.toggle(s) }
+        if (MyLists.fits(s)) Option("add to playlist") { pages.open(Page.AddTo(s)) }
+        h.onRemove?.let { Option("remove") { it() } }
+        if (!s.station) Option("go to artist", dim = true) { pages.open(Page.Artist(s.albumArtist.ifBlank { s.artist.substringBefore(", ") })) }
+        if (s.album.isNotEmpty() && !s.tube) Option("go to record", dim = true) { pages.open(Page.Record(s.albumId)) }
+        return
+    }
     Option("play next") { Playback.playNext(s) }
     Option("add to queue") { Playback.add(s) }
     Option("similar") { Playback.startRadio(s) }
@@ -292,7 +307,7 @@ private fun PickHeld(s: Picks.Shown, pages: Pages) {
     }
     if (p.artist.isNotBlank()) Option("go to artist", dim = true) { pages.open(Page.Artist(p.artist.substringBefore(", "))) }
     // its page on inkhome.app (2026-11-23); never shown again, its artist further from you (Fresh)
-    Option("send", dim = true) { Held.scope.launch { ShareCard.sendPick(ctx, p.title, p.artist, p.record) } }
+    if (!Device.tv) Option("send", dim = true) { Held.scope.launch { ShareCard.sendPick(ctx, p.title, p.artist, p.record) } }
     Option("not for me", dim = true) { Fresh.notForMe(ctx, p.artist, Fresh.key(p)) }
 }
 
@@ -322,7 +337,7 @@ private fun ListHeld(h: Held.OfList) {
         Option("add to queue") { songs { Whole.queue(it) } }
         if (h.keep) Option("keep as a list") { songs { MyLists.make(h.name, it) } }
     }
-    h.import?.let { Option("import") { it() } }
+    if (!Device.tv) h.import?.let { Option("import") { it() } }
     Option("open", dim = true) { h.open() }
     h.hide?.let { Option("hide", dim = true) { it() } }
 }
