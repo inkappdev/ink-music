@@ -90,7 +90,8 @@ fun Modifier.tvLit(): Modifier {
     // dim at rest, full and in the ring every lit thing has when the remote's on it (a lighter plate till 2026-12-05: the
     // one place lit another way)
     return this.graphicsLayer { alpha = 0.4f + 0.6f * f }
-        .drawWithContent { drawContent(); if (f > 0f) tvRing(f, androidx.compose.ui.geometry.Offset.Zero, size, minOf(size.height / 2, 28.dp.toPx())) }
+        // on its own edge, not 3 dp out (the player's rows clip to their height: only the ring's corners showed, 2026-12-05)
+        .drawWithContent { drawContent(); if (f > 0f) tvRing(f, androidx.compose.ui.geometry.Offset.Zero, size, minOf(size.height / 2, 28.dp.toPx()), gap = (-1).dp) }
         .onFocusChanged { on = it.hasFocus }
 }
 
@@ -192,8 +193,8 @@ private fun Modifier.tvHug(make: () -> TvKeys.Hug): Modifier = composed {
  * thing's edge, its corner the thing's own plus that gap. Covers draw it themselves ([tvArt]), lit words and the player's
  * controls too ([tvLit]), everything else the screen's overlay ([TvFocus]).
  */
-fun androidx.compose.ui.graphics.drawscope.DrawScope.tvRing(alpha: Float, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size, round: Float) {
-    val g = 3.dp.toPx()
+fun androidx.compose.ui.graphics.drawscope.DrawScope.tvRing(alpha: Float, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size, round: Float, gap: androidx.compose.ui.unit.Dp = 3.dp) {
+    val g = gap.toPx()
     drawRoundRect(Ink.ink.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(topLeft.x - g, topLeft.y - g),
         androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(round + g),
         style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
