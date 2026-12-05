@@ -147,7 +147,29 @@ fun TvFocus(content: @Composable () -> Unit) {
     if (!onTv()) { content(); return }
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var at by remember { mutableStateOf<Rect?>(null) }
+    var focused by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    fun where(c: LayoutCoordinates?) = c?.takeIf { it.isAttached }?.let { f -> root?.takeIf { it.isAttached }?.localBoundingBoxOf(f, false) }
     val fm = androidx.compose.ui.platform.LocalFocusManager.current
+    // measured again while it's lit: a page's slide or a row filling moves the thing without telling us. On SDMC's
+    // slow box (2026-12-03) jump back in filled after the remote landed on its first cover: the songs coming in ahead
+    // pushed that cover off the right edge, the lit place with it, and the whole screen stayed dim. Off screen over
+    // half a second: the first thing on screen takes the remote, as when nothing has it.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        var off = 0
+        while (true) {
+            kotlinx.coroutines.delay(120)
+            val r = where(focused)
+            if (r != at) { at = r; TvKeys.lit = r != null }
+            val sz = root?.size
+            off = if (r != null && sz != null && (r.right <= 0f || r.bottom <= 0f || r.left >= sz.width || r.top >= sz.height)) off + 1 else 0
+            if (off >= 5) {
+                off = 0
+                android.util.Log.i("ink-tvfocus", "the remote was off screen at $r: back to the first thing")
+                fm.clearFocus(force = true)
+                TvKeys.wake?.invoke()
+            }
+        }
+    }
     // where the lit thing is now, read from the keys (the handler's own `at` is the top row's)
     val litTop = { at?.top }
     val tall = { root?.size?.height?.toFloat() ?: 0f }
@@ -223,7 +245,8 @@ fun TvFocus(content: @Composable () -> Unit) {
                 }
             }
             .onFocusedBoundsChanged { c ->
-                at = c?.takeIf { it.isAttached }?.let { f -> root?.takeIf { it.isAttached }?.localBoundingBoxOf(f, false) }
+                focused = c
+                at = where(c)
                 TvKeys.lit = at != null
             },
     ) {
@@ -236,11 +259,14 @@ fun TvFocus(content: @Composable () -> Unit) {
             Canvas(Modifier.fillMaxSize()) {
                 // the screen less the lit place (a little room round it, in the gaps between things), at 55%
                 val lit = moving.inflate(6.dp.toPx())
-                val rest = androidx.compose.ui.graphics.Path().apply {
-                    fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
-                    addRect(Rect(Offset.Zero, size)); addRect(lit)
-                }
-                drawPath(rest, Ink.black.copy(alpha = dim))
+                // four rectangles round it, not one even-odd path: SDMC's box (2026-12-03) filled the path whole, no hole
+                val c = Ink.black.copy(alpha = dim)
+                val l = lit.left.coerceIn(0f, size.width); val t = lit.top.coerceIn(0f, size.height)
+                val rr = lit.right.coerceIn(l, size.width); val b = lit.bottom.coerceIn(t, size.height)
+                drawRect(c, Offset.Zero, androidx.compose.ui.geometry.Size(size.width, t))
+                drawRect(c, Offset(0f, b), androidx.compose.ui.geometry.Size(size.width, size.height - b))
+                drawRect(c, Offset(0f, t), androidx.compose.ui.geometry.Size(l, b - t))
+                drawRect(c, Offset(rr, t), androidx.compose.ui.geometry.Size(size.width - rr, b - t))
             }
         }
     }
