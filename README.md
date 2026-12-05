@@ -70,7 +70,6 @@ their own color. New in 2.1.11, with songs you share getting a page of their own
 - **On tour**: your artists' shows in your city, and what they're playing live, one tap to play the set.
 - **Live sessions, NTS mixtapes and a record club**: KEXP, Tiny Desk, COLORS and more; sixteen endless NTS
   stations; one record a week, start to finish.
-- **TUNER**: swipe through new music videos on INK; it learns as you go.
 - **Extensions**: your own addresses that a song's stream is asked of first, lossless ones too. Each is off until
   you turn it on.
 - **Back up everything in one file**: settings, sign-ins, loves and lists.

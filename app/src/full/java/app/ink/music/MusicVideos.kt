@@ -87,8 +87,7 @@ object MusicVideos {
             .groupingBy { it.artist.substringBefore(", ").trim() }.eachCount()
             .filterKeys { it != "unknown" && !it.equals("various artists", true) }
             .entries.sortedByDescending { it.value }.map { it.key }
-        // the artists you took to on TUNER among them (2026-11-18): their new videos come here too
-        return (Seeds.artists.value.map { it.name } + Fresh.tuned?.artists().orEmpty().take(10) + played).distinctBy { it.lowercase() }.take(36)
+        return (Seeds.artists.value.map { it.name } + played).distinctBy { it.lowercase() }.take(36)
     }
 
     private fun find(ctx: Context, file: File) {

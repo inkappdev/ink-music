@@ -55,10 +55,6 @@ object Fresh {
     private var app: Context? = null
     private var builtAt = 0L
 
-    /** What TUNER heard from you: its likes, its clips watched and swiped past (Main starts it). */
-    var tuned: Tuned? = null
-        private set
-
     /** Records made by AI, kept out of new releases (Main starts it). */
     var ai: MadeByAi? = null
         private set
@@ -71,7 +67,6 @@ object Fresh {
         app = c.applicationContext
         seen = Seen(File(c.filesDir, "seen.json"))
         ai = MadeByAi(File(c.filesDir, "ai-artists.csv"))
-        tuned = Tuned(File(c.filesDir, "tuned.json"))
     }
 
     /** ink music opened (Main.onStart): away long enough, what's new is since then; your taste made again. */
@@ -112,7 +107,7 @@ object Fresh {
         scope.launch {
             val heard = History.read(app)
             val plays = heard.map { Taste.Play(it.artist, it.at, it.ms) }
-            val skips = History.skips(app).map { Taste.Play(it.artist, it.at, it.ms) } + tuned?.skips().orEmpty()
+            val skips = History.skips(app).map { Taste.Play(it.artist, it.at, it.ms) }
             val library = Library.songs.value
             val loved = (library.filter { it.id in Loved.ids.value } + Loved.tube.value + YouTubeAccount.liked.value).map { it.artist }
             val kept = library.map { it.albumArtist }.distinct()
@@ -120,8 +115,7 @@ object Fresh {
             // your listening elsewhere, brought in (Last.fm): counted from the first day
             // without the artists blocked (their listens count for nothing)
             Blocked.load(app)
-            // and the artists you took to on TUNER (2026-11-18: they count as yours across the app, "new from your artists" too)
-            val brought = listOfNotNull(LastFm.brought(app), ListenBrainz.brought(app), tuned?.brought()).map { it.without(Blocked::artist) }
+            val brought = listOfNotNull(LastFm.brought(app), ListenBrainz.brought(app)).map { it.without(Blocked::artist) }
             this@Fresh.brought.value = brought
             // the artists you picked (the first open, settings): near from the day you picked them, said "from your picks"
             val picks = Seeds.artists.value.map { it.name }.takeIf { it.isNotEmpty() }
@@ -198,7 +192,7 @@ object Fresh {
         return when (val w = t.why(s.pick.artist)) {
             Taste.Why.Loved -> "you love them"
             is Taste.Why.Like -> "if you like ${w.of.lowercase()}"
-            is Taste.Why.Brought -> if (w.from == "tuner") "you liked them on tuner" else "from your ${w.from}"
+            is Taste.Why.Brought -> "from your ${w.from}"
             else -> null
         }
     }
