@@ -359,7 +359,7 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
                 // three equal pills, then the one big one
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                     if (r.steerable) RemoteMode("quieter", Ink.mid, Modifier.weight(1f)) { Everywhere.steer(r, "quieter") }
-                    RemoteMode("up next", Ink.ink, Modifier.weight(1f)) { queueUp = true }
+                    RemoteMode("queue", Ink.ink, Modifier.weight(1f)) { queueUp = true }
                     if (r.steerable) RemoteMode("louder", Ink.mid, Modifier.weight(1f)) { Everywhere.steer(r, "louder") }
                 }
                 Spacer(Modifier.height(12.dp))

@@ -528,6 +528,8 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     val tv = onTv()
     // lyrics, a playlist, an episode's silence: the words between up next and stop
     val middle: @Composable () -> Unit = {
+        // where it plays: lit while a speaker has it, a tap opens every speaker (the phone; a TV has no cast of its own)
+        if (!tv) Mode("cast", if (n.device.isNotEmpty()) Ink.ink else SAID, tv) { PlayOnAsk.asked.value = true }
         if (lyricsWord) Mode(lyrics, if (lyricsOn) Ink.ink else OFF, tv) { onFind?.invoke() ?: Lyrics.toggle() }
         // into one of your playlists (lit a moment once it's in)
         if (onAdd != null) Mode(if (added != null) "added" else "playlist", if (added != null) Ink.ink else SAID, tv, onClick = onAdd)
@@ -540,7 +542,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     // stopped, the player goes too (the mini player's gone with it: nothing left to come back down to)
     val stop: @Composable () -> Unit = { Mode("stop", if (n.playing) SAID else OFF, tv) { Playback.stop(); onStop() } }
     if (tv) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Mode("up next", SAID, tv, onClick = onQueue)
+        Mode("queue", SAID, tv, onClick = onQueue)
         middle()
         // how one song turns into the next: a tap the next of no fades, crossfade, automix (a TV, no automix); lit while on
         // (on the phone it's in the top row since 2026-11-24: five words here were too many)
@@ -552,12 +554,12 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     // with a playlist word or an episode's too (four or more), spread evenly as they were: no one of them is the middle
     else if (onAdd != null || episode) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Mode("up next", SAID, tv, onClick = onQueue)
+        Mode("queue", SAID, tv, onClick = onQueue)
         middle()
         stop()
     } }
     else Fit(least = 12f / 14) { Centred(
-        start = { Mode("up next", SAID, tv, onClick = onQueue) },
+        start = { Mode("queue", SAID, tv, onClick = onQueue) },
         middle = { Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { middle() } },
         end = stop,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -597,7 +599,6 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                     FadeText(t.title.head(), headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).then(
                         if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                             onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) }) else Modifier))
-                    if (!Device.tv) PlayOnPill(t.device.isNotEmpty(), Modifier.padding(end = 8.dp))
                     Heart(airedSong ?: t.song, 2.dp)
                 }
                 Spacer(Modifier.height(4.dp))
@@ -661,8 +662,6 @@ private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHea
                 modifier = Modifier.weight(1f).then(if (slides) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_000, initialDelayMillis = 2_000) else Modifier)
                     .then(if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                         onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) }) else Modifier))
-            // where it plays, a pixel speaker beside the heart (2026-12-04): lit while a speaker has it, a tap, every speaker
-            if (!Device.tv) PlayOnPill(t.device.isNotEmpty(), Modifier.padding(end = 8.dp))
             Heart(airedSong ?: t.song, 3.dp, Modifier.padding(start = 8.dp).tvLit())
         }
         Spacer(Modifier.height(8.dp))
@@ -720,7 +719,8 @@ private fun Sleeve(t: Now, side: Dp, modifier: Modifier) {
         if (c != null) Image(drawn ?: c.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
             filterQuality = if (drawn != null && look?.crisp == true) FilterQuality.None else FilterQuality.Low)
         else if (t.song?.station == true) StationCover(t.song, Modifier.fillMaxSize(), moving = t.moving)
-        else if (late || t.song == null) NameCover(t.album.ifEmpty { t.title }, side)
+        // (its name is the song's own title when it has no record: that's said under the cover already, so the plate is left bare)
+        else if (late || t.song == null) NameCover(t.album.takeIf { it.isNotEmpty() && it != t.title }.orEmpty(), side)
         // the record's own moving sleeve over it, where it has one (settings: moving covers)
         if (t.song?.station != true && t.song?.episode != true) MovingCover(t.artist, t.album, t.title, c?.accent ?: Ink.ink, t.moving, Modifier.fillMaxSize())
     }
@@ -1153,15 +1153,6 @@ internal fun Pixel(
         modifier.tvLit().semantics { contentDescription = name; role = androidx.compose.ui.semantics.Role.Button }
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = cell * 4, vertical = cell * 6),
     ) { Sprite(rows, c, cell, inner) }
-}
-
-/** "cast" (play on a speaker) as a small pill beside the heart: lit while a speaker plays it, a tap opens every speaker. */
-@Composable
-private fun PlayOnPill(casting: Boolean, modifier: Modifier) {
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-    BasicText("cast", style = pixel(14.sp, if (casting) Ink.ink else SAID), maxLines = 1,
-        modifier = modifier.clip(pill).border(1.dp, if (casting) Ink.mid else Ink.line, pill)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { PlayOnAsk.asked.value = true }).padding(horizontal = 14.dp, vertical = 8.dp))
 }
 
 /** "play on" as a pixel speaker: lit in ink while a speaker plays, at the row's words' dimness on the phone. */
@@ -1845,7 +1836,7 @@ fun PlayerPreview(which: Int, modifier: Modifier = Modifier) {
                             }
                             Spacer(Modifier.height(36.dp))
                             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                listOf("up next", "lyrics", "playlist", "stop").forEach { BasicText(it, style = pixel(16.sp, SAID)) }
+                                listOf("queue", "lyrics", "playlist", "stop").forEach { BasicText(it, style = pixel(16.sp, SAID)) }
                             }
                             Spacer(Modifier.height(20.dp))
                             Marquee(n.artist, Marquees.on.collectAsState().value, Modifier.requiredWidth(full.first),
