@@ -786,7 +786,7 @@ private fun Backdrop(cover: Cover?, n: Now) {
 
 /** A station's colour as two soft glows that drift and breathe slowly while it plays; still when it's paused or motion is less. */
 @Composable
-private fun StationGlow(color: Color, moving: Boolean) {
+internal fun StationGlow(color: Color, moving: Boolean) {
     val less by Moves.less.collectAsState()
     val t = if (moving && !less) androidx.compose.animation.core.rememberInfiniteTransition(label = "glow").let { it.animateFloat(0f, 1f,
         androidx.compose.animation.core.infiniteRepeatable(tween(16_000, easing = androidx.compose.animation.core.LinearEasing)), label = "t") }.value else 0f

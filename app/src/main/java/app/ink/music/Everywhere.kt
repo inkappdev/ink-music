@@ -309,6 +309,8 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
     val tv = onTv()
     var queueUp by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Ink.black).clickable(remember { MutableInteractionSource() }, indication = null) {}) {
+        // a backdrop for covers that are dark themselves: the cover's color as a soft glow, drifting while it plays there
+        cover?.accent?.let { StationGlow(it, r.playing) }
         Column(Modifier.fillMaxSize().windowInsetsPadding(bars)) {
             // where it plays, big: the device's own name
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp), verticalAlignment = Alignment.Top) {
@@ -354,13 +356,19 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
-                    if (r.steerable) RemoteMode("quieter", Ink.mid) { Everywhere.steer(r, "quieter") }
-                    RemoteMode("up next", Ink.ink) { queueUp = true }
-                    if (r.steerable) RemoteMode("louder", Ink.mid) { Everywhere.steer(r, "louder") }
+                // three equal pills, then the one big one
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    if (r.steerable) RemoteMode("quieter", Ink.mid, Modifier.weight(1f)) { Everywhere.steer(r, "quieter") }
+                    RemoteMode("up next", Ink.ink, Modifier.weight(1f)) { queueUp = true }
+                    if (r.steerable) RemoteMode("louder", Ink.mid, Modifier.weight(1f)) { Everywhere.steer(r, "louder") }
                 }
-                Spacer(Modifier.height(14.dp))
-                Pill("Play here", Modifier.align(Alignment.CenterHorizontally), filled = true) { Everywhere.take(r); onClose() }
+                Spacer(Modifier.height(12.dp))
+                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+                    BasicText("Play here", style = headline(16.sp, Ink.black).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
+                        modifier = Modifier.fillMaxWidth().pressScale().clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.ink)
+                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Everywhere.take(r); onClose() })
+                            .padding(vertical = 14.dp))
+                }
                 Spacer(Modifier.height(10.dp))
                 // the artist, giant, along the foot as on the player: drifting while it plays there, still while paused
                 Marquee(r.song.artist, r.playing && Marquees.on.collectAsState().value, Modifier.fillMaxWidth().bleedPastCutout(), size = if (tv) 100.sp else 110.sp)
@@ -390,9 +398,9 @@ private fun RemoteDots(frac: Float, accent: androidx.compose.ui.graphics.Color, 
 
 /** One of the page's choices as a hairline pill, lit (ink) for the one that opens something. */
 @Composable
-private fun RemoteMode(text: String, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+private fun RemoteMode(text: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-    BasicText(text, style = pixel(14.sp, color), maxLines = 1,
-        modifier = Modifier.clip(pill).border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 9.dp))
+    BasicText(text, style = pixel(14.sp, color).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
+        modifier = modifier.pressScale().clip(pill).background(Ink.ink.copy(alpha = .07f)).border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(vertical = 12.dp))
 }
