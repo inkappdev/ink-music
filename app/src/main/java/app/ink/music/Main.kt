@@ -688,9 +688,8 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     val tabs = remember(every, hiddenPlaces, inkAsDoor, tvHere) {
         every.filter { it !in hiddenPlaces && !(inkAsDoor && it == "ink") && !(tvHere && it in setOf("ink", "radio", "podcasts")) }.let { t -> if (t.none { it in setOf("listen", "albums", "artists", "songs") }) listOf("listen") + t else t }
     }
-    // a TV: albums, artists and songs are one place in the rail, "library", opened where it was last; playlists their own
-    // place under it, one press away (2026-12-05, Bronson: quick to your playlists)
-    val libraryTabs = remember(tabs) { tabs.filter { it in setOf("albums", "artists", "songs") } }
+    // a TV: albums, artists, songs and playlists are one place in the rail, "library", opened where it was last
+    val libraryTabs = remember(tabs) { tabs.filter { it in setOf("albums", "artists", "songs", "lists") } }
     val railTabs = remember(tabs, libraryTabs) { tabs.filter { it !in libraryTabs }.toMutableList().also { if (libraryTabs.isNotEmpty()) it.add(1.coerceAtMost(it.size), "library") } }
     var lastLibrary by remember(libraryTabs) { mutableStateOf(libraryTabs.firstOrNull() ?: "songs") }
     LaunchedEffect(tab) { if (tab in libraryTabs) lastLibrary = tab }
@@ -1505,7 +1504,7 @@ private fun RecordPage(id: String, pages: Pages, tube: TubeAlbum? = null) {
                     style = pixel(12.sp, Ink.mid),
                 )
             }
-            if (side != null) { CoverOf(a.songs.first(), a.title, Modifier.size(side)); Spacer(Modifier.height(18.dp)); words(28.sp) }
+            if (side != null) { Box(Modifier.dotShadow()) { CoverOf(a.songs.first(), a.title, Modifier.size(side).soft(), px = 720) }; Spacer(Modifier.height(18.dp)); words(28.sp) }
             else Row(verticalAlignment = Alignment.CenterVertically) {
                 CoverOf(a.songs.first(), a.title, Modifier.size(112.dp))
                 Spacer(Modifier.width(16.dp))
@@ -3250,20 +3249,21 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
     val songs by androidx.compose.runtime.produceState<List<Song>?>(null, a.url) { value = YouTubeMusic.album(a) }
     LaunchedEffect(songs?.firstOrNull()?.id) { Playback.warm(songs?.firstOrNull()) }
     val list = pageList()
-    FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
-        state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
-    ) {
-        item { Column(Modifier.cascade(0)) {
-            BoxWithConstraints(Modifier.bleed(20.dp), contentAlignment = Alignment.Center) {
-                // YouTube's own (its mixes, liked music...): in the dither, as on its tile, never its branding
-                val face = remember(a.url) { tubeFace(a) }
-                if (Curation.tubeBranded(a.url, a.artist) && a.art != null) Covered(face, Modifier.size(headerSide(maxWidth)), px = 1080)
+    // the cover and the record's words: over the songs on the phone, beside them on a TV (2026-12-05: the phone's one column
+    // there showed no cover at all, the buttons wrapping into the songs)
+    val head: @Composable (Dp?) -> Unit = { side -> Column(Modifier.cascade(0)) {
+            // YouTube's own (its mixes, liked music...): in the dither, as on its tile, never its branding
+            val face = remember(a.url) { tubeFace(a) }
+            val branded = Curation.tubeBranded(a.url, a.artist) && a.art != null
+            if (side != null) Box(Modifier.dotShadow()) {
+                if (branded) Covered(face, Modifier.size(side).soft(), px = 720) else CoverOf(face, a.title, Modifier.size(side).soft(), px = 720)
+            }
+            else BoxWithConstraints(Modifier.bleed(20.dp), contentAlignment = Alignment.Center) {
+                if (branded) Covered(face, Modifier.size(headerSide(maxWidth)), px = 1080)
                 else CoverOf(face, a.title, Modifier.size(headerSide(maxWidth)))
             }
             Spacer(Modifier.height(18.dp))
-            BasicText(a.title.head(), style = headline(36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText(a.title.head(), style = headline(if (side != null) 28.sp else 36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
             // a record's artist, their page; a playlist's byline (its maker, "auto playlist") only words
             if (a.playlist || Curation.tubeBranded(a.url, a.artist)) BasicText(a.artist.lowercase(), style = pixel(13.sp, Ink.mid))
@@ -3272,7 +3272,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
             val all = songs
             BasicText(if (all == null) "reading it from youtube music" else "${all.size} songs   youtube music", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(16.dp))
-            if (!all.isNullOrEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!all.isNullOrEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Act("Play", filled = true, first = true) { Playback.play(all, 0) }
                 Act("Shuffle") { Playback.play(all.shuffled(), 0) }
                 // a playlist or mix played as a DJ's arc, each into the next on the beat (a record keeps its own order)
@@ -3303,10 +3303,19 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
             // what critics said of it (a record's, not a playlist's)
             if (!a.playlist) Critics(a.title, a.artist)
             Spacer(Modifier.height(14.dp))
-        }}
+        } }
+    val rows: LazyListScope.() -> Unit = {
         val all = songs.orEmpty()
         itemsIndexed(all) { i, s -> Box(Modifier.cascade(i + 1)) { SongRow(s, number = "${i + 1}", pages = pages) { Playback.play(all, i) } }}
-    } }
+    }
+    FrostedPage(onClose = { pages.close() }) { frost, top ->
+        if (onTv()) TvBeside(frost, top, list, { head(it) }, rows)
+        else LazyColumn(
+            state = list,
+            modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
+        ) { item { head(null) }; rows() }
+    }
 }
 
 /** One of your playlists on YouTube Music: its name big, play and shuffle, its songs (read only: change it there). */
@@ -3848,19 +3857,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
             .padding(1.dp)) {   // inside the hairline, so the cover doesn't cover it
             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp))) {
                 CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.fillMaxSize())
-                var on by remember { mutableStateOf(false) }
-                val press = felt { Playback.toggle() }
-                Box(Modifier.align(Alignment.BottomEnd).padding(10.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.ink)
-                    .then(if (on) Modifier.border(3.dp, Ink.black, androidx.compose.foundation.shape.CircleShape) else Modifier)
-                    .onFocusChanged { on = it.isFocused }
-                    .miniExits().tvCard(20.dp)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = press),
-                    contentAlignment = Alignment.Center) {
-                    androidx.compose.foundation.Canvas(Modifier.size(14.dp)) {
-                        if (n.playing) { val w = size.width * .32f; drawRect(Ink.black, androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Size(w, size.height)); drawRect(Ink.black, androidx.compose.ui.geometry.Offset(size.width - w, 0f), androidx.compose.ui.geometry.Size(w, size.height)) }
-                        else drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(size.width * .1f, 0f); lineTo(size.width, size.height / 2); lineTo(size.width * .1f, size.height); close() }, Ink.black)
-                    }
-                }
+                // no pause on it (2026-12-05: the remote's play/pause key does that; the circle read as doing nothing)
             }
             Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
                 BasicText(n.title.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
