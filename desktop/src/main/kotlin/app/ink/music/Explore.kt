@@ -265,7 +265,7 @@ private fun RecordOfTheDay(d: Picks.Shown, open: (Page) -> Unit) {
                 Spacer(Modifier.height(18.dp))
                 // wrapping where the room runs out (a half-width window: 2026-11-23)
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(26.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Word("play", pixel(14.sp), touch = 8.dp) { go(true) }
+                    Pill("Play", filled = true, small = true) { go(true) }
                     Word("its page", pixel(14.sp, Ink.mid), touch = 8.dp) { go(false) }
                     if (d.pick.link.isNotBlank()) Word("read it", pixel(14.sp, Ink.mid), touch = 8.dp) { browse(d.pick.link) }
                     // its page on inkhome.app, copied to send (the phone's send, 2026-11-23)
@@ -617,7 +617,7 @@ private fun ArtistOfTheWeek(chart: List<IndieChart.Entry>, open: (Page) -> Unit)
                     }
                     Spacer(Modifier.height(18.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                        if (i.top.isNotEmpty()) Word("play", pixel(14.sp), touch = 8.dp) { Player.play(i.top) }
+                        if (i.top.isNotEmpty()) Pill("Play", filled = true, small = true) { Player.play(i.top) }
                         if (i.top.isNotEmpty()) Word("station", pixel(14.sp, Ink.mid), touch = 8.dp) { Player.radioFrom(i.top.first()) }
                         Word("their page", pixel(14.sp, Ink.mid), touch = 8.dp) { open(Page.Artist(i.name, i.id)) }
                     }

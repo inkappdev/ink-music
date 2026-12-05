@@ -633,7 +633,7 @@ private fun SoundSetting() {
     if (dac != null && !(sound.exclusive && sound.device == dac.first)) {
         BasicText("${dac.second.lowercase().ifEmpty { "a dac" }} looks like a dac. exact sends it every song at its own rate, untouched",
             style = pixel(12.sp, Ink.ink))
-        Word("PLAY EXACT", headline(28.sp), Modifier.padding(top = 6.dp, bottom = 14.dp), touch = 10.dp) {
+        Pill("PLAY EXACT", Modifier.padding(top = 6.dp, bottom = 14.dp), filled = true) {
             Player.sound(sound.copy(device = dac.first, exclusive = true))
         }
     }
@@ -765,7 +765,7 @@ private fun YouTubeSetting() {
                 "signed in from your phone: a computer has no youtube sign-in page of its own here. " +
                 "ink music isn't youtube's own app, and google could, rarely, mind one being used", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(10.dp))
-            Word("SIGN IN FROM YOUR PHONE", headline(36.sp), touch = 10.dp) { TubeAccount.await() }
+            Pill("SIGN IN FROM YOUR PHONE", filled = true) { TubeAccount.await() }
             BasicText("pairing your phone (your phone, on the left) does it too", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
         }
         else -> {
@@ -814,7 +814,7 @@ private fun PhoneSetting() {
                 "and the two keep in step on your wifi from then on: what you've heard, what you love, what you were playing. " +
                 "nothing goes through anyone else", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(10.dp))
-            Word("PAIR YOUR PHONE", headline(36.sp), touch = 10.dp) { TubeAccount.await() }
+            Pill("PAIR YOUR PHONE", filled = true) { TubeAccount.await() }
         }
         else -> {
             // a minute's tick, so "a minute ago" moves on
@@ -849,7 +849,7 @@ private fun PhoneSetting() {
                 style = pixel(12.sp, Ink.mid),
             )
             Spacer(Modifier.height(8.dp))
-            Word("LET IT IN", headline(24.sp), touch = 8.dp) { Firewall.letIn() }
+            Pill("LET IT IN", filled = true) { Firewall.letIn() }
         }
         wallSaid?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp)) }
     }

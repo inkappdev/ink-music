@@ -1056,7 +1056,7 @@ private fun Anniversary(f: History.Heard) {
                 BasicText(f.title.uppercase(), style = headline(28.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 BasicText(f.artist.lowercase(), style = pixel(13.sp, Ink.mid))
             }
-            song?.let { s -> Word("PLAY IT AGAIN", headline(18.sp), touch = 8.dp) { Player.play(listOf(s)) } }
+            song?.let { s -> Pill("PLAY IT AGAIN", filled = true) { Player.play(listOf(s)) } }
         }
     }
 }
@@ -1087,10 +1087,10 @@ fun KeepOffline(songs: List<Song>) {
                 BasicText(text, style = pixel(14.sp), modifier = Modifier.drawWithContent { clipRect(right = size.width * done) { this@drawWithContent.drawContent() } })
             }
         }
-        here == keepable.size -> Word(if (sure) "remove it" else "offline", pixel(14.sp), touch = 8.dp) {
+        here == keepable.size -> Chip(if (sure) "remove it" else "offline", true) {
             if (!sure) sure = true else { sure = false; Offline.remove(keepable.map { it.id }) }
         }
-        else -> Word("keep offline", pixel(14.sp, Ink.mid), touch = 8.dp) { Offline.keep(keepable) }
+        else -> Chip("keep offline", false, act = true) { Offline.keep(keepable) }
     }
 }
 

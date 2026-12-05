@@ -485,7 +485,7 @@ fun ContinueHere(o: Continue.Offer) {
             BasicText(o.song.artist.lowercase(), style = pixel(13.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(18.dp))
-        Word("CONTINUE HERE", headline(20.sp), touch = 8.dp) { Continue.take(o) }
+        Pill("CONTINUE HERE", filled = true) { Continue.take(o) }
         Spacer(Modifier.width(24.dp))
         Word("not now", pixel(13.sp, Ink.mid), touch = 8.dp) { Continue.dismissed.value = o.at }
     }
@@ -539,7 +539,7 @@ fun RemoteBar(o: Continue.Offer, onArtist: (String) -> Unit, onOpen: () -> Unit 
             }
             Spacer(Modifier.width(24.dp))
             BasicText(if (o.song.station) "live" else "${clock(pos)} / ${clock(length)}", style = pixel(12.sp, Ink.mid), modifier = Modifier.widthIn(min = 96.dp))
-            Word("CONTINUE HERE", headline(16.sp), Modifier.padding(start = 12.dp), touch = 10.dp) { Continue.take(o) }
+            Pill("CONTINUE HERE", Modifier.padding(start = 12.dp), filled = true, small = true) { Continue.take(o) }
         }
     }
 }

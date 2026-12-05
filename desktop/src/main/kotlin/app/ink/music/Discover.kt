@@ -384,7 +384,7 @@ private fun MixRow(m: Discover.Mix, modifier: Modifier) {
         }
         // as a DJ's arc, each into the next on the beat
         MixWord(m.title, m.songs, Modifier.padding(start = 12.dp))
-        Word("play", pixel(14.sp), Modifier.padding(start = 12.dp), touch = 8.dp) { Player.play(m.songs) }
+        Pill("Play", Modifier.padding(start = 10.dp), filled = true, small = true) { Player.play(m.songs) }
     }
     }
     }

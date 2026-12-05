@@ -184,8 +184,8 @@ fun SpotifyListPage(item: SpotifyHome.Item, onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(14.dp))
                 if (!all.isNullOrEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Word("play", pixel(14.sp), touch = 8.dp) { SpotifyShelves.play(item) }
-                    Word("shuffle", pixel(14.sp, Ink.mid), touch = 8.dp) { SpotifyShelves.play(item, shuffle = true) }
+                    Pill("Play", filled = true, small = true) { SpotifyShelves.play(item) }
+                    Pill("Shuffle", small = true) { SpotifyShelves.play(item, shuffle = true) }
                     Word("keep as a list", pixel(14.sp, Ink.mid), touch = 8.dp) { SpotifyShelves.keep(item) }
                     if (finding == item.uri) BasicText("finding it on youtube music", style = pixel(12.sp, Ink.ink))
                 }

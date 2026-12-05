@@ -163,7 +163,7 @@ fun RadioTab() {
                 wide("streamwords") {
                     val has = kept.any { it.song.id == s.id }
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Word("PLAY", headline(14.sp), touch = 8.dp) { Player.play(listOf(s)) }
+                        Pill("PLAY", filled = true, small = true) { Player.play(listOf(s)) }
                         Word(if (has) "KEPT" else "KEEP", headline(14.sp, if (has) Ink.ink else Ink.mid), touch = 8.dp) { KeptStations.toggle(s, "your link") }
                     }
                 }

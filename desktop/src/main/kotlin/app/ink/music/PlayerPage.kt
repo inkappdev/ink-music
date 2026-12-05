@@ -878,7 +878,7 @@ fun RemotePlayerPage(o: Continue.Offer, open: (Page) -> Unit, onClose: () -> Uni
                             }
                             Pixel(NEXT, "next, there", Ink.mid, cell = 3.dp) { SyncHub.steer(o.peer, "next") }
                             Spacer(Modifier.width(12.dp))
-                            Word("CONTINUE HERE", headline(26.sp), touch = 10.dp) { Continue.take(o) }
+                            Pill("CONTINUE HERE", filled = true) { Continue.take(o) }
                         }
                         Spacer(Modifier.height(18.dp))
                         Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))

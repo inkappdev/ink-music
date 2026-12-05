@@ -117,7 +117,7 @@ private fun Hello(onNext: () -> Unit) {
             BasicText("INK", style = headline(160.sp).copy(lineHeight = 152.sp))
             BasicText("MUSIC", style = pixel(56.sp), modifier = Modifier.padding(top = 4.dp, start = 6.dp))
             Spacer(Modifier.height(48.dp))
-            Word("CONTINUE", headline(44.sp), touch = 12.dp, onClick = onNext)
+            Pill("CONTINUE", filled = true, onClick = onNext)
             Spacer(Modifier.weight(1f))
         }
         Drift(Modifier.weight(1f).fillMaxHeight())
@@ -206,7 +206,7 @@ private fun MusicStep(onBack: () -> Unit, onNext: () -> Unit) {
     val files = songs.count { !it.server }
     val fromServer = songs.count { it.server }
     StepFrame("WHERE'S YOUR MUSIC?", onBack, foot = {
-        Word("NEXT", headline(40.sp), touch = 10.dp, onClick = onNext)
+        Pill("NEXT", filled = true, onClick = onNext)
     }) {
         Column(Modifier.verticalScroll(rememberScrollState()).widthIn(max = 640.dp)) {
             Column(Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { chooseFolder { Library.choose(it) } }).padding(vertical = 10.dp)) {
@@ -249,7 +249,7 @@ private fun LikeStep(onBack: () -> Unit, onDone: () -> Unit) {
         BasicText(if (picked.isEmpty() && genres.isEmpty()) "" else "${picked.size + genres.size}", style = pixel(13.sp, Ink.mid), modifier = Modifier.weight(1f))
         Word("skip", pixel(14.sp, Ink.mid), Modifier.padding(end = 28.dp), touch = 8.dp, onClick = onDone)
         val any = picked.isNotEmpty() || genres.isNotEmpty()
-        Word("DONE", headline(40.sp, if (any) Ink.ink else Ink.mid), touch = 10.dp) {
+        Pill("DONE", filled = true, off = !any) {
             picked.reversed().forEach { Follows.set(it, "", true) }
             genres.forEach { w -> GENRE_WORDS.firstOrNull { it.first == w }?.let { Moods.lean(it.second) } }
             onDone()

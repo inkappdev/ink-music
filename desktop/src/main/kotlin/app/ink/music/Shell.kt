@@ -176,7 +176,7 @@ private fun RailPairing() {
     Column(Modifier.padding(bottom = 22.dp, end = 18.dp)) {
         val c = code
         if (c == null) {
-            Word("PAIR YOUR PHONE", headline(16.sp), touch = 6.dp) { TubeAccount.await() }
+            Pill("PAIR YOUR PHONE", small = true) { TubeAccount.await() }
             Word("not now", pixel(12.sp, Ink.mid), Modifier.padding(top = 6.dp), touch = 6.dp) { RailPair.putAway() }
         } else {
             BasicText("PAIR YOUR PHONE", style = headline(16.sp), modifier = Modifier.padding(bottom = 10.dp))

@@ -209,7 +209,7 @@ fun SmartEditPage(id: String?, open: (Page) -> Unit, onClose: () -> Unit) {
                     BasicText(if (rules.isEmpty()) "pick at least one" else "finds ${found.size} ${if (found.size == 1) "song" else "songs"} now", style = pixel(12.sp, Ink.mid))
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (rules.isNotEmpty()) Word("SAVE", headline(22.sp), Modifier.padding(end = 28.dp), touch = 8.dp) {
+                        if (rules.isNotEmpty()) Pill("SAVE", Modifier.padding(end = 28.dp), filled = true) {
                             Smart.put(draft); Nav.back(); if (was == null) open(Page.Smart(draft.id))
                         }
                         if (was != null) Word("delete", pixel(14.sp, Ink.mid), touch = 8.dp) { Smart.remove(was.id); Nav.close() }

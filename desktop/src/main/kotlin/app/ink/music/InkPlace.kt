@@ -139,8 +139,8 @@ private fun WeekWords(w: Weekly.Week, latest: Boolean, big: Boolean, onLatest: (
     // was cut and the count squeezed to a letter a line)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically) {
-        Word("PLAY THE WEEK", headline(24.sp), touch = 8.dp) { Player.play(w.songs) }
-        Word("shuffle", pixel(14.sp, Ink.mid), touch = 8.dp) { Player.play(w.songs.shuffled()) }
+        Pill("PLAY THE WEEK", filled = true) { Player.play(w.songs) }
+        Pill("Shuffle", small = true) { Player.play(w.songs.shuffled()) }
         MixWord("ink weekly", w.songs)
         // the issue's page on inkhome.app, copied to send (the phone's send, 2026-11-23)
         val scope = androidx.compose.runtime.rememberCoroutineScope()

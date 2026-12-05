@@ -46,11 +46,11 @@ fun UpdateCard(u: Update) {
                 is Updating.Down -> BasicText("downloading ${(s.part * 100).toInt()}%", style = pixel(13.sp), modifier = Modifier.padding(start = 4.dp))
                 Updating.Installing -> BasicText("installing: ink music opens again in a moment", style = pixel(13.sp), modifier = Modifier.padding(start = 4.dp))
                 is Updating.Failed -> {
-                    Word("TRY AGAIN", headline(20.sp), Modifier.padding(end = 22.dp), touch = 8.dp) { Updates.take() }
+                    Pill("TRY AGAIN", Modifier.padding(end = 22.dp)) { Updates.take() }
                     BasicText(s.why, style = pixel(13.sp, Ink.mid))
                 }
                 Updating.Offered -> {
-                    Word("UPDATE", headline(20.sp), Modifier.padding(end = 22.dp), touch = 8.dp) { Updates.take() }
+                    Pill("UPDATE", Modifier.padding(end = 22.dp), filled = true) { Updates.take() }
                     Word("not now", pixel(13.sp, Ink.mid), touch = 8.dp) { Updates.notNow() }
                 }
             }

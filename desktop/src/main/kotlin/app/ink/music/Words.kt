@@ -61,7 +61,7 @@ fun WordsPage(title: String, artist: String, onClose: () -> Unit) {
                     if (kept) Word("let yours go: back to the ones found", pixel(12.sp, Ink.mid), Modifier.padding(top = 10.dp), touch = 8.dp) { keep("") }
                     Spacer(Modifier.height(24.dp))
                     Field("search lrclib", query, { query = it }, "artist and song") { search() }
-                    Word("SEARCH", headline(28.sp, if (query.isNotBlank()) Ink.ink else Ink.mid), touch = 8.dp) { search() }
+                    Pill("SEARCH", filled = query.isNotBlank(), off = query.isBlank()) { search() }
                     said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 10.dp)) }
                 }
             }
@@ -82,7 +82,7 @@ fun WordsPage(title: String, artist: String, onClose: () -> Unit) {
                     BasicTextField(own, { own = it }, textStyle = headline(14.sp), cursorBrush = SolidColor(Ink.ink),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).typing())
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
-                    Word("KEEP", headline(28.sp, if (own.isNotBlank()) Ink.ink else Ink.mid), Modifier.padding(top = 12.dp), touch = 8.dp) { if (own.isNotBlank()) keep(own) }
+                    Pill("KEEP", Modifier.padding(top = 12.dp), filled = own.isNotBlank(), off = own.isBlank()) { if (own.isNotBlank()) keep(own) }
                 }
             }
         }

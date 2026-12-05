@@ -102,7 +102,7 @@ fun VersionPage(s: Song, onClose: () -> Unit) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
                 if (link.isNotBlank() && id == null) BasicText("that's not a youtube link", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(14.dp))
-                Word("USE THIS", headline(40.sp, if (id != null) Ink.ink else Ink.dim), touch = 10.dp) { if (id != null) done(id) }
+                Pill("USE THIS", filled = id != null, off = id == null) { if (id != null) done(id) }
                 if (chosen != null) {
                     Spacer(Modifier.height(28.dp))
                     BasicText("chosen by hand now: $chosen", style = pixel(12.sp, Ink.mid))

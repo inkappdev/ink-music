@@ -284,11 +284,11 @@ fun FestivalPage(name: String, open: (Page) -> Unit, onClose: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (f.link.isNotBlank()) Word("the lineup, announced", pixel(13.sp, Ink.mid), touch = 8.dp) { browse(f.link) }
-                        Word("PLAY THE LINEUP", headline(24.sp), touch = 8.dp) {
+                        Pill("PLAY THE LINEUP", filled = true) {
                             scope.launch { said = "finding their songs"; said = if (Fests.play(f)) null else "couldn't find their songs" }
                         }
                         // where to buy them, the festival's own site (the festivals file says where)
-                        if (f.tickets.isNotBlank()) Word("TICKETS", headline(24.sp, Ink.mid), touch = 8.dp) { browse(f.tickets) }
+                        if (f.tickets.isNotBlank()) Pill("TICKETS", off = true) { browse(f.tickets) }
                     }
                     said?.let { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp)) }
                 }
@@ -390,7 +390,7 @@ private fun Headliner(name: String, played: Boolean, open: (Page) -> Unit, modif
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                    info?.top?.takeIf { it.isNotEmpty() }?.let { top -> Word("play", pixel(14.sp), touch = 8.dp) { Player.play(top) } }
+                    info?.top?.takeIf { it.isNotEmpty() }?.let { top -> Pill("Play", filled = true, small = true) { Player.play(top) } }
                     Word("their page", pixel(14.sp, Ink.mid), touch = 8.dp, onClick = page)
                 }
             }
@@ -432,7 +432,7 @@ private fun WhoIs(name: String, open: (Page) -> Unit, modifier: Modifier) {
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                info?.top?.takeIf { it.isNotEmpty() }?.let { top -> Word("play", pixel(14.sp), touch = 8.dp) { Player.play(top) } }
+                info?.top?.takeIf { it.isNotEmpty() }?.let { top -> Pill("Play", filled = true, small = true) { Player.play(top) } }
                 Word("their page", pixel(14.sp, Ink.mid), touch = 8.dp, onClick = page)
             }
         }

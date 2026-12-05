@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.isCtrlPressed as pointerCtrl
 import androidx.compose.ui.input.pointer.isMetaPressed as pointerMeta
@@ -782,12 +783,12 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
             // its room kept while no folder's chosen, so choosing one doesn't push the row about (2026-11-17, a tester: the
             // whole row rearranged as it came)
             if (tab == "songs") Box(Modifier.alpha(if (inFolder.isNotEmpty()) 1f else 0f)) {
-                Word("SHUFFLE FOLDER", headline(14.sp), Modifier.padding(end = 22.dp), touch = 8.dp) {
+                Pill("SHUFFLE FOLDER", Modifier.padding(end = 22.dp), small = true) {
                     if (inFolder.isNotEmpty()) pool.filter { it.path.isNotEmpty() && java.io.File(it.path).parent == inFolder }.shuffled().takeIf { it.isNotEmpty() }?.let { Player.play(it) }
                 }
             }
-            Word("SHUFFLE ALL", headline(14.sp), Modifier.padding(end = 22.dp), touch = 8.dp) { pool.shuffled().takeIf { it.isNotEmpty() }?.let { Player.play(it) } }
-            Word("ADD MUSIC", headline(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { chooseFolder { Library.add(it) } }
+            Pill("SHUFFLE ALL", Modifier.padding(end = 22.dp), small = true) { pool.shuffled().takeIf { it.isNotEmpty() }?.let { Player.play(it) } }
+            Pill("ADD MUSIC", Modifier.padding(end = 26.dp), small = true) { chooseFolder { Library.add(it) } }
             // the songs as a list of words or a grid of covers (2026-11-10, Bronson: "a grid view, album blocks")
             if (tab == "songs") {
                 val grid by SongsFrom.grid.collectAsState()
@@ -807,8 +808,8 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
                     BasicText("add a folder of your music, put songs in ${Library.said}, or sign in to your server", style = pixel(13.sp, Ink.mid))
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                        Word("ADD MUSIC", headline(28.sp), touch = 8.dp) { chooseFolder { Library.add(it) } }
-                        Word("SIGN IN", headline(28.sp, Ink.mid), touch = 8.dp) { open(Page.Settings) }
+                        Pill("ADD MUSIC", filled = true) { chooseFolder { Library.add(it) } }
+                        Pill("SIGN IN", off = true) { open(Page.Settings) }
                     }
                 }
             }
@@ -1200,6 +1201,9 @@ fun SongRow(
                         }
                     }
                 }
+                // the song playing on a raised pill reaching 10 dp past the row's sides, its words kept in their place (the soft look)
+                .drawBehind { if (now?.song?.id == s.id) drawRoundRect(Ink.high, androidx.compose.ui.geometry.Offset(-10.dp.toPx(), 0f),
+                    androidx.compose.ui.geometry.Size(size.width + 20.dp.toPx(), size.height), androidx.compose.ui.geometry.CornerRadius(14.dp.toPx())) }
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1207,7 +1211,7 @@ fun SongRow(
             // track of which song is currently playing", the progress title alone too quiet in a long list)
             if (now?.song?.id == s.id) {
                 val bar = rememberCover(now?.song, 300)?.accent ?: Ink.ink
-                Box(Modifier.width(3.dp).height(30.dp).background(bar)); Spacer(Modifier.width(12.dp))
+                Box(Modifier.width(3.dp).height(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(bar)); Spacer(Modifier.width(12.dp))
             }
             // picking: a square before it, filled once it's picked
             if (picking) { Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).then(if (picked) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.mid, androidx.compose.foundation.shape.CircleShape))); Spacer(Modifier.width(14.dp)) }
@@ -1731,10 +1735,13 @@ private fun RecordPage(id: String, song: Song?, open: (Page) -> Unit, onClose: (
                 )
                 if (more) BasicText("the rest from youtube music", style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                    Word("play", pixel(14.sp), touch = 8.dp) { Player.play(shown) }
-                    KeepOffline(a.songs)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Pill("Play", filled = true, small = true) { Player.play(shown) }
+                    Pill("Shuffle", small = true) { Player.play(shown.shuffled()) }
+                    Pill("Start radio", small = true) { shown.firstOrNull()?.let { Player.radio(true); Player.play(listOf(it)) } }
                 }
+                Spacer(Modifier.height(10.dp))
+                KeepOffline(a.songs)
             }
         }
         val list = pageList()
@@ -2331,8 +2338,8 @@ private fun Around(a: Album, albums: List<Album>, open: (Page) -> Unit) {
  */
 @Composable
 fun PlayShuffle(songs: List<Song>, modifier: Modifier = Modifier) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-    Word("PLAY", headline(14.sp), touch = 8.dp) { Player.play(songs) }
-    Word("SHUFFLE", headline(14.sp), touch = 8.dp) { Player.play(songs.shuffled()) }
+    Pill("PLAY", filled = true, small = true) { Player.play(songs) }
+    Pill("SHUFFLE", small = true) { Player.play(songs.shuffled()) }
 }
 
 /** The small words under [PlayShuffle], wrapping onto another line rather than cut short ("copy l..."). */
@@ -2649,7 +2656,7 @@ fun PickBar() {
             if (picked.any { canAddToList(it) }) Word("add to a playlist", pixel(14.sp), touch = 8.dp) { Nav.open(Page.AddToMany(picked)) }
             if (picked.any { it.id !in loved }) Word("love", pixel(14.sp), touch = 8.dp) { picked.filter { it.id !in loved }.forEach { Loved.toggle(it) }; said = "LOVED" }
             val keep = picked.filter { Offline.keepable(it) }
-            if (keep.isNotEmpty()) Word("keep offline", pixel(14.sp), touch = 8.dp) { Offline.keep(keep); said = "KEEPING OFFLINE" }
+            if (keep.isNotEmpty()) Chip("keep offline", false, act = true) { Offline.keep(keep); said = "KEEPING OFFLINE" }
         }
         Word("done", pixel(14.sp, Ink.mid), touch = 8.dp) { Picking.clear() }
     }

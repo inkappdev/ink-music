@@ -122,7 +122,7 @@ fun RadioHead() {
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(26.dp), verticalAlignment = Alignment.CenterVertically) {
-                Word("TUNE IN ANYWHERE", headline(20.sp), touch = 8.dp) {
+                Pill("TUNE IN ANYWHERE") {
                     ours.filter { it.song.id != station?.id }.randomOrNull()?.let { Player.play(listOf(it.song)) }
                 }
                 if (station != null) Word(if (moving) "pause" else "play", pixel(14.sp, Ink.mid), touch = 8.dp) { Player.toggle() }
