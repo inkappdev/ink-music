@@ -1071,7 +1071,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
           // no swiping between the places (2026-12-04): the bar, the words or the menu switch them, the pager only slides to the one chosen
           pager, Modifier.fillMaxSize().nestedScroll(pulling).graphicsLayer { translationY = pull.px }, key = { tabs[it] }, userScrollEnabled = false,
           flingBehavior = stillOnItsPage(pager, PagerDefaults.flingBehavior(pager, snapAnimationSpec = tween(Motion.ENTER, easing = Motion.expo))),
-        ) { page -> place(page) }
+        ) { page -> if (tv && tabs[page] in libraryTabs) TvSteady { place(page) } else place(page) }
       }
     }
     // a TV: the places as a rail down the left, ink tv's (2026-11-10, in place of the place's word and its menu)

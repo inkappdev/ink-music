@@ -189,6 +189,33 @@ private fun Modifier.tvHug(make: () -> TvKeys.Hug): Modifier = composed {
 }
 
 /**
+ * A TV's library pages: scrolled only as far as the lit thing needs to be seen (2026-12-05: Android TV's own way holds the
+ * lit thing at a fixed height, so going along the order and filter pills, two rows of them, moved the page up and down
+ * with each press).
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun TvSteady(content: @Composable () -> Unit) {
+    val default = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
+    val spec = remember(default) {
+        @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+        object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+            override val scrollAnimationSpec = default.scrollAnimationSpec
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+                val end = offset + size
+                return when {
+                    offset >= 0f && end <= containerSize -> 0f
+                    offset < 0f && end > containerSize -> 0f
+                    kotlin.math.abs(offset) < kotlin.math.abs(end - containerSize) -> offset
+                    else -> end - containerSize
+                }
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec, content = content)
+}
+
+/**
  * The one ring for whatever the remote's on, everywhere (2026-12-05, Bronson: the same everywhere): 2 dp, 3 dp off the
  * thing's edge, its corner the thing's own plus that gap. Covers draw it themselves ([tvArt]), lit words and the player's
  * controls too ([tvLit]), everything else the screen's overlay ([TvFocus]).
