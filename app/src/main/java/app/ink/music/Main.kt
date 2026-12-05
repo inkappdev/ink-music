@@ -3817,18 +3817,33 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     val card by androidx.compose.animation.animateColorAsState(
         if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, if (Ink.paper) .10f else .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
     if (Device.tv) {
-        // a tall card in the rail's foot: the cover big, the song under it, its progress along the foot
+        // a square card in the rail's foot: the cover is the card, a round pause on its corner, the song on a strip under it,
+        // its progress along the foot (design D, 2026-12-05)
         val tall = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
-        Column(Modifier.padding(start = 38.dp, end = 38.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
             .border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), tall)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen)).padding(10.dp)) {
-            CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)))
-            Spacer(Modifier.height(10.dp))
-            BasicText(n.title.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(2.dp))
-            BasicText(n.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Box(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp)) { Line(n, cover?.accent ?: Ink.ink) }
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Pill(if (n.playing) "Pause" else "Play", filled = true) { Playback.toggle() } }
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.fillMaxSize())
+                var on by remember { mutableStateOf(false) }
+                val press = felt { Playback.toggle() }
+                Box(Modifier.align(Alignment.BottomEnd).padding(10.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.ink)
+                    .then(if (on) Modifier.border(3.dp, Ink.black, androidx.compose.foundation.shape.CircleShape) else Modifier)
+                    .onFocusChanged { on = it.isFocused }
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = press),
+                    contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.Canvas(Modifier.size(14.dp)) {
+                        if (n.playing) { val w = size.width * .32f; drawRect(Ink.black, androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Size(w, size.height)); drawRect(Ink.black, androidx.compose.ui.geometry.Offset(size.width - w, 0f), androidx.compose.ui.geometry.Size(w, size.height)) }
+                        else drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(size.width * .1f, 0f); lineTo(size.width, size.height / 2); lineTo(size.width * .1f, size.height); close() }, Ink.black)
+                    }
+                }
+            }
+            Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
+                BasicText(n.title.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
+                BasicText(n.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 8.dp, bottom = 12.dp)) { Line(n, cover?.accent ?: Ink.ink) }
         }
         return
     }
