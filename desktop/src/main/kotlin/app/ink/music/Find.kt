@@ -213,10 +213,10 @@ fun FindTab(open: (Page) -> Unit) {
         val recent by Finding.recent.collectAsState()
         if (q.isEmpty() && recent.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                BasicText("recent", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(top = 3.dp))
-                recent.forEach { r -> Word(r.lowercase(), pixel(14.sp, Ink.mid), touch = 4.dp) { Finding.query = r } }
-                Word("clear", pixel(12.sp, Ink.dim), Modifier.padding(top = 2.dp), touch = 4.dp) { Finding.forget() }
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BasicText("recent", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 9.dp, end = 6.dp))
+                recent.forEach { r -> Chip(r.lowercase(), false, act = true) { Finding.query = r } }
+                Word("clear", pixel(12.sp, Ink.mid), Modifier.padding(top = 9.dp, start = 6.dp), touch = 4.dp) { Finding.forget() }
             }
         }
     }

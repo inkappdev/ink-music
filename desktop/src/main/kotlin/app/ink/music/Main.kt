@@ -1824,9 +1824,11 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
     // a right click anywhere on the bar, its cover too: the song's menu (2026-11-12, a tester: right click everywhere)
     var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     // a click anywhere on it not on a word or the line opens the player (2026-11-29, a tester: its black between the parts did nothing)
-    Column(Modifier.fillMaxWidth().background(Ink.black).rightClick { menuAt = it }
+    // the soft look: a raised card floating over the page's foot, as the phone's mini player (2026-12-05; full width on black till then)
+    Column(Modifier.fillMaxWidth().padding(start = SIDE - 14.dp, end = SIDE - 14.dp, bottom = 12.dp)
+        .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(Ink.high).rightClick { menuAt = it }
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
-        .padding(start = SIDE, end = SIDE, bottom = 14.dp)) {
+        .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp)) {
         menuAt?.let { SongMenu(n.song, null, null, it, playing = true) { menuAt = null } }
         // the bar's top edge over the line's reach: dragged up, the bar taller and its cover bigger (BarEdge)
         Box(Modifier.fillMaxWidth()) {

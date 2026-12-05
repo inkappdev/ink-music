@@ -333,19 +333,19 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                         // the panel's words; stop at the row's end
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             for (w in words)
-                                Word(w, pixel(14.sp, if (w == panel) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 10.dp) { shows = w }
+                                Chip(w, w == panel, Modifier.padding(end = 8.dp)) { shows = w }
                             Spacer(Modifier.weight(1f))
                             // into one of your playlists (the phone's player's word), its page over the player
                             // a station's: the song it's playing, found
                             val listed = if (n.song.station) airedSong else n.song.takeIf { canAddToList(it) }
-                            if (listed != null) Word("playlist", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 10.dp) { open(Page.AddTo(listed)) }
+                            if (listed != null) Chip("playlist", false, Modifier.padding(end = 8.dp), act = true) { open(Page.AddTo(listed)) }
                             // sleep, here too (#7, 2026-11-24: it was the bar's more and the now column's, both gone under the
                             // player): each click the next (15, 30, 60 minutes, the song's end, off), lit while set, the time left
                             val sleep by Sleep.at.collectAsState()
                             val tick by androidx.compose.runtime.produceState(0L, sleep) { while (sleep > 0) { value = System.currentTimeMillis(); kotlinx.coroutines.delay(20_000) } }
-                            Word(remember(sleep, tick) { if (sleep == 0L) "sleep" else Sleep.said().removePrefix("sleep · ").let { "sleep $it" } },
-                                pixel(14.sp, if (sleep != 0L) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 10.dp) { Sleep.next() }
-                            Word("stop", pixel(14.sp, if (n.playing) Ink.mid else Ink.dim), touch = 10.dp) { Player.stop(); onClose() }
+                            Chip(remember(sleep, tick) { if (sleep == 0L) "sleep" else Sleep.said().removePrefix("sleep · ").let { "sleep $it" } },
+                                sleep != 0L, Modifier.padding(end = 8.dp), act = true) { Sleep.next() }
+                            Chip("stop", false, act = n.playing) { Player.stop(); onClose() }
                         }
                         Spacer(Modifier.height(14.dp))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -888,7 +888,7 @@ fun RemotePlayerPage(o: Continue.Offer, open: (Page) -> Unit, onClose: () -> Uni
                         val panel = shows ?: if (!lines.isNullOrEmpty()) "lyrics" else "notes"
                         Row {
                             for (w in listOf("lyrics", "notes"))
-                                Word(w, pixel(14.sp, if (w == panel) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 10.dp) { shows = w }
+                                Chip(w, w == panel, Modifier.padding(end = 8.dp)) { shows = w }
                         }
                         Spacer(Modifier.height(14.dp))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
