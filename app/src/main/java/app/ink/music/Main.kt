@@ -1062,7 +1062,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
         if (tab in libraryTabs) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             libraryTabs.forEach { t -> Chip(t.place(), t == tab) { tab = t } }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) { place(tabs.indexOf(tab).coerceAtLeast(0)) }
+        Box(Modifier.weight(1f).fillMaxWidth()) { if (tab in libraryTabs) TvSteady { place(tabs.indexOf(tab).coerceAtLeast(0)) } else place(tabs.indexOf(tab).coerceAtLeast(0)) }
       }
       else {
         // pulled, the page follows the finger down and the words under the tab row say what letting go does
@@ -1071,7 +1071,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
           // no swiping between the places (2026-12-04): the bar, the words or the menu switch them, the pager only slides to the one chosen
           pager, Modifier.fillMaxSize().nestedScroll(pulling).graphicsLayer { translationY = pull.px }, key = { tabs[it] }, userScrollEnabled = false,
           flingBehavior = stillOnItsPage(pager, PagerDefaults.flingBehavior(pager, snapAnimationSpec = tween(Motion.ENTER, easing = Motion.expo))),
-        ) { page -> if (tv && tabs[page] in libraryTabs) TvSteady { place(page) } else place(page) }
+        ) { page -> place(page) }
       }
     }
     // a TV: the places as a rail down the left, ink tv's (2026-11-10, in place of the place's word and its menu)
