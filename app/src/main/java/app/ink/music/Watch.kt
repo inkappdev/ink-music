@@ -332,6 +332,8 @@ fun WatchPage(c: MusicVideos.Clip, list: List<MusicVideos.Clip>, pages: Pages) {
                 else -> false
             }
         }.focusable()
+        // the whole screen is what has the remote here: no ring round it (it showed as a hairline round the picture)
+        androidx.compose.runtime.DisposableEffect(Unit) { TvKeys.ownLight++; onDispose { TvKeys.ownLight-- } }
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).then(tvKeys)
             .clickable(remember { MutableInteractionSource() }, indication = null) { shown = !shown }) {
             // the picture as big as the screen lets it, whole: in its frame's shape (bars baked into the video itself cut
