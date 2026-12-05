@@ -337,7 +337,8 @@ private fun previewArtist(): String {
     val ctx = LocalContext.current
     val artist by androidx.compose.runtime.produceState(now?.artist?.substringBefore(", ").orEmpty(), now?.artist) {
         if (value.isEmpty()) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            History.read(ctx).lastOrNull()?.artist?.substringBefore(", ").orEmpty()
+            // nothing played yet (signed out, a fresh phone): the example's artist, so the page can still be styled
+            History.read(ctx).lastOrNull()?.artist?.substringBefore(", ") ?: Showcase.picks[0].artist
         }
     }
     return artist
@@ -368,7 +369,12 @@ private fun MixesPreview(modifier: Modifier) {
                     Song(id = it.id, uri = android.net.Uri.parse("ytm://" + it.id.removePrefix("y")), title = it.title, artist = it.artist, album = it.album,
                         albumId = it.record.ifEmpty { it.id }, albumArtist = it.artist, duration = it.ms, disc = 1, track = 0, year = 0, format = "youtube")
                 }
-            }.take(4)
+            }.take(4).ifEmpty {
+                // nothing played yet: a few well-known songs found on YouTube Music, so the tiles can still be styled
+                if (!YouTubeMusic.available) emptyList() else Showcase.mixes.mapNotNull { (t, a) ->
+                    Showcase.found[t] ?: runCatching { YouTubeMusic.find(t, a) }.getOrNull()?.also { Showcase.found[t] = it }
+                }
+            }
         }
     }
     Shrunk(modifier) {

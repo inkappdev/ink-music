@@ -1803,6 +1803,8 @@ object Showcase {
     val picks = listOf(
         Pick("Starburster", "Fontaines D.C.", "Romance", "fontaines d.c., starburster: a moving cover, a canvas behind it"),
     )
+    // the mixes preview's tiles when nothing's been played (title to artist)
+    val mixes = listOf("Karma Police" to "Radiohead", "Redbone" to "Childish Gambino", "Dreams" to "Fleetwood Mac", "Nights" to "Frank Ocean")
     val found = java.util.concurrent.ConcurrentHashMap<String, Song>()
 }
 
