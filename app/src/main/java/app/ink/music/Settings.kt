@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.border
 import androidx.compose.ui.Alignment
 import android.content.Intent
@@ -932,10 +933,8 @@ fun TvSettingsPage(pages: Pages) {
     ) {
         item {
             // the soft look: each part a raised card, two columns across the screen (the page sat in its left third)
-            val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
             @Composable
-            fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
-                Column(modifier.fillMaxWidth().padding(bottom = 20.dp).clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(28.dp)) { content() }
+            fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) = TvSettingCard(modifier) { content() }
             Column(Modifier.padding(top = 26.dp)) {
                 BasicText("Settings".head(), style = headline(48.sp))
                 Row(Modifier.padding(top = 6.dp, bottom = 26.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -964,7 +963,7 @@ fun TvSettingsPage(pages: Pages) {
                     Column(Modifier.weight(1f)) {
                         // the look: its own page, the player beside its choices, each showing there at once (2026-11-10)
                         val moving by Moving.whenOn.collectAsState()
-                        Card(Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SettingsPart("look")) })) {
+                        Card(Modifier.tvCard(26.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SettingsPart("look")) })) {
                             BasicText("THE LOOK", style = headline(32.sp), modifier = Modifier.carried("settings-look"))
                             Spacer(Modifier.height(4.dp))
                             BasicText(listOfNotNull(look.word, if (Moving.available && moving != Moving.OFF && Moving.canvasOn.collectAsState().value) "spotify canvas" else null).joinToString(" · "),
@@ -996,6 +995,13 @@ fun TvSettingsPage(pages: Pages) {
             }
         }
     } }
+}
+
+/** One part of a TV's settings: a raised card, its corners the soft look's, a hairline round it (the look's page has them too). */
+@Composable
+internal fun TvSettingCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+    Column(Modifier.fillMaxWidth().padding(bottom = 20.dp).then(modifier).clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(28.dp), content = content)
 }
 
 /** What an extension said last, in a few words, and how long ago ("found the last song · 2 min ago"). */
