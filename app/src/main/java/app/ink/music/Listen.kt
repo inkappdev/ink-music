@@ -781,12 +781,13 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
         Column(Modifier.padding(bottom = 26.dp)) {
             BasicText(title.head(), style = headline(20.sp), modifier = Modifier.padding(start = 20.dp))
             BasicText(line, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 3.dp, bottom = 10.dp))
-            LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), content = content)
+            LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), content = content)
         }
     }
     @Composable
     fun Cover(song: Song?, name: String, said: String, first: Boolean = false, onClick: () -> Unit) {
-        Column(Modifier.width(TV_TILE).then(if (first) Modifier.bootFirst() else Modifier).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
+        // 8 dp inside what the remote lights, so its ring stands off the cover and the words under it
+        Column(Modifier.width(TV_TILE + 16.dp).then(if (first) Modifier.bootFirst() else Modifier).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(8.dp)) {
             CoverOf(song, name, Modifier.size(TV_TILE), px = 320)
             Spacer(Modifier.height(8.dp))
             UnderCover(name, said, pixel(12.sp, Ink.mid))
@@ -840,8 +841,8 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
         if (sets.isNotEmpty()) item(key = "sets") {
             Row("live dj sets", "full sets to put on, played from the dance floor") {
                 items(sets, key = { "s" + it.id }) { c ->
-                    Column(Modifier.width(TV_FEATURE * 16 / 9).clickable(remember { MutableInteractionSource() }, indication = null,
-                        onClick = felt { pages.open(Page.Watch(c, sets)) })) {
+                    Column(Modifier.width(TV_FEATURE * 16 / 9 + 16.dp).clickable(remember { MutableInteractionSource() }, indication = null,
+                        onClick = felt { pages.open(Page.Watch(c, sets)) }).padding(8.dp)) {
                         ClipFrame(c, Modifier.width(TV_FEATURE * 16 / 9).height(TV_FEATURE))
                         Spacer(Modifier.height(8.dp))
                         UnderCover(c.title, "${c.artist}  ·  ${agoOf(c.at)}", pixel(12.sp, Ink.mid))
