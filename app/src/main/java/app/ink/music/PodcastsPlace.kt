@@ -219,13 +219,13 @@ fun ShowPage(feed: String, first: Podcasts.Show?, pages: Pages) {
                 BasicText((s?.title ?: "").head(), style = headline(34.sp).copy(lineHeight = 34.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (!s?.author.isNullOrBlank()) BasicText(s!!.author.lowercase(), style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(14.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // lit is followed
-                    if (s != null) Word(if (followed) "FOLLOWING" else "FOLLOW", headline(20.sp, if (followed) Ink.ink else Ink.mid), touch = 8.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // the filled pill is the one thing to do: follow, until it is done
+                    if (s != null) Act(if (followed) "Following" else "Follow", filled = !followed) {
                         scope.launch { Pods.follow(ctx, s, !followed) }
                     }
                     val newest = episodes?.firstOrNull { (places[it.id] ?: 0L) >= 0 }
-                    if (newest != null) Word("play the newest", pixel(14.sp, Ink.mid), Modifier.padding(start = 24.dp), touch = 8.dp) { Playback.play(listOf(newest), 0) }
+                    if (newest != null) Act("Play the newest") { Playback.play(listOf(newest), 0) }
                 }
                 val about = s?.about.orEmpty()
                 if (about.isNotBlank()) BasicText(about.lowercase(), style = pixel(12.sp, Ink.mid).copy(lineHeight = 19.sp),
@@ -238,6 +238,6 @@ fun ShowPage(feed: String, first: Podcasts.Show?, pages: Pages) {
         }
         val all = episodes.orEmpty()
         items(all.take(shown), key = { it.id }) { e -> EpisodeRow(e, places[e.id] ?: 0L, withShow = false, now?.song?.id == e.id) }
-        if (all.size > shown) item(key = "more") { Word("older episodes", pixel(14.sp, Ink.mid), touch = 8.dp) { shown += 60 } }
+        if (all.size > shown) item(key = "more") { Chip("older episodes", false, act = true) { shown += 60 } }
     } }
 }
