@@ -432,7 +432,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             Spacer(Modifier.height(12.dp))
             // the artist's name, big, a way to their page too (its size as chosen: settings, the look)
             val nameSize by PlayerRoom.name.collectAsState()
-            Marquee(n.artist, n.moving && Marquees.on.collectAsState().value, Modifier.fillMaxWidth().padding(horizontal = 14.dp).then(Modifier.clipToBounds()).clickable(remember { MutableInteractionSource() }, indication = null,
+            Marquee(n.artist, n.moving && Marquees.on.collectAsState().value, Modifier.fillMaxWidth().clipToBounds().clickable(remember { MutableInteractionSource() }, indication = null,
                 onClick = felt { if (n.song?.episode == true) showOf(n.song)?.let(onOpen) else artistOf(n)?.let { onOpen(Page.Artist(it)) } }), size = 120.sp * PlayerRoom.nameScale(nameSize))
             }
             }
