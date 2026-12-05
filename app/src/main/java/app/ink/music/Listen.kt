@@ -773,7 +773,16 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
     val freshReleases by Picks.fresh.collectAsState()
     val fromYours = remember(pickedRecords, freshReleases, listened, allSongs, broughtIn) { Picks.yours(listened, allSongs, broughtIn) }.unblocked { it.pick.title to it.pick.artist }
     LaunchedEffect(Unit) { LiveSets.start(ctx) }
-    val sets by LiveSets.clips.collectAsState()
+    // both live shelves shuffled each time the page is shown (the sets read newest first, the sessions one of each artist)
+    val setsAll by LiveSets.clips.collectAsState()
+    val sets = remember(setsAll) { setsAll.shuffled() }
+    val sessionsAll by LiveSessions.all.collectAsState()
+    LaunchedEffect(Unit) { LiveSessions.start(ctx) }
+    val sessionsOpen = sessionsAll.unblocked { "" to it.artist }
+    val sessionClips = remember(sessionsOpen) {
+        sessionsOpen.distinctBy { it.artist.lowercase() }.shuffled().take(24)
+            .map { MusicVideos.Clip(it.id, if (it.what == "full session") "live" else it.what, it.artist, it.at) to it.says }
+    }
     val yours = remember(albums, seed) { Order.of(albums, seed) { it.id }.take(16) }
     val now by Playback.now.collectAsState()
     @Composable
@@ -851,6 +860,18 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
                         ClipFrame(c, Modifier.width(TV_FEATURE * 16 / 9).height(TV_FEATURE))
                         Spacer(Modifier.height(8.dp))
                         UnderCover(c.title, "${c.artist}  ·  ${agoOf(c.at)}", pixel(12.sp, Ink.mid))
+                    }
+                }
+            }
+        }
+        if (sessionClips.isNotEmpty()) item(key = "sessions") {
+            Row("live sessions", "kexp, tiny desk, colors and more") {
+                items(sessionClips, key = { "ls" + it.first.id }) { (c, says) ->
+                    Column(Modifier.width(TV_FEATURE * 16 / 9 + 16.dp).clickable(remember { MutableInteractionSource() }, indication = null,
+                        onClick = felt { pages.open(Page.Watch(c, sessionClips.map { it.first })) }).padding(8.dp)) {
+                        ClipFrame(c, Modifier.width(TV_FEATURE * 16 / 9).height(TV_FEATURE))
+                        Spacer(Modifier.height(8.dp))
+                        UnderCover(c.title, "${c.artist}  ·  $says", pixel(12.sp, Ink.mid))
                     }
                 }
             }
