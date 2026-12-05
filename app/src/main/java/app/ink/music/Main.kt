@@ -590,7 +590,11 @@ private fun App() {
             val here = Playback.now.collectAsState().value
             val elsewhere = Everywhere.remote.collectAsState().value?.takeIf { it.playing || here == null || here.stopped }
             // songs picked: what to do with them all, in the mini player's place
+            // a TV: a page opened over the library takes the whole screen, the rail and its foot too (2026-12-05: the
+            // card sat over a record's buttons and songs); back on the library, it's there again
+            val paged = onTv() && pages.stack.isNotEmpty()
             if (picking && !playerUp) PickBar(pages)
+            else if (paged) Unit
             else if (!stopping && !sideways() && !playingNow && elsewhere != null) Box(if (onTv()) Modifier.covered(playerUp) else Modifier) { RemoteMini(frost, elsewhere, onOpen = { remoteUp = true }) }
             else if (!stopping && !sideways() && (!onTv() || playingNow)) Box(if (onTv()) Modifier.covered(playerUp) else Modifier) { MiniPlayer(frost, onOpen = { playerUp = true }) }
         }
