@@ -87,9 +87,10 @@ fun Modifier.tvLit(): Modifier {
     if (!LocalTvOwnLight.current) return this
     var on by remember { mutableStateOf(false) }
     val f by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "lit")
-    // dim at rest, full and on a lighter plate when the remote's on it (55% and a plain word read as no change)
+    // dim at rest, full and in the ring every lit thing has when the remote's on it (a lighter plate till 2026-12-05: the
+    // one place lit another way)
     return this.graphicsLayer { alpha = 0.4f + 0.6f * f }
-        .drawBehind { drawRoundRect(Ink.ink.copy(alpha = 0.32f * f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(minOf(size.height / 2, 28.dp.toPx()))) }
+        .drawWithContent { drawContent(); if (f > 0f) tvRing(f, androidx.compose.ui.geometry.Offset.Zero, size, minOf(size.height / 2, 28.dp.toPx())) }
         .onFocusChanged { on = it.hasFocus }
 }
 
@@ -180,12 +181,22 @@ private fun Modifier.tvHug(make: () -> TvKeys.Hug): Modifier = composed {
         drawContent()
         val a = lift.value
         if (a > 0f) {
-            val i = h.inset.toPx(); val g = 3.dp.toPx(); val w = size.width - 2 * i
-            drawRoundRect(Ink.ink.copy(alpha = a), androidx.compose.ui.geometry.Offset(i - g, i - g),
-                androidx.compose.ui.geometry.Size(w + 2 * g, w / h.aspect + 2 * g),
-                androidx.compose.ui.geometry.CornerRadius(h.round.toPx() + g), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            val i = h.inset.toPx(); val w = size.width - 2 * i
+            tvRing(a, androidx.compose.ui.geometry.Offset(i, i), androidx.compose.ui.geometry.Size(w, w / h.aspect), h.round.toPx())
         }
     } else Modifier)
+}
+
+/**
+ * The one ring for whatever the remote's on, everywhere (2026-12-05, Bronson: the same everywhere): 2 dp, 3 dp off the
+ * thing's edge, its corner the thing's own plus that gap. Covers draw it themselves ([tvArt]), lit words and the player's
+ * controls too ([tvLit]), everything else the screen's overlay ([TvFocus]).
+ */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.tvRing(alpha: Float, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size, round: Float) {
+    val g = 3.dp.toPx()
+    drawRoundRect(Ink.ink.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(topLeft.x - g, topLeft.y - g),
+        androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(round + g),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
 }
 
 /** NuvioTV's focus curve: out, quick to start, settling softly. */
@@ -341,10 +352,7 @@ fun TvFocus(content: @Composable () -> Unit) {
                 // a cover's or video's ring stays in the page, off the rail and the mini player (moving fast it was drawn big and
                 // across them), and a node too wide to be a cover (a whole row passing the remote) draws none
                 // a cover draws its own ring ([tvArt]); this one is for everything else
-                if (!cover) {
-                    drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(round),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
-                }
+                if (!cover) tvRing(ring, lit.topLeft, lit.size, round)
               }
             }
         }

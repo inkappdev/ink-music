@@ -197,11 +197,12 @@ private fun HeldHead(face: Song?, name: String, said: String) {
 private fun TvOption(word: String, dim: Boolean, act: () -> Unit) {
     var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-    Box(Modifier.padding(vertical = 1.dp).fillMaxWidth().clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
+    // lit as everything is: the one ring (tvRing), the word full
+    Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().drawWithContent { drawContent(); if (on) tvRing(1f, androidx.compose.ui.geometry.Offset.Zero, size, size.height / 2) }
         .onFocusChanged { on = it.isFocused }
         .clickable(remember { MutableInteractionSource() }, indication = null) { Held.close(); act() }
         .padding(horizontal = 20.dp, vertical = if (dim) 8.dp else 10.dp)) {
-        BasicText(word.head(), style = if (dim) headline(16.sp, if (on) Ink.black else Ink.mid) else headline(19.sp, if (on) Ink.black else Ink.ink))
+        BasicText(word.head(), style = if (dim) headline(16.sp, if (on) Ink.ink else Ink.mid) else headline(19.sp, if (on) Ink.ink else Ink.mid))
     }
 }
 
