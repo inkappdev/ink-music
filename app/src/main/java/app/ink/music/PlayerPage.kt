@@ -643,7 +643,7 @@ private fun coverCap(): Dp = if (androidx.compose.ui.platform.LocalConfiguration
 private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHeard: () -> Unit, title: androidx.compose.ui.unit.TextUnit = 32.sp, onPoster: () -> Unit = {}) {
     Column {
         // the title, and beside it the desktop's heart
-        Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             // one line, a long one sliding along it while it plays: three lines took the cover's room, and it
             // shrank for a long title (a listener, 2026-11-01). Still where it moves less (not by marquees off: that's
             // the giant name's)
@@ -1154,9 +1154,9 @@ internal fun Pixel(
 @Composable
 private fun PlayOnPill(casting: Boolean, modifier: Modifier) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-    BasicText("play on", style = pixel(12.sp, if (casting) Ink.ink else SAID), maxLines = 1,
+    BasicText("play on", style = pixel(14.sp, if (casting) Ink.ink else SAID), maxLines = 1,
         modifier = modifier.clip(pill).border(1.dp, if (casting) Ink.mid else Ink.line, pill)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { PlayOnAsk.asked.value = true }).padding(horizontal = 10.dp, vertical = 5.dp))
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { PlayOnAsk.asked.value = true }).padding(horizontal = 14.dp, vertical = 8.dp))
 }
 
 /** "play on" as a pixel speaker: lit in ink while a speaker plays, at the row's words' dimness on the phone. */
