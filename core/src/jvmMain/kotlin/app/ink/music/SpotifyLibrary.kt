@@ -17,8 +17,8 @@ object SpotifyLibrary {
      * song): a live take, an extended mix or the video with its intro isn't. Either length not known: it is.
      */
     fun sameLength(want: Long, got: Long) = want <= 0 || got <= 0 || kotlin.math.abs(got - want) <= maxOf(20_000L, want / 8)
-    /** One of your playlists on Spotify: its id ("liked" for your liked songs), its name, whose it is. */
-    data class Theirs(val id: String, val name: String, val by: String)
+    /** One of your playlists on Spotify: its id ("liked" for your liked songs), its name, whose it is, its picture (when it sent one). */
+    data class Theirs(val id: String, val name: String, val by: String, val art: String? = null)
     /** A playlist as a file has it. */
     data class Listed(val name: String, val songs: List<Said>)
 
@@ -40,7 +40,11 @@ object SpotifyLibrary {
                 val d = w.optJSONObject("data") ?: continue
                 if (d.optString("__typename") != "Playlist") continue
                 val name = d.optString("name").ifBlank { continue }
-                out += Theirs(w.optString("_uri").substringAfterLast(':'), name, d.optJSONObject("ownerV2")?.optJSONObject("data")?.optString("name").orEmpty())
+                // its picture as home's playlists have theirs: the widest of the first image's sizes
+                val sources = d.optJSONObject("images")?.optJSONArray("items")?.optJSONObject(0)?.optJSONArray("sources")
+                val art = (0 until (sources?.length() ?: 0)).mapNotNull { sources?.optJSONObject(it) }.maxByOrNull { it.optInt("width") }
+                    ?.optString("url")?.takeIf { it.startsWith("https://") }
+                out += Theirs(w.optString("_uri").substringAfterLast(':'), name, d.optJSONObject("ownerV2")?.optJSONObject("data")?.optString("name").orEmpty(), art)
             }
             offset += items.length()
             if (items.length() == 0 || offset >= lib.optInt("totalCount", offset)) break

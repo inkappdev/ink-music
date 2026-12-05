@@ -47,7 +47,21 @@ object SpotifyShelves {
         SpotifyPassKept.write(c.filesDir, pass)
         SpotifyHome.refresh(pass)
         SpotifyTaste.refresh(pass)
-        Spotify.playlists()?.let { all -> mine.value = all.filter { it.name != "Your Episodes" } }
+        Spotify.playlists()?.let { all ->
+            android.util.Log.i("ink-spotify", "your playlists: ${all.size}, ${all.count { it.art != null }} with a picture")
+            mine.value = ordered(all.filter { it.name != "Your Episodes" })
+        }
+    }
+
+    /** The lists Spotify remakes on its own (daylist, Discover Weekly...), in this order, then liked songs, then the rest as they came. */
+    private val dynamic = listOf("daylist", "discover weekly", "release radar", "on repeat", "repeat rewind", "time capsule")
+    internal fun ordered(all: List<SpotifyLibrary.Theirs>): List<SpotifyLibrary.Theirs> {
+        fun rank(l: SpotifyLibrary.Theirs): Int {
+            val own = l.by.isEmpty() || l.by.equals("spotify", true)
+            val d = if (own) dynamic.indexOfFirst { l.name.lowercase().startsWith(it) } else -1
+            return when { d >= 0 -> d; l.id == SpotifyLibrary.LIKED_ID -> dynamic.size; else -> dynamic.size + 1 }
+        }
+        return all.sortedBy(::rank)
     }
 
     /** All of a playlist's or record's songs as ones that play (for the sheet: play next, add to queue, keep). */
@@ -109,8 +123,8 @@ fun SpotifyMineShelf(lists: List<SpotifyLibrary.Theirs>, open: (Page) -> Unit) {
     Heading("your spotify playlists", "liked songs and every playlist, played from youtube music")
     Shelf(lists) { l ->
         val item = SpotifyHome.Item(SpotifyHome.Kind.PLAYLIST, "spotify:playlist:${l.id}", l.name,
-            if (l.id == SpotifyLibrary.LIKED_ID) "yours" else l.by.lowercase().let { if (it.isEmpty()) "playlist" else "by $it" }, null)
-        Tile(null, l.name, item.said, held = { Held.list(Held.OfList(l.name, item.said, null, { open(Page.SpotifyList(item)) },
+            if (l.id == SpotifyLibrary.LIKED_ID) "yours" else l.by.lowercase().let { if (it.isEmpty()) "playlist" else "by $it" }, l.art)
+        Tile(null, l.name, item.said, face = l.art, dither = true, held = { Held.list(Held.OfList(l.name, item.said, l.art?.let { faceSong(l.name, it) }, { open(Page.SpotifyList(item)) },
             // your liked songs are thousands: they play from the page as they're found, not all found for a menu
             songs = if (l.id == SpotifyLibrary.LIKED_ID) null else ({ SpotifyShelves.matched(ctx, item) }), keep = l.id != SpotifyLibrary.LIKED_ID,
             import = { open(Page.ImportOf(l.id, l.name)) })) }) { open(Page.SpotifyList(item)) }
