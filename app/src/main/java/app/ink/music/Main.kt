@@ -4880,7 +4880,7 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
     // a focus group: coming into it (left from a place) lands on the place shown, right out of it goes into the place (Prism's way)
     Column(Modifier.width(TV_RAIL).fillMaxHeight().padding(bottom = foot).verticalScroll(rememberScrollState()).padding(start = 28.dp, top = 24.dp, bottom = 12.dp)
         .focusProperties {
-            enter = { TvKeys.railHome ?: androidx.compose.ui.focus.FocusRequester.Default }
+            enter = { if (TvKeys.onMini) androidx.compose.ui.focus.FocusRequester.Default else TvKeys.railHome ?: androidx.compose.ui.focus.FocusRequester.Default }
             exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) (if (TvKeys.lastShelf == null) TvKeys.placeFirst else null) ?: TvKeys.placeIn ?: androidx.compose.ui.focus.FocusRequester.Default else androidx.compose.ui.focus.FocusRequester.Default }
         }.focusGroup()) {
         BasicText("ink music".head(), style = headline(28.sp), maxLines = 1, modifier = Modifier.padding(start = 16.dp, bottom = 18.dp))
