@@ -1946,7 +1946,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                 val xray by Moving.artistXray.collectAsState()
                 val grain = Moving.artistGrain.collectAsState().value && !xray
                 val dithered = Moving.artistDither.collectAsState().value && !grain && !xray
-                if (photo != null) Box(Modifier.size(side).align(Alignment.Center)) {
+                if (photo != null) Box(Modifier.size(side).align(Alignment.Center).background(androidx.compose.ui.graphics.Color.Black)) {
                     val still = remember(photo) { photoSong(name, photo) }
                     val extra by ArtistLook.extra.collectAsState()
                     when {
@@ -1980,7 +1980,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
                 val xray by Moving.artistXray.collectAsState()
                 val grain = Moving.artistGrain.collectAsState().value && !xray
                 val dithered = Moving.artistDither.collectAsState().value && !grain && !xray
-                if (photo != null) Box(Modifier.align(Alignment.CenterStart).padding(start = 20.dp).size(side).soft()) {
+                if (photo != null) Box(Modifier.align(Alignment.CenterStart).padding(start = 20.dp).size(side).soft().background(androidx.compose.ui.graphics.Color.Black)) {
                     val still = remember(photo) { photoSong(name, photo) }
                     val extra by ArtistLook.extra.collectAsState()
                     when {

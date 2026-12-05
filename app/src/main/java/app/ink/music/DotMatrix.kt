@@ -146,7 +146,7 @@ fun numeral(style: androidx.compose.ui.text.TextStyle) =
 fun DotPrint(photo: Song, modifier: androidx.compose.ui.Modifier, px: Int = 1080, soft: Boolean = false) {
     val cover = rememberCover(photo, px)
     val density = androidx.compose.ui.platform.LocalDensity.current
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.background(Ink.black)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.background(androidx.compose.ui.graphics.Color.Black)) {
         val w = with(density) { maxWidth.toPx() }; val h = with(density) { maxHeight.toPx() }
         // about 26 dots across, 3 to 7 dp apart: a small tile still reads, a big one keeps big dots
         val step = (minOf(w, h) / 26f).coerceIn(with(density) { 3.dp.toPx() }, with(density) { 7.dp.toPx() })
@@ -210,9 +210,9 @@ fun DotListCover(songs: List<Song>, name: String) {
     val four = androidx.compose.runtime.remember(songs) { songs.distinctBy { it.albumId }.take(4) }
     // each record's colour (the same four calls each time, so the composition holds still)
     val accents = (0 until 4).mapNotNull { i -> four.getOrNull(i)?.let { rememberCover(it, 120)?.accent } }
-    val colours = accents.ifEmpty { listOf(Ink.ink) }
+    val colours = accents.ifEmpty { listOf(androidx.compose.ui.graphics.Color(0xFFF1F0EC)) }
     val seed = name.hashCode()
-    androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize().background(Ink.black)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
         val side = maxWidth
         androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
             val cols = 14; val rows = 9
@@ -232,7 +232,7 @@ fun DotListCover(songs: List<Song>, name: String) {
             }
         }
         val size = with(androidx.compose.ui.platform.LocalDensity.current) { (side * .16f).toSp() }
-        androidx.compose.foundation.text.BasicText(name.uppercase(), style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = size, lineHeight = size * 1.05f, color = Ink.ink),
+        androidx.compose.foundation.text.BasicText(name.uppercase(), style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = size, lineHeight = size * 1.05f, color = androidx.compose.ui.graphics.Color(0xFFF1F0EC)),
             maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(10.dp))
     }
