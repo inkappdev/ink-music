@@ -1615,16 +1615,18 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
     Column(
         Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding().padding(horizontal = if (Device.tv) 48.dp else 20.dp, vertical = if (Device.tv) 36.dp else 14.dp)
-            .then(if (Device.tv) Modifier.focusRequester(into).focusProperties { onExit = { cancelFocusChange() } }.focusGroup() else Modifier)
-            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+            .then(if (Device.tv) Modifier.focusRequester(into).focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
+                else Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())),
     ) {
+        // a TV: the whole of it on one screen (2026-12-05, Bronson: no scrolling), the answer at the left, the steps at the right
+        val tv = Device.tv
         Row(Modifier.fillMaxWidth()) {
-            Spacer(Modifier.weight(1f))
+            if (tv) BasicText("WHAT YOU HEAR", style = headline(40.sp), modifier = Modifier.weight(1f))
+            else Spacer(Modifier.weight(1f))
             CloseArrow(SAID, onClick = onClose)
         }
-        Spacer(Modifier.height(20.dp))
-        BasicText("WHAT YOU HEAR", style = headline(44.sp))
-        Spacer(Modifier.height(14.dp))
+        if (!tv) { Spacer(Modifier.height(20.dp)); BasicText("WHAT YOU HEAR", style = headline(44.sp)) }
+        Spacer(Modifier.height(if (tv) 18.dp else 14.dp))
         // the signal travelling down it, once as it opens (asked): each step lit in turn from dim, the meter filling
         // as it goes; then "exact?". Moving less, all of it at once
         val less by Moves.less.collectAsState()
@@ -1649,6 +1651,8 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
         }
         val amber = androidx.compose.ui.graphics.Color(0xFFFFB347)
         val box = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+        @Composable
+        fun Answer() {
         // the answer first: the song's numbers big in dots, a pill for what it is, a meter with a segment a step
         Column(Modifier.fillMaxWidth().clip(box).background(Ink.raised).border(1.dp, Ink.line, box).padding(18.dp)) {
             if (h != null && h.bits > 0 && h.rate > 0) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1688,9 +1692,12 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
         }
         if (touching.isNotEmpty()) BasicText("${touching.size} of ${steps.size} steps touch it.", style = pixel(14.sp), modifier = Modifier.padding(start = 6.dp, top = 14.dp))
         if (verdict.isNotEmpty() && steps.none { it.first == "asking" }) BasicText(verdict.substringAfter(": ", verdict), style = pixel(14.sp, Ink.mid).copy(lineHeight = 20.sp), modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 4.dp))
-        Spacer(Modifier.height(14.dp))
+        }
+        @Composable
+        fun Steps() {
         // the steps as pills, a dot each (amber where it touched), the signal lighting them down as it travels
-        Column(Modifier.animateContentSize(tween(Motion.ENTER * 2, easing = Motion.expo)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // (a TV: closer, what can be changed beside its value, so all of them fit the screen)
+        Column(Modifier.animateContentSize(tween(Motion.ENTER * 2, easing = Motion.expo)), verticalArrangement = Arrangement.spacedBy(if (tv) 6.dp else 8.dp)) {
             steps.forEachIndexed { i, (label, value) ->
                 androidx.compose.runtime.key(label) {
                     val reached = (travel.value - i).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
@@ -1699,23 +1706,29 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
                     val pill = androidx.compose.foundation.shape.RoundedCornerShape(if (value.contains('\n') || acts[label] != null) 24.dp else 50.dp)
                     Row(
                         Modifier.fillMaxWidth().graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 6.dp.toPx() }
-                            .clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.Top,
+                            .clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = if (tv) 7.dp else 10.dp),
+                        verticalAlignment = if (tv) Alignment.CenterVertically else Alignment.Top,
                     ) {
                         Box(Modifier.padding(top = 6.dp).size(8.dp).clip(androidx.compose.foundation.shape.CircleShape)
                             .background((if (label in touching) amber else Ink.ink).copy(alpha = .3f + .7f * reached)))
                         BasicText(if (label == "asking") "" else label, style = pixel(12.sp, Ink.mid.copy(alpha = Ink.mid.alpha * (.5f + .5f * reached))), modifier = Modifier.width(104.dp).padding(start = 12.dp, top = 2.dp))
                         Column(Modifier.weight(1f)) {
                             androidx.compose.animation.Crossfade(value, animationSpec = tween(Motion.ENTER * 2), label = "value") { v ->
-                                BasicText(v, style = pixel(14.sp, Ink.ink.copy(alpha = if (label == "asking") .35f else .45f + .55f * reached)).copy(lineHeight = 20.sp))
+                                BasicText(v, style = pixel(14.sp, Ink.ink.copy(alpha = if (label == "asking") .35f else .45f + .55f * reached)).copy(lineHeight = if (tv) 18.sp else 20.sp))
                             }
-                            acts[label]?.let { (word, act) -> Word(word, pixel(12.sp, Ink.mid), Modifier.padding(top = 2.dp), touch = 8.dp, onClick = act) }
+                            if (!tv) acts[label]?.let { (word, act) -> Word(word, pixel(12.sp, Ink.mid), Modifier.padding(top = 2.dp), touch = 8.dp, onClick = act) }
                         }
+                        if (tv) acts[label]?.let { (word, act) -> Word(word, pixel(12.sp, Ink.mid), Modifier.tvLit(), touch = 8.dp, onClick = act) }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
+        }
+        if (tv) Row(Modifier.fillMaxSize()) {
+            Column(Modifier.width(380.dp)) { Answer() }
+            Spacer(Modifier.width(36.dp))
+            Column(Modifier.weight(1f)) { Steps() }
+        } else { Answer(); Spacer(Modifier.height(14.dp)); Steps(); Spacer(Modifier.height(24.dp)) }
     }
 }
 
