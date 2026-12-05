@@ -29,16 +29,22 @@ object Import {
      * Each song as one that plays, in order (null where none was found): your own first (by title and artist,
      * the way the indie chart matches), else YouTube Music's, eight asked at a time; [found] told as it goes.
      */
-    suspend fun match(songs: List<SpotifyLibrary.Said>, found: (Int) -> Unit = {}): List<Song?> = coroutineScope {
+    suspend fun match(songs: List<SpotifyLibrary.Said>, found: (Int) -> Unit = {}, partial: (List<Song?>) -> Unit = {}): List<Song?> = coroutineScope {
         val mine = Library.songs.value.associateBy { Radio.key(it.title, it.artist) }
         var done = 0
-        songs.chunked(8).flatMap { batch ->
-            batch.map { s ->
-                async(Dispatchers.IO) {
-                    (mine[Radio.key(s.title, s.artist)] ?: if (YouTubeMusic.available) YouTubeMusic.find(s.title, s.artist, s.ms)?.takeIf { SpotifyLibrary.sameArtist(it.artist, s.artist) } else null)
-                        .also { synchronized(this@Import) { done++; found(done) } }
-                }
-            }.awaitAll()
+        val out = ArrayList<Song?>(songs.size)
+        // in pages of 40: [partial] is told what's found so far after each, so a long list shows (and plays) before it's all found
+        songs.chunked(40).forEach { page ->
+            page.chunked(8).forEach { batch ->
+                out += batch.map { s ->
+                    async(Dispatchers.IO) {
+                        (mine[Radio.key(s.title, s.artist)] ?: if (YouTubeMusic.available) YouTubeMusic.find(s.title, s.artist, s.ms)?.takeIf { SpotifyLibrary.sameArtist(it.artist, s.artist) } else null)
+                            .also { synchronized(this@Import) { done++; found(done) } }
+                    }
+                }.awaitAll()
+            }
+            partial(out.toList())
         }
+        out
     }
 }

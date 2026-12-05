@@ -2558,10 +2558,13 @@ private fun ImportPage(pages: Pages) {
             if (songs.isNullOrEmpty()) said = "spotify didn't give that one's songs" else { chosen = SpotifyLibrary.Listed(w.name, songs); lists = null; fromSpotify = w.id }
         } else Spotify.signIn(ctx)
     }
+    // a long list shows after its first page of 40 and fills behind (2,000 liked songs made the page wait for every one)
+    var finding by remember { mutableStateOf(false) }
     LaunchedEffect(chosen) {
         val c = chosen ?: return@LaunchedEffect
-        progress = 0; matched = null; said = null
-        matched = Import.match(c.songs) { progress = it }
+        progress = 0; matched = null; said = null; finding = true
+        matched = Import.match(c.songs, { progress = it }) { part -> matched = part }
+        finding = false
     }
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
@@ -2619,10 +2622,12 @@ private fun ImportPage(pages: Pages) {
                 }
                 else -> {
                     val found = m.filterNotNull()
-                    BasicText("${found.size} of ${c.songs.size} found   ${found.count { !it.tube }} yours", style = pixel(12.sp, Ink.mid))
+                    BasicText(if (finding) "finding ${progress} of ${c.songs.size}   ${found.size} found so far"
+                        else "${found.size} of ${c.songs.size} found   ${found.count { !it.tube }} yours", style = pixel(12.sp, Ink.mid))
                     Spacer(Modifier.height(16.dp))
                     Word("play it", pixel(14.sp), touch = 8.dp) { Playback.play(found, 0) }
-                    KeepIt(c.name, found, pages, spotify = fromSpotify, songs = c.songs)
+                    // kept only when every song's been looked for (the copy made is the whole list)
+                    if (!finding) KeepIt(c.name, found, pages, spotify = fromSpotify, songs = c.songs)
                     said?.let { Spacer(Modifier.height(10.dp)); BasicText(it, style = pixel(12.sp, Ink.mid)) }
                     Spacer(Modifier.height(14.dp))
                 }
@@ -2647,7 +2652,7 @@ private fun ImportPage(pages: Pages) {
             }
         }
         // the songs: found ones to play, the rest dim
-        if (c != null && m != null) itemsIndexed(c.songs) { i, s ->
+        if (c != null && m != null) itemsIndexed(c.songs.take(m.size)) { i, s ->
             val song = m.getOrNull(i)
             if (song != null) SongRow(song, number = "${i + 1}", pages = pages) { Playback.play(m.filterNotNull(), m.subList(0, i).count { it != null }) }
             else Row(Modifier.padding(vertical = 8.dp)) {

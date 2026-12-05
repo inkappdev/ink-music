@@ -50,27 +50,37 @@ object SpotifyLibrary {
 
     /** A playlist's songs (or your liked ones), all of them (or the first [max]), [got] told how many as each page comes. Throws when Spotify wouldn't say. Blocking. */
     fun songs(id: String, pass: SpotifyCanvas.Pass, max: Int = Int.MAX_VALUE, got: (Int) -> Unit = {}): List<Said> {
+        // one page of 100: its songs, and how many there are in all
+        fun page(offset: Int): Pair<List<JSONObject>, Int> = if (id == LIKED_ID) {
+            val t = SpotifyQueries.ask("fetchLibraryTracks", JSONObject().put("offset", offset).put("limit", 100), pass)
+                .getJSONObject("data").getJSONObject("me").getJSONObject("library").getJSONObject("tracks")
+            (t.optJSONArray("items") ?: JSONArray()).let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optJSONObject("track")?.optJSONObject("data") } } to t.optInt("totalCount")
+        } else {
+            val c = SpotifyQueries.ask("fetchPlaylist", JSONObject().put("uri", "spotify:playlist:$id").put("offset", offset).put("limit", 100)
+                .put("enableWatchFeedEntrypoint", false), pass).getJSONObject("data").getJSONObject("playlistV2").getJSONObject("content")
+            (c.optJSONArray("items") ?: JSONArray()).let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optJSONObject("itemV2")?.optJSONObject("data") } } to c.optInt("totalCount")
+        }
         val out = mutableListOf<Said>()
-        var offset = 0
-        while (true) {
-            val (items, total) = if (id == LIKED_ID) {
-                val t = SpotifyQueries.ask("fetchLibraryTracks", JSONObject().put("offset", offset).put("limit", 100), pass)
-                    .getJSONObject("data").getJSONObject("me").getJSONObject("library").getJSONObject("tracks")
-                (t.optJSONArray("items") ?: JSONArray()).let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optJSONObject("track")?.optJSONObject("data") } } to t.optInt("totalCount")
-            } else {
-                val c = SpotifyQueries.ask("fetchPlaylist", JSONObject().put("uri", "spotify:playlist:$id").put("offset", offset).put("limit", 100)
-                    .put("enableWatchFeedEntrypoint", false), pass).getJSONObject("data").getJSONObject("playlistV2").getJSONObject("content")
-                (c.optJSONArray("items") ?: JSONArray()).let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optJSONObject("itemV2")?.optJSONObject("data") } } to c.optInt("totalCount")
-            }
+        fun add(items: List<JSONObject>) {
             items.forEach { d ->
                 val title = d.optString("name").ifBlank { return@forEach }
                 val artist = d.optJSONObject("artists")?.optJSONArray("items")?.optJSONObject(0)?.optJSONObject("profile")?.optString("name").orEmpty()
                 out += Said(title, artist, d.optJSONObject("albumOfTrack")?.optString("name").orEmpty(),
                     d.optJSONObject("duration")?.optLong("totalMilliseconds") ?: d.optJSONObject("trackDuration")?.optLong("totalMilliseconds") ?: 0L)
             }
-            offset += 100
             got(out.size)
-            if (items.isEmpty() || offset >= total || out.size >= max) break
+        }
+        val (first, total) = page(0)
+        add(first)
+        // the rest, once the total's known, four pages at a time (2,000 songs was twenty asks one after another), kept in order
+        val more = (100 until minOf(total, max) step 100).toList()
+        if (first.isNotEmpty() && more.isNotEmpty()) {
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+            try {
+                // a page that fails is asked once more, alone
+                val asked = more.map { o -> pool.submit<List<JSONObject>> { runCatching { page(o).first }.getOrElse { page(o).first } } }
+                for (f in asked) { val items = f.get(); if (items.isEmpty()) break; add(items) }
+            } finally { pool.shutdownNow() }
         }
         return out
     }
