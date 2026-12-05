@@ -4415,10 +4415,14 @@ private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, drops: List<
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip(tab) }).padding(horizontal = 16.dp, vertical = 11.dp))
         }
         // one row of pills: how it's ordered, then what it's narrowed to
-        Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // a TV: wrapping, never sliding (2026-12-05: the remote along a sliding row scrolled it, and the tabs' pager under it
+        // with it, the page jumping sideways)
+        val pills: @Composable () -> Unit = {
             DropTrigger(if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word, true, which == 1) { which = if (which == 1) 0 else 1 }
             drops.forEachIndexed { i, d -> DropTrigger(d.word, d.lit, which == i + 2) { which = if (which == i + 2) 0 else i + 2 } }
         }
+        if (Device.tv) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { pills() }
+        else Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { pills() }
         below()
         DropCard(which == 1, sorts.map { o -> Triple(if (o == Sort.AZ && o == c.sort && c.turned) "z-a" else o.word, null, o == c.sort) }) { i ->
             Sorts.tap(tab, sorts[i]); Hints.did(Hints.ORDER); which = 0
@@ -4436,7 +4440,7 @@ private fun Segments(words: List<String>, now: Int, choose: (Int) -> Unit) {
     // a TV: the pill as wide as its words, not the page
     val tv = onTv()
     Row(Modifier.padding(top = 8.dp).then(if (tv) Modifier else Modifier.fillMaxWidth()).clip(shape).border(1.dp, Ink.line, shape).padding(3.dp)
-        .then(if (few) Modifier else Modifier.horizontalScroll(rememberScrollState())), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        .then(if (few || tv) Modifier else Modifier.horizontalScroll(rememberScrollState())), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         words.forEachIndexed { i, w ->
             val on = i == now
             BasicText(w, style = pixel(13.sp, if (on) Ink.black else Ink.mid).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
