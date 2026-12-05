@@ -201,7 +201,10 @@ fun TvFocus(content: @Composable () -> Unit) {
                     androidx.compose.ui.input.key.Key.DirectionRight -> androidx.compose.ui.focus.FocusDirection.Right
                     else -> return@onKeyEvent false
                 }
-                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) fm.moveFocus(dir)
+                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && !fm.moveFocus(dir) && dir == androidx.compose.ui.focus.FocusDirection.Up) {
+                    // up from the mini player found nothing: back into the shelf the remote came down from
+                    TvKeys.lastShelf?.let { sh -> runCatching { sh.restoreFocusedChild() || sh.requestFocus() } }
+                }
                 true
             }
             .onFocusedBoundsChanged { c ->
@@ -221,7 +224,7 @@ fun TvFocus(content: @Composable () -> Unit) {
             if (r != null) last = r
             val moving = r ?: last
             Canvas(Modifier.fillMaxSize()) {
-              clipRect(bottom = size.height - TvKeys.footPx) {
+              clipRect(bottom = if (moving.top >= size.height - TvKeys.footPx - 4.dp.toPx()) size.height else size.height - TvKeys.footPx) {
                 // the lit thing's own size, a capsule round a small one (a pill, a word), a soft corner round a cover
                 val lit = moving
                 val round = if (lit.height < 56.dp.toPx()) lit.height / 2 else 12.dp.toPx()

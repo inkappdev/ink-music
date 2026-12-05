@@ -1047,7 +1047,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
        }
       }
       // (a TV: the place itself asked for, when its word in the rail is pressed)
-      if (tv) Column(Modifier.fillMaxSize().focusRequester(placeIn).focusRestorer { TvKeys.placeFirst ?: androidx.compose.ui.focus.FocusRequester.Default }) {
+      if (tv) Column(Modifier.fillMaxSize().focusRequester(placeIn).focusRestorer()) {
         // the library one place on a TV (as Prism's): its four, a row of chips over the list
         if (tab in libraryTabs) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             libraryTabs.forEach { t -> Chip(t.place(), t == tab) { tab = t } }
@@ -4806,7 +4806,7 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
     Column(Modifier.width(TV_RAIL).fillMaxHeight().padding(bottom = foot).verticalScroll(rememberScrollState()).padding(start = 28.dp, top = 24.dp, bottom = 12.dp)
         .focusProperties {
             enter = { TvKeys.railHome ?: androidx.compose.ui.focus.FocusRequester.Default }
-            exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) TvKeys.placeIn ?: androidx.compose.ui.focus.FocusRequester.Default else androidx.compose.ui.focus.FocusRequester.Default }
+            exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) (if (TvKeys.lastShelf == null) TvKeys.placeFirst else null) ?: TvKeys.placeIn ?: androidx.compose.ui.focus.FocusRequester.Default else androidx.compose.ui.focus.FocusRequester.Default }
         }.focusGroup()) {
         BasicText("ink music".head(), style = headline(28.sp), maxLines = 1, modifier = Modifier.padding(start = 16.dp, bottom = 18.dp))
         tabs.forEachIndexed { i, t ->
