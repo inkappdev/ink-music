@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -159,14 +160,15 @@ fun StationCover(station: Song, modifier: Modifier = Modifier, moving: Boolean =
                 Image(f[frame % f.size], null, Modifier.fillMaxSize().padding(1.dp), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None)
             }
         }
-        Box(Modifier.fillMaxSize().padding(start = 1.dp, bottom = side / 12), contentAlignment = Alignment.BottomStart) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
             // as big as the sleeve allows, but its longest word whole on a line (CASHMERE broke as CASHME / RE)
             val longest = station.title.split(' ').maxOfOrNull { it.length } ?: 1
             val size = minOf(side.value / 5.6f, side.value * .84f / (longest * .74f))
             BasicText(
                 station.title.head(), style = headline(size.sp, androidx.compose.ui.graphics.Color(0xFFF1F0EC)).copy(lineHeight = (size * 1.02f).sp),
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.background(androidx.compose.ui.graphics.Color.Black).padding(start = side / 14, end = side / 20, top = side / 40),
+                // one solid banner across the foot (2026-12-04), not a cutout
+                modifier = Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color.Black).padding(start = side / 14, end = side / 20, top = side / 30, bottom = side / 30),
             )
         }
     }
