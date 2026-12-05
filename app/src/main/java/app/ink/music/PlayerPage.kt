@@ -32,6 +32,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -314,15 +315,15 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                     EpisodeControls(n, notesOn = sing && notes != null)
                     return@Row
                 }
-                Pixel(SHUFFLE, if (n.shuffle) "shuffle, on" else "shuffle, off", if (n.shuffle) Ink.ink else OFF) { Playback.shuffle() }
-                Pixel(BACK, "back", Ink.ink, cell = 3.dp) { dir = -1; Playback.previous() }
-                Pixel(if (n.playing) PAUSE else PLAY, if (n.playing) "pause" else "play", Ink.ink, Modifier.focusRequester(playFocus), cell = 3.dp) { Playback.toggle() }
-                Pixel(NEXT, "next", Ink.ink, cell = 3.dp) { dir = 1; Playback.next() }
+                Pixel(SHUFFLE, if (n.shuffle) "shuffle, on" else "shuffle, off", if (n.shuffle) Ink.ink else OFF, square = true) { Playback.shuffle() }
+                Pixel(BACK, "back", Ink.ink, cell = 3.dp, square = true) { dir = -1; Playback.previous() }
+                Pixel(if (n.playing) PAUSE else PLAY, if (n.playing) "pause" else "play", Ink.ink, Modifier.focusRequester(playFocus), cell = 3.dp, square = true) { Playback.toggle() }
+                Pixel(NEXT, "next", Ink.ink, cell = 3.dp, square = true) { dir = 1; Playback.next() }
                 val repeat = n.repeat
                 Pixel(
                     if (repeat == androidx.media3.common.Player.REPEAT_MODE_ONE) REPEAT_ONE else REPEAT,
                     when (repeat) { androidx.media3.common.Player.REPEAT_MODE_ONE -> "repeat one"; androidx.media3.common.Player.REPEAT_MODE_OFF -> "repeat, off"; else -> "repeat, on" },
-                    if (repeat != androidx.media3.common.Player.REPEAT_MODE_OFF) Ink.ink else OFF,
+                    if (repeat != androidx.media3.common.Player.REPEAT_MODE_OFF) Ink.ink else OFF, square = true,
                 ) { Playback.repeat() }
             }
             Spacer(Modifier.height(8.dp))
@@ -1148,14 +1149,17 @@ fun CloseArrow(colour: androidx.compose.ui.graphics.Color = Ink.mid, modifier: M
 @Composable
 internal fun Pixel(
     rows: List<String>, name: String, colour: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier,
-    cell: androidx.compose.ui.unit.Dp = 2.dp, inner: Modifier = Modifier, onClick: () -> Unit,
+    cell: androidx.compose.ui.unit.Dp = 2.dp, inner: Modifier = Modifier, square: Boolean = false, onClick: () -> Unit,
 ) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val c by androidx.compose.animation.animateColorAsState(if (pressed) Ink.mid else colour, tween(Motion.FADE), label = name)
     Box(
+        // a TV: a square the same for each (the plate the remote lights was a tall oval round a narrow shape)
         modifier.tvLit().semantics { contentDescription = name; role = androidx.compose.ui.semantics.Role.Button }
-            .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = cell * 4, vertical = cell * 6),
+            .clickable(src, indication = null, onClick = felt(then = onClick))
+            .then(if (Device.tv && square) Modifier.defaultMinSize(76.dp, 76.dp) else Modifier).padding(horizontal = cell * 4, vertical = cell * 6),
+        contentAlignment = Alignment.Center,
     ) { Sprite(rows, c, cell, inner) }
 }
 
