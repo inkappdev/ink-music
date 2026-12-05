@@ -168,7 +168,19 @@ object Radio {
      * Last.fm's artists most like them with their best-known songs ([blended]); else YouTube Music's radio alone.
      */
     fun related(c: Context, s: Seed): List<Song> {
-        if (!s.id.startsWith("y")) Server.similar(c, s.id, s.title, s.artist).takeIf { it.isNotEmpty() }?.let { return it }
+        // your server's and YouTube Music's in turn, one each, when you have both (2026-12-05, Bronson: radio from both
+        // equally); your server's alone when you're not signed in to YouTube Music, as before
+        val server = Server.similar(c, s.id, s.title, s.artist)
+        if (server.isNotEmpty() && !(YouTubeMusic.available && YouTubeAccount.signedIn(c))) return server
+        val other = runCatching { elsewhere(c, s) }.getOrDefault(emptyList())
+        if (server.isEmpty()) return other
+        val both = ArrayList<Song>(server.size + other.size)
+        for (i in 0 until maxOf(server.size, other.size)) { server.getOrNull(i)?.let(both::add); other.getOrNull(i)?.let(both::add) }
+        return both.distinctBy { key(it.title, it.artist) }
+    }
+
+    /** More like a seed from outside your server: the blend of listeners' ears, else YouTube Music's radio of it. */
+    private fun elsewhere(c: Context, s: Seed): List<Song> {
         // where ListenBrainz's similar artists are kept (Similar.artists, beside Last.fm's)
         if (Similar.dir == null) Similar.dir = java.io.File(c.cacheDir, "similar")
         runCatching { blended(c, s) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }

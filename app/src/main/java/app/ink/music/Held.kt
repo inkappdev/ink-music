@@ -269,6 +269,7 @@ private fun SongHeld(h: Held.OfSong, pages: Pages) {
 private fun RecordHeld(a: Album, pages: Pages) {
     HeldHead(a.songs.firstOrNull(), a.title, a.artist)
     Option("play") { Playback.play(a.songs, 0) }
+    a.songs.firstOrNull()?.let { first -> Option("start radio") { Playback.startRadio(first) } }
     Option("play next") { Whole.next(a.songs) }
     Option("add to queue") { Whole.queue(a.songs) }
     Option("go to record", dim = true) { pages.open(Page.Record(a.id)) }
@@ -282,6 +283,7 @@ private fun TubeHeld(a: TubeAlbum, pages: Pages) {
     fun songs(then: (List<Song>) -> Unit) = Held.scope.launch { YouTubeMusic.album(a).takeIf { it.isNotEmpty() }?.let(then) }
     if (YouTubeMusic.available) {
         Option("play") { songs { Playback.play(it, 0) } }
+        Option("start radio") { songs { Playback.startRadio(it.first()) } }
         Option("play next") { songs { Whole.next(it) } }
         Option("add to queue") { songs { Whole.queue(it) } }
     }
@@ -301,6 +303,7 @@ private fun PickHeld(s: Picks.Shown, pages: Pages) {
     }
     if (YouTubeMusic.available) {
         Option("play") { songs { Playback.play(it, 0) } }
+        Option("start radio") { songs { Playback.startRadio(it.first()) } }
         Option("play next") { songs { Whole.next(it) } }
         Option("add to queue") { songs { Whole.queue(it) } }
         if (p.record) Option("open", dim = true) { Held.scope.launch { Picks.record(p)?.let { pages.open(Page.Tube(it)) } } }

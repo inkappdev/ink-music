@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** The play build has no YouTube Music: no one to sign in, nothing to read. */
 object YouTubeAccount {
     const val available = false
+    fun signedIn(c: android.content.Context) = false
     val who: StateFlow<TubeWho?> = MutableStateFlow(null)
     val playlists = MutableStateFlow<List<TubeList>>(emptyList())
     val records = MutableStateFlow<List<TubeAlbum>>(emptyList())

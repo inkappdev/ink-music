@@ -96,6 +96,9 @@ object YouTubeAccount {
      * time, so a sign-in or sign-out made in the other process counts at once (its prefs would be cached). Null
      * when no one's signed in.
      */
+    /** Whether YouTube Music is signed in here (either process). */
+    fun signedIn(c: Context): Boolean = signed(c) != null
+
     fun signed(c: Context): InnerTube? {
         @Suppress("DEPRECATION") val p = c.getSharedPreferences("youtube", Context.MODE_MULTI_PROCESS)
         val auth = p.getString("auth", null)?.let { runCatching { JSONObject(open(it)) }.getOrNull() } ?: return null
