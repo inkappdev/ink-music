@@ -3741,7 +3741,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     // the card takes the cover's colour, a little (the art the only colour source), moving to the next song's as it comes
     val accent = cover?.accent
     val card by androidx.compose.animation.animateColorAsState(
-        if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
+        if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, if (Ink.paper) .10f else .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
     Column(Modifier.fillMaxWidth()) {
     val barBelow = TabBarState.mode
     // no band behind it: the page scrolls on behind the floating card, which is solid (2026-12-04)
