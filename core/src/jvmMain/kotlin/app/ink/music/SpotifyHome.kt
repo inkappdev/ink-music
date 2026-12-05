@@ -157,6 +157,8 @@ object SpotifyHome {
             "PlaylistResponseWrapper" -> {
                 val image = d.optJSONObject("images")?.optJSONArray("items")?.optJSONObject(0)
                 val by = d.optJSONObject("ownerV2")?.optJSONObject("data")?.optString("name").orEmpty()
+                // Spotify's DJ is a voice and a live pick, not a list: it has no songs to read (2026-12-04, Bronson: it showed 0 songs, hide it)
+                if (uri.endsWith("37i9dQZF1EYkqdzj48dyYq") || (name == "DJ" && by.equals("spotify", true))) return null
                 Item(Kind.PLAYLIST, uri, name, by.lowercase().let { if (it == "spotify" || it.isEmpty()) "playlist" else "by $it" }, best(image?.optJSONArray("sources")))
             }
             "AlbumResponseWrapper" -> Item(Kind.ALBUM, uri, name, artistsOf(d.optJSONObject("artists")).lowercase(), best(d.optJSONObject("coverArt")?.optJSONArray("sources")))
