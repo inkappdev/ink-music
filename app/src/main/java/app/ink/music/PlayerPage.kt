@@ -333,7 +333,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             if (sleepUp && !episode) SleepChoices { sleepUp = false } else Modes(n, if (episode) (if (sing && notes == null) "no notes" else "notes") else if (none) "no lyrics" else "lyrics",
                 if (episode) notes != null else sing && !none, onQueue = { queueUp = true }, onStop = onStop,
                 added = added, onAdd = if (canAddToList(airedSong ?: n.song)) ({ addUp = true }) else null, episode = episode,
-                lyricsWord = !tv || episode || timed, onFind = if (none && !tv) ({ onOpen(Page.Words(n.title, n.artist)) }) else null)
+                lyricsWord = true, onFind = if (none && !tv) ({ onOpen(Page.Words(n.title, n.artist)) }) else null)
         }
         // a TV: what opens over the player (the queue, the speakers, a list, what's heard) has the remote; the player under it none
         val over = queueUp || addUp || playOnUp || heardUp
