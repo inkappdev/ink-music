@@ -201,7 +201,7 @@ fun TvFocus(content: @Composable () -> Unit) {
             Canvas(Modifier.fillMaxSize()) {
                 val lit = moving.inflate(5.dp.toPx())
                 drawRoundRect(Ink.ink.copy(alpha = ring), lit.topLeft, lit.size, androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
             }
         }
     }
