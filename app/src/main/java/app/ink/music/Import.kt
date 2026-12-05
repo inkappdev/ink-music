@@ -34,12 +34,19 @@ object Import {
         var done = 0
         val out = ArrayList<Song?>(songs.size)
         // in pages of 40: [partial] is told what's found so far after each, so a long list shows (and plays) before it's all found
+        // three at a time at the lowest priority (2026-12-05: eight at a time, a long list ran twelve searches a second for a
+        // minute and a half, each parsed and dropped, and the screens waited 40 s to show the next song)
+        val quiet = Dispatchers.IO.limitedParallelism(3)
         songs.chunked(40).forEach { page ->
-            page.chunked(8).forEach { batch ->
+            page.chunked(3).forEach { batch ->
                 out += batch.map { s ->
-                    async(Dispatchers.IO) {
-                        (mine[Radio.key(s.title, s.artist)] ?: if (YouTubeMusic.available) YouTubeMusic.find(s.title, s.artist, s.ms)?.takeIf { SpotifyLibrary.sameArtist(it.artist, s.artist) } else null)
-                            .also { synchronized(this@Import) { done++; found(done) } }
+                    async(quiet) {
+                        val was = Thread.currentThread().priority
+                        Thread.currentThread().priority = Thread.MIN_PRIORITY
+                        try {
+                            (mine[Radio.key(s.title, s.artist)] ?: if (YouTubeMusic.available) YouTubeMusic.find(s.title, s.artist, s.ms)?.takeIf { SpotifyLibrary.sameArtist(it.artist, s.artist) } else null)
+                                .also { synchronized(this@Import) { done++; found(done) } }
+                        } finally { Thread.currentThread().priority = was }
                     }
                 }.awaitAll()
             }
