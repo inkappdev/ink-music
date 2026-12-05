@@ -398,6 +398,8 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                                 Column(Modifier.width(minOf(maxWidth, coverCap(), room))) {
                                     if (!lineLow) Scrubber(line, accent, scrub, k = mixK, old = oldAccent, new = newAccent) { HeardWord(n, typing) { heardUp = true } }
                                     Song(n, dir, small = false, scrub, onOpen, share, onHeard = { heardUp = true }, onPoster = poster) { t -> Moment(t) { typing = it }; if (SetHeard.isSet(t)) SetSleeve(t.artist, t.title, onOpen) }
+                                    // clear of the control card's rounded top, as with the small cover (the artist sat on its edge)
+                                    Spacer(Modifier.height(if (fold) 0.dp else 14.dp))
                                 }
                               }
                             }
