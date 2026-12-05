@@ -2,6 +2,8 @@ package app.ink.music
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -259,28 +261,43 @@ fun RemoteMini(frost: HazeState, r: Everywhere.Remote, onOpen: () -> Unit) {
     val pos by produceState(r.positionNow(), r) { while (true) { value = r.positionNow(); delay(500) } }
     val cover = rememberCover(r.song, 300)
     val length = r.length
+    // a floating card as the mini player's own (the soft look, 2026-12-04): inset, a step up from the page, the cover's colour a little,
+    // the song's place in dots along its foot; its own taps, every one (a tap on its cover fell through to the cover under the bar)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    val accent = cover?.accent
+    val card = if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, if (Ink.paper) .10f else .24f) else Ink.high
+    val barBelow = TabBarState.mode
     Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = true))
-        // its own taps, every one: a tap on its cover fell through to the cover under the bar and played that here
-        Column(Modifier.fillMaxWidth().background(Ink.black).clickable(remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
-            .navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line)) {
-                if (length > 0 && !r.song.station) Box(Modifier.fillMaxWidth((pos.toFloat() / length).coerceIn(0f, 1f)).height(1.dp).background(cover?.accent ?: Ink.ink))
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(56.dp)) { CoverOf(r.song, r.song.album.ifEmpty { r.song.title }, Modifier.fillMaxSize()) }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    BasicText(r.song.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BasicText((if (r.playing) "playing on " else "paused on ") + r.where, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp)) {
+            Column(Modifier.fillMaxWidth().pressScale().clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
+                .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 0.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    CoverOf(r.song, r.song.album.ifEmpty { r.song.title }, Modifier.size(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)))
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        BasicText(r.song.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(3.dp))
+                        BasicText((if (r.playing) "playing on " else "paused on ") + r.where, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (r.steerable) Pill(if (r.playing) "Pause" else "Play", Modifier.padding(start = 8.dp)) { Everywhere.steer(r, if (r.playing) "pause" else "play") }
+                    Pill("Play here", Modifier.padding(start = 6.dp), filled = true) { Everywhere.take(r) }
                 }
-                if (r.steerable) Word(if (r.playing) "pause" else "play", pixel(14.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 10.dp) {
-                    Everywhere.steer(r, if (r.playing) "pause" else "play")
+                // its place in the song, small dots lit as far as it's got (a station has none)
+                val frac = if (length > 0 && !r.song.station) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 10.dp)) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(2.dp)) {
+                        val rad = size.height / 2; val step = 2.dp.toPx() * 2.2f
+                        var x = rad
+                        while (x < size.width) {
+                            drawCircle(if (x / size.width <= frac) (accent ?: Ink.ink) else Ink.line, rad, androidx.compose.ui.geometry.Offset(x, rad)); x += step
+                        }
+                    }
                 }
-                Word("play here", pixel(14.sp), Modifier.padding(start = 6.dp), touch = 10.dp) { Everywhere.take(r) }
             }
         }
+        // below the card: clear to the bar, or black to the screen's foot when there's no bar
+        Box(Modifier.fillMaxWidth().then(if (barBelow) Modifier.height(6.dp) else Modifier.background(Ink.black).padding(top = 12.dp).navigationBarsPadding()))
     }
 }
 
