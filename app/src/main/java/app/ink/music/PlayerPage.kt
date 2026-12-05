@@ -512,11 +512,11 @@ private val SLEEPS = listOf("15m" to 15 * 60_000L, "30m" to 30 * 60_000L, "45m" 
 /** One of the player's second-row choices: a hairline pill (lit, a brighter one) on the phone, the plain word on a TV. */
 @Composable
 private fun Mode(text: String, color: Color, tv: Boolean, onClick: () -> Unit) {
-    if (tv) return Word(text, pixel(16.sp, color), Modifier.tvLit(), touch = 10.dp, onClick = onClick)
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-    BasicText(text, style = pixel(14.sp, color), maxLines = 1,
-        modifier = Modifier.clip(pill).border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 9.dp))
+    // a TV: the same pill, bigger, that the remote lights (the ring then is the pill's own size)
+    BasicText(text, style = pixel(if (tv) 16.sp else 14.sp, color), maxLines = 1,
+        modifier = (if (tv) Modifier.tvLit() else Modifier).clip(pill).border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = if (tv) 20.dp else 14.dp, vertical = if (tv) 11.dp else 9.dp))
 }
 
 /**
@@ -545,7 +545,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     }
     // stopped, the player goes too (the mini player's gone with it: nothing left to come back down to)
     val stop: @Composable () -> Unit = { Mode("stop", if (n.playing) SAID else OFF, tv) { Playback.stop(); onStop() } }
-    if (tv) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(44.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (tv) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Mode("queue", SAID, tv, onClick = onQueue)
         middle()
         // how one song turns into the next: a tap the next of no fades, crossfade, automix (a TV, no automix); lit while on
@@ -1941,7 +1941,7 @@ private fun TvPlayer(
         Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp)) {
             // the cover as big as the height leaves after the line and the times over it (and the name under it)
             BoxWithConstraints(Modifier.fillMaxHeight()) {
-                val room = (maxHeight - if (moving) 44.dp else 104.dp).coerceIn(160.dp, 460.dp)
+                val room = (maxHeight - if (moving) 44.dp else 124.dp).coerceIn(160.dp, 460.dp)
                 // held to the cover's width: the name runs past it without widening it (it squeezed the controls)
                 Box(Modifier.width(room)) {
                     Column(Modifier.width(room)) {
@@ -1955,9 +1955,9 @@ private fun TvPlayer(
                             }
                         }
                     }
-                    // its foot over the cover's, a little in from the left, as far right as it runs
-                    if (!moving) BasicText(n.artist.head(), style = headline(72.sp), maxLines = 1, softWrap = false,
-                        modifier = Modifier.align(Alignment.BottomStart).offset(x = 28.dp, y = 52.dp)
+                    // its name under the cover, clear of it, as far right as it runs (it sat over the cover's foot)
+                    if (!moving) BasicText(n.artist.head(), style = headline(64.sp), maxLines = 1, softWrap = false,
+                        modifier = Modifier.align(Alignment.BottomStart).offset(y = 84.dp)
                             .then(Modifier.wrapContentWidth(Alignment.Start, unbounded = true)))
                 }
             }
@@ -1995,8 +1995,7 @@ private fun FadesWord(style: androidx.compose.ui.text.TextStyle, modifier: Modif
     val next = { mode = ways[(ways.indexOf(mode) + 1) % ways.size]; Crossfade.set(ctx, mode) }
     val said = if (mode == Crossfade.OFF) "no fades" else mode
     // the phone: a pill as the second row's (2026-12-04); a TV keeps the word its remote lights
-    if (!onTv()) Mode(said, if (mode != Crossfade.OFF) Ink.ink else OFF, false, onClick = next)
-    else Word(said, style.copy(color = if (mode != Crossfade.OFF) Ink.ink else OFF), modifier, touch = 10.dp, onClick = next)
+    Mode(said, if (mode != Crossfade.OFF) Ink.ink else OFF, onTv(), onClick = next)
 }
 
 /**
