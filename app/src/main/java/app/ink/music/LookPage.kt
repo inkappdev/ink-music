@@ -239,8 +239,8 @@ private fun ColumnScope.TvLookChoices(signed: Boolean, canvasOn: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Column(Modifier.weight(1f)) {
             Part("BEHIND IT", "the cover blurred across the whole player, or black", behind.map { (if (it == Look.PLAIN) "black" else it.word) to (it == look) }) { Looks.set(ctx, behind[it]) }
-            Part("THE NAME", "the artist's name running along the foot, or big and still over the cover's corner",
-                listOf("moving" to marquee, "on the cover" to !marquee)) { Marquees.set(ctx, it == 0) }
+            Part("THE NAME", "the artist's name running along the foot, or big and still",
+                listOf("moving" to marquee, "still" to !marquee)) { Marquees.set(ctx, it == 0) }
         }
         Column(Modifier.weight(1f)) {
             if (Spotify.available) {
