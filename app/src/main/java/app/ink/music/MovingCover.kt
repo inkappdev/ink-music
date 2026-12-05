@@ -100,6 +100,8 @@ object Moving {
             "canvas" -> look.takeIf { it in canvasLooks }
             else -> canvasLooks.firstOrNull { "canvas ${it.name}" == canvas }
         }
+        // a TV: the cover and the canvas as they are, no effect on them (2026-12-05, Bronson: stripped from the TV)
+        if (Device.tv) { _cover.value = null; _canvas.value = null }
         // the artist page's lines, added 2026-11-09 (before: the photo, dithered)
         _artistVideo.value = said.getOrNull(3) != "artist photo"
         // as it is unless chosen (2026-12-04, the redesign; dithered before)

@@ -40,13 +40,19 @@ object Looks {
     val on: StateFlow<Look> = _on
 
     private fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
-    fun start(c: Context) { _on.value = Look.entries.firstOrNull { it.name == prefs(c).getString("art", null) } ?: Look.BLUR }
+    fun start(c: Context) {
+        _on.value = Look.entries.firstOrNull { it.name == prefs(c).getString("art", null) }
+            // a TV: blur or black only (2026-12-05, Bronson: the rest hard to read anything over from a sofa)
+            ?.takeIf { !Device.tv || it in tvLooks } ?: Look.BLUR
+    }
+    /** What a TV offers behind the player. */
+    val tvLooks = listOf(Look.BLUR, Look.PLAIN)
     fun set(c: Context, look: Look) {
         _on.value = look
         prefs(c).edit().putString("art", look.name).apply()
     }
     fun next(c: Context) {
-        _on.value = Look.entries[(_on.value.ordinal + 1) % Look.entries.size]
+        _on.value = if (Device.tv) tvLooks[(tvLooks.indexOf(_on.value) + 1) % tvLooks.size] else Look.entries[(_on.value.ordinal + 1) % Look.entries.size]
         prefs(c).edit().putString("art", _on.value.name).apply()
     }
 

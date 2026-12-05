@@ -218,7 +218,6 @@ fun LookPage(pages: Pages) {
 private fun ColumnScope.TvLookChoices(signed: Boolean, canvasOn: Boolean) {
     val ctx = LocalContext.current
     val look by Looks.on.collectAsState()
-    val cover by Moving.cover.collectAsState()
     val whenOn by Moving.whenOn.collectAsState()
     // each part a card as settings' are, two columns, its choices the settings' chips (lit is chosen) (2026-12-05: the
     // look's page was a column of loose words, the one page out of step with the grid it's opened from)
@@ -234,23 +233,22 @@ private fun ColumnScope.TvLookChoices(signed: Boolean, canvasOn: Boolean) {
             }
         }
     }
-    val behind = Look.entries.toList()
-    val covers = listOf<Look?>(null) + Moving.coverLooks
+    // blur or black behind it; the cover as it is (2026-12-05: the effects hard to read anything over on a TV)
+    val behind = Looks.tvLooks
     val marquee by Marquees.on.collectAsState()
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Column(Modifier.weight(1f)) {
-            Part("BEHIND IT", "the cover across the whole player, in this effect", behind.map { it.word to (it == look) }) { Looks.set(ctx, behind[it]) }
+            Part("BEHIND IT", "the cover blurred across the whole player, or black", behind.map { (if (it == Look.PLAIN) "black" else it.word) to (it == look) }) { Looks.set(ctx, behind[it]) }
             Part("THE NAME", "the artist's name running along the foot, or big and still over the cover's corner",
                 listOf("moving" to marquee, "on the cover" to !marquee)) { Marquees.set(ctx, it == 0) }
         }
         Column(Modifier.weight(1f)) {
-            Part("THE COVER", "the record's cover beside the words", covers.map { (it?.word ?: "clear") to (it == cover) }) { Moving.set(ctx, cover = covers[it]) }
             if (Spotify.available) {
                 val ready = signed || Spotify.ready()
                 if (!ready) Part("SPOTIFY CANVAS", "a song's looping clip behind the player. sign in to spotify on your phone, then it's here", emptyList()) {}
                 // the TV's one moving thing (Apple Music's covers cut there, 2026-11-10): on is canvas and moving both
                 else { val on = canvasOn && whenOn != Moving.OFF
-                    Part("SPOTIFY CANVAS", "a song's looping clip behind the player, in the effect above. smooth on a fast tv; on a slow one, leave it off",
+                    Part("SPOTIFY CANVAS", "a song's looping clip behind the player. smooth on a fast tv; on a slow one, leave it off",
                         listOf("on" to on, "off" to !on)) { Moving.set(ctx, canvasOn = it == 0, whenOn = if (it == 0) Moving.ALWAYS else Moving.OFF) } }
             }
         }
