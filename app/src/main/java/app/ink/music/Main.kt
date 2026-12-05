@@ -3553,7 +3553,8 @@ internal fun Section(text: String) {
 
 @Composable
 fun Label(text: String) {
-    BasicText(text, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp))
+    // the same title as INK's sections (2026-12-04, Bronson: the shelves' small labels were way too small), no line under it
+    Heading(text)
 }
 
 /**

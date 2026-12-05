@@ -53,6 +53,8 @@ fun SpotifyListPage(item: SpotifyHome.Item, pages: Pages) {
             if (!all.isNullOrEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Act("Play", filled = true, first = true) { SpotifyShelves.play(ctx, item) }
                 Act("Shuffle") { SpotifyShelves.play(ctx, item, shuffle = true) }
+                // a playlist (not a record): brought in and made on YouTube Music
+                if (item.kind == SpotifyHome.Kind.PLAYLIST) Act("Import") { pages.open(Page.ImportOf(item.id, item.name)) }
             }
             Spacer(Modifier.height(14.dp))
         }}) {
