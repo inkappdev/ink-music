@@ -684,8 +684,9 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     val tabs = remember(every, hiddenPlaces, inkAsDoor, tvHere) {
         every.filter { it !in hiddenPlaces && !(inkAsDoor && it == "ink") && !(tvHere && it in setOf("ink", "radio", "podcasts")) }.let { t -> if (t.none { it in setOf("listen", "albums", "artists", "songs") }) listOf("listen") + t else t }
     }
-    // a TV: albums, artists, songs and playlists are one place in the rail, "library", opened where it was last
-    val libraryTabs = remember(tabs) { tabs.filter { it in setOf("albums", "artists", "songs", "lists") } }
+    // a TV: albums, artists and songs are one place in the rail, "library", opened where it was last; playlists their own
+    // place under it, one press away (2026-12-05, Bronson: quick to your playlists)
+    val libraryTabs = remember(tabs) { tabs.filter { it in setOf("albums", "artists", "songs") } }
     val railTabs = remember(tabs, libraryTabs) { tabs.filter { it !in libraryTabs }.toMutableList().also { if (libraryTabs.isNotEmpty()) it.add(1.coerceAtMost(it.size), "library") } }
     var lastLibrary by remember(libraryTabs) { mutableStateOf(libraryTabs.firstOrNull() ?: "songs") }
     LaunchedEffect(tab) { if (tab in libraryTabs) lastLibrary = tab }
