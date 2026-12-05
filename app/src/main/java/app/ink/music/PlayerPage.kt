@@ -12,6 +12,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -543,6 +544,13 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     } }
     // the phone: what's between sits in the true middle of the row (2026-12-04: SpaceBetween left lyrics off centre,
     // the words either side being different widths)
+    // with a playlist word or an episode's too (four or more), spread evenly as they were: no one of them is the middle
+    else if (onAdd != null || episode) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Mode("up next", SAID, tv, onClick = onQueue)
+        middle()
+        stop()
+    } }
     else Fit(least = 12f / 14) { Centred(
         start = { Mode("up next", SAID, tv, onClick = onQueue) },
         middle = { Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { middle() } },
@@ -584,6 +592,7 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                     FadeText(t.title.head(), headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).then(
                         if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                             onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) }) else Modifier))
+                    if (!Device.tv) PlayOnPill(t.device.isNotEmpty(), Modifier.padding(end = 8.dp))
                     Heart(airedSong ?: t.song, 2.dp)
                 }
                 Spacer(Modifier.height(4.dp))
@@ -591,7 +600,6 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                     FadeText(t.artist.lowercase(), pixel(SMALL, SAID), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, indication = null,
                             onClick = felt { (artistOf(t) ?: aired(t)?.artist?.substringBefore(", "))?.let { onOpen(Page.Artist(it)) } }))
-                    PlayOnWord(t.device.isNotEmpty(), Modifier.padding(start = 12.dp))
                 }
             }
         } else Column {
@@ -648,6 +656,8 @@ private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHea
                 modifier = Modifier.weight(1f).then(if (slides) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_000, initialDelayMillis = 2_000) else Modifier)
                     .then(if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                         onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) }) else Modifier))
+            // where it plays, a pixel speaker beside the heart (2026-12-04): lit while a speaker has it, a tap, every speaker
+            if (!Device.tv) PlayOnPill(t.device.isNotEmpty(), Modifier.padding(end = 8.dp))
             Heart(airedSong ?: t.song, 3.dp, Modifier.padding(start = 8.dp).tvLit())
         }
         Spacer(Modifier.height(8.dp))
@@ -676,7 +686,6 @@ private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHea
           }
             // the song's link to send; held, its poster for a story
             // (not on a TV: a link sent from a TV has nowhere to go)
-            if (!Device.tv) PlayOnWord(t.device.isNotEmpty(), Modifier.padding(start = 12.dp).tvLit())
         }
         // a DJ set: the track playing in it, typed out as it's heard and kept there (SetHeard)
         if (SetHeard.isSet(t)) {
@@ -753,6 +762,8 @@ private fun Backdrop(cover: Cover?, n: Now) {
                 if (shape == Look.BLUR) FilmGrain(Modifier.fillMaxSize())
             }
         }
+        // a station: its colour as a soft glow, drifting while it plays (2026-12-04)
+        if (n.song?.station == true && look != Look.PLAIN) StationGlow(Color(StationSleeve.colorOf(n.song.id)), n.moving)
         // the song's spotify canvas in its place, moving, in the same look (signed in to spotify: settings, the look)
         if (n.song?.station != true && n.song?.episode != true) CanvasBehind(n.title, n.artist, cover?.accent ?: Ink.ink, n.moving, Modifier.fillMaxSize()) { canvasUp = true }
         // a canvas in the blur: film's grain over it, moving with it, as faint as it is
@@ -765,6 +776,22 @@ private fun Backdrop(cover: Cover?, n: Now) {
         // over dots); not with black behind
         if (look != Look.PLAIN && (canvasShown || drawn != null)) Box(Modifier.fillMaxWidth().fillMaxHeight(.22f).background(
             androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Ink.black.copy(alpha = .85f), Ink.black.copy(alpha = .45f), Color.Transparent))))
+    }
+}
+
+/** A station's colour as two soft glows that drift and breathe slowly while it plays; still when it's paused or motion is less. */
+@Composable
+private fun StationGlow(color: Color, moving: Boolean) {
+    val less by Moves.less.collectAsState()
+    val t = if (moving && !less) androidx.compose.animation.core.rememberInfiniteTransition(label = "glow").let { it.animateFloat(0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(tween(16_000, easing = androidx.compose.animation.core.LinearEasing)), label = "t") }.value else 0f
+    Canvas(Modifier.fillMaxSize()) {
+        val a = t * 2 * PI.toFloat()
+        val breathe = .85f + .15f * kotlin.math.sin(2 * a)
+        fun glow(cx: Float, cy: Float, r: Float, alpha: Float) = drawCircle(
+            androidx.compose.ui.graphics.Brush.radialGradient(listOf(color.copy(alpha = alpha * breathe), Color.Transparent), Offset(cx, cy), r), r, Offset(cx, cy))
+        glow(size.width * (.3f + .15f * kotlin.math.sin(a)), size.height * (.28f + .08f * kotlin.math.cos(a)), size.width * .95f, .34f)
+        glow(size.width * (.75f + .12f * kotlin.math.cos(a + 1f)), size.height * (.55f + .1f * kotlin.math.sin(a + 2f)), size.width * 1.05f, .26f)
     }
 }
 
@@ -1001,17 +1028,6 @@ internal fun openRecord(s: Song, scope: kotlinx.coroutines.CoroutineScope, onOpe
 private object PlayOnAsk { val asked = kotlinx.coroutines.flow.MutableStateFlow(false) }
 
 /**
- * Where it plays, as a word (2026-11-24, Bronson: in share's place, the speaker off the top row and away from what's
- * heard): lit while a speaker plays it; a tap, every speaker.
- */
-@Composable
-private fun PlayOnWord(casting: Boolean, modifier: Modifier) {
-    // drawn as share was, on the names' own line (a Word's room for a thumb set it lower than them)
-    BasicText("play on", style = pixel(SMALL, if (casting) Ink.ink else SAID), modifier = modifier.clickable(
-        remember { MutableInteractionSource() }, indication = null, onClick = felt { PlayOnAsk.asked.value = true }))
-}
-
-/**
  * Share as a word: a tap sends the song's link, a hold its poster (felt both ways). On a TV the remote's OK is the tap.
  */
 @Composable
@@ -1132,6 +1148,15 @@ internal fun Pixel(
         modifier.tvLit().semantics { contentDescription = name; role = androidx.compose.ui.semantics.Role.Button }
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = cell * 4, vertical = cell * 6),
     ) { Sprite(rows, c, cell, inner) }
+}
+
+/** "play on" as a small pill beside the heart: lit while a speaker plays it, a tap opens every speaker. */
+@Composable
+private fun PlayOnPill(casting: Boolean, modifier: Modifier) {
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    BasicText("play on", style = pixel(12.sp, if (casting) Ink.ink else SAID), maxLines = 1,
+        modifier = modifier.clip(pill).border(1.dp, if (casting) Ink.mid else Ink.line, pill)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { PlayOnAsk.asked.value = true }).padding(horizontal = 10.dp, vertical = 5.dp))
 }
 
 /** "play on" as a pixel speaker: lit in ink while a speaker plays, at the row's words' dimness on the phone. */
