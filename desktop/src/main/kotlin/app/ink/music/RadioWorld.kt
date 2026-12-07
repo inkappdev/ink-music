@@ -167,7 +167,7 @@ fun RadioWorld(stations: List<Stations.Curated>, tuned: String?, playing: Boolea
                 val q = at(b, zoom, pan)
                 if (q.x < 0f || q.y < 0f || q.x > size.width || q.y > size.height || b === hover) continue
                 val box = androidx.compose.ui.geometry.Rect(q.x + 8 * density, q.y - 7 * density, q.x + (14 + b.song.title.length * 6.2f) * density, q.y + 8 * density)
-                if (taken.any { it.overlaps(box) }) continue
+                if (box.right > size.width || taken.any { it.overlaps(box) }) continue
                 taken += box
                 BasicText(b.song.title, style = pixel(11.sp, Ink.mid), maxLines = 1, modifier = Modifier.offset { androidx.compose.ui.unit.IntOffset(box.left.toInt(), box.top.toInt()) })
             }
