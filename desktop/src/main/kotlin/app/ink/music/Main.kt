@@ -2120,7 +2120,7 @@ fun QueueList(open: (Page) -> Unit, list: androidx.compose.foundation.lazy.LazyL
     }
     // the playing song's cover colour, the progress line's, for its row's wash
     val accent = rememberCover(now?.song, 300)?.accent
-    LazyColumn(modifier.feather(list), list, contentPadding = pad) {
+    LazyColumn(modifier.feather(list, topSize = 0.dp), list, contentPadding = pad) {
         // no keys: one song can be queued twice (so a row's place is its index, and the held one is followed by index)
         itemsIndexed(queue) { i, s ->
             val src = remember { MutableInteractionSource() }
