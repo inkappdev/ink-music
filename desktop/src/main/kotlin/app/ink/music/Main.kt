@@ -607,7 +607,10 @@ private fun App() {
                 if (fold.value > 0f) Box(Modifier.graphicsLayer { alpha = fold.value }) { FoldedRail { place = PLACES.filter { it !in Places.hidden.value }.let { s -> if (!Local.on && "ink" in s) "ink" else s.firstOrNull() ?: "listen" }; pages.clear() } }
             }
         }
-        Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationX = if (railed) (seen - laid).toPx() else 0f }, horizontalAlignment = Alignment.CenterHorizontally) {
+        // the side panel takes its room from the page (not over it): 360 dp and a gap
+        val panelRoom by androidx.compose.animation.core.animateDpAsState(
+            if (SidePanel.which.collectAsState().value != null && pages.lastOrNull() != Page.Playing) 372.dp else 0.dp, tween(Motion.ENTER, easing = Motion.expo))
+        Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationX = if (railed) (seen - laid).toPx() else 0f }.padding(end = panelRoom), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 // the player's over the whole window: under it, the page it was opened from
                 val top = pages.lastOrNull().let { if (it == Page.Playing) pages.dropLast(1).lastOrNull() else it }
