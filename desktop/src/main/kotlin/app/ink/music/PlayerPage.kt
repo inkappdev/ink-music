@@ -563,10 +563,8 @@ fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: 
         if (k != null && mix != null) MixBar(mix, k, old, accent, thick, Modifier.align(Alignment.BottomStart))
         else if (dots) DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart))
         else if (cut != null) MixPointBar(frac, cut.toFloat() / n.duration, accent, thick, Modifier.align(Alignment.BottomStart))
-        else if (Hand.dots) DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart))
-        else Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(thick).background(Ink.line)) {
-            Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(accent))
-        }
+        // every music progress line is the dotted one (2026-12-07), whatever the hand
+        else DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart))
         // where it's playing, a square of the accent on the line while the mouse is on it (2026-11-10, Reddit: the line
         // "way too minimal ... difficult to interact with"): square, as everything of ink's is, and gone when it's not
         val knob by animateFloatAsState(if (live && k == null && (hover != null || at != null)) 1f else 0f, tween(Motion.FADE), label = "knob")
@@ -856,9 +854,7 @@ fun RemotePlayerPage(o: Continue.Offer, open: (Page) -> Unit, onClose: () -> Uni
                             Spacer(Modifier.weight(1f))
                             if (length > 0 && !o.song.station) BasicText("-" + clock((length - pos).coerceAtLeast(0L)), style = pixel(12.sp, Ink.mid))
                         }
-                        Box(Modifier.width(side).height(1.dp).background(Ink.line)) {
-                            if (length > 0 && !o.song.station) Box(Modifier.fillMaxWidth((pos.toFloat() / length).coerceIn(0f, 1f)).height(1.dp).background(accent))
-                        }
+                        DotLine(if (length > 0 && !o.song.station) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f, accent, 1.dp, Modifier.width(side))
                         Box(Modifier.size(side + off)) {
                             if (!o.song.station && CoverPrint.on.collectAsState().value != Print.CLEAR) Dithered(o.song, Modifier.offset(off, off).size(side), px = 1200)
                             CoverOf(o.song, o.song.album.ifEmpty { o.song.title }, Modifier.size(side), px = 1200, moving = o.playing)

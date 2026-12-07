@@ -46,6 +46,7 @@ object Harness {
             "artist" -> Library.albums.value.getOrNull(n)?.let { Nav.open(Page.Artist(it.artist)) }
             "play" -> Player.play(Library.songs.value, n)
             "pause" -> Player.toggle()
+            "mapzoom" -> arg.split(" ").let { World.start.value = Triple(it[0].toFloat(), it[1].toDouble(), it[2].toDouble()) }
             "panel" -> SidePanel.which.value = arg.ifEmpty { null }
         }
     }

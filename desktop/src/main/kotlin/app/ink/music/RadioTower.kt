@@ -2,6 +2,8 @@ package app.ink.music
 
 import kotlin.math.roundToInt
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -78,7 +80,10 @@ fun RadioHead() {
         RadioWorld(ours, station?.id, moving, Modifier.fillMaxSize(), onPlay = { Player.play(listOf(it)) })
         // the words, on black, at the right
         // on a black tab, as a sleeve's name is: the rings run behind it, and type over the dots doesn't read
-        Column(Modifier.fillMaxWidth(.5f).align(Alignment.BottomEnd).padding(bottom = 18.dp).background(Ink.black).padding(start = 18.dp, top = 12.dp, bottom = 10.dp)) {
+        // gone while the map is zoomed, so all of it shows
+        val zoomed by World.zoomed
+        val away by androidx.compose.animation.core.animateFloatAsState(if (zoomed) 0f else 1f, tween(Motion.FADE), label = "away")
+        if (away > 0.01f) Column(Modifier.fillMaxWidth(.5f).align(Alignment.BottomEnd).padding(bottom = 18.dp).graphicsLayer { alpha = away }.background(Ink.black).padding(start = 18.dp, top = 12.dp, bottom = 10.dp)) {
             if (station != null) {
                 BasicText(if (moving) "ON THE AIR" else "TUNED TO", style = headline(16.sp, Ink.mid))
                 BasicText(station.title.uppercase(), style = headline(56.sp).copy(lineHeight = 54.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)

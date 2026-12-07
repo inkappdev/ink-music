@@ -21,7 +21,7 @@ LEFT_OUT = {"sync.json", "listenbrainz.json", "lastfm.json", "spotify-pass.json"
             "crash.log", "offline", "youtube.json", "server-account.json", "window.json", "now-tucked"}
 PAGES = [
     ("listen", ["go listen"]), ("ink", ["go ink"]), ("albums", ["go albums"]), ("artists", ["go artists"]),
-    ("songs", ["go songs"]), ("radio", ["go radio"]), ("podcasts", ["go podcasts"]), ("playlists", ["go lists"]),
+    ("songs", ["go songs"]), ("radio", ["go radio"]), ("radiozoom", ["go radio", "mapzoom 5 49 8"]), ("radiozoomfar", ["go radio", "mapzoom 11 40 -90"]), ("podcasts", ["go podcasts"]), ("playlists", ["go lists"]),
     ("loved", ["go lists", "list loved"]), ("tube0", ["go lists", "tube 0"]), ("tube1", ["go lists", "tube 1"]),
     ("record", ["go albums", "record 0"]), ("artist", ["go artists", "artist 0"]),
     ("settings", ["go listen", "open settings"]), ("year", ["go listen", "open year"]), ("find", ["go listen", "open find"]),

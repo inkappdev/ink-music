@@ -499,8 +499,7 @@ private fun SeekLine(at: Long, length: Long, accent: Color, onSeek: (Long) -> Un
         }
         .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Hand), contentAlignment = Alignment.CenterStart) {
         val thick = if (hover != null || dragging != null) 4.dp else 2.dp
-        Box(Modifier.fillMaxWidth().height(thick).background(Color.White.copy(alpha = .25f)))
-        Box(Modifier.fillMaxWidth(shownAt).height(thick).background(accent))
+        DotLine(shownAt, accent, thick, Modifier)
         if (hover != null || dragging != null) Box(Modifier.padding(start = (maxWidth * shownAt - 5.dp).coerceAtLeast(0.dp)).size(10.dp).background(accent))
         val h = dragging ?: hover
         if (h != null && length > 0) BasicText(time((h * length).toLong()), style = pixel(11.sp, Ink.ink),

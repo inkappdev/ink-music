@@ -919,10 +919,8 @@ private fun Scrubber(
                 .wrapContentHeight(androidx.compose.ui.Alignment.Bottom, unbounded = true)
             if (k != null && mix != null) MixBar(mix, k, old, new, thick, grow)
             else if (point != null) MixPointBar(frac, point.cutAt.toFloat() / point.full, accent, thick, grow)
-            else if (Hand.dots) DotLine(frac, accent, thick, grow)
-            else Box(grow.fillMaxWidth().height(thick).background(Ink.line)) {
-                Box(Modifier.fillMaxWidth(frac).height(thick).background(accent))
-            }
+            // every music progress line is the dotted one, whatever the hand (2026-12-07)
+            else DotLine(frac, accent, thick, grow)
             if (low && !blend) {
                 val grab by animateDpAsState(if (held) 24.dp else 14.dp, tween(if (held) Motion.ENTER else Motion.EXIT, easing = Motion.expo), label = "grab")
                 // bottom-aligned as the line is, then dropped half the difference: centred on the line wherever the box's room falls

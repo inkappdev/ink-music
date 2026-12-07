@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -44,6 +45,10 @@ import androidx.compose.ui.unit.sp
  */
 object World {
     const val NORTH = 84.0; const val SOUTH = -58.0
+    /** Where the map starts, for the screenshot harness: zoom, then the (lat, lon) in its middle. */
+    /** Zoomed in: the page's words over the map step aside. */
+    val zoomed = mutableStateOf(false)
+    val start = mutableStateOf<Triple<Float, Double, Double>?>(null)
 
     /** The land, a row of 0/1 a line. */
     val land: List<String> by lazy {
@@ -91,6 +96,15 @@ fun RadioWorld(stations: List<Stations.Curated>, tuned: String?, playing: Boolea
     var zoom by remember { mutableStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    androidx.compose.runtime.LaunchedEffect(size, World.start.value) {
+        val st = World.start.value ?: return@LaunchedEffect
+        if (size.width == 0) return@LaunchedEffect
+        val c = land.firstOrNull()?.length ?: return@LaunchedEffect; val r = land.size
+        val sp = minOf(size.width.toFloat() / c, size.height.toFloat() / r)
+        val z = st.first; val x = ((st.third + 180) / 360 * c * sp).toFloat() * z; val y = ((World.NORTH - st.second) / (World.NORTH - World.SOUTH) * r * sp).toFloat() * z
+        val w = c * sp * z; val h = r * sp * z
+        zoom = z; pan = Offset((size.width / 2f - x).coerceIn(minOf(0f, size.width - w), 0f), (size.height / 2f - y).coerceIn(minOf(0f, size.height - h), 0f)); World.start.value = null
+    }
     var hover by remember { mutableStateOf<Beacon?>(null) }
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val cols = land.firstOrNull()?.length ?: 1; val rows = land.size.coerceAtLeast(1)
@@ -106,7 +120,9 @@ fun RadioWorld(stations: List<Stations.Curated>, tuned: String?, playing: Boolea
     fun at(b: Beacon, z: Float, p: Offset) = Offset((((b.lon + 180) / 360 * cols) * step).toFloat() * z + p.x, (((World.NORTH - b.lat) / (World.NORTH - World.SOUTH) * rows) * step).toFloat() * z + p.y)
     fun near(x: Float, y: Float): Beacon? = beacons.minByOrNull { val q = at(it, zoom, pan); (q.x - x) * (q.x - x) + (q.y - y) * (q.y - y) }
         ?.takeIf { val q = at(it, zoom, pan); (q.x - x) * (q.x - x) + (q.y - y) * (q.y - y) < (12 * density) * (12 * density) }
-    Box(modifier.onSizeChanged { size = it }
+    androidx.compose.runtime.SideEffect { World.zoomed.value = zoom > 1.01f }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { World.zoomed.value = false } }
+    Box(modifier.clipToBounds().onSizeChanged { size = it }
         .pointerHoverIcon(if (hover != null) PointerIcon.Hand else PointerIcon.Default)
         .onPointerEvent(PointerEventType.Move) { e -> val p = e.changes.first().position; hover = near(p.x, p.y) }
         .onPointerEvent(PointerEventType.Exit) { hover = null }
@@ -123,23 +139,37 @@ fun RadioWorld(stations: List<Stations.Curated>, tuned: String?, playing: Boolea
         Canvas(Modifier.fillMaxSize()) {
             if (land.isEmpty()) return@Canvas
             withTransform({ translate(pan.x, pan.y); scale(zoom, zoom, Offset.Zero) }) {
-                drawPoints(points, PointMode.Points, Ink.ink.copy(alpha = .42f), step * .55f, StrokeCap.Round)
+                // the dots stay small as it zooms (their spacing opens, not their size), a bigger one to 2x, so a close view is airy and not blobs
+                drawPoints(points, PointMode.Points, Ink.ink.copy(alpha = .42f), step * .55f * minOf(zoom, 2.2f) / zoom, StrokeCap.Round)
             }
             for (b in beacons) {
                 val on = b.song.id == tuned
                 val p = at(b, zoom, pan)
                 if (p.x < -20f || p.y < -20f || p.x > size.width + 20f || p.y > size.height + 20f) continue
-                val big = (2.2f + .35f * zoom).coerceAtMost(6f) * density
+                val big = (2.2f + .2f * zoom).coerceAtMost(4.2f) * density
                 // a blink: up fast, down slow, once a cycle, out of step with the others
                 val u = (t + b.phase) % 1f
                 val pulse = if (u < .12f) u / .12f else (1f - (u - .12f) / .88f).coerceAtLeast(0f).let { it * it }
                 val lit = if (on || b === hover) 1f else pulse
                 drawCircle(b.colour.copy(alpha = .3f + .7f * lit), big * (.7f + .3f * lit), p)
-                if (lit > .02f && !on) drawCircle(b.colour.copy(alpha = .5f * lit), big * (1.2f + 2.4f * (1f - lit)), p, style = Stroke(1.dp.toPx()))
+                if (lit > .02f && !on) drawCircle(b.colour.copy(alpha = .5f * lit), big * (1.2f + 1.4f * (1f - lit)), p, style = Stroke(1.dp.toPx()))
                 if (on) for (k in 0..1) {
                     val w = if (playing) (t * 3 + k * .5f) % 1f else .5f * k + .25f
                     drawCircle(b.colour.copy(alpha = .9f * (1f - w)), big * (1f + 5f * w), p, style = Stroke(1.5.dp.toPx()))
                 }
+            }
+        }
+        // close in, each one's name beside it
+        if (zoom >= 3f) {
+            // no two names over each other: each placed only where no earlier one is (the tuned and the hovered first)
+            val taken = mutableListOf<androidx.compose.ui.geometry.Rect>()
+            for (b in beacons.sortedByDescending { it.song.id == tuned }) {
+                val q = at(b, zoom, pan)
+                if (q.x < 0f || q.y < 0f || q.x > size.width || q.y > size.height || b === hover) continue
+                val box = androidx.compose.ui.geometry.Rect(q.x + 8 * density, q.y - 7 * density, q.x + (14 + b.song.title.length * 6.2f) * density, q.y + 8 * density)
+                if (taken.any { it.overlaps(box) }) continue
+                taken += box
+                BasicText(b.song.title, style = pixel(11.sp, Ink.mid), maxLines = 1, modifier = Modifier.offset { androidx.compose.ui.unit.IntOffset(box.left.toInt(), box.top.toInt()) })
             }
         }
         // the station under the pointer, over its beacon
