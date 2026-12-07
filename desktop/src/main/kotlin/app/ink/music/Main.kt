@@ -598,7 +598,8 @@ private fun App() {
         val seen = RAIL + (FOLDED - RAIL) * fold.value
         if (railed) Box(Modifier.zIndex(1f).width(laid).fillMaxHeight()
             .wrapContentWidth(Alignment.Start, unbounded = true)) {
-            Box(Modifier.requiredWidth(seen).fillMaxHeight().background(Ink.raised).clipToBounds()) {
+            Box(Modifier.requiredWidth(seen).fillMaxHeight().background(Ink.black).clipToBounds().padding(start = 12.dp, top = TOP + 12.dp, bottom = 12.dp, end = 8.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(Ink.raised)) {
                 if (fold.value < 1f) Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { alpha = 1f - fold.value }) {
                     Rail(place, { place = it; pages.clear() }, { if (pages.lastOrNull() != Page.Find) pages += Page.Find; Finding.asked.value++ },
                         { if (pages.lastOrNull() != Page.Settings) pages += Page.Settings })
@@ -1163,6 +1164,8 @@ fun SongRow(
     val inOrder = rememberUpdatedState(order)
     val handled = remember { longArrayOf(0L) }   // when a ctrl or shift click was last taken
     val color = (if (on || options || picked || selected) Ink.ink else if (dim) Ink.dim else Ink.mid).let { if (over) brighter(it) else it }
+    // the song playing's cover colour, for the wash behind its row
+    val washed = if (now?.song?.id == s.id) rememberCover(now?.song, 300)?.accent else null
     // a table reads across about 1100 dp at most: wider, artist and album drift far from their song (the half-width look, kept)
     Column(Modifier.fillMaxWidth().then(if (table) Modifier.widthIn(max = 1100.dp) else Modifier)) {
         Row(
@@ -1198,18 +1201,18 @@ fun SongRow(
                     }
                 }
                 // the song playing on a raised pill reaching 10 dp past the row's sides, its words kept in their place (the soft look)
-                .drawBehind { if (now?.song?.id == s.id || (table && over)) drawRoundRect(if (now?.song?.id == s.id) Ink.high else Ink.raised, androidx.compose.ui.geometry.Offset(-10.dp.toPx(), 0f),
-                    androidx.compose.ui.geometry.Size(size.width + 20.dp.toPx(), size.height), androidx.compose.ui.geometry.CornerRadius(14.dp.toPx())) }
+                // the song playing: a rounded pill reaching 10 dp past the row's sides, its cover's colour washed into it (2026-12-07:
+                // the grey slab with a sliver of a bar beside it looked unfinished); the mouse over a table row, a step up
+                .drawBehind {
+                    val at = androidx.compose.ui.geometry.Offset(-10.dp.toPx(), 0f)
+                    val to = androidx.compose.ui.geometry.Size(size.width + 20.dp.toPx(), size.height)
+                    val r = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx())
+                    if (now?.song?.id == s.id) { drawRoundRect(Ink.high, at, to, r); drawRoundRect((washed ?: Ink.ink).copy(alpha = .16f), at, to, r) }
+                    else if (table && over) drawRoundRect(Ink.raised, at, to, r)
+                }
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // the song playing, a bar beside it in its cover's colour (2026-11-11, a tester: "it's still very easy to lose
-            // track of which song is currently playing", the progress title alone too quiet in a long list)
-            // (not in the table: its raised row says it, and the bar pushed the playing row's columns 15 dp over)
-            if (now?.song?.id == s.id && !table) {
-                val bar = rememberCover(now?.song, 300)?.accent ?: Ink.ink
-                Box(Modifier.width(3.dp).height(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(bar)); Spacer(Modifier.width(12.dp))
-            }
             // picking: a square before it, filled once it's picked
             if (picking) { Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).then(if (picked) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.mid, androidx.compose.foundation.shape.CircleShape))); Spacer(Modifier.width(14.dp)) }
             // its record's cover beside it, small and square (a list's covers word)

@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /** The places, as the rail says them (the phone's tabs, with explore). */
@@ -116,9 +117,10 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
                 .background(if (lit) Ink.high else if (over) Ink.high.copy(alpha = .5f) else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
                 .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 12.dp, vertical = 8.dp))
     }
-    @Composable fun Head(word: String) = BasicText(word, style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(start = 12.dp, top = 18.dp, bottom = 6.dp))
-    Column(Modifier.width(RAIL).fillMaxHeight().padding(start = 10.dp, end = 6.dp, top = TOP, bottom = 14.dp)) {
-        Row(Modifier.padding(start = 12.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    // a section's name: the headline face, smaller and a step dimmer than its rows, so it reads as theirs and doesn't sink among them
+    @Composable fun Head(word: String) = BasicText(word, style = headline(12.sp, Ink.mid).copy(letterSpacing = .04.em), modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 6.dp))
+    Column(Modifier.fillMaxHeight().width(RAIL - 20.dp).padding(start = 8.dp, end = 6.dp, top = 22.dp, bottom = 16.dp)) {
+        Row(Modifier.padding(start = 12.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText("INK", style = headline(22.sp))
             Spacer(Modifier.weight(1f))
             // fold the sidebar in (⌘⇧\)
@@ -163,7 +165,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
     }
 }
 
-val RAIL = 210.dp
+val RAIL = 232.dp
 /**
  * Rising in as it first shows (the rail's words as it opens), all at once: 40 ms a word one after another till 2026-11-11
  * (a tester: "remove or shorten the animation delay when opening the side panel"; the last word came a third of a second late).

@@ -426,7 +426,7 @@ fun NewToYou(open: (Page) -> Unit) {
                 Column(Modifier.width(150.dp).clickable(remember { MutableInteractionSource() }, indication = null,
                     onClick = felt { open(Page.Artist(n.artist.name, n.artist.id)) })) {
                     val face = rememberFace(n.artist.name, n.artist.face)
-                    if (face != null) Dithered(face, Modifier.fillMaxWidth().aspectRatio(1f), px = 300)
+                    if (face != null) Dithered(face, Modifier.fillMaxWidth().aspectRatio(1f).soft(), px = 300)
                     else Box(Modifier.fillMaxWidth().aspectRatio(1f)) { NameCover(n.artist.name, 150.dp) }
                     Spacer(Modifier.height(8.dp))
                     UnderCover(n.artist.name, "via ${n.via.lowercase()}")

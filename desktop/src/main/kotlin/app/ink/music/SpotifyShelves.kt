@@ -135,7 +135,7 @@ private fun SpotifyTile(item: SpotifyHome.Item, open: (Page) -> Unit) {
     }) {
         Column(Modifier.width(170.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = go))) {
             // a playlist in the print chosen for lists, a record as it is
-            if (item.kind == SpotifyHome.Kind.PLAYLIST && face != null) Covered(face, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
+            if (item.kind == SpotifyHome.Kind.PLAYLIST && face != null) Covered(face, Modifier.fillMaxWidth().aspectRatio(1f).soft(), px = 400)
             else CoverOf(face, item.name, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
             Spacer(Modifier.height(8.dp))
             BasicText(item.name.uppercase(), style = headline(14.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -170,7 +170,7 @@ fun SpotifyListPage(item: SpotifyHome.Item, onClose: () -> Unit) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     if (face != null) {
                         val m = Modifier.size(200.dp)
-                        if (item.kind == SpotifyHome.Kind.PLAYLIST) Covered(face, m, px = 600) else CoverOf(face, item.name, m, px = 600)
+                        if (item.kind == SpotifyHome.Kind.PLAYLIST) Covered(face, m.soft(), px = 600) else CoverOf(face, item.name, m, px = 600)
                         Spacer(Modifier.width(24.dp))
                     }
                     BasicText(item.name.uppercase(), style = headline(56.sp), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
