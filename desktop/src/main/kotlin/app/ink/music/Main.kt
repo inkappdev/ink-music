@@ -432,7 +432,6 @@ private fun androidx.compose.ui.window.FrameWindowScope.Menus() {
     val repeat by Player.repeat.collectAsState()
     val lyrics by Lyrics.on.collectAsState()
     val muted by Player.muted.collectAsState()
-    val tucked by Tuck.on.collectAsState()
     fun cmd(k: Key, shift: Boolean = false, alt: Boolean = false) = androidx.compose.ui.input.key.KeyShortcut(k, meta = Home.mac, ctrl = !Home.mac, shift = shift, alt = alt)
     MenuBar {
         Menu("Play") {
@@ -472,7 +471,6 @@ private fun androidx.compose.ui.window.FrameWindowScope.Menus() {
             Item("Player", shortcut = cmd(Key.Zero), enabled = now != null) { Nav.player() }
             Item("Player, Full Screen", shortcut = cmd(Key.F, shift = true), enabled = now != null) { Nav.player(full = true) }
             Item("Mini Player", shortcut = cmd(Key.M, shift = true)) { Mini.open() }
-            CheckboxItem("Now Playing Beside", !tucked, shortcut = cmd(Key.Backslash)) { Tuck.set(!Tuck.on.value) }
             CheckboxItem("Places Beside", !RailFold.on.collectAsState().value, shortcut = cmd(Key.Backslash, shift = true)) { RailFold.set(!RailFold.on.value) }
             Separator()
             Item("Bigger", shortcut = cmd(Key.Equals)) { Size.bigger() }
@@ -542,7 +540,6 @@ private fun App() {
                         k.key == Key.Comma -> { Nav.open(Page.Settings); true }
                         k.key == Key.LeftBracket -> { Nav.back(); true }
                         k.key == Key.Backslash && k.isShiftPressed -> { RailFold.set(!RailFold.on.value); true }
-                        k.key == Key.Backslash -> { Tuck.set(!Tuck.on.value); true }
                         k.key == Key.Equals || k.key == Key.Plus || k.key == Key.NumPadAdd -> { Size.bigger(); true }
                         k.key == Key.Minus || k.key == Key.NumPadSubtract -> { Size.smaller(); true }
                         k.key == Key.DirectionRight -> { Player.next(); true }
@@ -580,8 +577,7 @@ private fun App() {
         val welcoming by Welcome.showing.collectAsState()
         if (welcoming) { WelcomePage(); return@BoxWithConstraints }
         val frame = frameOf(maxWidth)
-        val tucked = true // the traditional layout: the player is the bar along the foot, never a column
-        // nothing playing: no now column, the page has its room (it came with the first thing played)
+                // nothing playing: no now column, the page has its room (it came with the first thing played)
         val playing by Player.now.collectAsState()
         val trouble by Player.trouble.collectAsState()
         // find takes the now column's room too (its results in two columns), the bar along the foot meanwhile
@@ -667,12 +663,12 @@ private fun App() {
             val remote = remoteNow()
             val pickingNow = Picking.picked.collectAsState().value.isNotEmpty()
             AnimatedVisibility(
-                (frame != Frame.WIDE || tucked || finding || remote != null) && pages.lastOrNull() != Page.Playing && !pickingNow,
+                pages.lastOrNull() != Page.Playing && !pickingNow,
                 enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it / 3 } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
                 exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it / 3 } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
             ) {
                 MiniPlayer(
-                    if (frame == Frame.WIDE && !finding) ({ Tuck.set(false) }) else null,
+                    null,
                     { if (pages.lastOrNull() != Page.Queue) pages += Page.Queue },
                     { if (pages.lastOrNull() != Page.PlayOn) pages += Page.PlayOn },
                     { name -> pages += Page.Artist(name) },
@@ -685,12 +681,6 @@ private fun App() {
                 exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it / 3 } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
             ) { PickBar() }
         }
-        // the now column, tucked away to the right (its arrow, or ⌘\): the bar along the foot instead
-        AnimatedVisibility(
-            frame == Frame.WIDE && !tucked && !finding && pages.lastOrNull() != Page.Playing && (playing != null || trouble != null),
-            enter = expandHorizontally(tween(Motion.ENTER, easing = Motion.expo)) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
-            exit = shrinkHorizontally(tween(Motion.ENTER, easing = Motion.expo)) + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
-        ) { NowColumn({ Tuck.set(true) }) { if (it == Page.Playing) PlayerSide.right = true; pages += it } }
         }
         // the player: out of the now column, opening out from the right and going back there; else rising from the foot
         // and back down (PlayerSide)
