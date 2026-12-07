@@ -1,6 +1,8 @@
 package app.ink.music
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
@@ -39,15 +41,21 @@ fun SidePanelView(open: (Page) -> Unit) {
     // above the bar along the foot, under the window's top; a solid card, as the bar is
     Column(Modifier.padding(top = TOP + 12.dp, bottom = 116.dp, end = 12.dp).width(360.dp).fillMaxHeight()
         .clip(RoundedCornerShape(28.dp)).background(Ink.high).padding(top = 12.dp)) {
-        // what's playing, a raised card on top: its cover, name and artist, the panel's close at the right
+        // what's playing as a sleeve (the radio sleeves' language): the cover's middle band across the top, a solid banner over its
+        // foot with the name big and the artist under it, the panel's close at the banner's end
         now?.song?.let { song ->
-            Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Ink.raised).padding(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                CoverOf(song, song.album.ifEmpty { song.title }, Modifier.size(56.dp).soft(), px = 160)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    BasicText(song.title, style = headline(16.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    BasicText(song.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+            Box(Modifier.padding(horizontal = 12.dp).fillMaxWidth().height(176.dp).clip(RoundedCornerShape(22.dp)).background(Ink.black)) {
+                Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    CoverOf(song, song.album.ifEmpty { song.title }, Modifier.requiredSize(336.dp), px = 640)
                 }
-                Chevron('r', Ink.mid, Modifier.padding(start = 6.dp), size = 20.dp) { SidePanel.which.value = null }
+                Row(Modifier.align(androidx.compose.ui.Alignment.BottomStart).fillMaxWidth().background(Ink.black).padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        BasicText(song.title, style = headline(20.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        BasicText(song.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                    }
+                    Chevron('r', Ink.mid, Modifier.padding(start = 8.dp), size = 20.dp) { SidePanel.which.value = null }
+                }
             }
         }
         androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
