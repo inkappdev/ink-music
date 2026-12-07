@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -99,35 +101,75 @@ object StationSleeve {
 fun StationCover(station: Song, modifier: Modifier = Modifier, moving: Boolean = false) {
     // a white frame round it, the rings filling it all, the name big on a black tab at its lower left, over the rings
     // where they begin (2026-10-28, the name "spilling into" it)
-    BoxWithConstraints(modifier.soft().background(Ink.black).border(1.dp, Ink.ink, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))) {
+    BoxWithConstraints(modifier.soft().background(Ink.black).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))) {
         val side = maxWidth
         val density = LocalDensity.current.density
         val px = (side.value - 2) * density
-        // whole pixels a dot (Dots): 3 dp, fewer and larger on a small sleeve so it has 56 at least
-        val cell = Dither.cell(density).let { c -> if (px / c < 56) (px / 56).toInt().coerceAtLeast(1) else c }
-        val n = kotlin.math.ceil(px / cell).toInt().coerceIn(24, 400)
-        val frames by produceState<List<ImageBitmap>?>(null, station.id, n, moving) {
-            value = withContext(Dispatchers.Default) {
-                (0 until if (moving) StationSleeve.FRAMES else 1).map { StationSleeve.rings(station.id, n, .96f, it) }
+        // DOT MATRIX (the phone's, 2026-12-04): the station as one lit dot in a halftone field, its neighbors answering and a
+        // ripple going out while it plays; otherwise the rings
+        if (Hand.dots) DotMap(station, moving) else {
+            // whole pixels a dot (Dots): 3 dp, fewer and larger on a small sleeve so it has 56 at least
+            val cell = Dither.cell(density).let { c -> if (px / c < 56) (px / 56).toInt().coerceAtLeast(1) else c }
+            val n = kotlin.math.ceil(px / cell).toInt().coerceIn(24, 400)
+            val frames by produceState<List<ImageBitmap>?>(null, station.id, n, moving) {
+                value = withContext(Dispatchers.Default) {
+                    (0 until if (moving) StationSleeve.FRAMES else 1).map { StationSleeve.rings(station.id, n, .96f, it) }
+                }
+            }
+            var frame by remember { mutableIntStateOf(0) }
+            LaunchedEffect(moving, frames) {
+                val count = frames?.size ?: return@LaunchedEffect
+                while (moving && count > 1) { delay(220); frame = (frame + 1) % count }
+            }
+            frames?.let { f ->
+                Dots(f[frame % f.size], cell, Modifier.fillMaxSize().padding(1.dp))
             }
         }
-        var frame by remember { mutableIntStateOf(0) }
-        LaunchedEffect(moving, frames) {
-            val count = frames?.size ?: return@LaunchedEffect
-            while (moving && count > 1) { delay(220); frame = (frame + 1) % count }
-        }
-        frames?.let { f ->
-            Dots(f[frame % f.size], cell, Modifier.fillMaxSize().padding(1.dp))
-        }
-        Box(Modifier.fillMaxSize().padding(start = 1.dp, bottom = side / 12), contentAlignment = Alignment.BottomStart) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
             // as big as the sleeve allows, but its longest word whole on a line (CASHMERE broke as CASHME / RE)
             val longest = station.title.split(' ').maxOfOrNull { it.length } ?: 1
             val size = minOf(side.value / 5.6f, side.value * .84f / (longest * .74f))
             BasicText(
-                station.title.uppercase(), style = headline(size.sp).copy(lineHeight = (size * 1.02f).sp),
+                station.title.head(), style = headline(size.sp, androidx.compose.ui.graphics.Color(0xFFF1F0EC)).copy(lineHeight = (size * 1.02f).sp),
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.background(Ink.black).padding(start = side / 14, end = side / 20, top = side / 40),
+                // one solid banner across the foot (2026-12-04), not a cutout
+                modifier = Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color.Black).padding(start = maxOf(side / 14, 9.dp), end = side / 20, top = maxOf(side / 30, 3.dp), bottom = maxOf(side / 30, 6.dp)),
             )
+        }
+    }
+}
+
+/**
+ * The sleeve in DOT MATRIX: every station one dot in a field of 18 by 18, this one's place from its id, lit in its
+ * own colour with its neighbors warming toward it; playing, they pulse outward and a ripple goes out from it (2026-12-04).
+ */
+@Composable
+private fun DotMap(station: Song, moving: Boolean) {
+    val colour = androidx.compose.ui.graphics.Color(StationSleeve.colorOf(station.id))
+    val paper = androidx.compose.ui.graphics.Color(0xFFF1F0EC)
+    val at = Math.floorMod(station.id.hashCode(), 324)
+    // kept above the name tab (the lower third), and off the edge
+    val hx = 2 + at % 14; val hy = 2 + (at / 14) % 9
+    val t = if (moving) androidx.compose.animation.core.rememberInfiniteTransition(label = "map").let { it.animateFloat(0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "t") }.value else 0f
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(1.dp)) {
+        val step = size.width / 18f
+        for (j in 0 until 18) for (i in 0 until 18) {
+            if (i == hx && j == hy) continue
+            val d = kotlin.math.hypot((i - hx).toFloat(), (j - hy).toFloat())
+            val near = (1f - d / 5f).coerceAtLeast(0f)
+            val alpha = if (moving && d < 6f) {
+                val p = .5f + .5f * kotlin.math.sin(2 * Math.PI.toFloat() * (t - d * .075f))
+                (.25f + near * .3f) + (.9f - .25f - near * .3f) * p
+            } else .22f + near * .5f
+            drawCircle((if (near > 0f) colour else paper).copy(alpha = alpha), step * (.1f + .13f * near),
+                androidx.compose.ui.geometry.Offset((i + .5f) * step, (j + .5f) * step))
+        }
+        val c = androidx.compose.ui.geometry.Offset((hx + .5f) * step, (hy + .5f) * step)
+        drawCircle(colour, step * .4f, c)
+        if (moving) for (k in 0..1) {
+            val u = (t + k * .5f) % 1f
+            drawCircle(colour.copy(alpha = .9f * (1f - u)), step * (.4f + 5.2f * u), c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
         }
     }
 }

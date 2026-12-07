@@ -182,7 +182,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
     }
 }
 
-val RAIL = 232.dp
+val RAIL = 256.dp
 /**
  * Rising in as it first shows (the rail's words as it opens), all at once: 40 ms a word one after another till 2026-11-11
  * (a tester: "remove or shorten the animation delay when opening the side panel"; the last word came a third of a second late).
