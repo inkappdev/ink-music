@@ -64,6 +64,23 @@ object Picks {
     }
     private var reading: kotlinx.coroutines.Job? = null
 
+    /**
+     * YouTube Music's own editors' lists for indie and alternative (its moods and genres page, as the phone's EditorsPicks has
+     * them): the first list of each of the genre's first three shelves, 20 songs each, taken in turn, shown as "youtube music".
+     */
+    private fun tubeEditors(): List<Curation.Pick> {
+        val now = System.currentTimeMillis()
+        val tube = InnerTube()
+        val indie = tube.moods().firstOrNull { it.genre && it.title.contains("indie", ignoreCase = true) } ?: return emptyList()
+        val lists = tube.mood(indie.params).take(3).mapNotNull { it.items.firstOrNull { i -> i.kind == InnerTube.Kind.PLAYLIST } }
+        val each = lists.map { runCatching { tube.tracks(it.id, 20) }.getOrDefault(emptyList()) }
+        // a video's title as a song's: "(Official Video)", "[Visualizer]" and their like off its end
+        val video = Regex("""\s*[(\[][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|music video|mv)\b[^)\]]*[)\]]\s*$""", RegexOption.IGNORE_CASE)
+        return (0 until (each.maxOfOrNull { it.size } ?: 0)).flatMap { i -> each.mapNotNull { it.getOrNull(i) } }.distinctBy { it.videoId }
+            .map { Curation.Pick(false, it.title.replace(video, "").replace(video, "").trim(), it.artists.joinToString(", "), "youtube music", "", "", now, it.art) }
+            .also { Log.d("picks: youtube music's ${indie.title}: ${it.size} songs") }
+    }
+
     private suspend fun read() = coroutineScope {
         // the critics' feeds, and BIRP!'s monthly playlist (Birp): the newest first
         val all = (Curation.picks() + runCatching {
@@ -72,7 +89,7 @@ object Picks {
         }.getOrDefault(emptyList()) + runCatching {
             // triple j's New Music Hitlist, alexrainbirdMusic's New Indie Music (TubeCurators)
             TubeCurators.picks(System.currentTimeMillis(), java.time.LocalDate.now().year)
-        }.getOrDefault(emptyList()) + runCatching {
+        }.getOrDefault(emptyList()) + runCatching { tubeEditors() }.getOrDefault(emptyList()) + runCatching {
             // Spotify's editorial lists, The Line of Best Fit's and DIY's (SpotifyLists: song data from their embed pages)
             SpotifyLists.picks(System.currentTimeMillis()) { Log.d("picks: $it") }
         }.getOrDefault(emptyList())).sortedByDescending { it.at }
