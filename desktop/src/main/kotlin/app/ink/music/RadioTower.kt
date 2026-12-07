@@ -74,15 +74,8 @@ fun RadioHead() {
     val moving = station != null && now?.playing == true
     val ours = remember { Stations.curated() }
     BoxWithConstraints(Modifier.fillMaxWidth().height(340.dp)) {
-        // the world in dots, every station a beacon blinking in its own colour (2026-12-07); three clicks on it: a station by chance
-        var taps by remember { mutableIntStateOf(0) }
-        var lastTap by remember { mutableLongStateOf(0L) }
-        RadioWorld(ours, station?.id, moving, Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null) {
-            val t = System.currentTimeMillis()
-            taps = if (t - lastTap < 500) taps + 1 else 1
-            lastTap = t
-            if (taps >= 3) { taps = 0; ours.filter { it.song.id != station?.id }.randomOrNull()?.let { Player.play(listOf(it.song)) } }
-        })
+        // the world in dots, every station a beacon blinking in its own colour (2026-12-07); zoom with the wheel, a click plays one
+        RadioWorld(ours, station?.id, moving, Modifier.fillMaxSize(), onPlay = { Player.play(listOf(it)) })
         // the words, on black, at the right
         // on a black tab, as a sleeve's name is: the rings run behind it, and type over the dots doesn't read
         Column(Modifier.fillMaxWidth(.5f).align(Alignment.BottomEnd).padding(bottom = 18.dp).background(Ink.black).padding(start = 18.dp, top = 12.dp, bottom = 10.dp)) {
