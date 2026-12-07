@@ -39,13 +39,15 @@ fun rememberMixing(mix: Crossfade.Mixing?): Float? {
  * lit as it passes and fading, the two songs' beats one and the same.
  */
 @Composable
-fun MixBar(mix: Crossfade.Mixing, k: Float, old: Color, new: Color, line: Dp, modifier: Modifier = Modifier) {
+fun MixBar(mix: Crossfade.Mixing, k: Float, old: Color, new: Color, line: Dp, modifier: Modifier = Modifier, dot: Dp = 3.dp) {
     Canvas(modifier.fillMaxWidth().height(line + 8.dp)) {
         val y = size.height - line.toPx()
         val w = size.width
         val x = w * k
-        drawRect(new, Offset(0f, y), Size(x, line.toPx()))
-        drawRect(old, Offset(x, y), Size(w - x, line.toPx()))
+        // in round dots, as every music line is (2026-12-07): the new song's behind the knob, the old one's ahead
+        val r = maxOf(line, dot).toPx() / 2; val step = r * 3.6f
+        var dx = r
+        while (dx <= w - r) { drawCircle(if (dx <= x) new else old, r, Offset(dx, y + line.toPx() / 2)); dx += step }
         // the beats (automix): a tick at each, lit as the knob passes it and fading after
         if (mix.beatPeriod > 0) {
             val nowMs = k * mix.length
@@ -60,7 +62,7 @@ fun MixBar(mix: Crossfade.Mixing, k: Float, old: Color, new: Color, line: Dp, mo
         }
         // the knob: a small block on the line
         val kw = 6.dp.toPx(); val kh = 6.dp.toPx() + line.toPx()
-        drawRect(Ink.ink, Offset((x - kw / 2).coerceIn(0f, w - kw), y + line.toPx() / 2 - kh / 2), Size(kw, kh))
+        drawRoundRect(Ink.ink, Offset((x - kw / 2).coerceIn(0f, w - kw), y + line.toPx() / 2 - kh / 2), Size(kw, kh), androidx.compose.ui.geometry.CornerRadius(kw / 2))
     }
 }
 
@@ -69,16 +71,21 @@ fun MixBar(mix: Crossfade.Mixing, k: Float, old: Color, new: Color, line: Dp, mo
  * what'll be heard under the next song, dotted.
  */
 @Composable
-fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: Modifier = Modifier) {
+fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: Modifier = Modifier, dot: Dp = 3.dp) {
     Canvas(modifier.fillMaxWidth().height(line + 8.dp)) {
         val y = size.height - line.toPx()
         val w = size.width
         val cut = w * cutFrac
-        drawRect(Ink.line, Offset(0f, y), Size(cut, line.toPx()))
-        drawRect(accent, Offset(0f, y), Size(w * frac.coerceAtMost(cutFrac), line.toPx()))
-        // past the mix point: dotted
-        val dot = 2.dp.toPx(); var dx = cut + dot * 2
-        while (dx < w) { drawRect(Ink.dim, Offset(dx, y), Size(dot, line.toPx())); dx += dot * 3 }
+        // round dots all the way (2026-12-07): played in the accent, the rest of the song to its mix point lit a little, and
+        // past it, what'll be heard under the next song, smaller and dimmer
+        val r = maxOf(line, dot).toPx() / 2; val step = r * 3.6f
+        var dx = r
+        while (dx <= w - r) {
+            val c = Offset(dx, y + line.toPx() / 2)
+            if (dx > cut) drawCircle(Ink.ink.copy(alpha = .14f), r * .6f, c)
+            else drawCircle(if (dx <= w * frac) accent else Ink.ink.copy(alpha = .24f), r, c)
+            dx += step
+        }
         // the mix point
         drawRect(lerp(Ink.mid, Ink.ink, .5f), Offset(cut - 1.dp.toPx() / 2, y - 5.dp.toPx()), Size(1.dp.toPx(), 5.dp.toPx() + line.toPx()))
     }

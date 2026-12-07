@@ -85,7 +85,7 @@ fun MixBar(mix: Mix, k: Float, old: Color, new: Color, line: Dp, modifier: Modif
         val w = size.width
         val x = w * k
         // DOT MATRIX: the same round dots as the plain line, the new song's behind the knob, the old one's ahead of it
-        val dots = Hand.dots
+        val dots = true   // every music line is dotted whatever the hand (2026-12-07)
         val d = maxOf(line.toPx(), 3.dp.toPx())
         if (dots) {
             val r = d / 2; val step = d * 1.8f
@@ -129,7 +129,7 @@ fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: 
         val w = size.width
         val cut = w * cutFrac
         // DOT MATRIX: round dots as the plain line has them (DotLine), the ones past the mix point dimmer
-        if (Hand.dots) {
+        if (true) {   // every music line is dotted whatever the hand (2026-12-07)
             val d = maxOf(line.toPx(), 3.dp.toPx()); val r = d / 2; val step = d * 1.8f
             for (i in 0..(w / step).toInt().coerceAtLeast(1)) {
                 val x = (i * step + r).coerceAtMost(w - r)

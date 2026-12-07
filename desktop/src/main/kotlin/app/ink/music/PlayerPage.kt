@@ -560,9 +560,9 @@ fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: 
         // automix: the song's beat over the line (BeatCounter), not while the mouse is on it or in a blend; `beat` off
         // where it has a place of its own (the mini player's, beside its controls)
         if (beat && live && h == null && k == null) BeatCounter(n.song.id, n.playing, Modifier.align(Alignment.TopCenter))
-        if (k != null && mix != null) MixBar(mix, k, old, accent, thick, Modifier.align(Alignment.BottomStart))
+        if (k != null && mix != null) MixBar(mix, k, old, accent, thick, Modifier.align(Alignment.BottomStart), dot)
         else if (dots) DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart), dot)
-        else if (cut != null) MixPointBar(frac, cut.toFloat() / n.duration, accent, thick, Modifier.align(Alignment.BottomStart))
+        else if (cut != null) MixPointBar(frac, cut.toFloat() / n.duration, accent, thick, Modifier.align(Alignment.BottomStart), dot)
         // every music progress line is the dotted one (2026-12-07), whatever the hand
         else DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart), dot)
         // where it's playing, a square of the accent on the line while the mouse is on it (2026-11-10, Reddit: the line
