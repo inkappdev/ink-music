@@ -1633,10 +1633,10 @@ fun Close(onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
         // the traditional layout: a round back button at the page's top left, always (the trail's last page goes to its place)
         Box(Modifier.size(34.dp).border(1.dp, Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-            Pixel(BACK_ARROW, "back", Ink.mid) { if (under) Nav.back() else onClose() }
+            Chevron('l', Ink.mid, size = 22.dp) { if (under) Nav.back() else onClose() }
         }
         Spacer(Modifier.weight(1f))
-        CloseArrow(onClick = onClose)
+        Chevron('d', Ink.mid, size = 24.dp, onClick = onClose)
     }
 }
 

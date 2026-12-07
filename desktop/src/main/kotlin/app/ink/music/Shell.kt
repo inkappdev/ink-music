@@ -111,7 +111,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
     @Composable fun Row1(word: String, lit: Boolean, onClick: () -> Unit) {
         val src = remember { MutableInteractionSource() }
         val over by src.collectIsHoveredAsState()
-        BasicText(word, maxLines = 1, overflow = TextOverflow.Ellipsis, style = pixel(14.sp, if (lit || over) Ink.ink else Ink.mid),
+        BasicText(word, maxLines = 1, overflow = TextOverflow.Ellipsis, style = headline(15.sp, if (lit || over) Ink.ink else Ink.mid),
             modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                 .background(if (lit) Ink.high else if (over) Ink.raised else Ink.black).hoverable(src)
                 .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 12.dp, vertical = 8.dp))
@@ -122,7 +122,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
             BasicText("INK", style = headline(22.sp))
             Spacer(Modifier.weight(1f))
             // fold the sidebar in (⌘⇧\)
-            Pixel(FOLD_LEFT, "fold the places away", Ink.dim, Modifier.padding(end = 8.dp), cell = 2.dp) { RailFold.set(true) }
+            Chevron('l', Ink.dim, Modifier.padding(end = 4.dp), size = 20.dp) { RailFold.set(true) }
         }
         Row1("search", false, onFind)
         shown.filter { it in setOf("listen", "ink") }.forEach { Row1(it, it == place, { onPlace(it) }) }
@@ -223,7 +223,7 @@ fun FoldedRail(onInk: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Word("INK", headline(22.sp), Modifier.padding(vertical = 2.dp), touch = 6.dp, onClick = onInk)
             Spacer(Modifier.width(10.dp))
-            Pixel(FOLD_RIGHT, "the places beside", Ink.dim, cell = 2.dp) { RailFold.set(false) }
+            Chevron('r', Ink.dim, size = 20.dp) { RailFold.set(false) }
         }
     }
 }

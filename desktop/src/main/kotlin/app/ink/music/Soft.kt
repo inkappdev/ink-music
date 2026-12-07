@@ -13,6 +13,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -102,3 +103,24 @@ fun Modifier.card(round: Dp = 22.dp, surface: androidx.compose.ui.graphics.Color
 @Composable
 fun Card(modifier: Modifier = Modifier, round: Dp = 22.dp, pad: Dp = 22.dp, content: @Composable ColumnScope.() -> Unit) =
     Column(modifier.card(round).padding(pad), content = content)
+
+/** A smooth chevron (a stroke with round ends) pointing left, right or down: the arrows of the soft look, in place of the pixel ones. */
+@Composable
+fun Chevron(dir: Char, colour: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, size: Dp = 16.dp, onClick: (() -> Unit)? = null) {
+    val src = remember { MutableInteractionSource() }
+    val over by src.collectIsHoveredAsState()
+    val c by animateColorAsState(if (over && onClick != null) Ink.ink else colour, tween(Motion.FADE), label = "chevron")
+    androidx.compose.foundation.Canvas(
+        modifier.size(size).then(if (onClick != null) Modifier.pressScale(src).hoverable(src).clickable(src, indication = null, onClick = felt(then = onClick)) else Modifier),
+    ) {
+        val w = this.size.width; val h = this.size.height
+        val p = androidx.compose.ui.graphics.Path().apply {
+            when (dir) {
+                'l' -> { moveTo(w * .62f, h * .2f); lineTo(w * .32f, h * .5f); lineTo(w * .62f, h * .8f) }
+                'r' -> { moveTo(w * .38f, h * .2f); lineTo(w * .68f, h * .5f); lineTo(w * .38f, h * .8f) }
+                else -> { moveTo(w * .2f, h * .38f); lineTo(w * .5f, h * .68f); lineTo(w * .8f, h * .38f) }
+            }
+        }
+        drawPath(p, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.8.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
