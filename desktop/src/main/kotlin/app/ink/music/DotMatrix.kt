@@ -97,7 +97,7 @@ fun DotLine(frac: Float, accent: androidx.compose.ui.graphics.Color, thick: andr
         val n = (size.width / step).toInt().coerceAtLeast(1)
         for (i in 0..n) {
             val x = (i * step + r).coerceAtMost(size.width - r)
-            drawCircle(if (x / size.width <= frac) accent else Ink.line, r, androidx.compose.ui.geometry.Offset(x, size.height / 2))
+            drawCircle(if (x / size.width <= frac) accent else Ink.ink.copy(alpha = .24f), r, androidx.compose.ui.geometry.Offset(x, size.height / 2))
         }
     }
 }
