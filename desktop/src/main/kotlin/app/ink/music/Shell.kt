@@ -109,32 +109,23 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
     val tube by TubeAccount.playlists.collectAsState()
     val hiddenTube by HiddenLists.ids.collectAsState()
     val shown = Places.shown()
-    // a row: a place in the headline face (bold), a playlist (`light`) in the small face, regular, so the many don't shout
-    // with the few; `indent`, how far under its group
-    @Composable fun Row1(word: String, lit: Boolean, indent: Dp = 0.dp, light: Boolean = false, onClick: () -> Unit) {
+    // a row, one voice for all (the small face, 15 sp): ink when lit or under the mouse, 70% otherwise; a playlist's row has its
+    // cover at the left, 30 dp rounded (`thumb`: the first song's or the list's own art; a letter when it has none)
+    @Composable fun Row1(word: String, lit: Boolean, thumb: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
         val src = remember { MutableInteractionSource() }
         val over by src.collectIsHoveredAsState()
-        val c = if (lit || over) Ink.ink else Ink.mid
-        BasicText(word, maxLines = 1, overflow = TextOverflow.Ellipsis, style = if (light) pixel(14.sp, c) else headline(15.sp, c),
-            modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                .background(if (lit) Ink.high else if (over) Ink.high.copy(alpha = .5f) else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
-                .clickable(src, indication = null, onClick = felt(then = onClick)).padding(start = 12.dp + indent, end = 12.dp, top = if (light) 7.dp else 8.dp, bottom = if (light) 7.dp else 8.dp))
-    }
-    // a section's name (a click folds what's under it, a chevron saying which): regular in the small face at 70%, so it reads
-    // as a label against the bold rows and not another of them (35% sank, bold at 70% matched them)
-    val closed by RailOpen.closed.collectAsState()
-    @Composable fun Head(word: String, key: String, count: Int? = null, sub: Boolean = false) {
-        val src = remember { MutableInteractionSource() }
-        val over by src.collectIsHoveredAsState()
-        val shut = key in closed
-        Row(Modifier.fillMaxWidth().padding(top = if (sub) 8.dp else 18.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).hoverable(src)
-            .clickable(src, indication = null, onClick = felt { RailOpen.toggle(key) }).padding(start = if (sub) 20.dp else 12.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
+        Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(if (lit) Ink.high else if (over) Ink.high.copy(alpha = .5f) else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
+            .clickable(src, indication = null, onClick = felt(then = onClick)).padding(start = if (thumb != null) 6.dp else 12.dp, end = 12.dp, top = if (thumb != null) 4.dp else 8.dp, bottom = if (thumb != null) 4.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Chevron(if (shut) 'r' else 'd', if (over) Ink.ink else Ink.mid, size = 14.dp)
-            BasicText(word, style = pixel(12.sp, if (over) Ink.ink else Ink.mid), modifier = Modifier.padding(start = 4.dp))
-            if (count != null) BasicText(count.toString(), style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(start = 6.dp))
+            if (thumb != null) Box(Modifier.padding(end = 10.dp).size(30.dp).soft().background(Ink.raised)) { thumb() }
+            BasicText(word, maxLines = 1, overflow = TextOverflow.Ellipsis, style = pixel(15.sp, if (lit || over) Ink.ink else Ink.mid), modifier = Modifier.weight(1f))
         }
     }
+    // a section's name: a small label, nothing to fold
+    @Composable fun Head(word: String) = BasicText(word, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 6.dp))
+    val letter: @Composable (String) -> (@Composable () -> Unit) = { n -> { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BasicText(n.take(1).uppercase(), style = headline(13.sp, Ink.mid)) } } }
+    val cover: @Composable (Song?, String) -> (@Composable () -> Unit) = { song, n -> { if (song != null) CoverOf(song, n, Modifier.fillMaxSize(), px = 120) else letter(n)() } }
     Column(Modifier.fillMaxHeight().width(RAIL - 20.dp).padding(start = 8.dp, end = 6.dp, top = 22.dp, bottom = 16.dp)) {
         Row(Modifier.padding(start = 12.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText("INK", style = headline(22.sp))
@@ -144,29 +135,26 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
         }
         Row1("Search", false, onClick = onFind)
         shown.filter { it in setOf("listen", "ink") }.forEach { Row1(it, it == place, onClick = { onPlace(it) }) }
-        Head("Library", "library")
-        if ("library" !in closed) shown.filter { it !in setOf("listen", "ink", "lists") }.forEach { Row1(it, it == place, onClick = { onPlace(it) }) }
+        Head("Library")
+        shown.filter { it !in setOf("listen", "ink", "lists") }.forEach { Row1(it, it == place, onClick = { onPlace(it) }) }
         if ("lists" in shown) {
-            Head("Playlists", "playlists", count = 2 + here.size + tube.size + lists.size)
+            Head("Playlists")
+            // the sources as chips (kept in the session): one flat list narrowed, not a tree
+            val visibleTube = tube.filter { TubeAccount.listId(it) !in hiddenTube }
+            val sources = listOfNotNull("all", "here".takeIf { here.isNotEmpty() }, "youtube".takeIf { visibleTube.isNotEmpty() }, "server".takeIf { lists.isNotEmpty() })
+            val pick by RailSource.now.collectAsState()
+            val which = pick.takeIf { it in sources } ?: "all"
+            if (sources.size > 2) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                sources.forEach { Chip(it, it == which, act = true) { RailSource.now.value = it } }
+            }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                if ("playlists" !in closed) {
-                    Row1("All playlists", place == "lists" && at == null, light = true) { onPlace("lists") }
-                    Row1("Loved songs", at == Page.List(LOVED, "Loved songs"), light = true) { Nav.open(Page.List(LOVED, "Loved songs")) }
-                    // the rest nested under their own source, each folding by itself
-                    val visibleTube = tube.filter { TubeAccount.listId(it) !in hiddenTube }
-                    if (here.isNotEmpty()) {
-                        Head("Made here", "here", here.size, sub = true)
-                        if ("here" !in closed) here.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id, 12.dp, true) { Nav.open(Page.List(l.id, l.name)) } }
-                    }
-                    if (visibleTube.isNotEmpty()) {
-                        Head("YouTube Music", "tube", visibleTube.size, sub = true)
-                        if ("tube" !in closed) visibleTube.forEach { t -> Row1(t.title, (at as? Page.Tube)?.album?.url == t.url, 12.dp, true) { Nav.open(Page.Tube(t)) } }
-                    }
-                    if (lists.isNotEmpty()) {
-                        Head("Server", "server", lists.size, sub = true)
-                        if ("server" !in closed) lists.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id, 12.dp, true) { Nav.open(Page.List(l.id, l.name)) } }
-                    }
+                if (which == "all") {
+                    Row1("All playlists", place == "lists" && at == null) { onPlace("lists") }
+                    Row1("Loved songs", at == Page.List(LOVED, "Loved songs"), thumb = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Sprite(HEART, RED, 2.dp) } }) { Nav.open(Page.List(LOVED, "Loved songs")) }
                 }
+                if (which == "all" || which == "here") here.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id, thumb = cover(l.songs.firstOrNull(), l.name)) { Nav.open(Page.List(l.id, l.name)) } }
+                if (which == "all" || which == "youtube") visibleTube.forEach { t -> Row1(t.title, (at as? Page.Tube)?.album?.url == t.url, thumb = cover(if (t.art == null) null else face(t), t.title)) { Nav.open(Page.Tube(t)) } }
+                if (which == "all" || which == "server") lists.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id, thumb = cover(l.art?.let { Song("npl" + l.id, "", l.name, "", l.name, "npl" + l.id, "", 0, 1, 0, 0, art = it) }, l.name)) { Nav.open(Page.List(l.id, l.name)) } }
             }
         } else Spacer(Modifier.weight(1f))
         Spacer(Modifier.height(10.dp))
@@ -280,12 +268,5 @@ val READ = 640.dp
 val NOW_LEAST = 300.dp
 val NOW_MOST = 620.dp
 
-/** The sidebar's folded groups (library, playlists, and each source under them), kept in rail-closed, a name a line. */
-object RailOpen {
-    private val file = java.io.File(Home.dir, "rail-closed")
-    val closed = kotlinx.coroutines.flow.MutableStateFlow(runCatching { file.readLines().map { it.trim() }.filter { it.isNotEmpty() }.toSet() }.getOrDefault(emptySet()))
-    fun toggle(key: String) {
-        closed.value = if (key in closed.value) closed.value - key else closed.value + key
-        runCatching { file.writeText(closed.value.joinToString("\n")) }
-    }
-}
+/** The sidebar's playlists narrowed to a source: all, here, youtube or server. */
+object RailSource { val now = kotlinx.coroutines.flow.MutableStateFlow("all") }
