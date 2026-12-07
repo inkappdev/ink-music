@@ -57,8 +57,8 @@ private val LIVE = Color(0xFFD71921)
  * Its two hands (the phone's): in DOT MATRIX, Nothing's (Doto, Space Grotesk, Space Mono in capitals, round dots, a pill,
  * a red live); else ink's own (Archivo Black, Silkscreen, square pixels, a big word).
  */
-private fun label(color: Color = Ink.mid) = if (Hand.dots) TextStyle(fontFamily = DotMatrix.Mono, fontSize = 12.sp, letterSpacing = .08.em, color = color) else pixel(12.sp, color)
-private fun said(word: String) = if (Hand.dots) word.uppercase() else word
+private fun label(color: Color = Ink.mid) = pixel(13.sp, color)   // the soft look: small words in the small face, sentence case (the Space Mono capitals were Nothing's)
+private fun said(word: String) = word
 private fun grotesk(size: TextUnit, color: Color = Ink.ink) =
     if (Hand.dots) TextStyle(fontFamily = DotMatrix.Grotesk, fontSize = size, color = color, letterSpacing = (-.01).em)
     else if (size.value >= 20f) headline(size, color) else pixel(12.sp, color)
@@ -110,13 +110,14 @@ fun FrequencyCard() {
     // a wide window (2026-11-29, Bronson: blank to its right): the dial at its width, what's coming up beside it
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     val two = maxWidth >= 1080.dp
-    Row {
+    // the soft look: the dial a raised card (2026-12-07)
+    Row(Modifier.card(26.dp).padding(26.dp)) {
     Column(if (two) Modifier.width(620.dp) else Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             BasicText(said("frequency"), style = label())
             if (playing && Hand.dots) Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(6.dp).background(LIVE, CircleShape))
-                BasicText("LIVE", style = label(), modifier = Modifier.padding(start = 6.dp))
+                BasicText("live", style = label(), modifier = Modifier.padding(start = 6.dp))
             } else BasicText(said(when { playing -> "playing"; starting -> "finding"; on -> "paused"; else -> "your music, never ends" }),
                 style = label(if (playing) Ink.ink else Ink.dim))
         }
@@ -178,20 +179,7 @@ fun FrequencyCard() {
             }
         }
         // play: in ink's own hand a big word, as ink's buttons are; Nothing's pill in DOT MATRIX, the one round button here
-        if (Hand.dots) Row(Modifier.padding(top = 24.dp).border(1.dp, if (starting) Ink.dim else Ink.ink, RoundedCornerShape(50))
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt {
-                if (starting) return@felt
-                if (!on) YourFrequency.start() else Player.toggle()
-            }).padding(horizontal = 26.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(10.dp, 12.dp)) {
-                if (playing) { drawRect(Ink.ink, size = androidx.compose.ui.geometry.Size(size.width * .35f, size.height)); drawRect(Ink.ink, Offset(size.width * .65f, 0f), androidx.compose.ui.geometry.Size(size.width * .35f, size.height)) }
-                else drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, size.height / 2); lineTo(0f, size.height); close() }, if (starting) Ink.dim else Ink.ink)
-            }
-            Spacer(Modifier.width(10.dp))
-            BasicText(when { starting -> "FINDING"; playing -> "PAUSE"; else -> "PLAY" }, style = label(if (starting) Ink.dim else Ink.ink).copy(fontSize = 13.sp, letterSpacing = .1.em))
-        }
-        else Word(when { starting -> "FINDING"; playing -> "PAUSE"; else -> "PLAY" }, headline(40.sp, if (starting) Ink.dim else Ink.ink),
-            Modifier.padding(top = 20.dp), touch = 8.dp) {
+        Pill(when { starting -> "Finding"; playing -> "Pause"; else -> "Play" }, Modifier.padding(top = 22.dp), filled = true, off = starting) {
             if (!starting) { if (!on) YourFrequency.start() else Player.toggle() }
         }
     }

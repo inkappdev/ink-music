@@ -184,13 +184,13 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
             // on this page already (2026-11-10, Bronson)
             Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                Pixel(SPEAKER, if (on != null) "playing on ${on!!.name}" else "play on", if (on != null || speakersDown) Ink.ink else Ink.mid) { speakersDown = !speakersDown }
+                Glyph("cast", if (on != null) "playing on ${on!!.name}" else "play on", if (on != null || speakersDown) Ink.ink else Ink.mid, size = 20.dp) { speakersDown = !speakersDown }
                 // the mini player from here too: out of the whole screen first, then the window away to the dock
-                Pixel(SHRINK, "mini player", Ink.mid) { Win.full(false); Mini.open() }
-                Pixel(if (Win.full) UNFULL else FULL, if (Win.full) "leave full screen" else "full screen", Ink.mid) { Win.full(!Win.full) }
+                Glyph("mini", "mini player", Ink.mid, size = 20.dp) { Win.full(false); Mini.open() }
+                Glyph(if (Win.full) "unfull" else "full", if (Win.full) "leave full screen" else "full screen", Ink.mid, size = 20.dp) { Win.full(!Win.full) }
                 Spacer(Modifier.width(14.dp))
                 // opened out of the now column, it goes back right into it (→); else back down (↓)
-                if (PlayerSide.right) Pixel(BACK_RIGHT, "back into the column", Ink.ink, onClick = onClose)
+                if (PlayerSide.right) Chevron('r', Ink.ink, size = 24.dp, onClick = onClose)
                 else CloseArrow(onClick = onClose)
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(start = SIDE, end = SIDE, top = 8.dp, bottom = if (tall) 110.dp else 190.dp)) {
@@ -834,10 +834,10 @@ fun RemotePlayerPage(o: Continue.Offer, open: (Page) -> Unit, onClose: () -> Uni
             Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP), verticalAlignment = Alignment.CenterVertically) {
                 // the way out at the top right, as every page's (2026-11-10: it was top left here, top right there)
                 Spacer(Modifier.weight(1f))
-                Pixel(if (Win.full) UNFULL else FULL, if (Win.full) "leave full screen" else "full screen", Ink.mid) { Win.full(!Win.full) }
+                Glyph(if (Win.full) "unfull" else "full", if (Win.full) "leave full screen" else "full screen", Ink.mid, size = 20.dp) { Win.full(!Win.full) }
                 Spacer(Modifier.width(14.dp))
                 // opened out of the now column, it goes back right into it (→); else back down (↓)
-                if (PlayerSide.right) Pixel(BACK_RIGHT, "back into the column", Ink.ink, onClick = onClose)
+                if (PlayerSide.right) Chevron('r', Ink.ink, size = 24.dp, onClick = onClose)
                 else CloseArrow(onClick = onClose)
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(start = SIDE, end = SIDE, top = 8.dp, bottom = 190.dp)) {
@@ -872,11 +872,11 @@ fun RemotePlayerPage(o: Continue.Offer, open: (Page) -> Unit, onClose: () -> Uni
                         Spacer(Modifier.height(22.dp))
                         // steering it there, then taking it over
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                            Pixel(BACK, "back, there", Ink.mid, cell = 3.dp) { SyncHub.steer(o.peer, "previous") }
-                            Pixel(if (o.playing) PAUSE else PLAY, if (o.playing) "pause, there" else "play, there", Ink.ink, cell = 4.dp) {
+                            Glyph("prev", "back, there", Ink.mid, size = 22.dp) { SyncHub.steer(o.peer, "previous") }
+                            Glyph(if (o.playing) "pause" else "play", if (o.playing) "pause, there" else "play, there", Ink.ink, size = 38.dp) {
                                 SyncHub.steer(o.peer, if (o.playing) "pause" else "play")
                             }
-                            Pixel(NEXT, "next, there", Ink.mid, cell = 3.dp) { SyncHub.steer(o.peer, "next") }
+                            Glyph("next", "next, there", Ink.mid, size = 22.dp) { SyncHub.steer(o.peer, "next") }
                             Spacer(Modifier.width(12.dp))
                             Pill("CONTINUE HERE", filled = true) { Continue.take(o) }
                         }

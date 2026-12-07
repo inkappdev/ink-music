@@ -176,6 +176,24 @@ fun Glyph(kind: String, name: String, colour: Color, modifier: Modifier = Modifi
                     line(w * .6f, h * .1f, w * .74f, h * .24f); line(w * .6f, h * .38f, w * .74f, h * .24f)
                     if (kind == "repeat1") drawCircle(c, 1.6.dp.toPx(), androidx.compose.ui.geometry.Offset(w * .5f, h * .5f))
                 }
+                "cast" -> {
+                    drawRoundRect(c, androidx.compose.ui.geometry.Offset(w * .22f, h * .08f), androidx.compose.ui.geometry.Size(w * .56f, h * .84f), androidx.compose.ui.geometry.CornerRadius(w * .1f), style = stroke)
+                    drawCircle(c, w * .1f, androidx.compose.ui.geometry.Offset(w * .5f, h * .62f), style = stroke)
+                    drawCircle(c, w * .035f, androidx.compose.ui.geometry.Offset(w * .5f, h * .26f))
+                }
+                "mini" -> {
+                    drawRoundRect(c, androidx.compose.ui.geometry.Offset(w * .06f, h * .16f), androidx.compose.ui.geometry.Size(w * .88f, h * .68f), androidx.compose.ui.geometry.CornerRadius(w * .1f), style = stroke)
+                    drawRoundRect(c, androidx.compose.ui.geometry.Offset(w * .5f, h * .5f), androidx.compose.ui.geometry.Size(w * .34f, h * .24f), androidx.compose.ui.geometry.CornerRadius(w * .04f))
+                }
+                "full", "unfull" -> {
+                    val a = if (kind == "full") 0f else .2f   // corners out, or in
+                    for ((sx, sy) in listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1)) {
+                        val x = if (sx == 0) w * (.1f + a) else w * (.9f - a); val y = if (sy == 0) h * (.1f + a) else h * (.9f - a)
+                        val dx = if (sx == 0) w * .24f else -w * .24f; val dy = if (sy == 0) h * .24f else -h * .24f
+                        val sign = if (kind == "full") 1f else -1f
+                        line(x, y, x + dx * sign, y); line(x, y, x, y + dy * sign)
+                    }
+                }
                 "loud", "muted" -> {
                     drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(w * .08f, h * .4f); lineTo(w * .28f, h * .4f); lineTo(w * .5f, h * .2f); lineTo(w * .5f, h * .8f); lineTo(w * .28f, h * .6f); lineTo(w * .08f, h * .6f); close() }, c)
                     if (kind == "loud") {
@@ -286,7 +304,7 @@ fun Volume(modifier: Modifier = Modifier, line: Dp = 120.dp, shrinks: Boolean = 
  * so it's found at once (2026-11-10, the arrows made one rule: an arrow points where its thing goes).
  */
 @Composable
-fun CloseArrow(modifier: Modifier = Modifier, onClick: () -> Unit) = Pixel(CLOSE, "close", Ink.ink, modifier, onClick = onClick)
+fun CloseArrow(modifier: Modifier = Modifier, onClick: () -> Unit) = Chevron('d', Ink.ink, modifier, 24.dp, onClick)
 
 /**
  * A pixel control: a step brighter under the mouse, dimmer while pressed (as a word is), its name for a screen reader,

@@ -7,6 +7,7 @@ listenbrainz, lastfm and spotify files left out), and drives it through -Dink.cm
 screen is touched or captured, and nothing signed in can reach its service.
 
   python3 tools/shots.py [out_dir] [WxH ...]      default: /tmp/ink-shots 1000x700 1440x900 2560x1440
+  ONLY=listen,playing python3 tools/shots.py ...   only those pages
 """
 import json, os, shutil, signal, subprocess, sys, time
 from pathlib import Path
@@ -102,6 +103,8 @@ def run(size, n):
             raise SystemExit("the app exited: " + (root / "app.log").read_text()[-600:])
         time.sleep(6)
         for name, lines in PAGES:
+            if os.environ.get("ONLY") and name not in os.environ["ONLY"].split(","):
+                continue
             try:
                 send(lines)
             except SystemExit as e:
