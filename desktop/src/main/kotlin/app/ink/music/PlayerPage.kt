@@ -364,7 +364,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                                 }
                                 "up next" -> Column {
                                     RadioWord()
-                                    QueueList(open, rememberLazyListState(), PaddingValues(bottom = 16.dp), Modifier.fillMaxSize(), follow = true)
+                                    QueueList(open, rememberLazyListState(), PaddingValues(start = 10.dp, end = 10.dp, bottom = 16.dp), Modifier.fillMaxSize(), follow = true)
                                 }
                                 // the notes, and under them the song's family (SongFamily), scrolled where they're long
                                 else -> Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
