@@ -1164,8 +1164,6 @@ fun SongRow(
     val inOrder = rememberUpdatedState(order)
     val handled = remember { longArrayOf(0L) }   // when a ctrl or shift click was last taken
     val color = (if (on || options || picked || selected) Ink.ink else if (dim) Ink.dim else Ink.mid).let { if (over) brighter(it) else it }
-    // the song playing's cover colour, for the wash behind its row
-    val washed = if (now?.song?.id == s.id) rememberCover(now?.song, 300)?.accent else null
     // a table reads across about 1100 dp at most: wider, artist and album drift far from their song (the half-width look, kept)
     Column(Modifier.fillMaxWidth().then(if (table) Modifier.widthIn(max = 1100.dp) else Modifier)) {
         Row(
@@ -1207,7 +1205,11 @@ fun SongRow(
                     val at = androidx.compose.ui.geometry.Offset(-10.dp.toPx(), 0f)
                     val to = androidx.compose.ui.geometry.Size(size.width + 20.dp.toPx(), size.height)
                     val r = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx())
-                    if (now?.song?.id == s.id) { drawRoundRect(Ink.high, at, to, r); drawRoundRect((washed ?: Ink.ink).copy(alpha = .16f), at, to, r) }
+                    // no fill (a grey cover's wash read as a slab over the player's blurred backdrop): a faint tint and a hairline
+                    if (now?.song?.id == s.id) {
+                        drawRoundRect(Ink.ink.copy(alpha = .05f), at, to, r)
+                        drawRoundRect(Ink.ink.copy(alpha = .30f), at, to, r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                    }
                     else if (table && over) drawRoundRect(Ink.raised, at, to, r)
                 }
                 .padding(vertical = 8.dp),
@@ -1244,6 +1246,8 @@ fun SongRow(
             }
             // a length not known (YouTube's top songs come without one): none said
             if (number == null && play) Box(Modifier.padding(start = 16.dp).widthIn(min = 32.dp), contentAlignment = Alignment.CenterEnd) { PlayNow(onClick) }
+            // the song playing: bars rising and falling where its time is (still while paused)
+            else if (now?.song?.id == s.id) Box(Modifier.padding(start = 16.dp).widthIn(min = 32.dp), contentAlignment = Alignment.CenterEnd) { PlayingBars(now?.playing == true) }
             else if (s.duration > 0) BasicText(clock(s.duration), style = pixel(12.sp, if (dim) Ink.dim else Ink.mid),
                 modifier = Modifier.padding(start = 16.dp).widthIn(min = 32.dp))
         }

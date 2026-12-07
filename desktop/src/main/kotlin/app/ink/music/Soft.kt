@@ -1,6 +1,7 @@
 package app.ink.music
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -141,5 +142,21 @@ fun TableHead(numbered: Boolean = false, end: Dp = 0.dp) {
             BasicText("Time", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(start = 16.dp).width(32.dp))
         }
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
+    }
+}
+
+/** Three small bars rising and falling out of step: what's playing, in the row of its song. Still, at a low shape, while paused or with less motion. */
+@Composable
+fun PlayingBars(playing: Boolean, colour: androidx.compose.ui.graphics.Color = Ink.ink) {
+    val less by Moves.less.collectAsState()
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "bars")
+    val a by t.animateFloat(.35f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(520, easing = androidx.compose.animation.core.LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
+    val b by t.animateFloat(1f, .3f, androidx.compose.animation.core.infiniteRepeatable(tween(380, easing = androidx.compose.animation.core.LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
+    val c by t.animateFloat(.5f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(610, easing = androidx.compose.animation.core.LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "c")
+    val moving = playing && !less
+    androidx.compose.foundation.layout.Row(Modifier.height(14.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+        listOf(a to .55f, b to .85f, c to .4f).forEach { (live, still) ->
+            androidx.compose.foundation.layout.Box(Modifier.width(3.dp).height((14 * (if (moving) live else still)).dp).clip(RoundedCornerShape(50)).background(colour))
+        }
     }
 }
