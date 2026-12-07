@@ -123,7 +123,8 @@ def run(size, n):
             except ProcessLookupError:
                 pass
         xvfb.terminate()
-        shutil.rmtree(root, ignore_errors=True)
+        if not os.environ.get("KEEP"): shutil.rmtree(root, ignore_errors=True)
+        else: print("kept:", root)
 
 
 if __name__ == "__main__":
