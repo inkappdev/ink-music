@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -94,42 +95,62 @@ fun frameOf(width: Dp) = when {
     else -> Frame.NARROW
 }
 
-/** The rail: the places as words down the window's left (lit is where you are), find and settings under them. */
+/**
+ * The sidebar (2026-12-07, the traditional layout): search and the first places on top, the library's places under their
+ * own word, then playlists, one row each, scrolling by themselves; settings, pairing and made by ink at the foot. The
+ * place you're on is a raised pill.
+ */
 @Composable
 fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSettings: () -> Unit) {
-    Column(Modifier.width(RAIL).fillMaxHeight().padding(start = SIDE, top = TOP + 40.dp, bottom = 20.dp)) {
-        // each word rising in as the rail opens, 40 ms after the one before (the places menu's motion)
-        Places.shown().forEachIndexed { i, p ->
-          if (i == 0) Row(Modifier.rising(0), verticalAlignment = Alignment.CenterVertically) {
-            Word(p.place().uppercase(), headline(22.sp, if (p == place) Ink.ink else Ink.dim), Modifier.padding(vertical = 2.dp), touch = 6.dp) { onPlace(p) }
+    val lists by Server.playlists.collectAsState()
+    val shown = Places.shown()
+    @Composable fun Row1(word: String, lit: Boolean, onClick: () -> Unit) {
+        val src = remember { MutableInteractionSource() }
+        val over by src.collectIsHoveredAsState()
+        BasicText(word, maxLines = 1, overflow = TextOverflow.Ellipsis, style = pixel(14.sp, if (lit || over) Ink.ink else Ink.mid),
+            modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                .background(if (lit) Ink.high else if (over) Ink.raised else Ink.black).hoverable(src)
+                .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 12.dp, vertical = 8.dp))
+    }
+    @Composable fun Head(word: String) = BasicText(word, style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(start = 12.dp, top = 18.dp, bottom = 6.dp))
+    Column(Modifier.width(RAIL).fillMaxHeight().padding(start = 10.dp, end = 6.dp, top = TOP, bottom = 14.dp)) {
+        Row(Modifier.padding(start = 12.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText("INK", style = headline(22.sp))
             Spacer(Modifier.weight(1f))
-            // fold the rail in (⌘⇧\): only the INK wordmark left, an arrow by it to bring it out
-            Pixel(FOLD_LEFT, "fold the places away", Ink.dim, Modifier.padding(end = 18.dp), cell = 2.dp) { RailFold.set(true) }
-          } else
-            Word(p.place().uppercase(), headline(22.sp, if (p == place) Ink.ink else Ink.dim), Modifier.rising(i).padding(vertical = 2.dp), touch = 6.dp) { onPlace(p) }
+            // fold the sidebar in (⌘⇧\)
+            Pixel(FOLD_LEFT, "fold the places away", Ink.dim, Modifier.padding(end = 8.dp), cell = 2.dp) { RailFold.set(true) }
         }
-        Spacer(Modifier.height(28.dp))
-        // find, the lens (⌘F)
-        Pixel(SEARCH, "find", Ink.mid, Modifier.rising(PLACES.size).offset(x = (-8).dp), cell = 3.dp, onClick = onFind)
-        Word("your year", pixel(13.sp, Ink.mid), Modifier.rising(PLACES.size + 1), touch = 6.dp) { Nav.open(Page.Year) }
-        Word("settings", pixel(13.sp, Ink.mid), Modifier.rising(PLACES.size + 2), touch = 6.dp, onClick = onSettings)
-        Spacer(Modifier.weight(1f))
+        Row1("search", false, onFind)
+        shown.filter { it in setOf("listen", "ink") }.forEach { Row1(it, it == place, { onPlace(it) }) }
+        Head("library")
+        shown.filter { it !in setOf("listen", "ink", "lists") }.forEach { Row1(it, it == place, { onPlace(it) }) }
+        if ("lists" in shown) {
+            Head("playlists")
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Row1("all playlists", place == "lists") { onPlace("lists") }
+                lists.forEach { l -> Row1(l.name, false) { Nav.open(Page.List(l.id, l.name)) } }
+            }
+        } else Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(10.dp))
         RailPairing()
-        // a newer version out, said where it's always in sight (2026-11-11, a tester: "a startup notification informing
-        // users when a new version is available"): a click shows it on listen, its notes and UPDATE
+        // a newer version out, said where it's always in sight: a click shows it on listen, its notes and UPDATE
         val offer by Updates.offer.collectAsState()
         offer?.let { u ->
-            Column(Modifier.padding(bottom = 18.dp, end = 18.dp)) {
+            Column(Modifier.padding(start = 12.dp, bottom = 12.dp)) {
                 BasicText("new ink music", style = pixel(12.sp, Ink.mid))
-                Word(u.version, headline(22.sp), touch = 6.dp) { Nav.go("listen") }
+                Word(u.version, headline(18.sp), touch = 6.dp) { Nav.go("listen") }
             }
         }
+        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Word("settings", pixel(13.sp, Ink.mid), touch = 6.dp, onClick = onSettings)
+            Spacer(Modifier.width(14.dp))
+            Word("your year", pixel(13.sp, Ink.mid), touch = 6.dp) { Nav.open(Page.Year) }
+        }
         // made by ink, a small pixel heart after it; ink its own website (the quiet funnel, never a nag)
-        Row(Modifier.rising(PLACES.size + 3), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText("made by ", style = pixel(12.sp, Ink.dim))
             Word("ink", pixel(12.sp, Ink.mid)) { browse("https://play.google.com/store/apps/details?id=app.ink.launcher") }
             Spacer(Modifier.width(6.dp))
-            // it beats when clicked; seven clicks and hearts float up (an easter egg)
             InkHeart(Ink.dim)
         }
     }

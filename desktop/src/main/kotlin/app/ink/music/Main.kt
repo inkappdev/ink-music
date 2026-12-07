@@ -580,7 +580,7 @@ private fun App() {
         val welcoming by Welcome.showing.collectAsState()
         if (welcoming) { WelcomePage(); return@BoxWithConstraints }
         val frame = frameOf(maxWidth)
-        val tucked by Tuck.on.collectAsState()
+        val tucked = true // the traditional layout: the player is the bar along the foot, never a column
         // nothing playing: no now column, the page has its room (it came with the first thing played)
         val playing by Player.now.collectAsState()
         val trouble by Player.trouble.collectAsState()
@@ -606,7 +606,7 @@ private fun App() {
                 if (fold.value > 0f) Box(Modifier.graphicsLayer { alpha = fold.value }) { FoldedRail { place = PLACES.filter { it !in Places.hidden.value }.let { s -> if (!Local.on && "ink" in s) "ink" else s.firstOrNull() ?: "listen" }; pages.clear() } }
             }
         }
-        Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationX = if (railed) (seen - laid).toPx() else 0f }) {
+        Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationX = if (railed) (seen - laid).toPx() else 0f }, horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 // the player's over the whole window: under it, the page it was opened from
                 val top = pages.lastOrNull().let { if (it == Page.Playing) pages.dropLast(1).lastOrNull() else it }
@@ -1825,8 +1825,8 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
     var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     // a click anywhere on it not on a word or the line opens the player (2026-11-29, a tester: its black between the parts did nothing)
     // the soft look: a raised card floating over the page's foot, as the phone's mini player (2026-12-05; full width on black till then)
-    Column(Modifier.fillMaxWidth().padding(start = SIDE - 14.dp, end = SIDE - 14.dp, bottom = 12.dp)
-        .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(Ink.high).rightClick { menuAt = it }
+    Column(Modifier.widthIn(max = 980.dp).fillMaxWidth().padding(start = SIDE - 14.dp, end = SIDE - 14.dp, bottom = 12.dp)
+        .clip(androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).background(Ink.high).rightClick { menuAt = it }
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
         .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp)) {
         menuAt?.let { SongMenu(n.song, null, null, it, playing = true) { menuAt = null } }
