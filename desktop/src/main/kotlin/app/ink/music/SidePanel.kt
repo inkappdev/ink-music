@@ -1,6 +1,9 @@
 package app.ink.music
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,15 +37,34 @@ fun SidePanelView(open: (Page) -> Unit) {
     val which by SidePanel.which.collectAsState()
     val now by Player.now.collectAsState()
     // above the bar along the foot, under the window's top; a solid card, as the bar is
-    Column(Modifier.padding(top = TOP + 12.dp, bottom = 96.dp, end = 12.dp).width(360.dp).fillMaxHeight()
-        .clip(RoundedCornerShape(28.dp)).background(Ink.high).padding(top = 14.dp)) {
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Chip("up next", which == "up next") { SidePanel.which.value = "up next" }
-            Chip("lyrics", which == "lyrics") { SidePanel.which.value = "lyrics" }
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            Chevron('r', Ink.mid, size = 20.dp) { SidePanel.which.value = null }
+    Column(Modifier.padding(top = TOP + 12.dp, bottom = 116.dp, end = 12.dp).width(360.dp).fillMaxHeight()
+        .clip(RoundedCornerShape(28.dp)).background(Ink.high).padding(top = 12.dp)) {
+        // what's playing, a raised card on top: its cover, name and artist, the panel's close at the right
+        now?.song?.let { song ->
+            Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Ink.raised).padding(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                CoverOf(song, song.album.ifEmpty { song.title }, Modifier.size(56.dp).soft(), px = 160)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    BasicText(song.title, style = headline(16.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    BasicText(song.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                }
+                Chevron('r', Ink.mid, Modifier.padding(start = 6.dp), size = 20.dp) { SidePanel.which.value = null }
+            }
         }
-        androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+        // up next / lyrics as a segmented pill, the chosen one raised
+        Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(RoundedCornerShape(50)).background(Ink.raised).padding(3.dp)) {
+            listOf("up next", "lyrics").forEach { w ->
+                val on = which == w
+                BasicText(w, style = pixel(13.sp, if (on) Ink.ink else Ink.mid).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), modifier = Modifier.weight(1f).clip(RoundedCornerShape(50))
+                    .background(if (on) Ink.high else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = felt { SidePanel.which.value = w })
+                    .padding(vertical = 7.dp))
+            }
+        }
+        if (which == "up next") {
+            val q by Player.queue.collectAsState()
+            BasicText("${q.size} in the queue", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
+        } else androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (which == "lyrics") {
                 val song = now?.song
