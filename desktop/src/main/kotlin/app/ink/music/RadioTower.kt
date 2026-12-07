@@ -74,40 +74,15 @@ fun RadioHead() {
     val moving = station != null && now?.playing == true
     val ours = remember { Stations.curated() }
     BoxWithConstraints(Modifier.fillMaxWidth().height(340.dp)) {
-        val density = LocalDensity.current.density
-        val wPx = maxWidth.value * density; val hPx = 340 * density
-        // 3 dp dots, each a whole number of pixels (Dots), as many as cover it
-        val cell = Dither.cell(density)
-        val w = kotlin.math.ceil(wPx / cell).toInt().coerceAtLeast(60); val h = kotlin.math.ceil(hPx / cell).toInt().coerceAtLeast(40)
-        // the rings in the station's own colour while one's on
-        val dot = station?.let { StationSleeve.colorOf(it.id) } ?: QUIET
-        val frames by produceState<List<ImageBitmap>?>(null, w, h, moving, dot) {
-            value = withContext(Dispatchers.Default) { (0 until if (moving) RadioTower.FRAMES else 1).map { towerFrame(w, h, it, dot) } }
-        }
-        var frame by remember { mutableIntStateOf(0) }
-        LaunchedEffect(moving, frames) {
-            val count = frames?.size ?: return@LaunchedEffect
-            while (moving && count > 1) { delay(220); frame = (frame + 1) % count }
-        }
-        // three clicks on the tower: lightning off its mast, and a station by chance (an easter egg)
+        // the world in dots, every station a beacon blinking in its own colour (2026-12-07); three clicks on it: a station by chance
         var taps by remember { mutableIntStateOf(0) }
         var lastTap by remember { mutableLongStateOf(0L) }
-        var struck by remember { mutableLongStateOf(0L) }
-        val bolt by produceState<ImageBitmap?>(null, w, h, dot) { value = withContext(Dispatchers.Default) { towerFrame(w, h, 0, dot, bolts = true) } }
-        var flash by remember { mutableStateOf(false) }
-        LaunchedEffect(struck) {
-            if (struck == 0L) return@LaunchedEffect
-            repeat(5) { flash = true; delay(90); flash = false; delay(70) }
-            ours.filter { it.song.id != station?.id }.randomOrNull()?.let { Player.play(listOf(it.song)) }
-        }
-        val tower = Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null) {
+        RadioWorld(ours, station?.id, moving, Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null) {
             val t = System.currentTimeMillis()
             taps = if (t - lastTap < 500) taps + 1 else 1
             lastTap = t
-            if (taps >= 3) { taps = 0; struck = t }
-        }
-        val shownFrame = if (flash) bolt else frames?.let { f -> f[frame % f.size] }
-        shownFrame?.let { Dots(it, cell, tower) }
+            if (taps >= 3) { taps = 0; ours.filter { it.song.id != station?.id }.randomOrNull()?.let { Player.play(listOf(it.song)) } }
+        })
         // the words, on black, at the right
         // on a black tab, as a sleeve's name is: the rings run behind it, and type over the dots doesn't read
         Column(Modifier.fillMaxWidth(.5f).align(Alignment.BottomEnd).padding(bottom = 18.dp).background(Ink.black).padding(start = 18.dp, top = 12.dp, bottom = 10.dp)) {

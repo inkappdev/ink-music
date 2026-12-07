@@ -29,7 +29,7 @@ object Stations {
     fun remember(s: Song) { known[s.id] = s }
 
     /** One of ink radio's stations: the song that plays it, and the line said about it. */
-    data class Curated(val song: Song, val city: String, val line: String, val genre: String, val star: Boolean)
+    data class Curated(val song: Song, val city: String, val line: String, val genre: String, val star: Boolean, val country: String = "")
 
     @Volatile private var curated: List<Curated>? = null
 
@@ -48,7 +48,7 @@ object Stations {
                 album = "", albumId = id, albumArtist = o.getString("name"), duration = 0, disc = 1, track = 0, year = 0,
                 format = "radio",
             ).also { known[id] = it }
-            Curated(song, city, o.optString("line"), o.optString("genre"), o.optBoolean("star"))
+            Curated(song, city, o.optString("line"), o.optString("genre"), o.optBoolean("star"), o.optString("country"))
         }
     }.getOrDefault(emptyList()).also { curated = it; mixtapes() }
 
