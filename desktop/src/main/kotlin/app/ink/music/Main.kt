@@ -2019,7 +2019,9 @@ private fun QueuePage(open: (Page) -> Unit, onClose: () -> Unit) {
             RadioWord(Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(16.dp))
         }
-        QueueList(open, list, PaddingValues(start = SIDE, end = SIDE, bottom = 32.dp), Modifier.fillMaxSize())
+        // the table's head over the list (not in it: the rows are found by their place), its Time clear of the grip at each row's end
+        if (queue.isNotEmpty()) Box(Modifier.padding(start = SIDE, end = SIDE)) { TableHead(end = 16.dp) }
+        QueueList(open, list, PaddingValues(start = SIDE, end = SIDE, bottom = 32.dp), Modifier.fillMaxSize(), table = true)
     }
 }
 
@@ -2062,7 +2064,7 @@ private val GRIP = listOf("#.#", "...", "#.#", "...", "#.#")
  * moved once.
  */
 @Composable
-fun QueueList(open: (Page) -> Unit, list: androidx.compose.foundation.lazy.LazyListState, pad: PaddingValues, modifier: Modifier, follow: Boolean = false) {
+fun QueueList(open: (Page) -> Unit, list: androidx.compose.foundation.lazy.LazyListState, pad: PaddingValues, modifier: Modifier, follow: Boolean = false, table: Boolean = false) {
     val queueState = Player.queue.collectAsState()
     val queue by queueState
     val now by Player.now.collectAsState()
@@ -2134,7 +2136,7 @@ fun QueueList(open: (Page) -> Unit, list: androidx.compose.foundation.lazy.LazyL
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.weight(1f)) {
-                    SongRow(s, said = s.artist.lowercase(), open = open, lit = i == at, dim = i < at, onRemove = { Player.remove(i) }, glow = accent) { Player.jump(i) }
+                    SongRow(s, said = s.artist.lowercase(), open = open, lit = i == at, dim = i < at, onRemove = { Player.remove(i) }, glow = accent, table = table) { Player.jump(i) }
                 }
                 // its grip, at its right end (where the titles line up with the headings above is left alone)
                 Box(
