@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,7 +38,7 @@ fun PlayOnPage(onClose: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
         Column(Modifier.padding(start = SIDE, end = SIDE, top = 16.dp)) {
-            BasicText("PLAY ON", style = headline(64.sp))
+            BasicText("Play on", style = headline(64.sp))
             Spacer(Modifier.height(6.dp))
             BasicText(if (speakers.isEmpty()) "looking for speakers on your network" else "speakers and tvs on your network",
                 style = pixel(12.sp, Ink.mid))
@@ -118,8 +120,11 @@ private fun Place(name: String, said: String, lit: Boolean, small: Boolean, onCl
         androidx.compose.animation.core.tween(Motion.FADE), label = "place")
     val words by androidx.compose.animation.animateColorAsState(if (over) brighter(Ink.mid) else Ink.mid,
         androidx.compose.animation.core.tween(Motion.FADE), label = "said")
-    Column(Modifier.fillMaxWidth().hoverable(src).pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Hand)
-        .clickable(src, indication = null, onClick = felt(then = onClick)).padding(vertical = 9.dp)) {
+    // the soft look: each place a raised card (lit or under the mouse, a step up), 8 dp apart
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+        .background(if (lit) Ink.high else if (over) Ink.high.copy(alpha = .6f) else Ink.raised).hoverable(src)
+        .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Hand)
+        .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 18.dp, vertical = 12.dp)) {
         BasicText(name, style = headline(if (small) 18.sp else 26.sp, named))
         if (said.isNotEmpty()) BasicText(said, style = pixel(12.sp, words))
     }

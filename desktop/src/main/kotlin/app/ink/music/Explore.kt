@@ -761,7 +761,7 @@ internal fun GenreTile(name: String, yours: Boolean, params: String? = null, onC
     // its picture: the cover of its first YouTube Music playlist in the dither (GenreArt; the phone's since 2026-11-23, a
     // Reddit ask: "a pixelated or dithered version of moods"), its name on a black tab over it; a hairline till it comes
     val art by produceState(GenreArt.kept(name), name, params) { if (value == null && params != null) value = GenreArt.of(name, params) }
-    Box(Modifier.width(186.dp).height(GENRE).then(if (art == null) Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, if (yours || over) Ink.mid else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) else Modifier)
+    Box(Modifier.width(186.dp).height(GENRE).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).then(if (art == null) Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, if (yours || over) Ink.mid else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) else Modifier)
         .hoverable(src).clickable(src, indication = null, onClick = felt(then = onClick)), contentAlignment = Alignment.BottomStart) {
         art?.let { a -> Covered(remember(a) { faceSong("genre " + name, a) }, Modifier.matchParentSize(), px = 400) }
         BasicText(name.uppercase(), style = headline(17.sp, if (yours || over) Ink.ink else Ink.mid).copy(lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,

@@ -107,7 +107,7 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
     // their photo, dithered or as it is (settings, the look), their moving one over it where Apple Music has one
     val picture = @Composable { side: androidx.compose.ui.unit.Dp ->
         val photo = i?.photo
-        if (photo != null) Box(Modifier.size(side)) {
+        if (photo != null) Box(Modifier.size(side).soft()) {
             val xray by Moving.artistXray.collectAsState()
             val grain = Moving.artistGrain.collectAsState().value && !xray
             val dithered = Moving.artistDither.collectAsState().value && !grain && !xray
