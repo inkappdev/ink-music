@@ -49,6 +49,7 @@ def sanitized(size):
     w, h = size.split("x")
     json.dump({"x": 0, "y": 0, "w": int(w), "h": int(h), "zoomed": False}, open(data / "window.json", "w"))
     cache = root / "cache/ink-music"
+    cache.parent.mkdir(parents=True)
     if CACHE.exists():
         subprocess.run(["cp", "-r", "--reflink=auto", str(CACHE), str(cache)], check=True)
     return root
