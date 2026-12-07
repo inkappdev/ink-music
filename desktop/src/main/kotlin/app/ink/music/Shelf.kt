@@ -5,6 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,7 +59,7 @@ fun Shelf(
         LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = verticalAlignment, content = content)
         // the covers' middle: a tile's width (as laid out) over the covers' shape, halved, less half a turn
         val tile = state.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: 0
-        val at = with(density) { (tile / cover / 2f).toDp() } - 26.dp
+        val at = with(density) { (tile / cover / 2f).toDp() } - 20.dp
         Turn("<", state.canScrollBackward, Modifier.align(Alignment.TopStart).offset(y = at.coerceAtLeast(0.dp))) {
             scope.launch { state.animateScrollBy(-page, tween(Motion.ENTER, easing = Motion.expo)) }
         }
@@ -108,17 +111,23 @@ fun Turned(state: androidx.compose.foundation.gestures.ScrollableState, modifier
     }
 }
 
-/** One of a shelf's turns: the word in ink on a black square over the covers' edge; under the pointer, black on ink. */
+/**
+ * One of a shelf's turns (the soft look, 2026-12-07; a black square with a < or > in the small face before): a round button
+ * on a raised surface with a hairline, a smooth chevron in it, floating a little in from the shelf's edge; under the pointer
+ * it fills with ink and the chevron goes black; a press shrinks it.
+ */
 @Composable
 private fun Turn(word: String, shown: Boolean, modifier: Modifier, onClick: () -> Unit) {
     AnimatedVisibility(shown, modifier, enter = fadeIn(tween(Motion.FADE)), exit = fadeOut(tween(Motion.EXIT))) {
         val src = remember { MutableInteractionSource() }
         val over by src.collectIsHoveredAsState()
-        val back by androidx.compose.animation.animateColorAsState(if (over) Ink.ink else Ink.black, tween(Motion.FADE), label = "turn")
+        val back by androidx.compose.animation.animateColorAsState(if (over) Ink.ink else Ink.high, tween(Motion.FADE), label = "turn")
         val fore by androidx.compose.animation.animateColorAsState(if (over) Ink.black else Ink.ink, tween(Motion.FADE), label = "word")
-        Box(Modifier.size(52.dp).background(back).hoverable(src)
+        val shape = androidx.compose.foundation.shape.CircleShape
+        Box(Modifier.padding(horizontal = 8.dp).size(40.dp).pressScale(src).clip(shape).background(back)
+            .border(1.dp, if (over) Ink.ink else Ink.line, shape).hoverable(src)
             .clickable(src, indication = null, onClick = felt(then = onClick)), contentAlignment = Alignment.Center) {
-            BasicText(word, style = pixel(22.sp, fore))
+            Chevron(if (word == "<") 'l' else 'r', fore, size = 20.dp)
         }
     }
 }
