@@ -119,7 +119,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(start = if (thumb != null) 6.dp else 12.dp, end = 12.dp, top = if (thumb != null) 4.dp else 8.dp, bottom = if (thumb != null) 4.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (thumb != null) Box(Modifier.padding(end = 10.dp).size(30.dp).soft().background(Ink.raised)) { thumb() }
-            BasicText(word, maxLines = 1, overflow = TextOverflow.Ellipsis, style = pixel(15.sp, if (lit || over) Ink.ink else Ink.mid), modifier = Modifier.weight(1f))
+            BasicText(word.replaceFirstChar { it.uppercase() }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = pixel(15.sp, if (lit || over) Ink.ink else Ink.mid), modifier = Modifier.weight(1f))
         }
     }
     // a section's name: a small label, nothing to fold
