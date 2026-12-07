@@ -104,6 +104,7 @@ fun frameOf(width: Dp) = when {
 fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSettings: () -> Unit) {
     val lists by Server.playlists.collectAsState()
     val here by HereLists.all.collectAsState()
+    val at = Nav.pages.lastOrNull()
     val tube by TubeAccount.playlists.collectAsState()
     val hiddenTube by HiddenLists.ids.collectAsState()
     val shown = Places.shown()
@@ -130,11 +131,11 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
         if ("lists" in shown) {
             Head("playlists")
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Row1("all playlists", place == "lists") { onPlace("lists") }
-                Row1("loved songs", false) { Nav.open(Page.List(LOVED, "Loved songs")) }
-                here.forEach { l -> Row1(l.name, false) { Nav.open(Page.List(l.id, l.name)) } }
-                tube.filter { TubeAccount.listId(it) !in hiddenTube }.forEach { t -> Row1(t.title, false) { Nav.open(Page.Tube(t)) } }
-                lists.forEach { l -> Row1(l.name, false) { Nav.open(Page.List(l.id, l.name)) } }
+                Row1("all playlists", place == "lists" && at == null) { onPlace("lists") }
+                Row1("loved songs", at == Page.List(LOVED, "Loved songs")) { Nav.open(Page.List(LOVED, "Loved songs")) }
+                here.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id) { Nav.open(Page.List(l.id, l.name)) } }
+                tube.filter { TubeAccount.listId(it) !in hiddenTube }.forEach { t -> Row1(t.title, (at as? Page.Tube)?.album?.url == t.url) { Nav.open(Page.Tube(t)) } }
+                lists.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id) { Nav.open(Page.List(l.id, l.name)) } }
             }
         } else Spacer(Modifier.weight(1f))
         Spacer(Modifier.height(10.dp))

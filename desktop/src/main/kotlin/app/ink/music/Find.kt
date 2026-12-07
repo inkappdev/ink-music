@@ -535,7 +535,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                     val shown = if (playlist) matching(s, find) else s
                     if (playlist && s.size > 8) item(key = "find") { androidx.compose.foundation.layout.Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, s.size, find) } }
                     itemsIndexed(shown, key = { _, x -> x.id }) { i, x ->
-                        SongRow(x, number = if (find.isBlank()) "${i + 1}" else "${s.indexOf(x) + 1}", said = x.artist.takeIf { it != a.artist }?.lowercase(), cover = playlist && covers, order = shown) { Player.play(shown, i) }
+                        SongRow(x, number = if (find.isBlank()) "${i + 1}" else "${s.indexOf(x) + 1}", said = x.artist.takeIf { it != a.artist }?.lowercase(), cover = playlist && covers, table = playlist, open = open, order = shown) { Player.play(shown, i) }
                     }
                 }
                 if (!playlist) Critics(a.title, a.artist, across = true)
