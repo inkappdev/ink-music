@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -131,7 +132,7 @@ fun Chevron(dir: Char, colour: androidx.compose.ui.graphics.Color, modifier: Mod
 /** The song table's head: Song, Artist, Album and Time over the columns [SongRow] lays out (its cover and, if numbered, its number first), a hairline under. */
 @Composable
 fun TableHead(numbered: Boolean = false) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth().widthIn(max = 1100.dp).padding(bottom = 4.dp)) {
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             androidx.compose.foundation.layout.Spacer(Modifier.width(if (numbered) 88.dp else 52.dp))
             BasicText("Song", style = pixel(12.sp, Ink.dim), modifier = Modifier.weight(1f))

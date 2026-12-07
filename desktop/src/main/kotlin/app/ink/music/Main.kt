@@ -1163,7 +1163,8 @@ fun SongRow(
     val inOrder = rememberUpdatedState(order)
     val handled = remember { longArrayOf(0L) }   // when a ctrl or shift click was last taken
     val color = (if (on || options || picked || selected) Ink.ink else if (dim) Ink.dim else Ink.mid).let { if (over) brighter(it) else it }
-    Column(Modifier.fillMaxWidth()) {
+    // a table reads across about 1100 dp at most: wider, artist and album drift far from their song (the half-width look, kept)
+    Column(Modifier.fillMaxWidth().then(if (table) Modifier.widthIn(max = 1100.dp) else Modifier)) {
         Row(
             Modifier.fillMaxWidth().hoverable(src).combinedClickable(src, indication = null,
                 onDoubleClick = felt { options = false; if (!picking) { Selected.choose(s.id, onClick); onClick() } },
