@@ -77,7 +77,7 @@ fun RadioWorld(stations: List<Stations.Curated>, tuned: String?, playing: Boolea
         val step = minOf(size.width / cols, size.height / rows)
         val r = step * .26f
         for (j in 0 until rows) for (i in 0 until cols) {
-            if (land[j][i] == '#') drawCircle(Ink.ink.copy(alpha = .30f), r, Offset((i + .5f) * step, (j + .5f) * step))
+            if (land[j][i] == '#') drawCircle(Ink.ink.copy(alpha = .42f), r, Offset((i + .5f) * step, (j + .5f) * step))
             else drawCircle(Ink.ink.copy(alpha = .07f), r * .55f, Offset((i + .5f) * step, (j + .5f) * step))
         }
         fun pos(b: Beacon) = Offset((((b.lon + 180) / 360 * cols) * step).toFloat(), (((World.NORTH - b.lat) / (World.NORTH - World.SOUTH) * rows) * step).toFloat())
@@ -88,8 +88,8 @@ fun RadioWorld(stations: List<Stations.Curated>, tuned: String?, playing: Boolea
             val u = (t + b.phase) % 1f
             val pulse = if (u < .12f) u / .12f else (1f - (u - .12f) / .88f).coerceAtLeast(0f).let { it * it }
             val lit = if (on) 1f else pulse
-            drawCircle(b.colour.copy(alpha = .25f + .75f * lit), step * (.34f + .14f * lit), p)
-            if (lit > .02f && !on) drawCircle(b.colour.copy(alpha = .5f * lit), step * (.5f + 2.2f * (1f - lit)), p, style = Stroke(1.dp.toPx()))
+            drawCircle(b.colour.copy(alpha = .25f + .75f * lit), step * (.62f + .3f * lit), p)
+            if (lit > .02f && !on) drawCircle(b.colour.copy(alpha = .5f * lit), step * (.9f + 4.5f * (1f - lit)), p, style = Stroke(1.dp.toPx()))
             if (on) for (k in 0..1) {
                 val w = if (playing) (t * 3 + k * .5f) % 1f else .5f * k + .25f
                 drawCircle(b.colour.copy(alpha = .9f * (1f - w)), step * (.5f + 7f * w), p, style = Stroke(1.5.dp.toPx()))
