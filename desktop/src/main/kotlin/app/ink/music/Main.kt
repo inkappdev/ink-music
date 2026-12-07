@@ -1139,7 +1139,7 @@ private fun Songs(songs: List<Song>, open: (Page) -> Unit) {
     // "go to it" (the now column's title clicked): the song playing scrolled to, near the top
     LaunchedEffect(songs) { GoToPlaying.asked.collect { id -> songs.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { list.animateScrollToItem((it - 2).coerceAtLeast(0)) } } }
     LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp)) { cascading {
-        itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open, order = songs) { Player.play(songs, i) } }
+        itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open, table = true, order = songs) { Player.play(songs, i) } }
     }}
 }
 
@@ -1148,7 +1148,7 @@ private fun Songs(songs: List<Song>, open: (Page) -> Unit) {
 fun SongRow(
     s: Song, number: String? = null, said: String? = null, open: ((Page) -> Unit)? = null,
     lit: Boolean? = null, dim: Boolean = false, onRemove: (() -> Unit)? = null, cover: Boolean = false,
-    glow: Color? = null, order: List<Song>? = null, onRemoveMany: ((List<Song>) -> Unit)? = null, onClick: () -> Unit,
+    glow: Color? = null, table: Boolean = false, order: List<Song>? = null, onRemoveMany: ((List<Song>) -> Unit)? = null, onClick: () -> Unit,
 ) {
     val now by Player.now.collectAsState()
     val on = lit ?: (now?.song?.id == s.id)
@@ -1202,7 +1202,7 @@ fun SongRow(
                     }
                 }
                 // the song playing on a raised pill reaching 10 dp past the row's sides, its words kept in their place (the soft look)
-                .drawBehind { if (now?.song?.id == s.id) drawRoundRect(Ink.high, androidx.compose.ui.geometry.Offset(-10.dp.toPx(), 0f),
+                .drawBehind { if (now?.song?.id == s.id || (table && over)) drawRoundRect(if (now?.song?.id == s.id) Ink.high else Ink.raised, androidx.compose.ui.geometry.Offset(-10.dp.toPx(), 0f),
                     androidx.compose.ui.geometry.Size(size.width + 20.dp.toPx(), size.height), androidx.compose.ui.geometry.CornerRadius(14.dp.toPx())) }
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1216,7 +1216,7 @@ fun SongRow(
             // picking: a square before it, filled once it's picked
             if (picking) { Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).then(if (picked) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.mid, androidx.compose.foundation.shape.CircleShape))); Spacer(Modifier.width(14.dp)) }
             // its record's cover beside it, small and square (a list's covers word)
-            if (cover) { CoverOf(s, s.album.ifEmpty { s.title }, Modifier.size(44.dp), px = 160); Spacer(Modifier.width(14.dp)) }
+            if (cover || table) { CoverOf(s, s.album.ifEmpty { s.title }, Modifier.size(if (table) 38.dp else 44.dp).soft(), px = 160); Spacer(Modifier.width(14.dp)) }
             // under the mouse, a ▶ where its number is (or, with none, where its length is): one click plays
             val play = over && !picking
             if (number != null) Box(Modifier.width(36.dp)) {
@@ -1228,9 +1228,19 @@ fun SongRow(
                 // 2026-11-10 (a Reddit report: the song playing was easy to lose in a record's tracklist, lit alone)
                 val playingHere = now?.song?.id == s.id && (now?.duration ?: 0) > 0
                 val tint = glow ?: if (playingHere) rememberCover(now?.song, 300)?.accent else null
-                if (on && tint != null && playingHere) PlayingTitle(s.title.uppercase(), color, tint)
+                if (table) BasicText(s.title, style = pixel(15.sp, color), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else if (on && tint != null && playingHere) PlayingTitle(s.title.uppercase(), color, tint)
                 else BasicText(s.title.uppercase(), style = headline(17.sp, color), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (said != null) BasicText(said, style = pixel(12.sp, if (dim) Ink.dim else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (said != null && !table) BasicText(said, style = pixel(12.sp, if (dim) Ink.dim else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            // the table's artist and album columns (Song, Artist, Album, Time)
+            if (table) {
+                val artistGo = open?.takeIf { !s.station && !s.episode }
+                Box(Modifier.weight(.7f).padding(end = 12.dp)) {
+                    if (artistGo != null) Word(s.artist, pixel(13.sp, if (dim) Ink.dim else Ink.mid)) { artistGo(Page.Artist(s.albumArtist.ifBlank { s.artist.substringBefore(", ") })) }
+                    else BasicText(s.artist, style = pixel(13.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                BasicText(s.album, style = pixel(13.sp, Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(.6f).padding(end = 12.dp))
             }
             // a length not known (YouTube's top songs come without one): none said
             if (number == null && play) Box(Modifier.padding(start = 16.dp).widthIn(min = 32.dp), contentAlignment = Alignment.CenterEnd) { PlayNow(onClick) }
@@ -1627,8 +1637,11 @@ fun said(n: Player.Now): Pair<String, String> {
 @Composable
 fun Close(onClose: () -> Unit) {
     val under = Nav.pages.count { it != Page.Playing } > 1
-    Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP).height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (under) Pixel(BACK_ARROW, "back", Ink.mid, Modifier.wrapContentHeight(unbounded = true)) { Nav.back() }
+    Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+        // the traditional layout: a round back button at the page's top left, always (the trail's last page goes to its place)
+        Box(Modifier.size(34.dp).border(1.dp, Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+            Pixel(BACK_ARROW, "back", Ink.mid) { if (under) Nav.back() else onClose() }
+        }
         Spacer(Modifier.weight(1f))
         CloseArrow(onClick = onClose)
     }

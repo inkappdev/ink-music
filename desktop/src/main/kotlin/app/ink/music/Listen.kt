@@ -908,24 +908,39 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
         Close(onClose)
         LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = 32.dp)) { cascading {
             item {
+                // the traditional header: the cover (a mosaic of four) at the left, the name, its line and the pills at its right
+                val s = songs
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+                    val faces = s.orEmpty().distinctBy { it.albumId.ifEmpty { it.id } }.take(4)
+                    Box(Modifier.size(190.dp).dotShadow().soft()) {
+                        if (faces.size >= 4) Column { for (r in 0..1) Row(Modifier.weight(1f)) { for (c in 0..1) Box(Modifier.weight(1f).fillMaxSize()) { faces[r * 2 + c].let { f -> CoverOf(f, f.album.ifEmpty { f.title }, Modifier.fillMaxSize(), px = 300) } } } }
+                        else faces.firstOrNull()?.let { f -> CoverOf(f, f.album.ifEmpty { f.title }, Modifier.fillMaxSize(), px = 400) }
+                    }
+                    Column(Modifier.weight(1f).height(190.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                        Column {
                 // loved: ink's red heart beside its name, beating, as the phone's (2026-11-10)
                 if (id == LOVED) Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(name.uppercase(), style = headline(56.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(name, style = headline(44.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.width(18.dp))
                     Heartbeat { Sprite(HEART, RED, 6.dp) }
-                } else BasicText(name.uppercase(), style = headline(56.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                } else BasicText(name, style = headline(44.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(8.dp))
                 val s = songs
                 // kept on this computer: how much room they take too (and each one's right click lets it go)
                 val room = remember(keptNow) { if (id == KEPT) " · ${Offline.bytes() / 1_048_576} mb" else "" }
                 BasicText(s?.let { "${it.size} ${if (it.size == 1) "song" else "songs"} · ${clock(it.sumOf { x -> x.duration })}$room" } ?: "reading", style = pixel(12.sp, Ink.mid))
-                Spacer(Modifier.height(14.dp))
-                if (!s.isNullOrEmpty()) {
+                                        }
+                        if (!s.isNullOrEmpty()) {
                     // mix beside play and shuffle, as big (2026-11-17, a tester: it was down among the small words)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PlayShuffle(s)
                         MixWord(name, s, Modifier.padding(start = 24.dp), bold = true)
                     }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                if (!s.isNullOrEmpty()) {
                     // a copy of a Spotify playlist, here or on your server: kept in step with it (InStep)
                     if (id.startsWith(HereLists.PREFIX)) InStepLine("here", id, name)
                     else if (Server.playlists.collectAsState().value.any { it.id == id && it.mine }) InStepLine("server", id, name)
@@ -967,7 +982,7 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
             val order = shown.map { it.value }
             if (s.size > 8) item(key = "find") { androidx.compose.foundation.layout.Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, s.size, find) } }
             itemsIndexed(shown, key = { _, (i, x) -> "$i" + x.id }) { k, (i, x) ->
-                SongRow(x, said = "${x.artist}  ·  ${x.album}".lowercase(), open = open, cover = covers,
+                SongRow(x, said = "${x.artist}  ·  ${x.album}".lowercase(), open = open, cover = covers, table = true,
                     onRemove = when {
                         id == KEPT -> ({ Offline.remove(listOf(x.id)) })
                         id.startsWith(HereLists.PREFIX) -> ({ HereLists.remove(id, i) })
