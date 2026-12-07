@@ -980,6 +980,7 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
             val shown = s.withIndex().filter { matches(it.value, find) }
             val order = shown.map { it.value }
             if (s.size > 8) item(key = "find") { androidx.compose.foundation.layout.Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, s.size, find) } }
+            if (shown.isNotEmpty()) item(key = "head") { TableHead() }
             itemsIndexed(shown, key = { _, (i, x) -> "$i" + x.id }) { k, (i, x) ->
                 SongRow(x, said = "${x.artist}  ·  ${x.album}".lowercase(), open = open, cover = covers, table = true,
                     onRemove = when {

@@ -597,7 +597,7 @@ private fun App() {
         val seen = RAIL + (FOLDED - RAIL) * fold.value
         if (railed) Box(Modifier.zIndex(1f).width(laid).fillMaxHeight()
             .wrapContentWidth(Alignment.Start, unbounded = true)) {
-            Box(Modifier.requiredWidth(seen).fillMaxHeight().background(Ink.black).clipToBounds()) {
+            Box(Modifier.requiredWidth(seen).fillMaxHeight().background(Ink.raised).clipToBounds()) {
                 if (fold.value < 1f) Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { alpha = 1f - fold.value }) {
                     Rail(place, { place = it; pages.clear() }, { if (pages.lastOrNull() != Page.Find) pages += Page.Find; Finding.asked.value++ },
                         { if (pages.lastOrNull() != Page.Settings) pages += Page.Settings })

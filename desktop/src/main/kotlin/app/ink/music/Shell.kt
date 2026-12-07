@@ -113,7 +113,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
         val over by src.collectIsHoveredAsState()
         BasicText(word, maxLines = 1, overflow = TextOverflow.Ellipsis, style = headline(15.sp, if (lit || over) Ink.ink else Ink.mid),
             modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                .background(if (lit) Ink.high else if (over) Ink.raised else Ink.black).hoverable(src)
+                .background(if (lit) Ink.high else if (over) Ink.high.copy(alpha = .5f) else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
                 .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 12.dp, vertical = 8.dp))
     }
     @Composable fun Head(word: String) = BasicText(word, style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(start = 12.dp, top = 18.dp, bottom = 6.dp))

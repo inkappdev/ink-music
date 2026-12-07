@@ -273,12 +273,7 @@ fun Volume(modifier: Modifier = Modifier, line: Dp = 120.dp, shrinks: Boolean = 
             // controls: a pixel pill at the line's end, a step brighter under the mouse, ink while dragged
             val at = if (quiet) 0f else shown / 100f
             val knob = if (dragging != null) Ink.ink else if (over) brighter(Ink.mid) else Ink.mid
-            androidx.compose.foundation.Canvas(Modifier.offset(x = maxWidth * at - 4.dp).size(8.dp, 14.dp)) {
-                val cell = size.width / 4
-                KNOB.forEachIndexed { r, row -> row.forEachIndexed { c, ch ->
-                    if (ch == '#') drawRect(knob, androidx.compose.ui.geometry.Offset(c * cell, r * cell), androidx.compose.ui.geometry.Size(cell, cell))
-                } }
-            }
+            androidx.compose.foundation.Canvas(Modifier.offset(x = maxWidth * at - 6.dp).size(12.dp)) { drawCircle(knob) }
         }
         Spacer(Modifier.width(10.dp))
         // on one line whatever the room (2026-11-17, Bronson: at half the screen "100" stood as 1, 0, 0 down the knob)
