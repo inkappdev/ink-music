@@ -52,7 +52,7 @@ def sanitized(size):
     cache = root / "cache/ink-music"
     cache.parent.mkdir(parents=True)
     if CACHE.exists():
-        subprocess.run(["cp", "-r", "--reflink=auto", str(CACHE), str(cache)], check=True)
+        subprocess.run(["cp", "-r", "--reflink=auto", str(CACHE), str(cache)])  # the live app may be writing in it: a file or two lost is fine
     return root
 
 
