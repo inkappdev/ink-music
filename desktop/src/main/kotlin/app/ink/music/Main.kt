@@ -1851,7 +1851,7 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
     var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     // a click anywhere on it not on a word or the line opens the player (2026-11-29, a tester: its black between the parts did nothing)
     // the soft look: a raised card floating over the page's foot, as the phone's mini player (2026-12-05; full width on black till then)
-    Column(Modifier.widthIn(max = 980.dp).fillMaxWidth().padding(start = SIDE - 14.dp, end = SIDE - 14.dp, bottom = 12.dp)
+    Column(Modifier.widthIn(max = 1240.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
         .clip(androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).background(Ink.high).rightClick { menuAt = it }
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
         .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp)) {
