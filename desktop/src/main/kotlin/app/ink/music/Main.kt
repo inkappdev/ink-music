@@ -128,6 +128,7 @@ fun main() {
     // Apple's catalog (moving covers) wants an Origin header, which the JVM drops unless allowed before any request
     System.setProperty("sun.net.http.allowRestrictedHeaders", "true")
     linuxWindow()
+    Harness.start()
     // DOT MATRIX's hand set before anything's drawn
     DotMatrix.start()
     // whatever stops it, kept in crash.log (Crash)

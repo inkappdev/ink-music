@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Screenshot every page of the desktop app, headless, at a few window sizes.
+
+Runs the app (gradle :desktop:run) on a private Xvfb display with a sanitized copy of this machine's data (the caches
+and lists, no passwords, tokens or cookies: youtube.json and server-account.json are replaced by stand-ins, sync,
+listenbrainz, lastfm and spotify files left out), and drives it through -Dink.cmd (Harness.kt). Nothing on the real
+screen is touched or captured, and nothing signed in can reach its service.
+
+  python3 tools/shots.py [out_dir] [WxH ...]      default: /tmp/ink-shots 1000x700 1440x900 2560x1440
+"""
+import json, os, shutil, signal, subprocess, sys, time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/ink-shots")
+SIZES = sys.argv[2:] or ["1000x700", "1440x900", "2560x1440"]
+REAL = Path.home() / ".local/share/ink-music"
+CACHE = Path.home() / ".cache/ink-music"
+LEFT_OUT = {"sync.json", "listenbrainz.json", "lastfm.json", "spotify-pass.json", "update.json", "ink.log", "ink.log.1",
+            "crash.log", "offline", "youtube.json", "server-account.json", "window.json", "now-tucked"}
+PAGES = [
+    ("listen", ["go listen"]), ("ink", ["go ink"]), ("albums", ["go albums"]), ("artists", ["go artists"]),
+    ("songs", ["go songs"]), ("radio", ["go radio"]), ("podcasts", ["go podcasts"]), ("playlists", ["go lists"]),
+    ("loved", ["go lists", "list loved"]), ("tube0", ["go lists", "tube 0"]), ("tube1", ["go lists", "tube 1"]),
+    ("record", ["go albums", "record 0"]), ("artist", ["go artists", "artist 0"]),
+    ("settings", ["go listen", "open settings"]), ("year", ["go listen", "open year"]), ("find", ["go listen", "open find"]),
+    ("charts", ["go ink", "open charts"]), ("new", ["go ink", "open new"]), ("moods", ["go ink", "open moods"]),
+    ("queue", ["go listen", "open queue"]), ("playon", ["go listen", "open playon"]),
+    ("playing", ["go listen", "play 0", "open playing"]),
+]
+
+
+def sanitized(size):
+    root = Path("/tmp") / f"ink-shots-home-{os.getpid()}"
+    data = root / "data/ink-music"
+    data.mkdir(parents=True)
+    for f in REAL.iterdir():
+        if f.name in LEFT_OUT:
+            continue
+        (shutil.copytree if f.is_dir() else shutil.copy2)(f, data / f.name)
+    yt = json.load(open(REAL / "youtube.json")) if (REAL / "youtube.json").exists() else None
+    if yt:  # signed in as far as the app can tell; the cookie is a stand-in
+        yt.update(cookie="SAPISID=standin", visitor="standin", sync="standin")
+        json.dump(yt, open(data / "youtube.json", "w"))
+    if (REAL / "server-account.json").exists():  # a server that can't be reached
+        sv = json.load(open(REAL / "server-account.json"))
+        sv.update(base="http://127.0.0.1:9", token="standin", salt="standin")
+        json.dump(sv, open(data / "server-account.json", "w"))
+    w, h = size.split("x")
+    json.dump({"x": 0, "y": 0, "w": int(w), "h": int(h), "zoomed": False}, open(data / "window.json", "w"))
+    cache = root / "cache/ink-music"
+    if CACHE.exists():
+        subprocess.run(["cp", "-r", "--reflink=auto", str(CACHE), str(cache)], check=True)
+    return root
+
+
+def wait(cond, secs, what):
+    end = time.time() + secs
+    while time.time() < end:
+        if cond():
+            return
+        time.sleep(0.5)
+    raise SystemExit(f"timed out: {what}")
+
+
+def run(size, n):
+    w, h = size.split("x")
+    root = sanitized(size)
+    fb = root / "fb"
+    fb.mkdir()
+    disp = f":{97 + n}"
+    xvfb = subprocess.Popen(["Xvfb", disp, "-screen", "0", f"{w}x{h}x24", "-fbdir", str(fb)], stderr=subprocess.DEVNULL)
+    cmd = root / "cmd"
+    cmd.write_text("")
+    env = {k: v for k, v in os.environ.items() if k not in ("DBUS_SESSION_BUS_ADDRESS", "WAYLAND_DISPLAY", "XDG_SESSION_TYPE")}
+    env.update(DISPLAY=disp, XDG_DATA_HOME=str(root / "data"), XDG_CACHE_HOME=str(root / "cache"), JAVA_HOME=str(Path.home() / ".local/share/jdk-21"),
+               JAVA_TOOL_OPTIONS=f"-Dink.cmd={cmd} -Dink.ao=null")
+    app = subprocess.Popen(["./gradlew", "-q", "-PdesktopOnly", ":desktop:run"], cwd=REPO, env=env, start_new_session=True,
+                           stdout=open(root / "app.log", "w"), stderr=subprocess.STDOUT)
+    seq = 0
+
+    def send(lines):
+        nonlocal seq
+        with open(cmd, "a") as f:
+            for l in lines:
+                f.write(l + "\n")
+                seq += 1
+        wait(lambda: (root / "cmd.ack").exists() and int((root / "cmd.ack").read_text() or 0) >= seq, 60, f"ack {lines}")
+
+    def shot(name):
+        out = OUT / size
+        out.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["convert", f"xwd:{fb / 'Xvfb_screen0'}", str(out / f"{name}.png")], check=True)
+
+    try:
+        wait(lambda: (fb / "Xvfb_screen0").exists(), 20, "Xvfb")
+        cmd.write_text("go listen\n")
+        seq = 1
+        wait(lambda: (root / "cmd.ack").exists() or app.poll() is not None, 300, "app up")
+        if app.poll() is not None:
+            raise SystemExit("the app exited: " + (root / "app.log").read_text()[-600:])
+        time.sleep(6)
+        for name, lines in PAGES:
+            try:
+                send(lines)
+            except SystemExit as e:
+                print(size, name, e)
+                continue
+            time.sleep(3 if name not in ("tube0", "tube1", "artist", "record") else 6)
+            shot(name)
+            print(size, name, "ok", flush=True)
+            if name == "playing":
+                send(["close"])
+    finally:
+        for p in (app,):
+            try:
+                os.killpg(p.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        xvfb.terminate()
+        shutil.rmtree(root, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    for i, s in enumerate(SIZES):
+        run(s, i)
+    print("done:", OUT)
