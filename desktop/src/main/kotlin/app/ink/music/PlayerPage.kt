@@ -211,11 +211,6 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                 }
                 val coverPart: @Composable () -> Unit = {
                     Column(Modifier.width(side + off)) {
-                        Scrubber(n, accent, Modifier.width(side)) {
-                            // on a speaker, what's sent there: a click to its path too
-                            val castQuality by Casting.quality.collectAsState()
-                            HeardWord(if (on != null) sent(castQuality, n.song.id) else heard?.takeIf { it.id == n.song.id }, typing) { heardUp = !heardUp }
-                        }
                         // each side of the push its own song's cover (the leaving one isn't drawn as the arriving one)
                         AnimatedContent(n.song, transitionSpec = { push(this, dir) }, contentKey = { it.id }, label = "push") { s ->
                             Box(Modifier.size(side + off)) {
@@ -322,7 +317,15 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                         // a station's, nothing to go through, the plain rule
                         if (!n.song.station && n.duration > 0) {
                             Spacer(Modifier.height(4.dp))
-                            SeekLine(n, accent, beat = false, ends = true)
+                            // the one line, in round dots (2026-12-07: the plain one along the cover's top edge gone); what's heard between its times
+                            Box(Modifier.fillMaxWidth()) {
+                                SeekLine(n, accent, beat = false, ends = true, dots = true)
+                                // on a speaker, what's sent there: a click to its path too
+                                val castQuality by Casting.quality.collectAsState()
+                                Box(Modifier.align(Alignment.TopCenter)) {
+                                    HeardWord(if (on != null) sent(castQuality, n.song.id) else heard?.takeIf { it.id == n.song.id }, typing) { heardUp = !heardUp }
+                                }
+                            }
                         } else {
                             Spacer(Modifier.height(18.dp))
                             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
@@ -492,7 +495,7 @@ fun Scrubber(n: Player.Now, accent: Color, modifier: Modifier = Modifier, middle
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: MutableState<Long?> = remember { mutableStateOf(null) }, beat: Boolean = true, ends: Boolean = false) {
+fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: MutableState<Long?> = remember { mutableStateOf(null) }, beat: Boolean = true, ends: Boolean = false, dots: Boolean = false) {
     val pos by Player.position.collectAsState()
     val live = !n.song.station && n.duration > 0
     var hover by remember { mutableStateOf<Float?>(null) }   // where the mouse is along it, 0 to 1
@@ -558,6 +561,7 @@ fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: 
         // where it has a place of its own (the mini player's, beside its controls)
         if (beat && live && h == null && k == null) BeatCounter(n.song.id, n.playing, Modifier.align(Alignment.TopCenter))
         if (k != null && mix != null) MixBar(mix, k, old, accent, thick, Modifier.align(Alignment.BottomStart))
+        else if (dots) DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart))
         else if (cut != null) MixPointBar(frac, cut.toFloat() / n.duration, accent, thick, Modifier.align(Alignment.BottomStart))
         else if (Hand.dots) DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart))
         else Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(thick).background(Ink.line)) {
