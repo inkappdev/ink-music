@@ -252,7 +252,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                         val lines = rememberLyrics(n.song)
                         val words = if (n.song.episode) listOf("episode", "up next", "notes")
                             else listOfNotNull("record".takeUnless { n.song.station }, "lyrics", "up next", "notes")
-                        var shows by remember { mutableStateOf<String?>(null) }
+                        var shows by remember { mutableStateOf<String?>(PlayerPanel.want.also { PlayerPanel.want = null }) }
                         val panel = shows?.takeIf { it in words } ?: if (n.song.episode) "episode" else "up next"
                         // lyrics the main thing, the controls folded away (the phone's since 2026-11-26): a click on the
                         // song's names brings them back, and folds them again

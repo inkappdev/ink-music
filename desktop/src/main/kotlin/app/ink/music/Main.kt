@@ -420,6 +420,9 @@ object Nav {
  */
 object PlayerSide { var right by mutableStateOf(false) }
 
+/** A panel the bar asks the player to open on (lyrics): taken once as the player opens. */
+object PlayerPanel { var want: String? = null }
+
 /**
  * The Mac's menu bar: play (the song's controls, volume, lyrics, up next, play on), go (the places, ⌘1 to ⌘8, find,
  * settings, back) and view (the player, the whole screen, the now column tucked). The space bar stays the window's
@@ -1895,6 +1898,11 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
             if (volume) { Spacer(Modifier.width(16.dp)); Volume(line = 80.dp) }
             // the now column, brought back out: a word, as the rest are (its arrow read as more's)
             if (words) onUntuck?.let { Word("now", pixel(14.sp, Ink.mid), Modifier.padding(start = 14.dp), touch = 10.dp, onClick = it) }
+            // lyrics and up next one click away, as the traditional player's buttons are (the sleeve's panel, or the queue)
+            if (words) {
+                Word("lyrics", pixel(14.sp, Ink.mid), Modifier.padding(start = 14.dp), touch = 10.dp) { PlayerPanel.want = "lyrics"; onOpen() }
+                Word("up next", pixel(14.sp, Ink.mid), Modifier.padding(start = 14.dp), touch = 10.dp, onClick = onQueue)
+            }
             // the rest in one word: its menu over it, as a song's right click is. Lit while on a speaker
             val on by Casting.on.collectAsState()
             var more by remember { mutableStateOf(false) }
