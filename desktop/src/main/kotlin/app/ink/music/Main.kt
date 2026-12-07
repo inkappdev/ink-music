@@ -1205,7 +1205,8 @@ fun SongRow(
         ) {
             // the song playing, a bar beside it in its cover's colour (2026-11-11, a tester: "it's still very easy to lose
             // track of which song is currently playing", the progress title alone too quiet in a long list)
-            if (now?.song?.id == s.id) {
+            // (not in the table: its raised row says it, and the bar pushed the playing row's columns 15 dp over)
+            if (now?.song?.id == s.id && !table) {
                 val bar = rememberCover(now?.song, 300)?.accent ?: Ink.ink
                 Box(Modifier.width(3.dp).height(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(bar)); Spacer(Modifier.width(12.dp))
             }
