@@ -125,6 +125,69 @@ val UNFULL = listOf("#.....#", "##...##", ".......", ".......", ".......", "##..
 val TUCK = listOf("##...##", ".##.##.", "..###..", "...#...")
 val UNTUCK = listOf("...#...", "..###..", ".##.##.", "##...##")
 
+
+/**
+ * A control drawn smooth (the soft look, 2026-12-07; the pixel sprites above are the older hand's): play and pause on a filled
+ * ink disc, the rest as round-ended strokes and soft triangles. `kind` is prev, next, play, pause, shuffle, repeat, repeat1,
+ * loud or muted; the mouse brightens it a step, a press shrinks it, a tooltip says what it does as [Pixel]'s does.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun Glyph(kind: String, name: String, colour: Color, modifier: Modifier = Modifier, size: Dp = 20.dp, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val over by src.collectIsHoveredAsState()
+    val c by animateColorAsState(if (over) brighter(colour) else colour, tween(Motion.FADE), label = name)
+    val disc = kind == "play" || kind == "pause"
+    androidx.compose.foundation.TooltipArea(
+        tooltip = { Said(name) }, modifier = modifier, delayMillis = 500,
+        tooltipPlacement = androidx.compose.foundation.TooltipPlacement.CursorPoint(offset = androidx.compose.ui.unit.DpOffset(0.dp, 20.dp)),
+    ) {
+        androidx.compose.foundation.Canvas(
+            Modifier.semantics { contentDescription = name; role = androidx.compose.ui.semantics.Role.Button }
+                .pressScale(src).hoverable(src).clickable(src, indication = null, onClick = felt(then = onClick)).padding(6.dp).size(size),
+        ) {
+            val w = this.size.width; val h = this.size.height
+            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(1.7.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+            fun tri(x0: Float, x1: Float, fill: Color) = drawPath(androidx.compose.ui.graphics.Path().apply {
+                moveTo(x0, h * .18f); lineTo(x1, h * .5f); lineTo(x0, h * .82f); close()
+            }, fill)
+            fun line(x0: Float, y0: Float, x1: Float, y1: Float) = drawLine(c, androidx.compose.ui.geometry.Offset(x0, y0), androidx.compose.ui.geometry.Offset(x1, y1), stroke.width, androidx.compose.ui.graphics.StrokeCap.Round)
+            when (kind) {
+                "play", "pause" -> {
+                    drawCircle(c, w / 2)
+                    val k = Ink.black
+                    if (kind == "play") drawPath(androidx.compose.ui.graphics.Path().apply {
+                        moveTo(w * .42f, h * .3f); lineTo(w * .72f, h * .5f); lineTo(w * .42f, h * .7f); close()
+                    }, k)
+                    else { drawRoundRect(k, androidx.compose.ui.geometry.Offset(w * .35f, h * .3f), androidx.compose.ui.geometry.Size(w * .1f, h * .4f), androidx.compose.ui.geometry.CornerRadius(w * .04f))
+                        drawRoundRect(k, androidx.compose.ui.geometry.Offset(w * .55f, h * .3f), androidx.compose.ui.geometry.Size(w * .1f, h * .4f), androidx.compose.ui.geometry.CornerRadius(w * .04f)) }
+                }
+                "prev" -> { tri(w * .9f, w * .3f, c); line(w * .12f, h * .22f, w * .12f, h * .78f) }
+                "next" -> { tri(w * .1f, w * .7f, c); line(w * .88f, h * .22f, w * .88f, h * .78f) }
+                "shuffle" -> {
+                    drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(w * .05f, h * .3f); lineTo(w * .3f, h * .3f); cubicTo(w * .55f, h * .3f, w * .45f, h * .7f, w * .7f, h * .7f); lineTo(w * .88f, h * .7f) }, c, style = stroke)
+                    drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(w * .05f, h * .7f); lineTo(w * .3f, h * .7f); cubicTo(w * .55f, h * .7f, w * .45f, h * .3f, w * .7f, h * .3f); lineTo(w * .88f, h * .3f) }, c, style = stroke)
+                    line(w * .76f, h * .2f, w * .9f, h * .3f); line(w * .76f, h * .4f, w * .9f, h * .3f)
+                    line(w * .76f, h * .6f, w * .9f, h * .7f); line(w * .76f, h * .8f, w * .9f, h * .7f)
+                }
+                "repeat", "repeat1" -> {
+                    drawRoundRect(c, androidx.compose.ui.geometry.Offset(w * .08f, h * .24f), androidx.compose.ui.geometry.Size(w * .84f, h * .52f), androidx.compose.ui.geometry.CornerRadius(h * .26f), style = stroke)
+                    drawRect(Ink.black, androidx.compose.ui.geometry.Offset(w * .55f, h * .15f), androidx.compose.ui.geometry.Size(w * .25f, h * .18f))
+                    line(w * .6f, h * .1f, w * .74f, h * .24f); line(w * .6f, h * .38f, w * .74f, h * .24f)
+                    if (kind == "repeat1") drawCircle(c, 1.6.dp.toPx(), androidx.compose.ui.geometry.Offset(w * .5f, h * .5f))
+                }
+                "loud", "muted" -> {
+                    drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(w * .08f, h * .4f); lineTo(w * .28f, h * .4f); lineTo(w * .5f, h * .2f); lineTo(w * .5f, h * .8f); lineTo(w * .28f, h * .6f); lineTo(w * .08f, h * .6f); close() }, c)
+                    if (kind == "loud") {
+                        drawArc(c, -45f, 90f, false, androidx.compose.ui.geometry.Offset(w * .35f, h * .3f), androidx.compose.ui.geometry.Size(w * .3f, h * .4f), style = stroke)
+                        drawArc(c, -50f, 100f, false, androidx.compose.ui.geometry.Offset(w * .4f, h * .12f), androidx.compose.ui.geometry.Size(w * .5f, h * .76f), style = stroke)
+                    } else { line(w * .66f, h * .38f, w * .9f, h * .62f); line(w * .66f, h * .62f, w * .9f, h * .38f) }
+                }
+            }
+        }
+    }
+}
+
 /** The off things' brightness among the controls (shuffle, repeat off). */
 private val OFF get() = Ink.dim
 
@@ -136,17 +199,17 @@ private val OFF get() = Ink.dim
 fun Controls(n: Player.Now, modifier: Modifier = Modifier, small: Boolean = false, both: Boolean = !small) {
     val shuffle by Player.shuffle.collectAsState()
     val repeat by Player.repeat.collectAsState()
-    val cell = if (small) 2.dp else 3.dp
-    Row(modifier, horizontalArrangement = if (small) Arrangement.spacedBy(4.dp) else Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    val side = if (small) 20.dp else 24.dp
+    Row(modifier, horizontalArrangement = if (small) Arrangement.spacedBy(6.dp) else Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         // shuffle and repeat too where there's room (the bar too since 2026-11-12, a tester: shuffle a click away)
-        if (both) Pixel(SHUFFLE, if (shuffle) "shuffle, on" else "shuffle, off", if (shuffle) Ink.ink else OFF, Modifier.padding(end = if (small) 10.dp else 0.dp), cell = cell) { Player.shuffle() }
-        Pixel(BACK, "back", Ink.ink, cell = cell) { Player.previous() }
-        Pixel(if (n.playing) PAUSE else PLAY, if (n.playing) "pause" else "play", Ink.ink, cell = cell) { Player.toggle() }
-        Pixel(NEXT, "next", Ink.ink, cell = cell) { Player.next() }
-        if (both) Pixel(
-            if (repeat == 2) REPEAT_ONE else REPEAT,
+        if (both) Glyph("shuffle", if (shuffle) "shuffle, on" else "shuffle, off", if (shuffle) Ink.ink else OFF, Modifier.padding(end = if (small) 6.dp else 0.dp), side) { Player.shuffle() }
+        Glyph("prev", "back", Ink.ink, size = side) { Player.previous() }
+        Glyph(if (n.playing) "pause" else "play", if (n.playing) "pause" else "play", Ink.ink, size = if (small) 34.dp else 46.dp) { Player.toggle() }
+        Glyph("next", "next", Ink.ink, size = side) { Player.next() }
+        if (both) Glyph(
+            if (repeat == 2) "repeat1" else "repeat",
             when (repeat) { 2 -> "repeat one"; 0 -> "repeat, off"; else -> "repeat, on" },
-            if (repeat != 0) Ink.ink else OFF, Modifier.padding(start = if (small) 10.dp else 0.dp), cell = cell,
+            if (repeat != 0) Ink.ink else OFF, Modifier.padding(start = if (small) 6.dp else 0.dp), side,
         ) { Player.repeat() }
     }
 }
@@ -183,7 +246,7 @@ fun Volume(modifier: Modifier = Modifier, line: Dp = 120.dp, shrinks: Boolean = 
         if (to != level || quiet) Player.volume(to)
         e.changes.forEach { it.consume() }
     }, verticalAlignment = Alignment.CenterVertically) {
-        Pixel(if (quiet || shown == 0) MUTED else LOUD, if (quiet) "unmute" else "mute", if (quiet) OFF else Ink.mid) {
+        Glyph(if (quiet || shown == 0) "muted" else "loud", if (quiet) "unmute" else "mute", if (quiet) OFF else Ink.mid, size = 18.dp) {
             if (on == null) Player.mute() else Player.volume(0)
         }
         val src = remember { MutableInteractionSource() }
