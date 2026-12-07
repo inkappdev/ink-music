@@ -219,6 +219,7 @@ open class Main : ComponentActivity() {
         SpotifyFind.start(this)
         // Spotify's home on listen, as last read (SpotifyShelves)
         SpotifyShelves.start(this)
+        Placeholder.start(this)
         // INK's whole lists through a Spotify sign-in; the curator's phone given its key by adb (CuratorLists)
         CuratorLists.start(this)
         intent?.getStringExtra("curatorKey")?.let { CuratorLists.setKey(this, it) }

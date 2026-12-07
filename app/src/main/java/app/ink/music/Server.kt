@@ -242,7 +242,9 @@ object Server {
         val a = _account.value ?: app?.let(::read) ?: return null
         // at its size, else whole (made smaller here): Navidrome's own smaller copy of a cover can be broken, cut short or
         // never coming, while the picture itself comes at once (2026-11-09: The Marías' Clueless, 2000 px)
-        return runCatching { coverAt(a, art, px) }.getOrNull() ?: runCatching { coverAt(a, art, null) }.getOrNull()
+        // Navidrome's blue vinyl for a record with no cover is no cover (Placeholder)
+        return runCatching { coverAt(a, art, px) }.getOrNull()?.takeUnless(Placeholder::isIt)
+            ?: runCatching { coverAt(a, art, null) }.getOrNull()?.takeUnless(Placeholder::isIt)
     }
 
     private fun coverAt(a: Account, art: String, px: Int?): Bitmap? {
