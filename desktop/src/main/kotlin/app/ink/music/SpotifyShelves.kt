@@ -53,6 +53,9 @@ object SpotifyShelves {
     fun start() {
         SpotifyHome.keepIn(File(Home.cache, "spotify-home.json"))
         SpotifyTaste.keepIn(Home.dir)
+        // INK's whole long lists (a public page stops at 100 songs): read through the handed-over sign-in as Spotify's own player reads them,
+        // as the phone's CuratorLists does; signed out, the whole lists inkhome.app keeps
+        SpotifyLists.reader = { id -> SpotifyHanded.pass.value?.let { pass -> runCatching { SpotifyLibrary.songs(id, pass).map { it.title to it.artist } }.getOrNull() } }
     }
 
     /** Read again if it's due (home six hours, your taste for similar a day: SpotifyTaste), with the passes there are. */
