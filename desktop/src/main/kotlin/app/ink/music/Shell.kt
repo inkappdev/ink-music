@@ -103,6 +103,7 @@ fun frameOf(width: Dp) = when {
 @Composable
 fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSettings: () -> Unit) {
     val lists by Server.playlists.collectAsState()
+    val here by HereLists.all.collectAsState()
     val shown = Places.shown()
     @Composable fun Row1(word: String, lit: Boolean, onClick: () -> Unit) {
         val src = remember { MutableInteractionSource() }
@@ -128,6 +129,8 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
             Head("playlists")
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Row1("all playlists", place == "lists") { onPlace("lists") }
+                Row1("loved songs", false) { Nav.open(Page.List(LOVED, "Loved songs")) }
+                here.forEach { l -> Row1(l.name, false) { Nav.open(Page.List(l.id, l.name)) } }
                 lists.forEach { l -> Row1(l.name, false) { Nav.open(Page.List(l.id, l.name)) } }
             }
         } else Spacer(Modifier.weight(1f))
