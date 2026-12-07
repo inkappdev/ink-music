@@ -495,7 +495,7 @@ fun Scrubber(n: Player.Now, accent: Color, modifier: Modifier = Modifier, middle
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: MutableState<Long?> = remember { mutableStateOf(null) }, beat: Boolean = true, ends: Boolean = false, dots: Boolean = false) {
+fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: MutableState<Long?> = remember { mutableStateOf(null) }, beat: Boolean = true, ends: Boolean = false, dots: Boolean = false, dot: Dp = 3.dp) {
     val pos by Player.position.collectAsState()
     val live = !n.song.station && n.duration > 0
     var hover by remember { mutableStateOf<Float?>(null) }   // where the mouse is along it, 0 to 1
@@ -561,10 +561,10 @@ fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: 
         // where it has a place of its own (the mini player's, beside its controls)
         if (beat && live && h == null && k == null) BeatCounter(n.song.id, n.playing, Modifier.align(Alignment.TopCenter))
         if (k != null && mix != null) MixBar(mix, k, old, accent, thick, Modifier.align(Alignment.BottomStart))
-        else if (dots) DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart))
+        else if (dots) DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart), dot)
         else if (cut != null) MixPointBar(frac, cut.toFloat() / n.duration, accent, thick, Modifier.align(Alignment.BottomStart))
         // every music progress line is the dotted one (2026-12-07), whatever the hand
-        else DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart))
+        else DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart), dot)
         // where it's playing, a square of the accent on the line while the mouse is on it (2026-11-10, Reddit: the line
         // "way too minimal ... difficult to interact with"): square, as everything of ink's is, and gone when it's not
         val knob by animateFloatAsState(if (live && k == null && (hover != null || at != null)) 1f else 0f, tween(Motion.FADE), label = "knob")

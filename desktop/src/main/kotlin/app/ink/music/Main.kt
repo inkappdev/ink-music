@@ -1858,9 +1858,11 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
         menuAt?.let { SongMenu(n.song, null, null, it, playing = true) { menuAt = null } }
         // the bar's top edge over the line's reach: dragged up, the bar taller and its cover bigger (BarEdge)
         Box(Modifier.fillMaxWidth()) {
-            SeekLine(n, cover?.accent ?: Ink.ink, beat = beatOn, ends = true)
+            // the pill's line in bigger dots (2026-12-07), and room under it: the cover no longer sits on it
+            SeekLine(n, cover?.accent ?: Ink.ink, beat = beatOn, ends = true, dot = 5.dp)
             BarEdge(Modifier.align(Alignment.TopStart))
         }
+        Spacer(Modifier.height(8.dp))
         // a narrow window (an upright screen, or the rail beside the bar): the song keeps its room, and what the player
         // has too goes as the bar narrows: the beat first, then similar, the transition and preview (into more), then the
         // volume, then the words; the cover, the song, back / play / next and the heart always, as the phone's bar

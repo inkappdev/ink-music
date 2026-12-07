@@ -90,8 +90,8 @@ fun numeral(style: androidx.compose.ui.text.TextStyle) =
 
 /** The progress line in DOT MATRIX (the phone's DotLine): a row of dots, the played ones in the cover's colour. */
 @androidx.compose.runtime.Composable
-fun DotLine(frac: Float, accent: androidx.compose.ui.graphics.Color, thick: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier) {
-    val d = maxOf(thick, 3.dp)
+fun DotLine(frac: Float, accent: androidx.compose.ui.graphics.Color, thick: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier, dot: androidx.compose.ui.unit.Dp = 3.dp) {
+    val d = maxOf(thick, dot)
     androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(d)) {
         val r = d.toPx() / 2; val step = d.toPx() * 1.8f
         val n = (size.width / step).toInt().coerceAtLeast(1)
