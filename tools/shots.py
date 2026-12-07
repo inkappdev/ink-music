@@ -27,6 +27,7 @@ PAGES = [
     ("settings", ["go listen", "open settings"]), ("year", ["go listen", "open year"]), ("find", ["go listen", "open find"]),
     ("charts", ["go ink", "open charts"]), ("new", ["go ink", "open new"]), ("moods", ["go ink", "open moods"]),
     ("queue", ["go listen", "open queue"]), ("playon", ["go listen", "open playon"]),
+    ("panel", ["go listen", "play 0", "panel up next"]), ("panellyrics", ["go listen", "panel lyrics"]),
     ("playing", ["go listen", "play 0", "open playing"]),
 ]
 

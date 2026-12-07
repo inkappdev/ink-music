@@ -46,6 +46,7 @@ object Harness {
             "artist" -> Library.albums.value.getOrNull(n)?.let { Nav.open(Page.Artist(it.artist)) }
             "play" -> Player.play(Library.songs.value, n)
             "pause" -> Player.toggle()
+            "panel" -> SidePanel.which.value = arg.ifEmpty { null }
         }
     }
 }

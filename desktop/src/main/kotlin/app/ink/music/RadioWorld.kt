@@ -19,7 +19,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Radio's picture (2026-12-07): the world as a field of dots (Natural Earth's land, `tools/world_dots.py`, 180 across,
+ * Radio's picture (2026-12-07): the world as a field of dots (Natural Earth's land, `tools/world_dots.py`, 360 across,
  * equirectangular, 84 N to 58 S), each of ink's stations a beacon on its city in its own colour, blinking out of step,
  * always; the one you're tuned to lit steady with a ripple going out while it plays.
  */

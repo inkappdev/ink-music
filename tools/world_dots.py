@@ -2,7 +2,7 @@
 """The radio page's dotted world: Natural Earth's 110m land (public domain) as a grid of 0/1, equirectangular,
 lon -180..180, lat 84..-58, one char a dot. `python3 tools/world_dots.py land.geojson > desktop/src/main/resources/world-dots.txt`"""
 import json, sys
-COLS, LAT_N, LAT_S = 180, 84.0, -58.0
+COLS, LAT_N, LAT_S = 360, 84.0, -58.0
 ROWS = round(COLS * (LAT_N - LAT_S) / 360)
 polys = []
 for f in json.load(open(sys.argv[1]))["features"]:

@@ -674,7 +674,7 @@ private fun App() {
             ) {
                 MiniPlayer(
                     null,
-                    { if (pages.lastOrNull() != Page.Queue) pages += Page.Queue },
+                    { SidePanel.toggle("up next") },
                     { if (pages.lastOrNull() != Page.PlayOn) pages += Page.PlayOn },
                     { name -> pages += Page.Artist(name) },
                 ) { if (pages.lastOrNull() != Page.Playing) { PlayerSide.right = false; pages += Page.Playing } }
@@ -701,6 +701,15 @@ private fun App() {
             val remote = remoteNow()
             if (remote != null) RemotePlayerPage(remote, { pages += it }) { Win.full(false); pages.remove(Page.Playing) }
             else PlayerPage({ pages += it }) { Win.full(false); pages.remove(Page.Playing) }
+        }
+        // up next and lyrics slide in from the right over the page (2026-12-07), as BitChord's side panel; gone under the full-screen player
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+            val which by SidePanel.which.collectAsState()
+            AnimatedVisibility(
+                which != null && pages.lastOrNull() != Page.Playing,
+                enter = androidx.compose.animation.slideInHorizontally(tween(Motion.ENTER, easing = Motion.expo)) { it / 3 } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+                exit = androidx.compose.animation.slideOutHorizontally(tween(Motion.EXIT, easing = Motion.expo)) { it / 3 } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
+            ) { SidePanelView({ pages += it }) }
         }
         DropHint()
         SizeShown()
@@ -1911,8 +1920,8 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
             if (words) onUntuck?.let { Word("now", pixel(14.sp, Ink.mid), Modifier.padding(start = 14.dp), touch = 10.dp, onClick = it) }
             // lyrics and up next one click away, as the traditional player's buttons are (the sleeve's panel, or the queue)
             if (words) {
-                Word("lyrics", pixel(14.sp, Ink.mid), Modifier.padding(start = 14.dp), touch = 10.dp) { PlayerPanel.want = "lyrics"; onOpen() }
-                Word("up next", pixel(14.sp, Ink.mid), Modifier.padding(start = 14.dp), touch = 10.dp, onClick = onQueue)
+                Word("lyrics", pixel(14.sp, if (SidePanel.which.collectAsState().value == "lyrics") Ink.ink else Ink.mid), Modifier.padding(start = 14.dp), touch = 10.dp) { SidePanel.toggle("lyrics") }
+                Word("up next", pixel(14.sp, if (SidePanel.which.collectAsState().value == "up next") Ink.ink else Ink.mid), Modifier.padding(start = 14.dp), touch = 10.dp, onClick = onQueue)
             }
             // the rest in one word: its menu over it, as a song's right click is. Lit while on a speaker
             val on by Casting.on.collectAsState()
