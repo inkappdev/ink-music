@@ -104,6 +104,8 @@ fun frameOf(width: Dp) = when {
 fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSettings: () -> Unit) {
     val lists by Server.playlists.collectAsState()
     val here by HereLists.all.collectAsState()
+    val tube by TubeAccount.playlists.collectAsState()
+    val hiddenTube by HiddenLists.ids.collectAsState()
     val shown = Places.shown()
     @Composable fun Row1(word: String, lit: Boolean, onClick: () -> Unit) {
         val src = remember { MutableInteractionSource() }
@@ -131,6 +133,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
                 Row1("all playlists", place == "lists") { onPlace("lists") }
                 Row1("loved songs", false) { Nav.open(Page.List(LOVED, "Loved songs")) }
                 here.forEach { l -> Row1(l.name, false) { Nav.open(Page.List(l.id, l.name)) } }
+                tube.filter { TubeAccount.listId(it) !in hiddenTube }.forEach { t -> Row1(t.title, false) { Nav.open(Page.Tube(t)) } }
                 lists.forEach { l -> Row1(l.name, false) { Nav.open(Page.List(l.id, l.name)) } }
             }
         } else Spacer(Modifier.weight(1f))
