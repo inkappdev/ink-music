@@ -109,16 +109,32 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
     val tube by TubeAccount.playlists.collectAsState()
     val hiddenTube by HiddenLists.ids.collectAsState()
     val shown = Places.shown()
-    @Composable fun Row1(word: String, lit: Boolean, onClick: () -> Unit) {
+    // a row: a place in the headline face (bold), a playlist (`light`) in the small face, regular, so the many don't shout
+    // with the few; `indent`, how far under its group
+    @Composable fun Row1(word: String, lit: Boolean, indent: Dp = 0.dp, light: Boolean = false, onClick: () -> Unit) {
         val src = remember { MutableInteractionSource() }
         val over by src.collectIsHoveredAsState()
-        BasicText(word, maxLines = 1, overflow = TextOverflow.Ellipsis, style = headline(15.sp, if (lit || over) Ink.ink else Ink.mid),
+        val c = if (lit || over) Ink.ink else Ink.mid
+        BasicText(word, maxLines = 1, overflow = TextOverflow.Ellipsis, style = if (light) pixel(14.sp, c) else headline(15.sp, c),
             modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                 .background(if (lit) Ink.high else if (over) Ink.high.copy(alpha = .5f) else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
-                .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 12.dp, vertical = 8.dp))
+                .clickable(src, indication = null, onClick = felt(then = onClick)).padding(start = 12.dp + indent, end = 12.dp, top = if (light) 7.dp else 8.dp, bottom = if (light) 7.dp else 8.dp))
     }
-    // a section's name: the headline face, smaller and a step dimmer than its rows, so it reads as theirs and doesn't sink among them
-    @Composable fun Head(word: String) = BasicText(word, style = headline(12.sp, Ink.mid).copy(letterSpacing = .04.em), modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 6.dp))
+    // a section's name (a click folds what's under it, a chevron saying which): regular in the small face at 70%, so it reads
+    // as a label against the bold rows and not another of them (35% sank, bold at 70% matched them)
+    val closed by RailOpen.closed.collectAsState()
+    @Composable fun Head(word: String, key: String, count: Int? = null, sub: Boolean = false) {
+        val src = remember { MutableInteractionSource() }
+        val over by src.collectIsHoveredAsState()
+        val shut = key in closed
+        Row(Modifier.fillMaxWidth().padding(top = if (sub) 8.dp else 18.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).hoverable(src)
+            .clickable(src, indication = null, onClick = felt { RailOpen.toggle(key) }).padding(start = if (sub) 20.dp else 12.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Chevron(if (shut) 'r' else 'd', if (over) Ink.ink else Ink.mid, size = 14.dp)
+            BasicText(word, style = pixel(12.sp, if (over) Ink.ink else Ink.mid), modifier = Modifier.padding(start = 4.dp))
+            if (count != null) BasicText(count.toString(), style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(start = 6.dp))
+        }
+    }
     Column(Modifier.fillMaxHeight().width(RAIL - 20.dp).padding(start = 8.dp, end = 6.dp, top = 22.dp, bottom = 16.dp)) {
         Row(Modifier.padding(start = 12.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText("INK", style = headline(22.sp))
@@ -126,18 +142,31 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
             // fold the sidebar in (⌘⇧\)
             Chevron('l', Ink.dim, Modifier.padding(end = 4.dp), size = 20.dp) { RailFold.set(true) }
         }
-        Row1("search", false, onFind)
-        shown.filter { it in setOf("listen", "ink") }.forEach { Row1(it, it == place, { onPlace(it) }) }
-        Head("library")
-        shown.filter { it !in setOf("listen", "ink", "lists") }.forEach { Row1(it, it == place, { onPlace(it) }) }
+        Row1("Search", false, onClick = onFind)
+        shown.filter { it in setOf("listen", "ink") }.forEach { Row1(it, it == place, onClick = { onPlace(it) }) }
+        Head("Library", "library")
+        if ("library" !in closed) shown.filter { it !in setOf("listen", "ink", "lists") }.forEach { Row1(it, it == place, onClick = { onPlace(it) }) }
         if ("lists" in shown) {
-            Head("playlists")
+            Head("Playlists", "playlists", count = 2 + here.size + tube.size + lists.size)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Row1("all playlists", place == "lists" && at == null) { onPlace("lists") }
-                Row1("loved songs", at == Page.List(LOVED, "Loved songs")) { Nav.open(Page.List(LOVED, "Loved songs")) }
-                here.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id) { Nav.open(Page.List(l.id, l.name)) } }
-                tube.filter { TubeAccount.listId(it) !in hiddenTube }.forEach { t -> Row1(t.title, (at as? Page.Tube)?.album?.url == t.url) { Nav.open(Page.Tube(t)) } }
-                lists.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id) { Nav.open(Page.List(l.id, l.name)) } }
+                if ("playlists" !in closed) {
+                    Row1("All playlists", place == "lists" && at == null, light = true) { onPlace("lists") }
+                    Row1("Loved songs", at == Page.List(LOVED, "Loved songs"), light = true) { Nav.open(Page.List(LOVED, "Loved songs")) }
+                    // the rest nested under their own source, each folding by itself
+                    val visibleTube = tube.filter { TubeAccount.listId(it) !in hiddenTube }
+                    if (here.isNotEmpty()) {
+                        Head("Made here", "here", here.size, sub = true)
+                        if ("here" !in closed) here.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id, 12.dp, true) { Nav.open(Page.List(l.id, l.name)) } }
+                    }
+                    if (visibleTube.isNotEmpty()) {
+                        Head("YouTube Music", "tube", visibleTube.size, sub = true)
+                        if ("tube" !in closed) visibleTube.forEach { t -> Row1(t.title, (at as? Page.Tube)?.album?.url == t.url, 12.dp, true) { Nav.open(Page.Tube(t)) } }
+                    }
+                    if (lists.isNotEmpty()) {
+                        Head("Server", "server", lists.size, sub = true)
+                        if ("server" !in closed) lists.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id, 12.dp, true) { Nav.open(Page.List(l.id, l.name)) } }
+                    }
+                }
             }
         } else Spacer(Modifier.weight(1f))
         Spacer(Modifier.height(10.dp))
@@ -250,3 +279,13 @@ val READ = 640.dp
 /** How narrow and how wide the now column can be dragged. */
 val NOW_LEAST = 300.dp
 val NOW_MOST = 620.dp
+
+/** The sidebar's folded groups (library, playlists, and each source under them), kept in rail-closed, a name a line. */
+object RailOpen {
+    private val file = java.io.File(Home.dir, "rail-closed")
+    val closed = kotlinx.coroutines.flow.MutableStateFlow(runCatching { file.readLines().map { it.trim() }.filter { it.isNotEmpty() }.toSet() }.getOrDefault(emptySet()))
+    fun toggle(key: String) {
+        closed.value = if (key in closed.value) closed.value - key else closed.value + key
+        runCatching { file.writeText(closed.value.joinToString("\n")) }
+    }
+}
