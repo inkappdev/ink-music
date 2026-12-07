@@ -227,9 +227,10 @@ object Covers {
         val art = song.art ?: return null
         // a station with its own picture (NTS's mixtapes) as YouTube's: a link
         if (!song.server && !song.tube && !song.episode && !(song.station && art.startsWith("http"))) return null
-        fromDisk(art, px)?.let { return it }
+        // one kept from before this was told (a server's blue vinyl for no cover) isn't a cover: dropped and asked for no more
+        fromDisk(art, px)?.let { if (song.server && Placeholder.isIt(it)) return null else return it }
         // no signal (#19, the phone's: kept songs with name covers away from the server): the same picture kept at another size
-        val got = try { (if (song.server) Server.cover(art, px) else fetch(art, px))?.also { toDisk(art, px, it) } }
+        val got = try { (if (song.server) Server.cover(art, px) else fetch(art, px))?.takeUnless { song.server && Placeholder.isIt(it) }?.also { toDisk(art, px, it) } }
             catch (e: Server.Busy) { anyOnDisk(art, px) ?: throw e }
         return got ?: anyOnDisk(art, px)
     }
