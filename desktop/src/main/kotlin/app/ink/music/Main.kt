@@ -2211,7 +2211,7 @@ fun lyricsSaid(lines: List<Line>?): String = when {
  * long song's words, 2026-11-01). Words with no times: all of them, scrolled.
  */
 @Composable
-fun LyricsBlock(lines: List<Line>, index: Int, modifier: Modifier, small: Boolean = false, big: Boolean = false, onSeek: ((Long) -> Unit)? = null, position: Long = -1L) {
+fun LyricsBlock(lines: List<Line>, index: Int, modifier: Modifier, small: Boolean = false, big: Boolean = false, onSeek: ((Long) -> Unit)? = null, position: Long = -1L, tall: Boolean = false) {
     // big: the full-screen player's inner sleeve, the words the room's whole height
     val k = if (small) .78f else if (big) 1.35f else 1f
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -2283,14 +2283,16 @@ fun LyricsBlock(lines: List<Line>, index: Int, modifier: Modifier, small: Boolea
                         (slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { -drift } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)))
                 },
                 label = "line",
+                // tall (the side panel's): the lines fill the room, the sung one in the middle with three before and eight to come
+                modifier = if (tall) Modifier.fillMaxSize() else Modifier,
             ) { i ->
                 val sung = lines.getOrNull(i)?.takeIf { it.words.isNotBlank() }
                 // a line leaving is drawn with its own number over the next song's lyrics (a mix changes them under it): read
                 // as far as they go (line 80 of 28 crashed the computer, 2026-11-08)
-                val before = (i - 1 downTo 0).asSequence().mapNotNull { lines.getOrNull(it) }.firstOrNull { it.words.isNotBlank() }?.takeIf { sung != null }
-                val after = (i + 1 until lines.size).asSequence().map { lines[it] }.filter { it.words.isNotBlank() }.take(if (big) 6 else 3).toList()
-                Column(Modifier.fillMaxWidth()) {
-                    before?.let {
+                val before = (i - 1 downTo 0).asSequence().mapNotNull { lines.getOrNull(it) }.filter { it.words.isNotBlank() }.take(if (tall) 3 else 1).toList().reversed().takeIf { sung != null }.orEmpty()
+                val after = (i + 1 until lines.size).asSequence().map { lines[it] }.filter { it.words.isNotBlank() }.take(if (tall) 8 else if (big) 6 else 3).toList()
+                Column(if (tall) Modifier.fillMaxSize() else Modifier.fillMaxWidth(), verticalArrangement = if (tall) Arrangement.Center else Arrangement.Top) {
+                    before.forEach {
                         BasicText(it.words.uppercase(), style = headline(20.sp * k, Ink.dim))
                         Spacer(Modifier.height(16.dp * k))
                     }

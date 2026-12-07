@@ -73,7 +73,7 @@ fun SidePanelView(open: (Page) -> Unit) {
                     val lines = rememberLyrics(song)
                     val pos by Player.position.collectAsState()
                     if (lines.isNullOrEmpty()) BasicText(lyricsSaid(lines), style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(16.dp))
-                    else LyricsBlock(lines, lines.indexOfLast { it.at <= pos + Lyrics.LEAD }, Modifier.fillMaxSize().padding(horizontal = 16.dp), small = true, onSeek = Player::seek, position = pos)
+                    else LyricsBlock(lines, lines.indexOfLast { it.at <= pos + Lyrics.LEAD }, Modifier.fillMaxSize().padding(horizontal = 18.dp), onSeek = Player::seek, position = pos, tall = true)
                 }
             } else QueueList(open, rememberLazyListState(), PaddingValues(start = 10.dp, end = 10.dp, bottom = 16.dp), Modifier.fillMaxSize(), follow = true)
         }
