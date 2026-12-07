@@ -1133,6 +1133,7 @@ private fun Songs(songs: List<Song>, open: (Page) -> Unit) {
     // "go to it" (the now column's title clicked): the song playing scrolled to, near the top
     LaunchedEffect(songs) { GoToPlaying.asked.collect { id -> songs.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { list.animateScrollToItem((it - 2).coerceAtLeast(0)) } } }
     LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp)) { cascading {
+        if (songs.isNotEmpty()) item(key = "head") { TableHead() }
         itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open, table = true, order = songs) { Player.play(songs, i) } }
     }}
 }
