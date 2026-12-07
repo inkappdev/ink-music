@@ -105,6 +105,7 @@ fun ListenPage(open: (Page) -> Unit) {
     // Spotify's home (signed in on the phone, its passes handed over): shown as last read, read again when it's due
     val spotifyHome by SpotifyHome.sections.collectAsState()
     val spotifyPass by SpotifyHanded.pass.collectAsState()
+    val spotifyMine by SpotifyShelves.mine.collectAsState()
     androidx.compose.runtime.LaunchedEffect(spotifyPass != null) { SpotifyHanded.pass.value?.let(SpotifyShelves::refresh) }
     val uploads = TubeAccount.uploads.shown { it.title to it.artist }
     val tubeLists by TubeAccount.playlists.collectAsState()
@@ -316,6 +317,7 @@ fun ListenPage(open: (Page) -> Unit) {
             if (made.isNotEmpty()) item { MadeForYou() }
         }
         shelf["spotify"] = { if (spotifyPass != null) spotifyShelves(SpotifyHome.shelves(spotifyHome), open) }
+        shelf["spotifyMine"] = { if (spotifyPass != null && spotifyMine.isNotEmpty()) spotifyMineShelf(spotifyMine, open) }
         shelf["tubeMixes"] = {
             // YouTube Music's own mixes for you (signed in): supermix, discover, new release, replay
             if (tubeMixes.isNotEmpty()) item {
@@ -460,7 +462,7 @@ private fun SinceYouWereHere(since: Long, lines: List<NewLine>) {
 
 /** Listen's shelves in their usual order (Fresh.order moves them for the moment); the phone's keys, where shared. */
 // listen is you, INK is the world (2026-11-12, Bronson): live sets and ink radio are INK's; your mix is here
-val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "forYou", "videos", "dialedIn", "yours", "madeForYou", "kept", "tubeMixes", "spotify", "episodes", "mixes", "yourMix", "nts", "because",
+val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "forYou", "videos", "dialedIn", "yours", "madeForYou", "kept", "tubeMixes", "spotify", "spotifyMine", "episodes", "mixes", "yourMix", "nts", "because",
     "newToYou", "onRepeat", "fresh", "jumpBack", "forgotten", "uploads", "tubeLists", "tubeArtists", "tubeRecords", "newest", "lists")
 
 /**

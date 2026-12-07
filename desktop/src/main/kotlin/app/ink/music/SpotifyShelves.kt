@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,8 @@ object SpotifyShelves {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     /** The thing whose songs are being found, so its tile can say so. */
     val finding = MutableStateFlow<String?>(null)
+    /** Your own playlists on Spotify, liked songs first (the shelf on listen), as the phone's: empty till read. */
+    val mine = MutableStateFlow<List<SpotifyLibrary.Theirs>>(emptyList())
 
     fun start() {
         SpotifyHome.keepIn(File(Home.cache, "spotify-home.json"))
@@ -53,7 +56,22 @@ object SpotifyShelves {
     }
 
     /** Read again if it's due (home six hours, your taste for similar a day: SpotifyTaste), with the passes there are. */
-    fun refresh(pass: SpotifyCanvas.Pass) = scope.launch { SpotifyHome.refresh(pass); SpotifyTaste.refresh(pass) }
+    fun refresh(pass: SpotifyCanvas.Pass) = scope.launch {
+        SpotifyHome.refresh(pass); SpotifyTaste.refresh(pass)
+        runCatching { SpotifyLibrary.playlists(pass) }.onFailure { Log.d("spotify playlists: ${it.message}") }.getOrNull()
+            ?.let { all -> mine.value = ordered(all.filter { it.name != "Your Episodes" }) }
+    }
+
+    /** The lists Spotify remakes on its own (daylist, Discover Weekly...), in this order, then liked songs, then the rest as they came. */
+    private val dynamic = listOf("daylist", "discover weekly", "release radar", "on repeat", "repeat rewind", "time capsule")
+    internal fun ordered(all: List<SpotifyLibrary.Theirs>): List<SpotifyLibrary.Theirs> {
+        fun rank(l: SpotifyLibrary.Theirs): Int {
+            val own = l.by.isEmpty() || l.by.equals("spotify", true)
+            val d = if (own) dynamic.indexOfFirst { l.name.lowercase().startsWith(it) } else -1
+            return when { d >= 0 -> d; l.id == SpotifyLibrary.LIKED_ID -> dynamic.size; else -> dynamic.size + 1 }
+        }
+        return all.sortedBy(::rank)
+    }
 
     /** A playlist's or record's songs, found on YouTube Music, kept as a list of yours (named as it is). */
     fun keep(item: SpotifyHome.Item) {
@@ -121,6 +139,19 @@ fun LazyListScope.spotifyShelves(sections: List<SpotifyHome.Section>, open: (Pag
     }
 }
 
+/** Your own Spotify playlists, liked songs among them, as a shelf (the phone's, 2026-12-04): a click opens one, a right click its options. */
+fun LazyListScope.spotifyMineShelf(lists: List<SpotifyLibrary.Theirs>, open: (Page) -> Unit) {
+    item(key = "spotifyMine") {
+        Column {
+            Section("YOUR SPOTIFY PLAYLISTS", "liked songs and every playlist, played from youtube music")
+            Shelf { items(lists, key = { it.id }) { l ->
+                SpotifyTile(SpotifyHome.Item(SpotifyHome.Kind.PLAYLIST, "spotify:playlist:${l.id}", l.name,
+                    if (l.id == SpotifyLibrary.LIKED_ID) "yours" else l.by.lowercase().let { if (it.isEmpty()) "playlist" else "by $it" }, l.art), open)
+            } }
+        }
+    }
+}
+
 /** One thing of Spotify's: its picture, name and a word under it; "finding it" while its songs are found. */
 @Composable
 private fun SpotifyTile(item: SpotifyHome.Item, open: (Page) -> Unit) {
@@ -135,7 +166,9 @@ private fun SpotifyTile(item: SpotifyHome.Item, open: (Page) -> Unit) {
     }) {
         Column(Modifier.width(170.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = go))) {
             // a playlist in the print chosen for lists, a record as it is
-            if (item.kind == SpotifyHome.Kind.PLAYLIST && face != null) Covered(face, Modifier.fillMaxWidth().aspectRatio(1f).soft(), px = 400)
+            // liked songs has no picture on Spotify: ink's own red pixel heart on a plate
+            if (item.id == SpotifyLibrary.LIKED_ID) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().aspectRatio(1f).soft().background(Ink.raised), Alignment.Center) { Sprite(HEART, RED, 11.dp) }
+            else if (item.kind == SpotifyHome.Kind.PLAYLIST && face != null) Covered(face, Modifier.fillMaxWidth().aspectRatio(1f).soft(), px = 400)
             else CoverOf(face, item.name, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
             Spacer(Modifier.height(8.dp))
             BasicText(item.name.uppercase(), style = headline(14.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
