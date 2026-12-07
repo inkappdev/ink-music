@@ -925,7 +925,6 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
                     Heartbeat { Sprite(HEART, RED, 6.dp) }
                 } else BasicText(name, style = headline(44.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(8.dp))
-                val s = songs
                 // kept on this computer: how much room they take too (and each one's right click lets it go)
                 val room = remember(keptNow) { if (id == KEPT) " · ${Offline.bytes() / 1_048_576} mb" else "" }
                 BasicText(s?.let { "${it.size} ${if (it.size == 1) "song" else "songs"} · ${clock(it.sumOf { x -> x.duration })}$room" } ?: "reading", style = pixel(12.sp, Ink.mid))
