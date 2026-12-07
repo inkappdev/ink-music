@@ -1858,8 +1858,8 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
         menuAt?.let { SongMenu(n.song, null, null, it, playing = true) { menuAt = null } }
         // the bar's top edge over the line's reach: dragged up, the bar taller and its cover bigger (BarEdge)
         Box(Modifier.fillMaxWidth()) {
-            // the pill's line in bigger dots (2026-12-07), and room under it: the cover no longer sits on it
-            SeekLine(n, cover?.accent ?: Ink.ink, beat = beatOn, ends = true, dot = 5.dp)
+            // the pill's line in the small dots, with room under it (2026-12-07): the cover no longer sits on it
+            SeekLine(n, cover?.accent ?: Ink.ink, beat = beatOn, ends = true, dot = 3.dp)
             BarEdge(Modifier.align(Alignment.TopStart))
         }
         Spacer(Modifier.height(8.dp))
