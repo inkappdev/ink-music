@@ -78,8 +78,17 @@ object YourFrequency {
             try {
                 val pool = TempoMixes.pool().filter { !it.station && !it.episode && !Blocked.hides(it) }
                 val ranked = ranked(pool)
-                // the opening: one of yours you're near, a little chance among the best few
-                val opening = ranked.take(6).shuffled().firstOrNull() ?: pool.shuffled().firstOrNull() ?: return@launch
+                // the opening: one of yours you're near, but not the same few every time (2026-12-07, Bronson: "it seems to always
+                // start with the same songs"): from the best sixty, not one of the last thirty openings nor by an artist opened
+                // on lately, leaning to the nearest; now and then (one time in four) any of yours
+                val recent = Openings.recent()
+                val openedOn = recent.takeLast(8).map { it.second }.toSet()
+                val fresh = ranked.take(60).filter { o -> Radio.key(o.title, o.artist) !in recent.map { it.first } && FrequencyMix.who(o.artist) !in openedOn }
+                val near = fresh.ifEmpty { ranked.take(60) }
+                val opening = (if (Math.random() < .25) pool.filter { Radio.key(it.title, it.artist) !in recent.map { r -> r.first } }.randomOrNull() else null)
+                    ?: near.getOrNull((Math.random().let { it * it } * near.size).toInt())
+                    ?: pool.shuffled().firstOrNull() ?: return@launch
+                Openings.add(Radio.key(opening.title, opening.artist), FrequencyMix.who(opening.artist))
                 synchronized(this@YourFrequency) {
                     started = System.currentTimeMillis()
                     given.clear(); went.clear(); counted.clear(); lately.clear()
@@ -350,5 +359,17 @@ object YourFrequency {
 
     private fun keepLearned(l: FrequencyMix.Learned) {
         runCatching { Keep.write(learnedFile, JSONObject().put("good", JSONObject(l.good)).put("bad", JSONObject(l.bad)).toString()) }
+    }
+}
+
+/** The songs FREQUENCY began on lately (a key and its artist), thirty, kept so the next opening is another. */
+private object Openings {
+    private val file get() = java.io.File(Home.dir, "frequency-openings.json")
+    fun recent(): List<Pair<String, String>> = runCatching {
+        org.json.JSONArray(file.readText()).let { a -> (0 until a.length()).map { a.getJSONObject(it).let { o -> o.getString("k") to o.getString("a") } } }
+    }.getOrDefault(emptyList())
+    fun add(key: String, artist: String) {
+        val all = (recent() + (key to artist)).takeLast(30)
+        runCatching { file.writeText(org.json.JSONArray(all.map { org.json.JSONObject().put("k", it.first).put("a", it.second) }).toString()) }
     }
 }

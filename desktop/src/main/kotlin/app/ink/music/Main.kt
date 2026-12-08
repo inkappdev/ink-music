@@ -248,6 +248,7 @@ fun main() {
                 TitleStrip(Size.of(chosen))
                 // Linux: the island and the edges of a window with no frame (Frameless)
                 FramelessChrome()
+                BackButton()
                 // the Mac: a double-click along the top zooms, as a title bar's does (MacTitleStrip)
                 MacTitleStrip(Size.of(chosen))
             }
@@ -1662,6 +1663,27 @@ fun said(n: Player.Now): Pair<String, String> {
 }
 
 /**
+ * Back, the same place on every page (2026-12-07, Bronson: "a universal back button in a consistent spot"): a round button
+ * at the window's top left, in the strip along the top (right of the Mac's traffic lights), lit while there's a page to go
+ * back from, dim at the first place. Where the window has no strip of its own, each page keeps its round button.
+ */
+@Composable
+fun BackButton() {
+    if (TOP == 0.dp || Win.full) return
+    val pages = Nav.pages
+    if (pages.lastOrNull() == Page.Playing) return
+    val can = pages.isNotEmpty()
+    val src = remember { MutableInteractionSource() }
+    val over by src.collectIsHoveredAsState()
+    Box(Modifier.padding(start = if (Home.mac) 84.dp else 16.dp, top = (TOP - 30.dp) / 2).size(30.dp)
+        .border(1.dp, if (can && over) Ink.mid else Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape)
+        .hoverable(src).then(if (can) Modifier.clickable(src, indication = null, onClick = felt { if (pages.count { it != Page.Playing } > 1) Nav.back() else Nav.close() }) else Modifier),
+        contentAlignment = Alignment.Center) {
+        Chevron('l', if (can) (if (over) Ink.ink else Ink.mid) else Ink.dim.copy(alpha = .4f), size = 20.dp)
+    }
+}
+
+/**
  * Close: with a page under this one (an artist, then one their fans also like), back at the top left, a page at a time;
  * the down arrow, as the phone's, at the top right: the whole trail (2026-11-09: the two side by side looked and worked
  * oddly, two ways out in one place; 2026-11-07: only the arrow, and it went all the way out; esc and ⌘[ did, unseen).
@@ -1671,7 +1693,8 @@ fun Close(onClose: () -> Unit) {
     val under = Nav.pages.count { it != Page.Playing } > 1
     Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
         // the traditional layout: a round back button at the page's top left, always (the trail's last page goes to its place)
-        Box(Modifier.size(34.dp).border(1.dp, Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+        // (where the window has a strip along its top, the back button is there for every page: BackButton)
+        if (TOP == 0.dp) Box(Modifier.size(34.dp).border(1.dp, Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
             Chevron('l', Ink.mid, size = 22.dp) { if (under) Nav.back() else onClose() }
         }
         Spacer(Modifier.weight(1f))
