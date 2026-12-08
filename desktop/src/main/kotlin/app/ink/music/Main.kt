@@ -1000,8 +1000,10 @@ private fun Records(all: List<Album>, open: (Page) -> Unit, header: (@Composable
     // the albums tab's find is in its bar (LibFind); a letter over each run in a to z or by artist (2026-12-07)
     val find by LibFind.text.collectAsState()
     val albums = remember(all, find, sort) { if (sort == null || find.isBlank()) all else all.filter { a -> find.trim().split(' ').all { "${a.title} ${a.artist}".contains(it, true) } } }
-    fun letter(a: Album) = Library.sortName(if (sort == Sort.ARTIST) a.artist else a.title).firstOrNull()?.uppercaseChar()?.let { if (it.isLetter()) it.toString() else "#" } ?: "#"
-    val letters = sort == Sort.AZ || sort == Sort.ARTIST
+    fun letter(a: Album) = if (sort == Sort.YEAR) (a.year.takeIf { it > 0 }?.toString() ?: "no year")
+        else Library.sortName(if (sort == Sort.ARTIST) a.artist else a.title).firstOrNull()?.uppercaseChar()?.let { if (it.isLetter()) it.toString() else "#" } ?: "#"
+    // a letter over each run in a to z or by artist, a year over each in the year order
+    val letters = sort == Sort.AZ || sort == Sort.ARTIST || sort == Sort.YEAR
     LazyVerticalGrid(
         GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
         contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
@@ -1705,7 +1707,8 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, onClick: (
             }
         }
         Spacer(Modifier.height(8.dp))
-        UnderCover(a.title, said)
+        // hovered: the files' quality in place of the artist, for a record of your own
+        UnderCover(a.title, if (over) a.songs.first().quality.ifEmpty { said } else said)
     }
 }
 
