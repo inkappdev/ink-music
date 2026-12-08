@@ -1943,7 +1943,7 @@ private fun RecordPage(id: String, song: Song?, open: (Page) -> Unit, onClose: (
                 val mine = s.id in yours
                 // filled in, its place in the record; yours, its own number
                 val n = if (more || s.track <= 0) "${i + 1}" else if (discs) "${s.disc}.${s.track}" else "${s.track}"
-                SongRow(s, number = n, said = if (!mine) "youtube music" else s.artist.takeIf { it != a.artist }?.lowercase(), open = open,
+                SongRow(s, number = n, said = if (!mine) null else s.artist.takeIf { it != a.artist }?.lowercase(), open = open,
                     dim = !mine, order = shown) { Player.play(shown, i) }
             }
             item { Around(a, albums, open) }
