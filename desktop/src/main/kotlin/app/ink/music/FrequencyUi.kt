@@ -225,11 +225,14 @@ private fun FrequencySide(on: Boolean, coming: Boolean) {
     // then the cover itself over them; a click, their page
     if (stuck.isNotEmpty()) Column(Modifier.padding(top = if (coming) 32.dp else 18.dp)) {
         BasicText("Found here, now yours", style = headline(20.sp))
-        val side = if (coming) 112.dp else 64.dp
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            stuck.take(if (coming) 5 else 5).forEachIndexed { k, name -> FoundTile(name, k, side) }
+        val side = if (coming) 148.dp else 64.dp
+        val shown = if (coming) 12 else 5
+        // wrapping onto rows that fill the side (it stood half empty beside the dial: 2026-12-07, Bronson: "still too much blank space")
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            stuck.take(shown).forEachIndexed { k, name -> FoundTile(name, k, side) }
         }
-        if (stuck.size > (if (coming) 6 else 5)) BasicText(said("and ${stuck.size - if (coming) 6 else 5} more"), style = label(Ink.mid), modifier = Modifier.padding(top = 8.dp))
+        if (stuck.size > shown) BasicText(said("and ${stuck.size - shown} more"), style = label(Ink.mid), modifier = Modifier.padding(top = 8.dp))
     }
     // passed by: what it found and let go unplayed, a click plays one (YourFrequency.passed)
     val passed by YourFrequency.passed.collectAsState()

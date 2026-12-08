@@ -44,23 +44,28 @@ fun SidePanelView(open: (Page) -> Unit) {
         // what's playing as a sleeve (the radio sleeves' language): the cover's middle band across the top, a solid banner over its
         // foot with the name big and the artist under it, the panel's close at the banner's end
         now?.song?.let { song ->
-            Box(Modifier.padding(horizontal = 12.dp).fillMaxWidth().height(176.dp).clip(RoundedCornerShape(22.dp)).background(Ink.black)) {
-                Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    CoverOf(song, song.album.ifEmpty { song.title }, Modifier.requiredSize(336.dp), px = 640)
+            // the cover's middle band in a rounded window of its own with a margin round it, the name and the artist under it, the close a
+            // round button at the end (2026-12-07: the cover and the banner were cut square against each other)
+            Column(Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Ink.black).padding(8.dp)) {
+                Box(Modifier.fillMaxWidth().height(116.dp).clip(RoundedCornerShape(15.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        CoverOf(song, song.album.ifEmpty { song.title }, Modifier.requiredSize(320.dp), px = 640)
+                    }
                 }
-                Row(Modifier.align(androidx.compose.ui.Alignment.BottomStart).fillMaxWidth().background(Ink.black).padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 12.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         BasicText(song.title, style = headline(20.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         BasicText(song.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                     }
-                    Chevron('r', Ink.mid, Modifier.padding(start = 8.dp), size = 20.dp) { SidePanel.which.value = null }
+                    Box(Modifier.padding(start = 8.dp).size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.high)
+                        .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = felt { SidePanel.which.value = null }),
+                        contentAlignment = androidx.compose.ui.Alignment.Center) { Chevron('r', Ink.mid, size = 18.dp) }
                 }
             }
         }
         androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
         // up next / lyrics as a segmented pill, the chosen one raised
-        Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(RoundedCornerShape(50)).background(Ink.raised).padding(3.dp)) {
+        Row(Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(RoundedCornerShape(50)).background(Ink.raised).padding(3.dp)) {
             listOf("up next", "lyrics").forEach { w ->
                 val on = which == w
                 BasicText(w, style = pixel(13.sp, if (on) Ink.ink else Ink.mid).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), modifier = Modifier.weight(1f).clip(RoundedCornerShape(50))
@@ -71,7 +76,7 @@ fun SidePanelView(open: (Page) -> Unit) {
         }
         if (which == "up next") {
             val q by Player.queue.collectAsState()
-            BasicText(withDots("${q.size} in the queue", 12.sp), style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
+            BasicText(withDots("${q.size} in the queue", 12.sp), style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 26.dp, top = 14.dp, bottom = 6.dp))
         } else androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (which == "lyrics") {
@@ -81,9 +86,9 @@ fun SidePanelView(open: (Page) -> Unit) {
                     val lines = rememberLyrics(song)
                     val pos by Player.position.collectAsState()
                     if (lines.isNullOrEmpty()) BasicText(lyricsSaid(lines), style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(16.dp))
-                    else LyricsBlock(lines, lines.indexOfLast { it.at <= pos + Lyrics.LEAD }, Modifier.fillMaxSize().padding(horizontal = 18.dp), onSeek = Player::seek, position = pos, tall = true)
+                    else LyricsBlock(lines, lines.indexOfLast { it.at <= pos + Lyrics.LEAD }, Modifier.fillMaxSize().padding(horizontal = 22.dp), onSeek = Player::seek, position = pos, tall = true)
                 }
-            } else QueueList(open, rememberLazyListState(), PaddingValues(start = 10.dp, end = 10.dp, bottom = 16.dp), Modifier.fillMaxSize(), follow = true)
+            } else QueueList(open, rememberLazyListState(), PaddingValues(start = 26.dp, end = 26.dp, bottom = 16.dp), Modifier.fillMaxSize(), follow = true)
         }
     }
 }
