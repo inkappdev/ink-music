@@ -208,16 +208,16 @@ object Fests {
 }
 
 /**
- * Festivals soon: one row of posters, each a festival on now or within two months, set as a festival's poster is (its
+ * Festivals soon: one row of posters, each a festival on now or within ten months, set as a festival's poster is (its
  * name, when and where, the lineup as type, the first names biggest); a click opens the festival (2026-10-28:
  * a row of faces each took too much of the page).
  */
 @Composable
 fun FestivalsShelf(open: (Page) -> Unit) {
-    val soon = remember { Festivals.soon(Fests.all) }
+    val soon = remember { Festivals.soon(Fests.all, days = 300) }
     if (soon.isEmpty()) return
     Column {
-        Section("FESTIVALS SOON", "who's playing, to know before you go")
+        Section("FESTIVALS AHEAD", "who's playing, to know before you go")
         Shelf(soon.size, 250.dp, gap = 16.dp) { each ->
             items(soon, key = { it.name }) { f -> FestivalPoster(f, Modifier.width(each)) { open(Page.Festival(f.name)) } }
         }
@@ -227,7 +227,7 @@ fun FestivalsShelf(open: (Page) -> Unit) {
 /** A festival as its poster: when and where small, its name big, the lineup in type that shrinks down the bill, its dates at the foot. */
 @Composable
 fun FestivalPoster(f: Festivals.Festival, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.aspectRatio(.8f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(16.dp)) {
+    Column(modifier.aspectRatio(.8f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(16.dp)) {
         BasicText("${f.when_()} · ${f.city}", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(6.dp))
         BasicText(f.name.uppercase(), style = headline(26.sp).copy(lineHeight = 28.sp), maxLines = 2)
@@ -265,8 +265,8 @@ fun FestivalPage(name: String, open: (Page) -> Unit, onClose: () -> Unit) {
     val heard by Listened.now.collectAsState()
     // the artists on it you've played
     val yours = remember(f, heard) { f.artists.filter { (heard.most("a:" + it.lowercase()) ?: 0.0) > 0 } }
-    // top of the bill: two, three on a long one, all of a short one
-    val heads = f.artists.take(when { f.artists.size <= 3 -> f.artists.size; f.artists.size >= 9 -> 3; else -> 2 })
+    // top of the bill: two, four on a long one (an even number: they sit two across), all of a short one
+    val heads = f.artists.take(when { f.artists.size <= 3 -> f.artists.size; f.artists.size >= 12 -> 4; f.artists.size >= 9 -> 2; else -> 2 })
     val bill = f.artists.drop(heads.size)
     // the bill's name under the mouse, shown beside it (the first till one is)
     var over by remember { mutableStateOf<String?>(null) }
@@ -319,6 +319,14 @@ fun FestivalPage(name: String, open: (Page) -> Unit, onClose: () -> Unit) {
                 val each = (maxWidth - 36.dp * (heads.size - 1).coerceAtLeast(0)) / heads.size.coerceAtLeast(1)
                 if (each >= 460.dp) Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
                     heads.forEach { a -> Headliner(a, a in yours, open, Modifier.weight(1f)) }
+                } else if (maxWidth >= 940.dp) Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
+                    // two across where each has room for its photo and name (2026-12-08: one under another left the page black)
+                    heads.chunked(2).forEach { two ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+                            two.forEach { a -> Headliner(a, a in yours, open, Modifier.weight(1f)) }
+                            if (two.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
                 } else Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
                     heads.forEach { a -> Headliner(a, a in yours, open, Modifier.fillMaxWidth()) }
                 }
