@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -463,7 +464,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                 if (a.branded && a.art != null) Covered(face(a), Modifier.size(320.dp).soft(), px = 640)
                 else CoverOf(face(a), a.title, Modifier.size(320.dp))
                 Spacer(Modifier.height(16.dp))
-                BasicText(a.title.uppercase(), style = headline(30.sp), maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                BasicText(a.title.uppercase(), style = headline(40.sp), maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Spacer(Modifier.height(8.dp))
                 // a record's artists, each their own page (2026-11-09: the name was only words here); a playlist's byline
                 // (its maker, "auto playlist") stays words
@@ -473,8 +474,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                 else Row {
                     val names = Artists.named(a.artist)
                     names.forEachIndexed { i, name ->
-                        Word(name.lowercase(), pixel(14.sp), touch = 6.dp) { open(Page.Artist(name)) }
-                        if (i < names.lastIndex) BasicText(", ", style = pixel(14.sp, Ink.mid))
+                        Chip(name.lowercase(), false, Modifier.padding(end = 8.dp)) { open(Page.Artist(name)) }
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -485,7 +485,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                     // a playlist's mix beside play and shuffle: a way to play it too
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PlayShuffle(s)
-                        if (playlist) MixWord(a.title, s, Modifier.padding(start = 10.dp), bold = true)
+                        MixWord(a.title, s, Modifier.padding(start = 10.dp), bold = true)
                     }
                     // yours on YouTube Music, a copy of a Spotify playlist: kept in step with it (InStep)
                     if (playlist && TubeAccount.playlists.collectAsState().value.any { TubeAccount.listId(it) == TubeAccount.listId(a) }) InStepLine("youtube", TubeAccount.listId(a), a.title)
@@ -526,7 +526,21 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                     }
                 }
                 // the mix as it's found: its tempo beating, the songs dropping in
-                if (playlist) MixProgress(a.title)
+                MixProgress(a.title)
+                // a record's small print (2026-12-07), as the sleeve's
+                if (!playlist && whole) songs?.takeIf { it.isNotEmpty() }?.let { sg ->
+                    androidx.compose.foundation.layout.Column(Modifier.padding(top = 22.dp).fillMaxWidth().card(28.dp).padding(horizontal = 20.dp, vertical = 16.dp)) {
+                        BasicText("About this record", style = headline(15.sp))
+                        @Composable fun Fact(k: String, v: String) = Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            BasicText(k, style = pixel(12.sp, Ink.dim), modifier = Modifier.width(84.dp))
+                            BasicText(withDots(v, 12.sp), style = pixel(12.sp, Ink.ink), modifier = Modifier.weight(1f))
+                        }
+                        if (a.year > 0) Fact("year", "${a.year}")
+                        Fact("tracks", "${sg.size}")
+                        Fact("length", clock(sg.sumOf { it.duration }))
+                        Fact("from", "youtube music")
+                    }
+                }
                 if (playlist && whole) songs?.let { TopArtists(it, find, { n -> find = n }) }
 
             }
@@ -535,7 +549,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
             val s = songs.orEmpty()
             // the songs in their own box, never past what critics said under them (a record's, not a playlist's)
             androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
-                LazyColumn(Modifier.weight(1f, fill = false).feather(list), list, contentPadding = PaddingValues(bottom = 16.dp)) {
+                LazyColumn(Modifier.weight(1f, fill = false).widthIn(max = 1100.dp).feather(list), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
                     val shown = if (playlist) matching(s, find).inOrder(sort) else s
                     val at = if (playlist) s.withIndex().associate { (i, x) -> x.id to i + 1 } else emptyMap()
                     // the find bar and the table's head pinned together, one header (apart, the head slid under the bar as the list loaded)
