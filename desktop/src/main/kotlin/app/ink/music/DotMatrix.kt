@@ -88,6 +88,22 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.cell(color: androidx.compos
 fun numeral(style: androidx.compose.ui.text.TextStyle) =
     if (Hand.dots) style.copy(fontFamily = DotMatrix.Doto, letterSpacing = androidx.compose.ui.unit.TextUnit(-.02f, androidx.compose.ui.unit.TextUnitType.Em)) else style
 
+/**
+ * Small facts with their numbers in dots (2026-12-07, ink's own: "2 records  ·  2 songs", "35 plays", "2229 in the queue"): each
+ * run of digits in Doto, a step bigger so the dots read; the words round it as they were. Plain text when DOT MATRIX is off.
+ */
+fun withDots(text: String, size: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.text.AnnotatedString =
+    if (!Hand.dots) androidx.compose.ui.text.AnnotatedString(text)
+    else androidx.compose.ui.text.buildAnnotatedString {
+        var at = 0
+        for (m in Regex("\\d+").findAll(text)) {
+            append(text.substring(at, m.range.first))
+            pushStyle(androidx.compose.ui.text.SpanStyle(fontFamily = DotMatrix.Doto, fontSize = size * 1.25f, letterSpacing = androidx.compose.ui.unit.TextUnit(-.02f, androidx.compose.ui.unit.TextUnitType.Em)))
+            append(m.value); pop(); at = m.range.last + 1
+        }
+        append(text.substring(at))
+    }
+
 /** The progress line in DOT MATRIX (the phone's DotLine): a row of dots, the played ones in the cover's colour. */
 @androidx.compose.runtime.Composable
 fun DotLine(frac: Float, accent: androidx.compose.ui.graphics.Color, thick: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier, dot: androidx.compose.ui.unit.Dp = 3.dp) {

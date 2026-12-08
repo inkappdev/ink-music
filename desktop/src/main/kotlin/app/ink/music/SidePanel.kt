@@ -71,7 +71,7 @@ fun SidePanelView(open: (Page) -> Unit) {
         }
         if (which == "up next") {
             val q by Player.queue.collectAsState()
-            BasicText("${q.size} in the queue", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
+            BasicText(withDots("${q.size} in the queue", 12.sp), style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp))
         } else androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (which == "lyrics") {

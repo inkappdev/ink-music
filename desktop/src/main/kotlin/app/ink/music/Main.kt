@@ -1587,7 +1587,7 @@ fun UnderCover(title: String, said: String) {
         Column {
             BasicText(title.uppercase(), style = headline(15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(3.dp))
-            BasicText(said.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(withDots(said.lowercase(), 12.sp), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1628,9 +1628,22 @@ fun CoverOf(song: Song?, name: String, modifier: Modifier, px: Int = 640, moving
     BoxWithConstraints(modifier.dotShadow().soft()) {
         // (`nameless`: over something else, a picture that won't come leaves that showing, not its name)
         if (cover == null && (late || song == null) && !nameless) NameCover(name, maxWidth)
-        if (cover != null) Image(cover.image, null, Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop)
+        if (cover != null) Image(cover.image, null, Modifier.fillMaxSize().drawWithContent {
+            drawContent()
+            // developing in as a print does, in dots (2026-12-07, ink's own: the cover comes up through an ordered dither, cell by cell, not a fade)
+            val t = shown.value
+            if (t < 1f) {
+                val c = 5.dp.toPx(); val nx = (size.width / c).toInt() + 1; val ny = (size.height / c).toInt() + 1
+                for (j in 0 until ny) for (i in 0 until nx)
+                    if (BAYER[(j and 7) * 8 + (i and 7)] / 64f >= t * 1.05f) drawRect(androidx.compose.ui.graphics.Color.Black, androidx.compose.ui.geometry.Offset(i * c, j * c), androidx.compose.ui.geometry.Size(c, c))
+            }
+        }, contentScale = ContentScale.Crop)
     }
 }
+
+/** An 8 by 8 Bayer matrix (0 to 63): which cell comes up when, as a cover develops in. */
+private val BAYER = intArrayOf(0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
+    3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21)
 
 /** How long a cover takes to develop in from black, the phone's own. */
 private const val DEVELOP = 600
