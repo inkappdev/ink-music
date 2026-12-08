@@ -7,7 +7,12 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -83,5 +88,29 @@ fun PastArtists(past: List<ArtistWeeks.Past>, modifier: Modifier = Modifier, ope
             }
         }
         BasicText(named.lowercase(), style = pixel(12.sp, Ink.mid), modifier = Modifier.height(16.dp), maxLines = 1)
+    }
+}
+
+/** An artist's top songs as rows to click straight into: cover, title, time. */
+@Composable
+fun TopOfArtist(top: List<Song>) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BasicText("Their top songs", style = headline(16.sp), modifier = Modifier.padding(bottom = 6.dp))
+        top.forEachIndexed { n, s ->
+            val src = remember { MutableInteractionSource() }
+            val over by src.collectIsHoveredAsState()
+            androidx.compose.foundation.layout.Row(
+                Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .background(if (over) Ink.raised else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.play(top, n) })
+                    .padding(6.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                CoverOf(s, s.album.ifEmpty { s.title }, Modifier.size(44.dp))
+                BasicText(s.title, style = pixel(14.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (s.duration > 0) BasicText(clock(s.duration), style = pixel(12.sp, Ink.mid))
+            }
+        }
     }
 }

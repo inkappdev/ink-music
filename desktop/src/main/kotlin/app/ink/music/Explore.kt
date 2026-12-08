@@ -632,10 +632,13 @@ private fun ArtistOfTheWeek(chart: List<IndieChart.Entry>, open: (Page) -> Unit)
                         Word("their page", pixel(14.sp, Ink.mid), touch = 8.dp) { open(Page.Artist(i.name, i.id)) }
                     }
                 }
-                // the weeks before, in the room beside (a wide window only)
-                if (room >= 1400.dp && past.isNotEmpty()) {
+                // their top songs, each one a click, and the weeks before, in the room beside (a wide window only)
+                if (room >= 1100.dp && (i.top.isNotEmpty() || past.isNotEmpty())) {
                     Spacer(Modifier.width(40.dp))
-                    PastArtists(past, Modifier.weight(1f).padding(bottom = 6.dp), open)
+                    Column(Modifier.weight(1f).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+                        if (i.top.isNotEmpty()) TopOfArtist(i.top.take(5))
+                        if (past.isNotEmpty()) PastArtists(past, Modifier, open)
+                    }
                 }
             }
         }
