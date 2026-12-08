@@ -872,7 +872,7 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
                         when (ac.sort) { Sort.MOST -> heard.most(k); Sort.LATELY -> heard.lately(k); Sort.FORGOTTEN -> heard.forgotten(k, now); else -> null }
                     }
                 }
-                key(ac, seed) { Artists(artists, open) }
+                key(ac, seed) { Artists(artists, ac.sort, open) }
             }
             "radio" -> RadioTab()
             "podcasts" -> PodcastsTab(open)
@@ -1011,19 +1011,36 @@ fun artistsOf(albums: List<Album>, songs: List<Song>): List<ArtistEntry> {
 }
 
 @Composable
-private fun Artists(artists: List<ArtistEntry>, open: (Page) -> Unit) {
+private fun Artists(all: List<ArtistEntry>, sort: Sort, open: (Page) -> Unit) {
     // a grid of faces, as the records are (2026-10-29: one thin list down a wide page)
     // each artist's own records' covers, from the songs (a few records each, so one without art isn't all there is):
     // what's in the files when no photo of them comes (2026-11-12, a tester: tiles stayed empty when the search failed)
     val songs by Library.songs.collectAsState()
     val covers = remember(songs) { songs.groupBy { it.albumArtist }.mapValues { (_, l) -> l.distinctBy { it.albumId }.take(3) } }
+    var find by remember { mutableStateOf("") }
+    val artists = remember(all, find) { if (find.isBlank()) all else all.filter { a -> find.trim().split(' ').all { a.name.contains(it, true) } } }
+    // a letter over each run in a to z (2026-12-07)
+    val letters = sort == Sort.AZ
+    fun letter(a: ArtistEntry) = Library.sortName(a.name).firstOrNull()?.uppercaseChar()?.let { if (it.isLetter()) it.toString() else "#" } ?: "#"
     val grid = pageGrid()
     LazyVerticalGrid(
         GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
         contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        items(artists, key = { it.name }) { a -> ArtistTile(a, covers[a.name].orEmpty()) { open(Page.Artist(a.name)) } }
+        item(key = "find", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { ListBar(find, { find = it }, artists.size, all.size, null, {}) }
+        artists.forEachIndexed { i, a ->
+            if (letters && (i == 0 || letter(artists[i - 1]) != letter(a))) item(key = "l" + letter(a), span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                BasicText(letter(a), style = headline(18.sp, Ink.mid), modifier = Modifier.padding(top = if (i == 0) 0.dp else 12.dp))
+            }
+            item(key = a.name) {
+                ArtistTile(a, covers[a.name].orEmpty(), onPlay = {
+                    val n = a.name.lowercase()
+                    Library.songs.value.filter { it.albumArtist.lowercase() == n || it.artist.lowercase().substringBefore(",").trim() == n }
+                        .takeIf { it.isNotEmpty() }?.let { Player.play(it) }
+                }) { open(Page.Artist(a.name)) }
+            }
+        }
     }
     // the next three rows' pictures read ahead as it scrolls
     androidx.compose.runtime.LaunchedEffect(grid, artists) {
@@ -1040,7 +1057,9 @@ private fun Artists(artists: List<ArtistEntry>, open: (Page) -> Unit) {
  * theirs is here.
  */
 @Composable
-private fun ArtistTile(a: ArtistEntry, records: List<Song>, onClick: () -> Unit) {
+private fun ArtistTile(a: ArtistEntry, records: List<Song>, onPlay: () -> Unit, onClick: () -> Unit) {
+    val hov = remember { MutableInteractionSource() }
+    val over by hov.collectIsHoveredAsState()
     // a click opens them, a double click shuffles their songs here, a right click their options
     var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     var photo by remember(a.name) { mutableStateOf(Artists.faceKnown(a.name)) }
@@ -1057,7 +1076,7 @@ private fun ArtistTile(a: ArtistEntry, records: List<Song>, onClick: () -> Unit)
         photo = Artists.face(a.name)
         if (photo == null) stand = true
     }
-    Column(Modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick),
+    Column(Modifier.hoverable(hov).combinedClickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick),
         onDoubleClick = felt {
             val n = a.name.lowercase()
             Library.songs.value.filter { it.albumArtist.lowercase() == n || it.artist.lowercase().substringBefore(",").trim() == n }
@@ -1071,12 +1090,23 @@ private fun ArtistTile(a: ArtistEntry, records: List<Song>, onClick: () -> Unit)
             for (t in records) if (Covers.of(t, 400) != null) { value = t; return@produceState }
         }
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            if (stand || (photo == null && record == null)) CoverOf(record, a.name, Modifier.fillMaxSize(), px = 400)
+            // no photo of them: their initial on a raised card, the same kind of tile for all (2026-12-07), not a record's cover
+            if (stand || (photo == null && record == null)) Box(Modifier.fillMaxSize().soft().background(Ink.raised), contentAlignment = Alignment.Center) {
+                BasicText(a.name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "#", style = headline(72.sp, Ink.dim))
+            }
             pic?.let { CoverOf(it, a.name, Modifier.fillMaxSize(), px = 400, nameless = true) }
+            // hovered: a round play pill on the cover starts their songs without opening them
+            androidx.compose.animation.AnimatedVisibility(over, Modifier.align(Alignment.BottomEnd).padding(10.dp),
+                enter = androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)), exit = androidx.compose.animation.fadeOut(tween(Motion.EXIT))) {
+                Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.ink)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onPlay)), contentAlignment = Alignment.Center) {
+                    Sprite(PLAY, Ink.black, 1.5.dp)
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         UnderCover(a.name, listOfNotNull(a.records.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" },
-            "${a.songs} ${if (a.songs == 1) "song" else "songs"}").joinToString("  ·  "))
+            "${a.songs} ${if (a.songs == 1) "song" else "songs"}").joinToString("  ·  "), aligned = true)
     }
 }
 
@@ -1623,7 +1653,7 @@ private fun PlayingTitle(title: String, base: Color, accent: Color) {
  * title's room whatever this one's is, so a row of covers keeps one height.
  */
 @Composable
-fun UnderCover(title: String, said: String) {
+fun UnderCover(title: String, said: String, aligned: Boolean = false) {
     Box {
         Column(Modifier.alpha(0f)) {
             BasicText("I\nI", style = headline(15.sp))
@@ -1631,7 +1661,7 @@ fun UnderCover(title: String, said: String) {
             BasicText("i", style = pixel(12.sp))
         }
         Column {
-            BasicText(title.uppercase(), style = headline(15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(title.uppercase(), style = headline(15.sp), minLines = if (aligned) 2 else 1, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(3.dp))
             BasicText(withDots(said.lowercase(), 12.sp), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
