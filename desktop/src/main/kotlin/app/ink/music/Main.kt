@@ -1793,34 +1793,53 @@ private fun RecordPage(id: String, song: Song?, open: (Page) -> Unit, onClose: (
         // squeezed one (2026-11-09)
         val narrow = maxWidth < 760.dp
         val cover = if (narrow) minOf(maxWidth, 360.dp) else 320.dp
+        val discs = a.songs.map { it.disc }.distinct().size > 1
         val head = @Composable {
             Column(Modifier.width(cover)) {
                 CoverOf(a.songs.first(), a.title, Modifier.size(cover))
                 Spacer(Modifier.height(16.dp))
-                BasicText(a.title.uppercase(), style = headline(30.sp), maxLines = 4, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(8.dp))
-                Word(a.artist.lowercase(), pixel(14.sp)) { open(Page.Artist(a.artist)) }
-                Spacer(Modifier.height(4.dp))
+                BasicText(a.title, style = headline(40.sp), maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(10.dp))
+                // the artist a chip to their page; the year, songs and length in dotted numerals under
+                Chip(a.artist.lowercase(), false) { open(Page.Artist(a.artist)) }
+                Spacer(Modifier.height(10.dp))
                 BasicText(
-                    listOfNotNull(a.year.takeIf { it > 0 }?.toString(),
+                    withDots(listOfNotNull(a.year.takeIf { it > 0 }?.toString(),
                         if (more) "${a.songs.size} of ${shown.size} songs here" else "${a.songs.size} ${if (a.songs.size == 1) "song" else "songs"}",
-                        clock(if (more) shown.sumOf { it.duration } else a.length),
-                        a.songs.first().quality.takeIf { it.isNotEmpty() }).joinToString("  ·  "),
+                        clock(if (more) shown.sumOf { it.duration } else a.length)).joinToString("  ·  "), 12.sp),
                     style = pixel(12.sp, Ink.mid),
                 )
                 if (more) BasicText("the rest from youtube music", style = pixel(12.sp, Ink.mid))
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Pill("Play", filled = true, small = true) { Player.play(shown) }
-                    Pill("Shuffle", small = true) { Player.play(shown.shuffled()) }
-                    Pill("Start radio", small = true) { shown.firstOrNull()?.let { Player.radio(true); Player.play(listOf(it)) } }
+                    Pill("Play", filled = true) { Player.play(shown) }
+                    Pill("Shuffle") { Player.play(shown.shuffled()) }
+                    MixWord(a.title, shown, Modifier, bold = true)
                 }
                 Spacer(Modifier.height(10.dp))
-                KeepOffline(a.songs)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    KeepOffline(a.songs)
+                    Chip("start radio", false, act = true) { shown.firstOrNull()?.let { Player.radio(true); Player.play(listOf(it)) } }
+                }
+                MixProgress(a.title)
+                // the sleeve's small print: what the files are (the record's own, not what YouTube fills in)
+                val first = a.songs.first()
+                val tracks = a.songs.size
+                Column(Modifier.padding(top = 22.dp).fillMaxWidth().card(28.dp).padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    BasicText("About this record", style = headline(15.sp))
+                    @Composable fun Fact(k: String, v: String) = Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(k, style = pixel(12.sp, Ink.dim), modifier = Modifier.width(84.dp))
+                        BasicText(withDots(v, 12.sp), style = pixel(12.sp, Ink.ink), modifier = Modifier.weight(1f))
+                    }
+                    first.quality.takeIf { it.isNotEmpty() }?.let { Fact("files", it) }
+                    if (a.year > 0) Fact("year", "${a.year}")
+                    Fact("tracks", if (more) "$tracks of ${shown.size} here" else "$tracks")
+                    Fact("length", clock(if (more) shown.sumOf { it.duration } else a.length))
+                    if (discs) Fact("discs", "${a.songs.map { it.disc }.distinct().size}")
+                }
             }
         }
         val list = pageList()
-        val discs = a.songs.map { it.disc }.distinct().size > 1
         val songs: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             itemsIndexed(shown, key = { _, s -> s.id }) { i, s ->
                 val mine = s.id in yours
@@ -1840,7 +1859,7 @@ private fun RecordPage(id: String, song: Song?, open: (Page) -> Unit, onClose: (
             Spacer(Modifier.width(40.dp))
             // the songs in their own box, never past the quotes under them (2026-11-09: beside the cover they were crowded)
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                LazyColumn(Modifier.weight(1f, fill = false).feather(list), list, contentPadding = PaddingValues(bottom = 16.dp)) { songs() }
+                LazyColumn(Modifier.weight(1f, fill = false).widthIn(max = 1100.dp).feather(list), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) { songs() }
                 Critics(a.title, a.artist, across = true)
             }
         }
