@@ -79,7 +79,7 @@ fun FrequencyCard() {
     val first by YourFrequency.first.collectAsState()
     val queue by Player.queue.collectAsState()
     val now by Player.now.collectAsState()
-    val on = first != null && queue.firstOrNull()?.id == first
+    val on = first != null && queue.any { it.id == first }
     val playing = on && now?.playing == true
     // the needle while it's moved (kept to the dials once let go: each turn finds its songs again)
     var tuned by remember(d.tuned) { mutableFloatStateOf(d.tuned.toFloat()) }

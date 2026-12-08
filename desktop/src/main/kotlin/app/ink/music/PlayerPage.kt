@@ -556,7 +556,12 @@ fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: 
         }
         // `ends` (the bar along the foot): its times over the line at its two ends, gone, the time a click would go to,
         // while the mouse is on it; a station's only says it's live
-        if (ends && h == null) {
+        if (ends && h == null && k != null && mix != null) {
+            // a handover into this song (automix, crossfade): the tempos or which it is, and MIXING, where the times are
+            BasicText(if (mix.bpmTo > 0) "${Math.round(mix.bpmFrom)} → ${Math.round(mix.bpmTo)} BPM" else if (Crossfade.mode.value == Crossfade.AUTOMIX) "AUTOMIX · FADE" else "CROSSFADE",
+                style = pixel(12.sp, Ink.mid), modifier = Modifier.align(Alignment.TopStart))
+            BasicText("MIXING", style = pixel(12.sp, Ink.ink), modifier = Modifier.align(Alignment.TopEnd))
+        } else if (ends && h == null) {
             BasicText(if (live) clock(pos) else if (n.song.station) "live" else "", style = pixel(12.sp, Ink.mid), modifier = Modifier.align(Alignment.TopStart))
             if (live) BasicText("-" + clock((n.duration - pos).coerceAtLeast(0)), style = pixel(12.sp, Ink.mid), modifier = Modifier.align(Alignment.TopEnd))
         }
