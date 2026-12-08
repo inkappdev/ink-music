@@ -1953,6 +1953,12 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
                         }
                         on?.let { BasicText("  on ${it.name.lowercase()}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
+                    // the file's quality and the tempo, always under the artist (2026-12-07, Bronson: gone from the player, put back)
+                    val ends by androidx.compose.runtime.produceState(Crossfade.endsOf(n.song.id), n.song.id) { while (true) { value = Crossfade.endsOf(n.song.id); kotlinx.coroutines.delay(2_000) } }
+                    val tempo = (ends?.head ?: ends?.tail)?.takeIf { it.sure >= Beat.SURE }?.let { "${Math.round(it.bpm)} BPM" }
+                    val facts = listOfNotNull(n.song.quality.takeIf { it.isNotEmpty() && !n.song.station }, tempo).joinToString("  ·  ")
+                    // typed out as it's read, as the phone's lines are (TypedLine), again for each song
+                    if (facts.isNotEmpty()) key(n.song.id) { TypedLine(facts, pixel(12.sp, Ink.dim), Modifier.padding(top = 2.dp)) }
                 }
             }
             // three parts (2026-11-29, Bronson: the bar needed work, its arrow read as more's): the song at the left, the
