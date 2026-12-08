@@ -190,7 +190,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                 Glyph(if (Win.full) "unfull" else "full", if (Win.full) "leave full screen" else "full screen", Ink.mid, size = 20.dp) { Win.full(!Win.full) }
                 Spacer(Modifier.width(14.dp))
                 // opened out of the now column, it goes back right into it (→); else back down (↓)
-                if (PlayerSide.right) Chevron('r', Ink.ink, size = 24.dp, onClick = onClose)
+                if (TOP > 0.dp) Unit else if (PlayerSide.right) Chevron('r', Ink.ink, size = 24.dp, onClick = onClose)
                 else CloseArrow(onClick = onClose)
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(start = SIDE, end = SIDE, top = 8.dp, bottom = if (tall) 110.dp else 190.dp)) {
@@ -839,7 +839,7 @@ fun RemotePlayerPage(o: Continue.Offer, open: (Page) -> Unit, onClose: () -> Uni
                 Glyph(if (Win.full) "unfull" else "full", if (Win.full) "leave full screen" else "full screen", Ink.mid, size = 20.dp) { Win.full(!Win.full) }
                 Spacer(Modifier.width(14.dp))
                 // opened out of the now column, it goes back right into it (→); else back down (↓)
-                if (PlayerSide.right) Chevron('r', Ink.ink, size = 24.dp, onClick = onClose)
+                if (TOP > 0.dp) Unit else if (PlayerSide.right) Chevron('r', Ink.ink, size = 24.dp, onClick = onClose)
                 else CloseArrow(onClick = onClose)
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(start = SIDE, end = SIDE, top = 8.dp, bottom = 190.dp)) {

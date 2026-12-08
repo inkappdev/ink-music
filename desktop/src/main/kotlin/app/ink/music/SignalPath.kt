@@ -86,7 +86,7 @@ fun SignalPath(h: Heard?, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Ink.black).clickable(remember { MutableInteractionSource() }, indication = null) {}) {
         Close(onClose)
         Row(Modifier.fillMaxSize().padding(start = SIDE, end = SIDE, top = 16.dp)) {
-            Column(Modifier.weight(1f).widthIn(max = 720.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
+            Column(Modifier.weight(1f).widthIn(max = 720.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = PLAYER_ROOM)) {
                 BasicText("WHAT YOU HEAR", style = headline(64.sp))
                 Spacer(Modifier.height(8.dp))
                 BasicText(sg.word, style = pixel(16.sp, if (sg.lossless) Ink.ink else Ink.mid))

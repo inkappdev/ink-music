@@ -80,7 +80,7 @@ fun VersionPage(s: Song, onClose: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = SIDE, end = SIDE, top = 16.dp, bottom = 32.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = SIDE, end = SIDE, top = 16.dp, bottom = PLAYER_ROOM)) {
             Column(Modifier.widthIn(max = 640.dp)) {
                 BasicText("YOUTUBE VERSION", style = headline(56.sp), maxLines = 2)
                 Spacer(Modifier.height(8.dp))

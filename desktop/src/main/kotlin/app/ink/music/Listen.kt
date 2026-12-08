@@ -182,7 +182,7 @@ fun ListenPage(open: (Page) -> Unit) {
         out.take(4)
     }
     // one rhythm down the page: the same room between every shelf, each with a head of its own (2026-10-29)
-    LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 40.dp),
+    LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
         verticalArrangement = Arrangement.spacedBy(GAP)) { cascading {
         // macOS keeping it off the network: why nothing from the server shows
         if (shut) item(key = "shut") { NetworkShut() }
@@ -698,7 +698,7 @@ fun ListsPage(open: (Page) -> Unit) {
     }
     // as a grid, the same right click over it (2026-11-12: the grid had none)
     if (gridded) { ListsTiles(open); return@Box }
-    LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = 32.dp)) { cascading {
+    LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = PLAYER_ROOM)) { cascading {
         item { ListsView(open) }
         if (loved.isNotEmpty()) item { ListRow(Server.Playlist(LOVED, "loved", loved.size, true)) { open(Page.List(LOVED, "loved")) } }
         // what's on the computer to play with no signal (your server's, YouTube's)
@@ -817,7 +817,7 @@ private fun ListsTiles(open: (Page) -> Unit) {
     val grid = pageGrid()
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
         androidx.compose.foundation.lazy.grid.GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
-        contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = PLAYER_ROOM),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "view") { ListsView(open) }
@@ -908,7 +908,7 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
     androidx.compose.runtime.DisposableEffect(id) { if (mine) Dropped.into = id; onDispose { if (Dropped.into == id) Dropped.into = null } }
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = 32.dp)) { cascading {
+        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = PLAYER_ROOM)) { cascading {
             item {
                 // the traditional header: the cover (a mosaic of four) at the left, the name, its line and the pills at its right
                 val s = songs

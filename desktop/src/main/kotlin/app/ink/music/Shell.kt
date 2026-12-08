@@ -266,18 +266,12 @@ private fun RailPairing() {
 /** The rail folded in: INK (a click, the INK place) and the arrow by it that brings the rail back out. */
 @Composable
 fun FoldedRail(onInk: () -> Unit) {
-    Column(Modifier.width(FOLDED).fillMaxHeight().padding(start = SIDE, top = TOP + 40.dp)) {
-        // the arrow on the word's middle (it sat low, by the top of its box)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Word("INK", headline(22.sp), Modifier.padding(vertical = 2.dp), touch = 6.dp, onClick = onInk)
-            Spacer(Modifier.width(10.dp))
-            Chevron('r', Ink.dim, size = 20.dp) { RailFold.set(false) }
-        }
-    }
+    // just a round button to bring the rail back out
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Chevron('r', Ink.mid, size = 24.dp) { RailFold.set(false) } }
 }
 
 /** The rail folded in: as wide as INK and its arrow. */
-val FOLDED = 112.dp
+val FOLDED = 72.dp
 val FOLD_LEFT = listOf("..#", ".#.", "#..", ".#.", "..#")
 val FOLD_RIGHT = listOf("#..", ".#.", "..#", ".#.", "#..")
 

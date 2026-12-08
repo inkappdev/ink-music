@@ -134,7 +134,7 @@ fun ChartsPage(open: (Page) -> Unit, onClose: () -> Unit) {
         val grid = pageGrid("charts")
         LazyVerticalGrid(
             GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
-            contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
             horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "head") {
@@ -204,7 +204,7 @@ fun ChartPage(c: Charts.Chart, open: (Page) -> Unit, onClose: () -> Unit) {
             }
             Spacer(Modifier.width(40.dp))
             val list = pageList("chart")
-            LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(list), list, contentPadding = PaddingValues(bottom = 32.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(list), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
                 val s = songs.orEmpty()
                 itemsIndexed(s, key = { _, x -> x.id }) { i, x ->
                     val move = moves?.getOrNull(i).orEmpty().let { m ->

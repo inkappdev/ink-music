@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,14 +11,11 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.runtime.Composable
@@ -30,18 +26,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowScope
-import androidx.compose.foundation.layout.Box as B
 
 /**
  * The window without its system frame, on Linux (2026-12-07, Bronson, after Mochy: "no top bar, minimize and close on an
  * island"): black to the very top, a small capsule at the right with minimize, maximize and close, the strip beside it
- * dragging the window (a double click maximizes), and thin handles round the edges to size it. `framed` in the data
+ * dragging the window (a double click maximizes) (the window isn't sized by dragging its edges: 2026-12-07, Bronson; maximize and restore are the island's). `framed` in the data
  * folder (or INK_FRAMED set) keeps the system's frame as it was.
  */
 object Frameless {
@@ -67,7 +60,6 @@ fun WindowScope.FramelessChrome() {
             IslandButton(if (maxed) 3 else 1) { toggle() }
             IslandButton(2) { Tucked.close() }
         }
-        if (!maxed) Edges(window)
     }
 }
 
@@ -90,44 +82,5 @@ private fun IslandButton(kind: Int, onClick: () -> Unit) {
                 else -> { drawLine(c, Offset(0f, 0f), Offset(s, s), w, cap); drawLine(c, Offset(s, 0f), Offset(0f, s), w, cap) }
             }
         }
-    }
-}
-
-/**
- * Handles round the window's edges and corners: a drag sizes it, from the pointer's place on the screen (not in the window,
- * which moves as it's sized), never under the least size.
- */
-@Composable
-private fun WindowScope.Edges(win: java.awt.Window) {
-    val t = 5.dp; val c = 12.dp
-    @Composable fun Handle(mod: Modifier, cursor: Int, dx: Int, dy: Int) {
-        Box(mod.pointerHoverIcon(PointerIcon(java.awt.Cursor(cursor))).pointerInput(Unit) {
-            var from = java.awt.Point(); var b = java.awt.Rectangle()
-            detectDragGestures(
-                onDragStart = { from = java.awt.MouseInfo.getPointerInfo().location; b = win.bounds },
-                onDrag = { change, _ ->
-                    change.consume()
-                    val p = java.awt.MouseInfo.getPointerInfo().location
-                    val mx = p.x - from.x; val my = p.y - from.y
-                    val least = win.minimumSize
-                    var x = b.x; var y = b.y; var w = b.width; var h = b.height
-                    if (dx > 0) w = (b.width + mx).coerceAtLeast(least.width)
-                    if (dx < 0) { w = (b.width - mx).coerceAtLeast(least.width); x = b.x + b.width - w }
-                    if (dy > 0) h = (b.height + my).coerceAtLeast(least.height)
-                    if (dy < 0) { h = (b.height - my).coerceAtLeast(least.height); y = b.y + b.height - h }
-                    win.setBounds(x, y, w, h)
-                },
-            )
-        })
-    }
-    Box(Modifier.fillMaxSize()) {
-        Handle(Modifier.align(Alignment.TopStart).fillMaxWidth().height(t).padding(horizontal = c), java.awt.Cursor.N_RESIZE_CURSOR, 0, -1)
-        Handle(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(t).padding(horizontal = c), java.awt.Cursor.S_RESIZE_CURSOR, 0, 1)
-        Handle(Modifier.align(Alignment.TopStart).fillMaxHeight().width(t).padding(vertical = c), java.awt.Cursor.W_RESIZE_CURSOR, -1, 0)
-        Handle(Modifier.align(Alignment.TopEnd).fillMaxHeight().width(t).padding(vertical = c), java.awt.Cursor.E_RESIZE_CURSOR, 1, 0)
-        Handle(Modifier.align(Alignment.TopStart).size(c), java.awt.Cursor.NW_RESIZE_CURSOR, -1, -1)
-        Handle(Modifier.align(Alignment.TopEnd).size(c), java.awt.Cursor.NE_RESIZE_CURSOR, 1, -1)
-        Handle(Modifier.align(Alignment.BottomStart).size(c), java.awt.Cursor.SW_RESIZE_CURSOR, -1, 1)
-        Handle(Modifier.align(Alignment.BottomEnd).size(c), java.awt.Cursor.SE_RESIZE_CURSOR, 1, 1)
     }
 }

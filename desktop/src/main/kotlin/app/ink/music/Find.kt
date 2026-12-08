@@ -289,7 +289,7 @@ fun FindTab(open: (Page) -> Unit) {
             fromLink()
             Row(Modifier.fillMaxSize()) {
                 val mine = rememberLazyListState()
-                LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(mine), mine, contentPadding = PaddingValues(bottom = 32.dp)) {
+                LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(mine), mine, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
                     if (foundArtists.isNotEmpty()) {
                         item { Label("artists") }
                         items(foundArtists, key = { "a" + it.name }) { a -> ArtistRow(a) { open(Page.Artist(a.name)) } }
@@ -306,7 +306,7 @@ fun FindTab(open: (Page) -> Unit) {
                 }
                 Spacer(Modifier.width(40.dp))
                 val theirs = rememberLazyListState()
-                LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(theirs), theirs, contentPadding = PaddingValues(bottom = 32.dp)) {
+                LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(theirs), theirs, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
                     if (spotify.isNotEmpty()) {
                         item { Label("songs on spotify") }
                         itemsIndexed(spotify, key = { _, s -> "p" + s.id }) { i, s -> SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open) { Player.play(spotify, i) } }
@@ -328,7 +328,7 @@ fun FindTab(open: (Page) -> Unit) {
             // the field stays where it is as the results scroll under it (2026-11-17, a tester: back to the top to type again)
             Box(Modifier.padding(start = SIDE, end = SIDE, top = 6.dp)) { field(false) }
             val list = rememberLazyListState()
-            LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, bottom = 32.dp)) {
+            LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, bottom = PLAYER_ROOM)) {
                 if (pasted || byId != null || streamed != null) item { fromLink() }
                 if (foundArtists.isNotEmpty()) {
                     item { Label("artists") }

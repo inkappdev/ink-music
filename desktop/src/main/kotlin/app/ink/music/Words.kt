@@ -52,7 +52,7 @@ fun WordsPage(title: String, artist: String, onClose: () -> Unit) {
     val list = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 16.dp, bottom = 32.dp)) {
+        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 16.dp, bottom = PLAYER_ROOM)) {
             item {
                 Column(Modifier.widthIn(max = 640.dp)) {
                     BasicText("LYRICS", style = headline(56.sp))

@@ -113,7 +113,7 @@ fun SmartPage(id: String, open: (Page) -> Unit, onClose: () -> Unit) {
     val list = pageList()
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp)) {
+        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM)) {
             item {
                 Column {
                     BasicText(l.name.uppercase(), style = headline(56.sp), maxLines = 2)
@@ -162,7 +162,7 @@ fun SmartEditPage(id: String?, open: (Page) -> Unit, onClose: () -> Unit) {
     val list = pageList()
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp)) {
+        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM)) {
             item {
                 Column(Modifier.widthIn(max = READ)) {
                     BasicText(if (was == null) "NEW SMART PLAYLIST" else "CHANGE IT", style = headline(56.sp), maxLines = 2)

@@ -201,7 +201,7 @@ fun SpotifyListPage(item: SpotifyHome.Item, onClose: () -> Unit) {
     val list = pageList()
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = 32.dp)) { cascading {
+        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = PLAYER_ROOM)) { cascading {
             item {
                 Row(verticalAlignment = Alignment.Bottom) {
                     if (face != null) {

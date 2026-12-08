@@ -229,7 +229,7 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val inner = maxWidth - SIDE * 2
             val wide = inner >= 700.dp
-            LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, bottom = 40.dp)) { cascading {
+            LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, bottom = PLAYER_ROOM)) { cascading {
                 // the spread: side by side while there's room, else the photo over what's said
                 val side = minOf(inner * .4f, 440.dp)
                 item(key = "spread") {

@@ -273,7 +273,7 @@ fun FestivalPage(name: String, open: (Page) -> Unit, onClose: () -> Unit) {
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        Column(Modifier.fillMaxSize().feather(scroll).verticalScroll(scroll).padding(start = SIDE, end = SIDE, top = 6.dp, bottom = 56.dp)) {
+        Column(Modifier.fillMaxSize().feather(scroll).verticalScroll(scroll).padding(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM)) {
             // the poster's top: where and when, the name huge; how long till it, and the lineup to play
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val wide = maxWidth >= 900.dp

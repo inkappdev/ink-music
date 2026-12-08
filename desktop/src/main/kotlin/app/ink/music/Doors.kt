@@ -156,7 +156,7 @@ fun NewReleasesPage(open: (Page) -> Unit, onClose: () -> Unit) {
         val grid = pageGrid("new")
         LazyVerticalGrid(
             GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
-            contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
             horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "head") {
@@ -211,7 +211,7 @@ fun AllMoodsPage(open: (Page) -> Unit, onClose: () -> Unit) {
         val grid = pageGrid("moods")
         LazyVerticalGrid(
             GridCells.Adaptive(186.dp), Modifier.fillMaxSize().feather(grid), grid,
-            contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
             horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "head") {

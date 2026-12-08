@@ -77,7 +77,7 @@ fun PodcastsTab(open: (Page) -> Unit) {
     val grid = pageGrid()
     LazyVerticalGrid(
         GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
-        contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "find") { FindShow() }
@@ -226,7 +226,7 @@ fun ShowPage(feed: String, first: Podcasts.Show?, open: (Page) -> Unit, onClose:
             }
             Spacer(Modifier.width(40.dp))
             val list = pageList()
-            LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(list), list, contentPadding = PaddingValues(bottom = 32.dp),
+            LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(list), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) { cascading {
                 if (failed) item { BasicText("couldn't read this show's feed", style = pixel(12.sp, Ink.mid)) }
                 if (episodes == null && !failed) item { BasicText("reading its episodes", style = pixel(12.sp, Ink.mid)) }
@@ -270,6 +270,6 @@ fun EpisodeNotes(id: String, modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
     Box(modifier.feather(scroll)) {
         BasicText(text.lowercase(), style = pixel(13.sp, Ink.ink).copy(lineHeight = 21.sp),
-            modifier = Modifier.widthIn(max = READ).fillMaxWidth().verticalScroll(scroll).padding(bottom = 40.dp))
+            modifier = Modifier.widthIn(max = READ).fillMaxWidth().verticalScroll(scroll).padding(bottom = PLAYER_ROOM))
     }
 }

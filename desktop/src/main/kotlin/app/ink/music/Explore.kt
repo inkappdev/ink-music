@@ -118,7 +118,7 @@ fun ExplorePage(open: (Page) -> Unit) {
         val wide = maxWidth >= 860.dp
         val cool by CoolLists.lists.collectAsState()
         // one rhythm down the page: the same room between every section (2026-10-29)
-        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 40.dp),
+        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
             verticalArrangement = Arrangement.spacedBy(GAP)) { cascading {
             // the issue: its number, the day, and the day's line, yours then the world's (DayNote; the phone's)
             item(key = "issue") { Issue(records, chart, friday, air) }
@@ -835,7 +835,7 @@ fun MoodPage(m: InnerTube.Mood, open: (Page) -> Unit, onClose: () -> Unit) {
     val list = pageList()
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 10.dp, bottom = 32.dp)) { cascading {
+        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 10.dp, bottom = PLAYER_ROOM)) { cascading {
             item {
                 BasicText(m.title.uppercase(), style = headline(80.sp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

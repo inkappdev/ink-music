@@ -602,7 +602,7 @@ private fun App() {
         val seen = RAIL + (FOLDED - RAIL) * fold.value
         if (railed) Box(Modifier.zIndex(1f).width(laid).fillMaxHeight()
             .wrapContentWidth(Alignment.Start, unbounded = true)) {
-            Box(Modifier.requiredWidth(seen).fillMaxHeight().background(Ink.black).clipToBounds().padding(start = 12.dp, top = TOP + 12.dp, bottom = 12.dp, end = 8.dp)
+            Box(Modifier.requiredWidth(seen).then(if (railFolded) Modifier.height(TOP + 12.dp + 48.dp + 12.dp) else Modifier.fillMaxHeight()).background(Ink.black).clipToBounds().padding(start = 12.dp, top = TOP + 12.dp, bottom = 12.dp, end = 8.dp)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(Ink.raised)) {
                 if (fold.value < 1f) Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { alpha = 1f - fold.value }) {
                     Rail(place, { place = it; pages.clear() }, { if (pages.lastOrNull() != Page.Find) pages += Page.Find; Finding.asked.value++ },
@@ -614,8 +614,9 @@ private fun App() {
         // the side panel takes its room from the page (not over it): 360 dp and a gap
         val panelRoom by androidx.compose.animation.core.animateDpAsState(
             if (SidePanel.which.collectAsState().value != null && pages.lastOrNull() != Page.Playing) 372.dp else 0.dp, tween(Motion.ENTER, easing = Motion.expo))
-        Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationX = if (railed) (seen - laid).toPx() else 0f }.padding(end = panelRoom), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationX = if (railed) (seen - laid).toPx() else 0f }.padding(end = panelRoom), contentAlignment = Alignment.BottomCenter) {
+            // the pages run to the window's foot and the player floats over them (2026-12-07, Bronson: no black bar under it, no fade): lists leave PLAYER_ROOM at their end
+            Box(Modifier.fillMaxSize()) {
                 // the player's over the whole window: under it, the page it was opened from
                 val top = pages.lastOrNull().let { if (it == Page.Playing) pages.dropLast(1).lastOrNull() else it }
                 LaunchedEffect(pages.toList()) { PageScroll.stack(pages.toList()) }
@@ -674,6 +675,8 @@ private fun App() {
             // away out, as the phone's mini player (2026-11-10; it was there or not)
             val remote = remoteNow()
             val pickingNow = Picking.picked.collectAsState().value.isNotEmpty()
+            // (a column of its own: the rail's row is the other implicit receiver AnimatedVisibility could take)
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedVisibility(
                 pages.lastOrNull() != Page.Playing && !pickingNow,
                 enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it / 3 } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
@@ -692,6 +695,7 @@ private fun App() {
                 enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it / 3 } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
                 exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it / 3 } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
             ) { PickBar() }
+            }
         }
         }
         // the player: out of the now column, opening out from the right and going back there; else rising from the foot
@@ -988,7 +992,7 @@ private fun Records(albums: List<Album>, open: (Page) -> Unit, header: (@Composa
     val grid = pageGrid()
     LazyVerticalGrid(
         GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
-        contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         if (header != null) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { header() }
@@ -1015,7 +1019,7 @@ private fun Artists(artists: List<ArtistEntry>, open: (Page) -> Unit) {
     val grid = pageGrid()
     LazyVerticalGrid(
         GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
-        contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         items(artists, key = { it.name }) { a -> ArtistTile(a, covers[a.name].orEmpty()) { open(Page.Artist(a.name)) } }
@@ -1096,7 +1100,7 @@ private fun SongGrid(songs: List<Song>) {
     val now by Player.now.collectAsState()
     LazyVerticalGrid(
         GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
-        contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         itemsIndexed(songs, key = { _, s -> s.id }) { i, s ->
@@ -1149,7 +1153,7 @@ private fun Songs(songs: List<Song>, open: (Page) -> Unit) {
     val list = pageList()
     // "go to it" (the now column's title clicked): the song playing scrolled to, near the top
     LaunchedEffect(songs) { GoToPlaying.asked.collect { id -> songs.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { list.animateScrollToItem((it - 2).coerceAtLeast(0)) } } }
-    LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = 32.dp)) { cascading {
+    LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM)) { cascading {
         if (songs.isNotEmpty()) item(key = "head") { TableHead() }
         itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open, table = true, order = songs) { Player.play(songs, i) } }
     }}
@@ -1652,6 +1656,9 @@ private val BAYER = intArrayOf(0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 
 /** How long a cover takes to develop in from black, the phone's own. */
 private const val DEVELOP = 600
 
+/** What a page leaves under its end for the floating player (the pill's height and the gap round it). */
+val PLAYER_ROOM = 112.dp
+
 /** A song's words as shown: a station's, what it says it's playing (its own name and city with nothing said). */
 @Composable
 fun said(n: Player.Now): Pair<String, String> {
@@ -1669,15 +1676,14 @@ fun said(n: Player.Now): Pair<String, String> {
  */
 @Composable
 fun BackButton() {
-    if (TOP == 0.dp || Win.full) return
+    if (TOP == 0.dp) return
     val pages = Nav.pages
-    if (pages.lastOrNull() == Page.Playing) return
     val can = pages.isNotEmpty()
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
     Box(Modifier.padding(start = if (Home.mac) 84.dp else 16.dp, top = (TOP - 30.dp) / 2).size(30.dp)
         .border(1.dp, if (can && over) Ink.mid else Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape)
-        .hoverable(src).then(if (can) Modifier.clickable(src, indication = null, onClick = felt { if (pages.count { it != Page.Playing } > 1) Nav.back() else Nav.close() }) else Modifier),
+        .hoverable(src).then(if (can) Modifier.clickable(src, indication = null, onClick = felt { Nav.back() }) else Modifier),
         contentAlignment = Alignment.Center) {
         Chevron('l', if (can) (if (over) Ink.ink else Ink.mid) else Ink.dim.copy(alpha = .4f), size = 20.dp)
     }
@@ -1698,7 +1704,7 @@ fun Close(onClose: () -> Unit) {
             Chevron('l', Ink.mid, size = 22.dp) { if (under) Nav.back() else onClose() }
         }
         Spacer(Modifier.weight(1f))
-        Chevron('d', Ink.mid, size = 24.dp, onClick = onClose)
+        if (TOP == 0.dp) Chevron('d', Ink.mid, size = 24.dp, onClick = onClose)
     }
 }
 
@@ -1824,7 +1830,7 @@ private fun RecordPage(id: String, song: Song?, open: (Page) -> Unit, onClose: (
             }
             item { Around(a, albums, open) }
         }
-        if (narrow) LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(bottom = 32.dp)) { cascading {
+        if (narrow) LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) { cascading {
             item(key = "head") { Column { head(); Spacer(Modifier.height(24.dp)) } }
             songs()
             item(key = "said") { Critics(a.title, a.artist) }
@@ -2082,7 +2088,7 @@ private fun QueuePage(open: (Page) -> Unit, onClose: () -> Unit) {
         }
         // the table's head over the list (not in it: the rows are found by their place), its Time clear of the grip at each row's end
         if (queue.isNotEmpty()) Box(Modifier.padding(start = SIDE, end = SIDE)) { TableHead(end = 16.dp) }
-        QueueList(open, list, PaddingValues(start = SIDE, end = SIDE, bottom = 32.dp), Modifier.fillMaxSize(), table = true)
+        QueueList(open, list, PaddingValues(start = SIDE, end = SIDE, bottom = PLAYER_ROOM), Modifier.fillMaxSize(), table = true)
     }
 }
 
@@ -2173,7 +2179,7 @@ fun QueueList(open: (Page) -> Unit, list: androidx.compose.foundation.lazy.LazyL
     }
     // the playing song's cover colour, the progress line's, for its row's wash
     val accent = rememberCover(now?.song, 300)?.accent
-    LazyColumn(modifier.feather(list, topSize = 0.dp), list, contentPadding = pad) {
+    LazyColumn(modifier.feather(list, topSize = 0.dp, bottomSize = 32.dp), list, contentPadding = pad) {
         // no keys: one song can be queued twice (so a row's place is its index, and the held one is followed by index)
         itemsIndexed(queue) { i, s ->
             val src = remember { MutableInteractionSource() }

@@ -93,7 +93,7 @@ fun SettingsPage(onClose: () -> Unit) {
             }
         }
         val chosen = @Composable { m: Modifier ->
-            Column(m.verticalScroll(rememberScrollState()).padding(top = if (narrow) 0.dp else 12.dp, bottom = 40.dp)) {
+            Column(m.verticalScroll(rememberScrollState()).padding(top = if (narrow) 0.dp else 12.dp, bottom = PLAYER_ROOM)) {
                 Column(Modifier.widthIn(max = 640.dp)) {
                     // each setting a row: its name and what it's set to; a click opens its words (SettingRows)
                     val opened = remember(part) { Opened() }
