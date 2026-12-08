@@ -213,7 +213,14 @@ private fun FrequencySide(on: Boolean, coming: Boolean) {
                     BasicText(s.title.uppercase(), style = headline(18.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     BasicText(said(s.artist.lowercase()), style = label(Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                YourFrequency.laneOf(s)?.let { BasicText(said(it), style = label(if (it == "yours") Ink.ink else Ink.mid), modifier = Modifier.padding(start = 16.dp)) }
+                // the lane in the dial's own colours (yours white, near grey, new the cover's), a dot and its word
+                YourFrequency.laneOf(s)?.let { lane ->
+                    val dot = when (lane) { "yours" -> Ink.ink; "near" -> Ink.mid; else -> now?.song?.let { c -> rememberCover(c, 300)?.accent } ?: Ink.ink }
+                    Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).background(dot, CircleShape))
+                        BasicText(said(lane), style = label(if (lane == "yours") Ink.ink else Ink.mid), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
             }
         }
     }
@@ -225,21 +232,31 @@ private fun FrequencySide(on: Boolean, coming: Boolean) {
     // then the cover itself over them; a click, their page
     if (stuck.isNotEmpty()) Column(Modifier.padding(top = if (coming) 32.dp else 18.dp)) {
         BasicText("Found here, now yours", style = headline(20.sp))
-        val side = if (coming) 148.dp else 64.dp
-        val shown = if (coming) 12 else 5
-        // wrapping onto rows that fill the side (it stood half empty beside the dial: 2026-12-07, Bronson: "still too much blank space")
-        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            stuck.take(shown).forEachIndexed { k, name -> FoundTile(name, k, side) }
+        val shown = if (coming) 6 else 5
+        if (coming) {
+            // three across, each a third of the side less the gaps, so a row fills it (the tiles stood at one end with black beside them)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                val side = (maxWidth - 32.dp) / 3
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    stuck.take(shown).forEachIndexed { k, name -> FoundTile(name, k, side) }
+                }
+            }
+        } else Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            stuck.take(shown).forEachIndexed { k, name -> FoundTile(name, k, 64.dp) }
         }
         if (stuck.size > shown) BasicText(said("and ${stuck.size - shown} more"), style = label(Ink.mid), modifier = Modifier.padding(top = 8.dp))
     }
     // passed by: what it found and let go unplayed, a click plays one (YourFrequency.passed)
     val passed by YourFrequency.passed.collectAsState()
-    if (passed.isNotEmpty()) Column(Modifier.padding(top = 18.dp)) {
+    if (passed.isNotEmpty()) Column(Modifier.padding(top = 26.dp)) {
         BasicText("Passed by", style = headline(20.sp))
-        passed.take(8).forEach { s ->
-            Word(said("${s.title} - ${s.artist}".lowercase()), label(Ink.mid), Modifier.padding(top = 6.dp), touch = 3.dp) { YourFrequency.playPassed(s) }
+        passed.take(if (coming) 4 else 8).forEach { s ->
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp).pointerHoverIcon(PointerIcon.Hand)
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { YourFrequency.playPassed(s) }), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(said(s.title.lowercase()), style = label(Ink.ink), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                BasicText(said(s.artist.lowercase()), style = label(Ink.dim), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp))
+            }
         }
     }
 }

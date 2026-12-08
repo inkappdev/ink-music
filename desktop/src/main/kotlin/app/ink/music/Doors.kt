@@ -45,19 +45,46 @@ private val SPARK = listOf("...#....#.", "...#...###", "..###...#.", "#######...
 /** Moods & genres: a wave. */
 private val WAVE = listOf("..##.....", ".#..#....", "#....#..#", "......##.")
 
+/** Radio: a dial. */
+private val RADIO = listOf("..###..", ".#...#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###..")
+/** Podcasts: a microphone. */
+private val MIC = listOf("..###..", "..###..", "..###..", "#.###.#", ".#####.", "...#...", "..###..")
+/** INK: a drop of ink. */
+private val DROP = listOf("...#...", "..###..", ".#####.", "#######", "#######", ".#####.", "..###..")
+/** Your year: a calendar. */
+private val CALENDAR = listOf("#######", "#.....#", "#.#.#.#", "#.....#", "#.#.#.#", "#.....#", "#######")
+/** Play on: a speaker, sound going out. */
+private val DOOR_SPEAKER = listOf("..#....", ".##.#..", "###..#.", "###..#.", ".##.#..", "..#....")
+
 /**
- * Three ways in from listen, small (2026-11-17, Bronson: "a shelf of icons? charts, new releases, and one other thing";
- * the charts' shelf on listen was too much): each a hairline tile as INK's genres are, its sprite in pixels and its name.
+ * Ways in from listen, small (2026-11-17, Bronson: "a shelf of icons? charts, new releases, and one other thing"; more of
+ * them 2026-12-07, "like we have on mobile"): each a hairline tile as INK's genres are, its sprite in pixels and its name,
+ * wrapping onto rows as the window is wide.
  */
 @Composable
 fun Doors(open: (Page) -> Unit) {
     if (Local.on) return
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        // side by side, each 260 dp at most; a narrow window shares the row between them (each given a third, they
-        // had stood a third apart, 2026-11-17)
-        Door("CHARTS", BARS, Modifier.weight(1f, fill = false)) { open(Page.ChartsAll) }
-        Door("NEW RELEASES", SPARK, Modifier.weight(1f, fill = false)) { open(Page.NewReleases) }
-        Door("MOODS & GENRES", WAVE, Modifier.weight(1f, fill = false)) { open(Page.AllMoods) }
+    // two rows of four, each tile a quarter of the width less the gaps (a window narrower than 900 dp, three and the rest under)
+    val doors = listOf<Pair<Triple<String, List<String>, Boolean>, () -> Unit>>(
+        Triple("CHARTS", BARS, true) to { open(Page.ChartsAll) },
+        Triple("NEW RELEASES", SPARK, true) to { open(Page.NewReleases) },
+        Triple("MOODS & GENRES", WAVE, true) to { open(Page.AllMoods) },
+        Triple("INK WEEKLY", DROP, true) to { Nav.go("ink") },
+        Triple("RADIO", RADIO, true) to { Nav.go("radio") },
+        Triple("PODCASTS", MIC, true) to { Nav.go("podcasts") },
+        Triple("YOUR YEAR", CALENDAR, true) to { open(Page.Year) },
+        Triple("PLAY ON", DOOR_SPEAKER, true) to { open(Page.PlayOn) },
+    )
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val per = if (maxWidth >= 900.dp) 4 else 3
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            doors.chunked(per).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    row.forEach { (d, go) -> Door(d.first, d.second, Modifier.weight(1f), go) }
+                    repeat(per - row.size) { Box(Modifier.weight(1f)) }
+                }
+            }
+        }
     }
 }
 
@@ -65,7 +92,7 @@ fun Doors(open: (Page) -> Unit) {
 private fun Door(name: String, sprite: List<String>, modifier: Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
-    Box(modifier.widthIn(max = 260.dp).fillMaxWidth().height(76.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, if (over) Ink.mid else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).hoverable(src)
+    Box(modifier.fillMaxWidth().height(76.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, if (over) Ink.mid else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).hoverable(src)
         .clickable(src, indication = null, onClick = felt(then = onClick)).padding(14.dp)) {
         Sprite(sprite, if (over) Ink.ink else Ink.mid, 3.dp, Modifier.align(Alignment.TopStart))
         BasicText(name.head(), style = headline(15.sp, if (over) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
