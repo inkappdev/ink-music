@@ -146,7 +146,7 @@ internal fun NewList(onMake: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
     fun make() { val n = name.trim(); if (n.isNotEmpty()) { onMake(n); name = "" } }
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-        Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 if (name.isEmpty()) BasicText("New playlist: a name for it", style = pixel(14.sp, Ink.dim))
                 BasicTextField(

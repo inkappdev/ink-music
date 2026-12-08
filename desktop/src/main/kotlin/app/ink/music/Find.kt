@@ -178,7 +178,7 @@ fun FindTab(open: (Page) -> Unit) {
     // what's typed, big, the cursor at the end of what's there (ready to type in: asked once it's laid out)
     val field = @Composable { big: Boolean ->
         LaunchedEffect(asked, big) { runCatching { focus.requestFocus() } }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.then(if (big) Modifier.widthIn(max = 1100.dp) else Modifier), verticalAlignment = Alignment.CenterVertically) {
             if (!big) BasicText("find > ", style = pixel(14.sp, Ink.dim))
             var value by remember { mutableStateOf(TextFieldValue(Finding.query, TextRange(Finding.query.length))) }
             // a recent search chosen: in the field, the cursor at its end

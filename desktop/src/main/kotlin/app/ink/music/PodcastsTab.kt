@@ -125,7 +125,9 @@ fun PodcastsTab(open: (Page) -> Unit) {
 /** "find a show", typed as typed (its case kept), or a feed's link pasted. */
 @Composable
 private fun FindShow() {
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 24.dp, vertical = 16.dp),
+    // a grid item is handed its width whole: a box lets the row take less of it
+    Box(Modifier.fillMaxWidth()) {
+    Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(top = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 24.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (showQuery.isEmpty()) BasicText("Find a show, or paste its feed", style = headline(24.sp, Ink.dim))
@@ -133,6 +135,7 @@ private fun FindShow() {
                 modifier = Modifier.fillMaxWidth().typing())
         }
         if (showQuery.isNotEmpty()) Word("clear", pixel(13.sp, Ink.mid), Modifier.padding(start = 16.dp), touch = 8.dp) { showQuery = "" }
+    }
     }
 }
 
@@ -158,7 +161,7 @@ private fun EpisodeRow(e: Song, place: Long, withShow: Boolean, on: Boolean, ope
     val heard = place < 0
     var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     Row(
-        Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.play(listOf(e)) })
+        Modifier.widthIn(max = 1100.dp).fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.play(listOf(e)) })
             .rightClick { menuAt = it },
         verticalAlignment = Alignment.CenterVertically,
     ) {

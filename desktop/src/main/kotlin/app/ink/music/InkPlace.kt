@@ -81,7 +81,7 @@ fun InkWeekly() {
             // the songs as a chart: three columns wide, the place big beside each
             val across = if (room >= 1100.dp) 3 else if (wide) 2 else 1
             val per = (w.songs.size + across - 1) / across
-            Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+            Row(Modifier.widthIn(max = 1500.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
                 w.songs.chunked(per.coerceAtLeast(1)).forEachIndexed { c, col ->
                     Column(Modifier.weight(1f)) {
                         col.forEachIndexed { r, s ->
