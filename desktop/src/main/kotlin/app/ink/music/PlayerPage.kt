@@ -185,7 +185,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
             // where it plays (the pixel speaker, lit on one), the mini player, the whole screen; the way out at the top
             // right, as every page's (2026-11-10: it was top left here, top right there). No "queue" word: up next is
             // on this page already (2026-11-10, Bronson)
-            Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP + (if (Frameless.on) 14.dp else 0.dp)), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
                 Glyph("cast", if (on != null) "playing on ${on!!.name}" else "play on", if (on != null || speakersDown) Ink.ink else Ink.mid, size = 20.dp) { speakersDown = !speakersDown }
                 // the mini player from here too: out of the whole screen first, then the window away to the dock
@@ -844,7 +844,7 @@ fun RemotePlayerPage(o: Continue.Offer, open: (Page) -> Unit, onClose: () -> Uni
         Marquee(o.song.artist, o.playing && Marquees.on.collectAsState().value, Modifier.align(Alignment.BottomStart).fillMaxWidth()
             .clickable(remember { MutableInteractionSource() }, indication = null) { artist?.let { open(Page.Artist(it)) } }, size = 150.sp)
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP + (if (Frameless.on) 14.dp else 0.dp)), verticalAlignment = Alignment.CenterVertically) {
                 // the way out at the top right, as every page's (2026-11-10: it was top left here, top right there)
                 Spacer(Modifier.weight(1f))
                 Glyph(if (Win.full) "unfull" else "full", if (Win.full) "leave full screen" else "full screen", Ink.mid, size = 20.dp) { Win.full(!Win.full) }
