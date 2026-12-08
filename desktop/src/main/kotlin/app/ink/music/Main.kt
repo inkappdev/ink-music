@@ -198,6 +198,7 @@ fun main() {
             onCloseRequest = { Tucked.close() },
             visible = !away,
             title = "ink music",
+            undecorated = Frameless.on,
             icon = DeskIcon.painter(DeskIcon.chosen.collectAsState().value),
             state = Placed.remember().also { Win.state = it },
         ) {
@@ -245,6 +246,8 @@ fun main() {
                 androidx.compose.runtime.key(dotHand) { Sized { App() } }
                 // Windows: the strip along the top the window's to drag (InkTitle), over the pages
                 TitleStrip(Size.of(chosen))
+                // Linux: the island and the edges of a window with no frame (Frameless)
+                FramelessChrome()
                 // the Mac: a double-click along the top zooms, as a title bar's does (MacTitleStrip)
                 MacTitleStrip(Size.of(chosen))
             }
@@ -484,7 +487,7 @@ private fun androidx.compose.ui.window.FrameWindowScope.Menus() {
 }
 
 /** Clear of the Mac's traffic lights, and of Windows' buttons (InkTitle): the title bar is gone, its buttons stay. */
-val TOP = if (Home.mac) 28.dp else if (InkTitle.on) InkTitle.HEIGHT.dp else 0.dp
+val TOP = if (Home.mac) 28.dp else if (InkTitle.on) InkTitle.HEIGHT.dp else if (Frameless.on) Frameless.HEIGHT else 0.dp
 val SIDE = 32.dp
 
 @Composable
