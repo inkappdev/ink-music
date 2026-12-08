@@ -43,7 +43,7 @@ fun List<Song>.inOrder(sort: ListSort): List<Song> = when (sort) {
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort: ListSort?, onSort: (ListSort) -> Unit, modifier: Modifier = Modifier) {
+fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort: ListSort?, onSort: (ListSort) -> Unit, modifier: Modifier = Modifier, bare: Boolean = false) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     // a small pill at rest that opens into the search box when it's clicked (2026-12-07, Bronson), and folds back when it's
     // empty and let go; the bar is pinned over the table (stickyHeader), so it's there however far the list is scrolled
@@ -51,7 +51,7 @@ fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort
     val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     val wide by androidx.compose.animation.core.animateDpAsState(if (open) 320.dp else 84.dp, androidx.compose.animation.core.tween(Motion.ENTER, easing = Motion.expo), label = "find")
     androidx.compose.runtime.LaunchedEffect(open) { if (open) runCatching { focus.requestFocus() } }
-    Row(modifier.widthIn(max = 1100.dp).fillMaxWidth().background(Ink.black).padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(if (bare) modifier else modifier.widthIn(max = 1100.dp).fillMaxWidth().background(Ink.black).padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(wide).clip(pill).border(1.dp, if (open) Ink.mid else Ink.line, pill)
             .then(if (!open) Modifier.clickable(androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { open = true } else Modifier)
             .padding(horizontal = 18.dp, vertical = 9.dp)) {
@@ -64,9 +64,9 @@ fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort
         }
         if (find.isNotEmpty()) {
             Word("clear", pixel(12.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 6.dp) { onFind(""); open = false }
-            BasicText(if (shown == 0) "none of $total" else "$shown of $total", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp))
+            if (!bare) BasicText(if (shown == 0) "none of $total" else "$shown of $total", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp))
         }
-        Spacer(Modifier.weight(1f))
+        if (!bare) Spacer(Modifier.weight(1f))
         if (sort != null) DropWord(sort.word, lit = sort != ListSort.ADDED, chip = true, rows = ListSort.entries.map { o -> DropRow(o.word, null, o == sort) { onSort(o) } })
     }
 }
@@ -87,3 +87,6 @@ fun TopArtists(songs: List<Song>, find: String, onPick: (String) -> Unit, modifi
         }
     }
 }
+
+/** The songs' and artists' find (2026-12-07): in the bar beside the order, so it's always there; the page under narrows to it. */
+object LibFind { val text = kotlinx.coroutines.flow.MutableStateFlow("") }

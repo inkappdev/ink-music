@@ -785,6 +785,12 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
         // and genre after a hairline; then shuffle all, add music, and list or grid
         if (!none && tab in setOf("albums", "artists", "songs")) Row(Modifier.padding(horizontal = SIDE).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             SortRow(tab, when (tab) { "albums" -> Sorts.RECORDS; "artists" -> Sorts.ARTISTS; else -> Sorts.SONGS })
+            if (tab == "songs" || tab == "artists") {
+                val q by LibFind.text.collectAsState()
+                LaunchedEffect(tab) { LibFind.text.value = "" }
+                Spacer(Modifier.width(8.dp))
+                ListBar(q, { LibFind.text.value = it }, 0, 0, null, {}, bare = true)
+            }
             if (tab == "songs" && (counts.size > 1 || genres.isNotEmpty() || folders.size > 1)) {
                 Spacer(Modifier.width(14.dp))
                 FilterRow(counts, genres, folders, Modifier.weight(1f).padding(end = 20.dp))
@@ -1017,7 +1023,7 @@ private fun Artists(all: List<ArtistEntry>, sort: Sort, open: (Page) -> Unit) {
     // what's in the files when no photo of them comes (2026-11-12, a tester: tiles stayed empty when the search failed)
     val songs by Library.songs.collectAsState()
     val covers = remember(songs) { songs.groupBy { it.albumArtist }.mapValues { (_, l) -> l.distinctBy { it.albumId }.take(3) } }
-    var find by remember { mutableStateOf("") }
+    val find by LibFind.text.collectAsState()
     val artists = remember(all, find) { if (find.isBlank()) all else all.filter { a -> find.trim().split(' ').all { a.name.contains(it, true) } } }
     // a letter over each run in a to z (2026-12-07)
     val letters = sort == Sort.AZ
@@ -1028,7 +1034,6 @@ private fun Artists(all: List<ArtistEntry>, sort: Sort, open: (Page) -> Unit) {
         contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        item(key = "find", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { ListBar(find, { find = it }, artists.size, all.size, null, {}) }
         artists.forEachIndexed { i, a ->
             if (letters && (i == 0 || letter(artists[i - 1]) != letter(a))) item(key = "l" + letter(a), span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                 BasicText(letter(a), style = headline(18.sp, Ink.mid), modifier = Modifier.padding(top = if (i == 0) 0.dp else 12.dp))
@@ -1183,7 +1188,7 @@ private fun SongGrid(songs: List<Song>) {
 private fun Songs(all: List<Song>, sort: Sort, open: (Page) -> Unit) {
     val list = pageList()
     // find pinned over the table, as the playlists' is (2026-12-07); the table's own head under it
-    var find by remember { mutableStateOf("") }
+    val find by LibFind.text.collectAsState()
     val songs = remember(all, find) { if (find.isBlank()) all else all.filter { s -> find.trim().split(' ').all { w -> "${s.title} ${s.artist} ${s.album}".contains(w, true) } } }
     // "go to it" (the now column's title clicked): the song playing scrolled to, near the top
     LaunchedEffect(songs) { GoToPlaying.asked.collect { id -> songs.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { list.animateScrollToItem((it - 2).coerceAtLeast(0)) } } }
@@ -1195,7 +1200,6 @@ private fun Songs(all: List<Song>, sort: Sort, open: (Page) -> Unit) {
         @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
         stickyHeader(key = "head") {
             Column(Modifier.background(Ink.black)) {
-                ListBar(find, { find = it }, songs.size, all.size, null, {})
                 if (songs.isNotEmpty()) TableHead()
             }
         }
