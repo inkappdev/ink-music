@@ -489,7 +489,7 @@ private fun androidx.compose.ui.window.FrameWindowScope.Menus() {
 
 /** Clear of the Mac's traffic lights, and of Windows' buttons (InkTitle): the title bar is gone, its buttons stay. */
 val TOP = if (Home.mac) 28.dp else if (InkTitle.on) InkTitle.HEIGHT.dp else if (Frameless.on) Frameless.HEIGHT else 0.dp
-val SIDE = 32.dp
+val SIDE = 44.dp
 
 @Composable
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
