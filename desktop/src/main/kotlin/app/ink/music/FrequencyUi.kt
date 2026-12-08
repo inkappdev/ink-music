@@ -112,7 +112,7 @@ fun FrequencyCard() {
     val two = maxWidth >= 1080.dp
     // the soft look: the dial a raised card (2026-12-07)
     // the card stops at 1480 dp and its two halves share it (the dial a little wider), not a dial of 620 with black beside it (2026-12-07, Bronson: "too much empty space")
-    Row(Modifier.widthIn(max = 1480.dp).card(26.dp).padding(26.dp)) {
+    Row(Modifier.widthIn(max = 1480.dp).card(28.dp).padding(26.dp)) {
     Column(if (two) Modifier.weight(1.25f) else Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             BasicText("Frequency", style = headline(32.sp))

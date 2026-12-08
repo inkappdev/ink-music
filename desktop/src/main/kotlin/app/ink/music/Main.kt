@@ -1903,7 +1903,7 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
     val tint = cover?.accent
     val card by androidx.compose.animation.animateColorAsState(if (tint != null) androidx.compose.ui.graphics.lerp(Ink.high, tint, .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
     Column(Modifier.widthIn(max = 1240.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
-        .clip(androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).rightClick { menuAt = it }
+        .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).rightClick { menuAt = it }
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
         .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp)) {
         menuAt?.let { SongMenu(n.song, null, null, it, playing = true) { menuAt = null } }

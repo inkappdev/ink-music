@@ -1176,7 +1176,7 @@ object HiddenLists {
 fun ListFind(query: String, onQuery: (String) -> Unit) {
     // always open (2026-12-07, Bronson: the search not behind a click)
     androidx.compose.foundation.layout.Column(Modifier.width(420.dp)) {
-        val pill = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+        val pill = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
         Box(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 20.dp, vertical = 6.dp)) {
             Field("find in it", query, onQuery, "a song, an artist, a record") {}
         }
