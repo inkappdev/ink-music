@@ -55,7 +55,7 @@ fun SignalTile(station: Song, said: String, modifier: Modifier = Modifier, onCli
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, if (on) Ink.mid else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))) {
             val side = maxWidth
             val inset = side / 14
-            art?.let { Covered(it, Modifier.padding(start = inset, top = inset).size(side / 3), px = 200) }
+            art?.let { Covered(it, Modifier.padding(start = inset, top = inset).size(side / 3).soft(), px = 200) }
             // its name as big as fits, its longest word whole on a line (as a station's sleeve sizes its own)
             val name = station.title.removePrefix("NTS ").uppercase()
             val longest = name.split(' ').maxOfOrNull { it.length } ?: 1
