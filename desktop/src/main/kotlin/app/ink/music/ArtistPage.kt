@@ -269,7 +269,7 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
                         rule()
                         Label("yours")
                         val half = (theirs.size + 1) / 2
-                        if (wide && theirs.size > 3) Row(horizontalArrangement = Arrangement.spacedBy(60.dp)) {
+                        if (wide && theirs.size > 3) Row(Modifier.widthIn(max = SONGS * 2 + 60.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(60.dp)) {
                             listOf(theirs.take(half), theirs.drop(half)).forEachIndexed { c, part ->
                                 Column(Modifier.weight(1f)) { part.forEachIndexed { n, s -> SongRow(s, said = s.album.lowercase().takeIf { it.isNotEmpty() && !it.equals(s.title, true) }, open = open) { Player.play(theirs, c * half + n) } } }
                             }
@@ -280,7 +280,7 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
                     Column {
                         rule()
                         Label("top songs")
-                        if (wide) Row(horizontalArrangement = Arrangement.spacedBy(60.dp)) {
+                        if (wide) Row(Modifier.widthIn(max = SONGS * 2 + 60.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(60.dp)) {
                             Box(Modifier.weight(1f)) { chart(0, top.take(3)) }
                             Box(Modifier.weight(1f)) { chart(3, top.drop(3)) }
                         } else Box(Modifier.widthIn(max = SONGS)) { chart(0, top) }
