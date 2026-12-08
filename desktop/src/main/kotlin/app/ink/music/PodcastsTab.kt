@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -81,6 +82,7 @@ fun PodcastsTab(open: (Page) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "find") { FindShow() }
+        if (showQuery.trim().length < 2) item(span = { GridItemSpan(maxLineSpan) }, key = "hero") { InkPicksHero(open) }
         if (showQuery.trim().length >= 2) {
             val f = found
             if (f == null) item(span = { GridItemSpan(maxLineSpan) }) { BasicText("finding shows", style = pixel(12.sp, Ink.mid)) }
@@ -271,5 +273,52 @@ fun EpisodeNotes(id: String, modifier: Modifier = Modifier) {
     Box(modifier.feather(scroll)) {
         BasicText(text.lowercase(), style = pixel(13.sp, Ink.ink).copy(lineHeight = 21.sp),
             modifier = Modifier.widthIn(max = READ).fillMaxWidth().verticalScroll(scroll).padding(bottom = PLAYER_ROOM))
+    }
+}
+
+/**
+ * What ink recommends (2026-12-07, Bronson curates): a hero at the top, one show big with its note and the others as a
+ * strip of covers to switch to. The list is inkhome.app/podcasts.json (edited and deployed with the site, no release
+ * needed), the copy in the app's resources if it can't be reached; each pick is found by its name in Apple's directory.
+ */
+@Composable
+private fun InkPicksHero(open: (Page) -> Unit) {
+    val picks by produceState<List<Pair<Podcasts.Show, String>>?>(null) {
+        value = withContext(Dispatchers.IO) {
+            val raw = runCatching { java.net.URI("https://inkhome.app/podcasts.json").toURL().openConnection().apply { connectTimeout = 4000; readTimeout = 4000 }.getInputStream().readBytes().decodeToString() }.getOrNull()
+                ?: object {}.javaClass.getResourceAsStream("/ink-podcasts.json")?.readBytes()?.decodeToString() ?: return@withContext emptyList()
+            val a = org.json.JSONObject(raw).optJSONArray("picks") ?: return@withContext emptyList()
+            (0 until a.length()).mapNotNull { a.optJSONObject(it) }.mapNotNull { o ->
+                val name = o.optString("title")
+                val shows = Podcasts.search(name)
+                (shows.firstOrNull { it.title.equals(name, true) } ?: shows.firstOrNull())?.let { it to o.optString("note") }
+            }
+        }
+    }
+    val list = picks?.takeIf { it.isNotEmpty() } ?: return
+    var at by remember { mutableStateOf(0) }
+    val (show, note) = list[at.coerceIn(0, list.lastIndex)]
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 24.dp).card(28.dp).padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+        CoverOf(remember(show.feed, show.art) { Pods.face(show) }, show.title, Modifier.size(240.dp), px = 600)
+        Spacer(Modifier.width(32.dp))
+        Column(Modifier.weight(1f)) {
+            BasicText("ink recommends", style = pixel(12.sp, Ink.mid))
+            Spacer(Modifier.height(8.dp))
+            BasicText(show.title, style = headline(40.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (show.author.isNotBlank()) BasicText(show.author.lowercase(), style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
+            if (note.isNotBlank()) BasicText(note, style = pixel(15.sp), modifier = Modifier.padding(top = 14.dp).widthIn(max = 560.dp))
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Pill("Open", filled = true) { open(Page.Show(show.feed, show)) }
+            }
+        }
+        // the others, small: a click brings one up
+        if (list.size > 1) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            list.forEachIndexed { i, (s, _) ->
+                Box(Modifier.size(52.dp).then(Modifier.alpha(if (i == at) 1f else .45f)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { at = i })) {
+                    CoverOf(remember(s.feed, s.art) { Pods.face(s) }, s.title, Modifier.fillMaxSize(), px = 160)
+                }
+            }
+        }
     }
 }
