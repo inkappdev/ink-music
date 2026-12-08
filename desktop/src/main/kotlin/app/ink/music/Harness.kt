@@ -47,6 +47,9 @@ object Harness {
             "play" -> Player.play(Library.songs.value, n)
             "pause" -> Player.toggle()
             "mapzoom" -> arg.split(" ").let { World.start.value = Triple(it[0].toFloat(), it[1].toDouble(), it[2].toDouble()) }
+            // a folder of the lists whose names hold this word, opened (the sidebar's nesting, for a screenshot)
+            "folder" -> { val k = HereLists.all.value.filter { it.name.contains(arg, true) }.map { "here:" + it.id } + Server.playlists.value.filter { it.name.contains(arg, true) }.map { "srv:" + it.id } + TubeAccount.playlists.value.filter { it.title.contains(arg, true) }.map { "yt:" + it.url }
+                k.forEach { RailFolders.put(it, arg) } }
             "panel" -> SidePanel.which.value = arg.ifEmpty { null }
         }
     }

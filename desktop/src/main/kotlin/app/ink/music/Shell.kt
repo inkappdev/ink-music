@@ -111,10 +111,10 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
     val shown = Places.shown()
     // a row, one voice for all (the small face, 15 sp): ink when lit or under the mouse, 70% otherwise; a playlist's row has its
     // cover at the left, 30 dp rounded (`thumb`: the first song's or the list's own art; a letter when it has none)
-    @Composable fun Row1(word: String, lit: Boolean, thumb: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+    @Composable fun Row1(word: String, lit: Boolean, thumb: (@Composable () -> Unit)? = null, indent: androidx.compose.ui.unit.Dp = 0.dp, onClick: () -> Unit) {
         val src = remember { MutableInteractionSource() }
         val over by src.collectIsHoveredAsState()
-        Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+        Row(Modifier.padding(start = indent).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
             .background(if (lit) Ink.high else if (over) Ink.high.copy(alpha = .5f) else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(start = if (thumb != null) 6.dp else 12.dp, end = 12.dp, top = if (thumb != null) 4.dp else 8.dp, bottom = if (thumb != null) 4.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -122,8 +122,10 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
             BasicText(word.replaceFirstChar { it.uppercase() }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = pixel(15.sp, if (lit || over) Ink.ink else Ink.mid), modifier = Modifier.weight(1f))
         }
     }
-    // a section's name: a small label, nothing to fold
-    @Composable fun Head(word: String) = BasicText(word, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 6.dp))
+    // a section's name: bold and white (2026-12-07, Bronson: "Library and Playlists bolder, whiter"); Playlists is also the way to
+    // the page of them all (smart ones, a new one), so there's no row for that
+    @Composable fun Head(word: String, onClick: (() -> Unit)? = null, lit: Boolean = false) =
+        Word(word, headline(15.sp, Ink.ink), Modifier.padding(start = 12.dp, top = 20.dp, bottom = 6.dp), touch = 4.dp) { onClick?.invoke() }
     val letter: @Composable (String) -> (@Composable () -> Unit) = { n -> { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BasicText(n.take(1).uppercase(), style = headline(13.sp, Ink.mid)) } } }
     val cover: @Composable (Song?, String) -> (@Composable () -> Unit) = { song, n -> { if (song != null) CoverOf(song, n, Modifier.fillMaxSize(), px = 120) else letter(n)() } }
     Column(Modifier.fillMaxHeight().width(RAIL - 20.dp).padding(start = 8.dp, end = 6.dp, top = 22.dp, bottom = 16.dp)) {
@@ -138,7 +140,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
         Head("Library")
         shown.filter { it !in setOf("listen", "ink", "lists") }.forEach { Row1(it, it == place, onClick = { onPlace(it) }) }
         if ("lists" in shown) {
-            Head("Playlists")
+            Head("Playlists", onClick = { onPlace("lists") })
             // the sources as chips (kept in the session): one flat list narrowed, not a tree
             val visibleTube = tube.filter { TubeAccount.listId(it) !in hiddenTube }
             val sources = listOfNotNull("all", "here".takeIf { here.isNotEmpty() }, "youtube".takeIf { visibleTube.isNotEmpty() }, "server".takeIf { lists.isNotEmpty() })
@@ -149,12 +151,39 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 if (which == "all") {
-                    Row1("All playlists", place == "lists" && at == null) { onPlace("lists") }
                     Row1("Loved songs", at == Page.List(LOVED, "Loved songs"), thumb = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Sprite(HEART, RED, 2.dp) } }) { Nav.open(Page.List(LOVED, "Loved songs")) }
                 }
-                if (which == "all" || which == "here") here.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id, thumb = cover(l.songs.firstOrNull(), l.name)) { Nav.open(Page.List(l.id, l.name)) } }
-                if (which == "all" || which == "youtube") visibleTube.forEach { t -> Row1(t.title, (at as? Page.Tube)?.album?.url == t.url, thumb = cover(if (t.art == null) null else face(t), t.title)) { Nav.open(Page.Tube(t)) } }
-                if (which == "all" || which == "server") lists.forEach { l -> Row1(l.name, (at as? Page.List)?.id == l.id, thumb = cover(l.art?.let { Song("npl" + l.id, "", l.name, "", l.name, "npl" + l.id, "", 0, 1, 0, 0, art = it) }, l.name)) { Nav.open(Page.List(l.id, l.name)) } }
+                // every playlist as one entry, then the ones a folder holds under it and the rest after (RailFolders)
+                class Entry(val key: String, val name: String, val lit: Boolean, val thumb: @Composable () -> Unit, val open: () -> Unit)
+                val entries = buildList {
+                    if (which == "all" || which == "here") here.forEach { l -> add(Entry("here:" + l.id, l.name, (at as? Page.List)?.id == l.id, cover(l.songs.firstOrNull(), l.name)) { Nav.open(Page.List(l.id, l.name)) }) }
+                    if (which == "all" || which == "youtube") visibleTube.forEach { t -> add(Entry("yt:" + t.url, t.title, (at as? Page.Tube)?.album?.url == t.url, cover(if (t.art == null) null else face(t), t.title)) { Nav.open(Page.Tube(t)) }) }
+                    if (which == "all" || which == "server") lists.forEach { l -> add(Entry("srv:" + l.id, l.name, (at as? Page.List)?.id == l.id, cover(l.art?.let { Song("npl" + l.id, "", l.name, "", l.name, "npl" + l.id, "", 0, 1, 0, 0, art = it) }, l.name)) { Nav.open(Page.List(l.id, l.name)) }) }
+                }
+                val folders by RailFolders.of.collectAsState()
+                val opened by RailFolders.open.collectAsState()
+                val naming by RailFolders.naming.collectAsState()
+                val inFolder = folders.values.flatten().toSet()
+                @Composable fun Menu(e: Entry, content: @Composable () -> Unit) = WithMenu({
+                    listOf(
+                        folders.keys.filter { e.key !in (folders[it] ?: emptyList()) }.map { f -> "put in $f" to { RailFolders.put(e.key, f) } },
+                        listOf("put in a new folder…" to { RailFolders.naming.value = e.key }) + (if (e.key in inFolder) listOf("take out of its folder" to { RailFolders.out(e.key) }) else emptyList()),
+                    )
+                }, content)
+                folders.forEach { (f, keys) ->
+                    val here1 = entries.filter { it.key in keys }
+                    if (here1.isEmpty()) return@forEach
+                    val on = f in opened
+                    WithMenu({ listOf(listOf("take them out, remove the folder" to { RailFolders.remove(f) })) }) {
+                        Row1(f + "  ·  " + here1.size, false, thumb = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Chevron(if (on) 'd' else 'r', Ink.mid, size = 18.dp) } }) { RailFolders.toggle(f) }
+                    }
+                    if (on) here1.forEach { e -> Menu(e) { Row1(e.name, e.lit, thumb = e.thumb, indent = 14.dp, onClick = e.open) } }
+                }
+                naming?.let { k ->
+                    var name by remember(k) { mutableStateOf("") }
+                    Box(Modifier.padding(start = 12.dp, top = 6.dp)) { Field("new folder", name, { name = it }, "a name", onEnter = { RailFolders.put(k, name.trim()); RailFolders.naming.value = null }) }
+                }
+                entries.filter { it.key !in inFolder }.forEach { e -> Menu(e) { Row1(e.name, e.lit, thumb = e.thumb, onClick = e.open) } }
             }
         } else Spacer(Modifier.weight(1f))
         Spacer(Modifier.height(10.dp))
@@ -270,3 +299,25 @@ val NOW_MOST = 620.dp
 
 /** The sidebar's playlists narrowed to a source: all, here, youtube or server. */
 object RailSource { val now = kotlinx.coroutines.flow.MutableStateFlow("all") }
+
+/**
+ * Playlists nested in the sidebar (2026-12-07, Bronson: "a way to nest the playlists"): folders of your own, made by a right
+ * click on a playlist ("put in a new folder…"), kept in rail-folders.json by each list's key (here:, yt:, srv:). One level.
+ */
+object RailFolders {
+    private val file get() = java.io.File(Home.dir, "rail-folders.json")
+    val of = kotlinx.coroutines.flow.MutableStateFlow<Map<String, List<String>>>(
+        runCatching { org.json.JSONObject(file.readText()).let { o -> o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { a -> (0 until a.length()).map { a.getString(it) } } } } }.getOrDefault(emptyMap()))
+    val open = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    /** The list whose new folder is being named. */
+    val naming = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    private fun save() { runCatching { file.writeText(org.json.JSONObject(of.value.mapValues { org.json.JSONArray(it.value) }).toString()) } }
+    fun put(key: String, folder: String) {
+        if (folder.isBlank()) return
+        of.value = of.value.mapValues { it.value - key }.filterValues { it.isNotEmpty() } + (folder to ((of.value[folder] ?: emptyList()).filter { it != key } + key))
+        open.value = open.value + folder; save()
+    }
+    fun out(key: String) { of.value = of.value.mapValues { it.value - key }.filterValues { it.isNotEmpty() }; save() }
+    fun remove(folder: String) { of.value = of.value - folder; save() }
+    fun toggle(folder: String) { open.value = if (folder in open.value) open.value - folder else open.value + folder }
+}
