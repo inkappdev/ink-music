@@ -212,7 +212,7 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText("${from + n + 1}", style = headline(40.sp), modifier = Modifier.width(64.dp))
                     // no times in the chart: YouTube's five come without one, the rest of the six with (2026-11-09: only the sixth said)
-                    Box(Modifier.weight(1f)) { SongRow(s.copy(duration = 0), said = s.album.lowercase().ifEmpty { null }, open = open) { Player.play(top, from + n) } }
+                    Box(Modifier.weight(1f)) { SongRow(s.copy(duration = 0), said = s.album.lowercase().takeIf { it.isNotEmpty() && !it.equals(s.title, true) }, open = open) { Player.play(top, from + n) } }
                 }
             }
         }
@@ -238,8 +238,10 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
                     if (wide) Row(verticalAlignment = Alignment.Top) {
                         picture(side)
                         Spacer(Modifier.width(40.dp))
-                        Box(Modifier.weight(1f).padding(top = 6.dp)) { if (!waiting) about(if (inner >= 1000.dp) 24.sp else 20.sp, if (inner >= 1000.dp) 5 else 4) }
-                        if (inner >= 1250.dp) { Spacer(Modifier.width(32.dp)); ListeningCard(shown, Modifier.width(260.dp)) }
+                        Row(Modifier.weight(1f).padding(top = 6.dp)) {
+                            Box(Modifier.weight(1f, fill = false)) { if (!waiting) about(if (inner >= 1000.dp) 24.sp else 20.sp, if (inner >= 1000.dp) 5 else 4) }
+                            if (inner >= 1250.dp && !waiting) { Spacer(Modifier.width(40.dp)); ListeningCard(shown, Modifier.width(240.dp)) }
+                        }
                     } else Column {
                         picture(minOf(inner, 440.dp))
                         Spacer(Modifier.height(24.dp))
@@ -269,7 +271,7 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
                         val half = (theirs.size + 1) / 2
                         if (wide && theirs.size > 3) Row(horizontalArrangement = Arrangement.spacedBy(60.dp)) {
                             listOf(theirs.take(half), theirs.drop(half)).forEachIndexed { c, part ->
-                                Column(Modifier.weight(1f)) { part.forEachIndexed { n, s -> SongRow(s, said = s.album.lowercase().ifEmpty { null }, open = open) { Player.play(theirs, c * half + n) } } }
+                                Column(Modifier.weight(1f)) { part.forEachIndexed { n, s -> SongRow(s, said = s.album.lowercase().takeIf { it.isNotEmpty() && !it.equals(s.title, true) }, open = open) { Player.play(theirs, c * half + n) } } }
                             }
                         } else Column(Modifier.widthIn(max = SONGS)) { theirs.forEachIndexed { n, s -> SongRow(s, said = s.album.lowercase().ifEmpty { null }, open = open, order = theirs) { Player.play(theirs, n) } } }
                     }
@@ -294,7 +296,8 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
                 // yours and YouTube's as one, the latest first, each with its year (2026-11-16, Bronson: "years of release
                 // ... in albums singles and eps", "chronological order showing latest first"); the same year, yours
                 // first; no year known, at the end
-                if (records.isNotEmpty() || tubeAlbums.isNotEmpty()) shelf("records", "records") {
+                val fewRecords = records.size + tubeAlbums.size <= 2 && i?.singles?.isNotEmpty() == true
+                if (!fewRecords && (records.isNotEmpty() || tubeAlbums.isNotEmpty())) shelf("records", "records") {
                     val all: List<Any> = (records.map { it to it.year } + tubeAlbums.map { it to it.year })
                         .sortedWith(compareByDescending<Pair<Any, Int>> { it.second > 0 }.thenByDescending { it.second }.thenBy { it.first !is Album })
                         .map { it.first }
@@ -305,7 +308,15 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
                 }
                 i?.singles?.takeIf { it.isNotEmpty() }?.let { found ->
                     val singles = found.sortedWith(compareByDescending<TubeAlbum> { it.year > 0 }.thenByDescending { it.year })
-                    shelf("singles", "singles and eps") { items(singles, key = { it.url }) { r -> TubeTile(r, Modifier.width(150.dp), said = r.dated.ifEmpty { "single" }) { open(Page.Tube(r)) } } }
+                    // one or two records only: they open the singles' shelf, a "releases" shelf of all of it (a lone record had a shelf to itself)
+                    val lead: List<Any> = if (fewRecords) records + tubeAlbums else emptyList()
+                    shelf(if (fewRecords) "releases" else "singles", if (fewRecords) "releases" else "singles and eps") {
+                        items(lead, key = { if (it is Album) it.id else (it as TubeAlbum).url }) { r ->
+                            if (r is Album) RecordTile(r, Modifier.width(150.dp), said = if (r.year > 0) "${r.year}" else "yours") { open(Page.Record(r.id)) }
+                            else (r as TubeAlbum).let { t -> TubeTile(t, Modifier.width(150.dp), said = t.dated.ifEmpty { "record" }) { open(Page.Tube(t)) } }
+                        }
+                        items(singles, key = { it.url }) { r -> TubeTile(r, Modifier.width(150.dp), said = r.dated.ifEmpty { "single" }) { open(Page.Tube(r)) } }
+                    }
                 }
                 // their music videos (MusicVideos), newest first
                 if (i != null && i.id.startsWith("UC")) item(key = "videos") { ArtistVideos(name, i.id, open) }
@@ -586,8 +597,8 @@ private fun ListeningCard(artist: String, modifier: Modifier = Modifier) {
         BasicText("You and them", style = headline(15.sp))
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            BasicText("${mine.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 48.sp, color = Ink.ink))
-            BasicText(if (mine.size == 1) "play" else "plays", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
+            BasicText("${mine.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 72.sp, color = Ink.ink))
+            BasicText(if (mine.size == 1) "play" else "plays", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 14.dp))
         }
         Spacer(Modifier.height(10.dp))
         BasicText("last $ago", style = pixel(12.sp, Ink.mid))
@@ -595,7 +606,7 @@ private fun ListeningCard(artist: String, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(14.dp))
             BasicText("most played", style = pixel(12.sp, Ink.dim))
             BasicText(title.lowercase(), style = pixel(14.sp, Ink.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            BasicText(withDots("$n plays", 12.sp), style = pixel(12.sp, Ink.mid))
+            BasicText(withDots("$n ${if (n == 1) "play" else "plays"}", 12.sp), style = pixel(12.sp, Ink.mid))
         }
     }
 }
