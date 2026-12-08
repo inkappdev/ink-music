@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -73,17 +74,16 @@ fun Opens(modifier: Modifier, onOpen: () -> Unit, left: Boolean = false, content
     Box(modifier.hoverable(src).pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon(java.awt.Cursor(java.awt.Cursor.HAND_CURSOR)))
         .clickable(src, indication = null, onClick = felt(then = onOpen))) {
         content()
-        if (left) androidx.compose.animation.AnimatedVisibility(
-            over, Modifier.align(Alignment.CenterStart),
-            enter = androidx.compose.animation.slideInHorizontally(tween(Motion.ENTER, easing = Motion.expo)) { it } +
-                androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
-            exit = androidx.compose.animation.slideOutHorizontally(tween(Motion.EXIT, easing = Motion.expo)) { it / 2 } +
-                androidx.compose.animation.fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
-        ) {
-            Box(Modifier.background(Ink.black).padding(start = 4.dp, end = 6.dp, top = 10.dp, bottom = 10.dp)) { Chevron(OPEN_LEFT, 8.dp, 14.dp) }
-        }
-        else if (over) Box(Modifier.align(Alignment.BottomCenter).background(Ink.black).padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp)) {
-            Chevron(OPEN_UP, 14.dp, 8.dp)
+        // the soft look (2026-12-07): the cover dims a little and a round pill with a smooth arrow fades up in its middle
+        // (the black tab and pixel arrow were the old look)
+        androidx.compose.animation.AnimatedVisibility(over, Modifier.matchParentSize(),
+            enter = androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)), exit = androidx.compose.animation.fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
+            Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = .35f)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.black.copy(alpha = .7f))
+                    .border(1.dp, Ink.ink.copy(alpha = .25f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                    Chevron(if (left) 'l' else 'u', Ink.ink, size = 20.dp)
+                }
+            }
         }
     }
 }

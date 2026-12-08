@@ -123,6 +123,7 @@ fun Chevron(dir: Char, colour: androidx.compose.ui.graphics.Color, modifier: Mod
             when (dir) {
                 'l' -> { moveTo(w * .62f, h * .2f); lineTo(w * .32f, h * .5f); lineTo(w * .62f, h * .8f) }
                 'r' -> { moveTo(w * .38f, h * .2f); lineTo(w * .68f, h * .5f); lineTo(w * .38f, h * .8f) }
+                'u' -> { moveTo(w * .2f, h * .62f); lineTo(w * .5f, h * .32f); lineTo(w * .8f, h * .62f) }
                 else -> { moveTo(w * .2f, h * .38f); lineTo(w * .5f, h * .68f); lineTo(w * .8f, h * .38f) }
             }
         }
