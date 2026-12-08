@@ -96,9 +96,14 @@ object YourFrequency {
                     given.clear(); went.clear(); counted.clear(); lately.clear()
                     given[Radio.key(opening.title, opening.artist)] = Triple(FrequencyMix.YOURS, "", "yours")
                 }
+                // two or three more of yours queued behind it at once, so there's something coming up while the first batch is found
+                // (the lookup of similar artists takes ten seconds and more); the player's top-up finds the rest as these play
+                val quick = ranked.filter { !it.tube && !it.server && it.id != opening.id && FrequencyMix.who(it.artist) != FrequencyMix.who(opening.artist) }
+                    .take(40).shuffled().distinctBy { FrequencyMix.who(it.artist) }.take(3)
+                synchronized(this@YourFrequency) { quick.forEach { given[Radio.key(it.title, it.artist)] = Triple(FrequencyMix.YOURS, "", "yours") } }
                 first.value = opening.id
                 Log.d("frequency: begun (${FrequencyMix.said(dials.value.tuned)}) on ${opening.title} - ${opening.artist}, ${pool.size} of yours")
-                javax.swing.SwingUtilities.invokeLater { Player.play(listOf(opening), 0) }
+                javax.swing.SwingUtilities.invokeLater { Player.play(listOf(opening) + quick, 0) }
             } finally { starting.value = false }
         }
     }
