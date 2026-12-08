@@ -155,11 +155,11 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
                     Spacer(Modifier.height(14.dp))
                 }
                 if (rest.isNotEmpty()) BasicText(
-                    rest, style = pixel(13.sp, Ink.ink.copy(alpha = .75f)).copy(lineHeight = 22.sp),
+                    rest, style = pixel(15.sp, Ink.ink.copy(alpha = .75f)).copy(lineHeight = 24.sp),
                     maxLines = lines, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { reading = true }),
                 )
-                if (all.isNotEmpty()) Word("more", pixel(12.sp, Ink.mid), Modifier.padding(top = 6.dp), touch = 8.dp) { reading = true }
+                if (all.isNotEmpty()) Chip("read more", false, Modifier.padding(top = 12.dp)) { reading = true }
                 // where it's from: not on the page (2026-11-09, Bronson: cut it); the licence's credit closes the whole bio (Reading)
             }
         }
@@ -180,26 +180,27 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
     val counts = @Composable {
         val count = records.size + tubeAlbums.size
         BasicText(
-            listOfNotNull(
+            withDots(listOfNotNull(
                 i?.audience?.takeIf { it.isNotEmpty() }?.lowercase()?.replace("monthly audience", "a month"),
                 count.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" },
                 theirs.size.takeIf { it > 0 }?.let { "$it of yours" },
-            ).joinToString("   ").ifEmpty { if (info == null) "reading it from youtube music" else "" },
-            style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(end = 56.dp, top = 8.dp, bottom = 8.dp),
+            ).joinToString("   ").ifEmpty { if (info == null) "reading it from youtube music" else "" }, 12.sp),
+            style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(end = 56.dp, top = 16.dp, bottom = 8.dp),
         )
     }
     val actions = @Composable {
-        if (playable.isNotEmpty()) Row {
-            Pill("Play", Modifier.padding(end = 10.dp), filled = true, small = true) { Player.play(playable, 0) }
-            Pill("Shuffle", Modifier.padding(end = 10.dp), small = true) { Player.play(playable.shuffled(), 0) }
+        if (playable.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Pill("Play", filled = true) { Player.play(playable, 0) }
+            Pill("Shuffle") { Player.play(playable.shuffled(), 0) }
             // their songs as a DJ's arc, each into the next on the beat (the phone's artist page has it)
-            MixWord("artist $shown", playable, Modifier.padding(end = 26.dp))
+            MixWord("artist $shown", playable, Modifier, bold = true)
             // radio: their best-known song, then more like it (the queue's end brings them)
-            Pill("Start radio", Modifier.padding(end = 10.dp), small = true) { Player.radio(true); Player.play(listOf(playable.first())) }
+            Pill("Start radio") { Player.radio(true); Player.play(listOf(playable.first())) }
             // follow: lit while you do (on YouTube Music too, signed in); their mix comes first among yours
             val following by Follows.all.collectAsState()
             val on = following.any { it.name.equals(shown, true) }
-            Word(if (on) "following" else "follow", pixel(14.sp, if (on) Ink.ink else Ink.mid), touch = 8.dp) { Follows.set(shown, i?.id ?: id, !on) }
+            Chip(if (on) "following" else "follow", on) { Follows.set(shown, i?.id ?: id, !on) }
         }
         MixProgress("artist $shown")
     }
@@ -237,7 +238,8 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
                     if (wide) Row(verticalAlignment = Alignment.Top) {
                         picture(side)
                         Spacer(Modifier.width(40.dp))
-                        Box(Modifier.weight(1f).padding(top = 6.dp)) { if (!waiting) about(if (inner >= 1000.dp) 30.sp else 24.sp, if (inner >= 1000.dp) 4 else 3) }
+                        Box(Modifier.weight(1f).padding(top = 6.dp)) { if (!waiting) about(if (inner >= 1000.dp) 24.sp else 20.sp, if (inner >= 1000.dp) 5 else 4) }
+                        if (inner >= 1250.dp) { Spacer(Modifier.width(32.dp)); ListeningCard(shown, Modifier.width(260.dp)) }
                     } else Column {
                         picture(minOf(inner, 440.dp))
                         Spacer(Modifier.height(24.dp))
@@ -246,15 +248,16 @@ fun ArtistPage(name: String, id: String, open: (Page) -> Unit, onClose: () -> Un
                 }
                 item(key = "name") {
                     // wide, the name over the photo's foot, 15% of it, and the room it leaves taken up
-                    val over = if (wide) side * .15f else 0.dp
-                    Column(Modifier.padding(top = if (wide) 0.dp else 10.dp).layout { m, c ->
+                    val over = 0.dp
+                    Column(Modifier.padding(top = if (wide) 32.dp else 10.dp).layout { m, c ->
                         val pull = over.roundToPx()
                         val p = m.measure(c)
                         layout(p.width, (p.height - pull).coerceAtLeast(0)) { p.place(0, -pull) }
                     }) {
                         BigName(shown, inner)
                         Spacer(Modifier.height(18.dp))
-                        FlowRow(verticalArrangement = Arrangement.spacedBy(8.dp)) { counts(); actions() }
+                        actions()
+                        counts()
                     }
                 }
                 if (waiting) return@cascading
@@ -561,4 +564,38 @@ fun nameDim(image: androidx.compose.ui.graphics.ImageBitmap): Float {
     lights.sort()
     val light = lights[lights.size * 9 / 10]
     return if (light <= .4f) 1f else (.4f / light).coerceAtLeast(.4f)
+}
+
+
+/**
+ * What you've done with an artist (2026-12-07, the blank right of the spread): plays in the numerals, when you last had them
+ * on, and the song of theirs you've played most; from what's heard here (History).
+ */
+@Composable
+private fun ListeningCard(artist: String, modifier: Modifier = Modifier) {
+    val want = Curation.folded(artist)
+    val mine = remember(artist) { History.read().filter { Curation.folded(it.artist.substringBefore(", ")) == want } }
+    if (mine.isEmpty()) return
+    val top = remember(mine) { mine.groupingBy { it.title }.eachCount().maxByOrNull { it.value } }
+    val last = mine.maxOf { it.at }
+    val ago = remember(last) {
+        val d = (System.currentTimeMillis() - last) / 86_400_000L
+        when { d <= 0 -> "today"; d == 1L -> "yesterday"; d < 60 -> "$d days ago"; else -> "${d / 30} months ago" }
+    }
+    Column(modifier.card(28.dp).padding(22.dp)) {
+        BasicText("You and them", style = headline(15.sp))
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            BasicText("${mine.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 48.sp, color = Ink.ink))
+            BasicText(if (mine.size == 1) "play" else "plays", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        BasicText("last $ago", style = pixel(12.sp, Ink.mid))
+        top?.let { (title, n) ->
+            Spacer(Modifier.height(14.dp))
+            BasicText("most played", style = pixel(12.sp, Ink.dim))
+            BasicText(title.lowercase(), style = pixel(14.sp, Ink.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(withDots("$n plays", 12.sp), style = pixel(12.sp, Ink.mid))
+        }
+    }
 }
