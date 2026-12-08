@@ -183,6 +183,8 @@ fun FrequencyCard() {
         Pill(when { starting -> "Finding"; playing -> "Pause"; else -> "Play" }, Modifier.padding(top = 22.dp), filled = true, off = starting) {
             if (!starting) { if (!on) YourFrequency.start() else Player.toggle() }
         }
+        // under it, where the card was blank: what's been played this sitting, and what it let go by
+        if (two && on) { SoFar(); PassedBy(true) }
     }
     if (two) Column(Modifier.weight(1f).padding(start = 64.dp)) { FrequencySide(on, coming = true) }
     }
@@ -247,11 +249,16 @@ private fun FrequencySide(on: Boolean, coming: Boolean) {
         }
         if (stuck.size > shown) BasicText(said("and ${stuck.size - shown} more"), style = label(Ink.mid), modifier = Modifier.padding(top = 8.dp))
     }
-    // passed by: what it found and let go unplayed, a click plays one (YourFrequency.passed)
+    if (!coming) PassedBy(false)
+}
+
+/** Passed by: what it found and let go unplayed, a click plays one (YourFrequency.passed); on the dial's side under Pause when there's two. */
+@Composable
+private fun PassedBy(wide: Boolean) {
     val passed by YourFrequency.passed.collectAsState()
-    if (passed.isNotEmpty()) Column(Modifier.padding(top = 26.dp)) {
+    if (passed.isNotEmpty()) Column(Modifier.padding(top = if (wide) 30.dp else 26.dp)) {
         BasicText("Passed by", style = headline(20.sp))
-        passed.take(if (coming) 4 else 8).forEach { s ->
+        passed.take(if (wide) 6 else 8).forEach { s ->
             Row(Modifier.fillMaxWidth().padding(top = 10.dp).pointerHoverIcon(PointerIcon.Hand)
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { YourFrequency.playPassed(s) }), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(said(s.title.lowercase()), style = label(Ink.ink), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -391,5 +398,26 @@ private fun Finding(rows: Int = 5) {
             }
         }
         BasicText(said("finding the next ones"), style = label(Ink.dim), modifier = Modifier.padding(top = 14.dp))
+    }
+}
+
+/** The sitting so far (2026-12-07, Bronson: blank space under Pause): what's played since it began, newest first, each its lane. */
+@Composable
+private fun SoFar() {
+    val queue by Player.queue.collectAsState()
+    val now by Player.now.collectAsState()
+    val at = now?.index ?: -1
+    val played = if (at > 0) queue.take(at).reversed().take(5) else emptyList()
+    if (played.isEmpty()) return
+    Column(Modifier.padding(top = 30.dp)) {
+        BasicText("So far", style = headline(20.sp))
+        played.forEach { s ->
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val lane = YourFrequency.laneOf(s)
+                Box(Modifier.size(7.dp).background(when (lane) { "yours" -> Ink.ink; "near" -> Ink.mid; else -> now?.song?.let { c -> rememberCover(c, 300)?.accent } ?: Ink.dim }, CircleShape))
+                BasicText(said(s.title.lowercase()), style = label(Ink.ink), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp).weight(1f, fill = false))
+                BasicText(said(s.artist.lowercase()), style = label(Ink.dim), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp))
+            }
+        }
     }
 }
