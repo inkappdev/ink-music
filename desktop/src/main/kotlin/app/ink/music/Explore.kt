@@ -126,9 +126,17 @@ fun ExplorePage(open: (Page) -> Unit) {
             item(key = "weekly") { InkWeekly() }
             today?.let { d -> item(key = "today") { RecordOfTheDay(d, open) } }
             // the rest of the day's, under it (the phone's since 2026-11-07; here since 2026-11-18, Bronson asked)
-            item(key = "of-the-day") { OfTheDay(songs) }
-            // record club: one record a week, start to finish (the phone's since 2026-11-18)
-            item(key = "club") { RecordClubCard(today, open) }
+            // record club: one record a week, start to finish (the phone's since 2026-11-18); on a wide window the two
+            // short ones share a row rather than leave the far half of it black (2026-12-08, Bronson)
+            if (maxWidth >= 1500.dp) item(key = "of-the-day") {
+                Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                    Box(Modifier.weight(1f)) { OfTheDay(songs) }
+                    Box(Modifier.weight(1f)) { RecordClubCard(today, open) }
+                }
+            } else {
+                item(key = "of-the-day") { OfTheDay(songs) }
+                item(key = "club") { RecordClubCard(today, open) }
+            }
             if (air.isNotEmpty()) item(key = "air") { OnTheAir(air) }
             // live DJ sets beside what's on the air: the live things together (from listen, 2026-11-12)
             // live sessions (KEXP, Tiny Desk, COLORS...), beside the DJ sets: the live things together (the phone's)
@@ -597,12 +605,14 @@ private fun ArtistOfTheWeek(chart: List<IndieChart.Entry>, open: (Page) -> Unit)
         }
     }
     val i = info ?: return
+    val past by produceState(emptyList<ArtistWeeks.Past>(), i) { value = ArtistWeeks.before(week, i, names) }
     Column {
         Section("ARTIST OF THE WEEK", "someone the djs and critics are into, a new one each monday")
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val side = featureSide(maxWidth)
+            val room = maxWidth
             Row(verticalAlignment = Alignment.Bottom) {
-                Box(Modifier.size(side), contentAlignment = Alignment.BottomStart) {
+                Box(Modifier.size(side).dotShadow().soft(), contentAlignment = Alignment.BottomStart) {
                     i.photo?.let { ArtistPhoto(remember(it) { faceSong(i.name, it, photo = true) }, Modifier.fillMaxSize()) }
                 }
                 Spacer(Modifier.width(32.dp))
@@ -621,6 +631,11 @@ private fun ArtistOfTheWeek(chart: List<IndieChart.Entry>, open: (Page) -> Unit)
                         if (i.top.isNotEmpty()) Word("station", pixel(14.sp, Ink.mid), touch = 8.dp) { Player.radioFrom(i.top.first()) }
                         Word("their page", pixel(14.sp, Ink.mid), touch = 8.dp) { open(Page.Artist(i.name, i.id)) }
                     }
+                }
+                // the weeks before, in the room beside (a wide window only)
+                if (room >= 1400.dp && past.isNotEmpty()) {
+                    Spacer(Modifier.width(40.dp))
+                    PastArtists(past, Modifier.weight(1f).padding(bottom = 6.dp), open)
                 }
             }
         }

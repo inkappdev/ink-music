@@ -21,7 +21,7 @@ CACHE = Path.home() / ".cache/ink-music"
 LEFT_OUT = {"sync.json", "listenbrainz.json", "lastfm.json", "spotify-pass.json", "update.json", "ink.log", "ink.log.1",
             "crash.log", "offline", "youtube.json", "server-account.json", "window.json", "now-tucked"}
 PAGES = [
-    ("listen", ["go listen"]), ("ink", ["go ink"]), ("albums", ["go albums"]), ("artists", ["go artists"]),
+    ("listen", ["go listen"]), ("ink", ["go ink"]), ("ink2", ["go ink", "scroll 3"]), ("ink3", ["go ink", "scroll 14"]), ("albums", ["go albums"]), ("artists", ["go artists"]),
     ("songs", ["go songs"]), ("radio", ["go radio"]), ("radiozoom", ["go radio", "mapzoom 5 49 8"]), ("radiozoomfar", ["go radio", "mapzoom 11 40 -90"]), ("podcasts", ["go podcasts"]), ("playlists", ["go lists"]),
     ("loved", ["go lists", "list loved"]), ("tube0", ["go lists", "tube 0"]), ("tube1", ["go lists", "tube 1"]),
     ("record", ["go albums", "record 0"]), ("artist", ["go artists", "artist 0"]),
@@ -113,7 +113,7 @@ def run(size, n):
             except SystemExit as e:
                 print(size, name, e)
                 continue
-            time.sleep(3 if name not in ("tube0", "tube1", "artist", "record") else 6)
+            time.sleep(40 if name == "ink3" else 3 if name not in ("tube0", "tube1", "artist", "record") else 6)
             shot(name)
             print(size, name, "ok", flush=True)
             if name == "playing":
