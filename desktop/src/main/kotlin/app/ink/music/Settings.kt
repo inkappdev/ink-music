@@ -997,7 +997,7 @@ private fun BlockedBox(name: String, count: Int, text: String, hint: String, kee
         if (value != text) Word("keep", pixel(12.sp), Modifier.padding(start = 20.dp), touch = 8.dp) { keep(value) }
     }
     Spacer(Modifier.height(6.dp))
-    Box(Modifier.fillMaxWidth().height(160.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(10.dp)) {
+    Box(Modifier.fillMaxWidth().height(160.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(10.dp)) {
         if (value.isEmpty()) BasicText(hint, style = pixel(13.sp, Ink.dim))
         androidx.compose.foundation.text.BasicTextField(
             value, { value = it }, textStyle = pixel(13.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink.ink),
@@ -1134,7 +1134,7 @@ private fun LookPreview() {
     val names by Marquees.on.collectAsState()
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(16 / 10f)
-        .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).clipToBounds()) {
+        .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).clipToBounds()) {
         if (behind != Look.PLAIN) Backdrop(c, behind, song, true)
         val side = maxHeight * .58f
         val off = side * .05f
@@ -1245,7 +1245,7 @@ private fun MixesPreview(modifier: Modifier) {
             History.read().asReversed().distinctBy { it.artist.substringBefore(", ").lowercase() }.mapNotNull { Library.song(it.id) ?: YouTube.known(it.id) }.take(4)
         }
     }
-    Column(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(12.dp)) {
+    Column(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(12.dp)) {
         BasicText("mixes, lists", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1267,7 +1267,7 @@ private fun ArtistLookPreview(modifier: Modifier) {
         if (value.isEmpty()) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { History.read().lastOrNull()?.artist?.substringBefore(", ").orEmpty() }
     }
     val info by androidx.compose.runtime.produceState<ArtistInfo?>(null, name) { if (name.isNotEmpty()) Artists.of(name).collect { if (it != null) value = it } }
-    Column(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(12.dp)) {
+    Column(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(12.dp)) {
         BasicText("artist pages", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(8.dp))
         val photo = info?.photo

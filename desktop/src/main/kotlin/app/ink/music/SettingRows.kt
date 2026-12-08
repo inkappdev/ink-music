@@ -66,7 +66,7 @@ fun SettingRow(name: String, said: String, opened: Opened, why: String? = null, 
     // the soft look: each setting a raised card, its hairline brighter under the mouse (hairlines between rows till 2026-12-05)
     val edge by androidx.compose.animation.animateColorAsState(if (hover || open) Ink.dim else Ink.line, tween(Motion.FADE), label = "edge")
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(shape).background(Ink.raised).border(1.dp, edge, shape).padding(horizontal = 18.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(shape).border(1.dp, edge, shape).padding(horizontal = 18.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp).hoverable(src)
                 .clickable(src, indication = null, onClick = felt { opened.name = if (open) null else name })

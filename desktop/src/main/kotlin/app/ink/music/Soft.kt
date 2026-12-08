@@ -102,9 +102,9 @@ fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean
 
 /** A raised card: one step up from the page, a hairline round it, the soft corner. */
 fun Modifier.card(round: Dp = 22.dp, surface: androidx.compose.ui.graphics.Color? = null): Modifier =
-    composed { clip(RoundedCornerShape(round)).background(surface ?: Ink.raised).border(1.dp, Ink.line, RoundedCornerShape(round)) }
+    composed { clip(RoundedCornerShape(round)).then(if (surface != null) Modifier.background(surface) else Modifier).border(1.dp, Ink.line, RoundedCornerShape(round)) }
 
-/** A raised card with room inside. */
+/** A card with room inside: a hairline round it on black (a fill only where a surface is given); the sidebar, the side panel and the player pill are the filled ones. */
 @Composable
 fun Card(modifier: Modifier = Modifier, round: Dp = 22.dp, pad: Dp = 22.dp, content: @Composable ColumnScope.() -> Unit) =
     Column(modifier.card(round).padding(pad), content = content)
