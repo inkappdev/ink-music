@@ -248,7 +248,7 @@ fun SortRow(tab: String, sorts: List<Sort>) {
     val c = all[tab] ?: Sorts.Chosen()
     fun word(s: Sort) = if (s == Sort.AZ && s == c.sort && c.turned) "z-a" else s.word
     val way = @Composable { s: Sort -> if (s == c.sort && s.turns && s != Sort.AZ) Sprite(if (c.turned) UP else DOWN, Ink.ink, 2.dp, Modifier.padding(start = 4.dp)) }
-    DropWord(word(c.sort), c.sort != Sort.AZ || c.turned, sorts.map { s -> DropRow(word(s), null, s == c.sort, { way(s) }) { Sorts.tap(tab, s) } }) { way(c.sort) }
+    DropWord(word(c.sort), c.sort != Sort.AZ || c.turned, chip = true, rows = sorts.map { s -> DropRow(word(s), null, s == c.sort, { way(s) }) { Sorts.tap(tab, s) } }) { way(c.sort) }
 }
 
 private val DOWN = listOf("#####", ".###.", "..#..")

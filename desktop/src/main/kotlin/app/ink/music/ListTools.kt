@@ -43,7 +43,7 @@ fun List<Song>.inOrder(sort: ListSort): List<Song> = when (sort) {
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort: ListSort, onSort: (ListSort) -> Unit, modifier: Modifier = Modifier) {
+fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort: ListSort?, onSort: (ListSort) -> Unit, modifier: Modifier = Modifier) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     // a small pill at rest that opens into the search box when it's clicked (2026-12-07, Bronson), and folds back when it's
     // empty and let go; the bar is pinned over the table (stickyHeader), so it's there however far the list is scrolled
@@ -67,7 +67,7 @@ fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort
             BasicText(if (shown == 0) "none of $total" else "$shown of $total", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp))
         }
         Spacer(Modifier.weight(1f))
-        DropWord(sort.word, lit = sort != ListSort.ADDED, chip = true, rows = ListSort.entries.map { o -> DropRow(o.word, null, o == sort) { onSort(o) } })
+        if (sort != null) DropWord(sort.word, lit = sort != ListSort.ADDED, chip = true, rows = ListSort.entries.map { o -> DropRow(o.word, null, o == sort) { onSort(o) } })
     }
 }
 

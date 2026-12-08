@@ -786,10 +786,10 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
         if (!none && tab in setOf("albums", "artists", "songs")) Row(Modifier.padding(horizontal = SIDE).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             SortRow(tab, when (tab) { "albums" -> Sorts.RECORDS; "artists" -> Sorts.ARTISTS; else -> Sorts.SONGS })
             if (tab == "songs" && (counts.size > 1 || genres.isNotEmpty() || folders.size > 1)) {
-                Box(Modifier.padding(horizontal = 20.dp).width(1.dp).height(14.dp).background(Ink.line))
+                Spacer(Modifier.width(14.dp))
                 FilterRow(counts, genres, folders, Modifier.weight(1f).padding(end = 20.dp))
             } else if (tab == "albums" && recordCounts.size > 1) {
-                Box(Modifier.padding(horizontal = 20.dp).width(1.dp).height(14.dp).background(Ink.line))
+                Spacer(Modifier.width(14.dp))
                 RecordsFrom(recordCounts, Modifier.weight(1f).padding(end = 20.dp))
             } else Spacer(Modifier.weight(1f))
             // everything shuffled, at once, and music added from a folder, here where the music is (2026-11-11, a tester:
@@ -799,18 +799,18 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
             // its room kept while no folder's chosen, so choosing one doesn't push the row about (2026-11-17, a tester: the
             // whole row rearranged as it came)
             if (tab == "songs") Box(Modifier.alpha(if (inFolder.isNotEmpty()) 1f else 0f)) {
-                Pill("SHUFFLE FOLDER", Modifier.padding(end = 22.dp), small = true) {
+                Pill("Shuffle folder", Modifier.padding(end = 10.dp)) {
                     if (inFolder.isNotEmpty()) pool.filter { it.path.isNotEmpty() && java.io.File(it.path).parent == inFolder }.shuffled().takeIf { it.isNotEmpty() }?.let { Player.play(it) }
                 }
             }
-            Pill("SHUFFLE ALL", Modifier.padding(end = 22.dp), small = true) { pool.shuffled().takeIf { it.isNotEmpty() }?.let { Player.play(it) } }
-            Pill("ADD MUSIC", Modifier.padding(end = 26.dp), small = true) { chooseFolder { Library.add(it) } }
+            Pill("Shuffle all", Modifier.padding(end = 10.dp), filled = true) { pool.shuffled().takeIf { it.isNotEmpty() }?.let { Player.play(it) } }
+            Pill("Add music", Modifier.padding(end = 18.dp)) { chooseFolder { Library.add(it) } }
             // the songs as a list of words or a grid of covers (2026-11-10, Bronson: "a grid view, album blocks")
             if (tab == "songs") {
                 val grid by SongsFrom.grid.collectAsState()
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Word("list", pixel(13.sp, if (!grid) Ink.ink else Ink.dim), touch = 8.dp) { SongsFrom.view(false) }
-                    Word("grid", pixel(13.sp, if (grid) Ink.ink else Ink.dim), touch = 8.dp) { SongsFrom.view(true) }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Chip("list", !grid) { SongsFrom.view(false) }
+                    Chip("grid", grid) { SongsFrom.view(true) }
                 }
             }
         }
@@ -905,7 +905,7 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
                     }
                 }
                 val grid by SongsFrom.grid.collectAsState()
-                key(sc, seed, grid) { if (grid) SongGrid(every) else Songs(every, open) }
+                key(sc, seed, grid) { if (grid) SongGrid(every) else Songs(every, sc.sort, open) }
             }
         }
     }
@@ -1150,14 +1150,47 @@ private fun SongGrid(songs: List<Song>) {
 }
 
 @Composable
-private fun Songs(songs: List<Song>, open: (Page) -> Unit) {
+private fun Songs(all: List<Song>, sort: Sort, open: (Page) -> Unit) {
     val list = pageList()
+    // find pinned over the table, as the playlists' is (2026-12-07); the table's own head under it
+    var find by remember { mutableStateOf("") }
+    val songs = remember(all, find) { if (find.isBlank()) all else all.filter { s -> find.trim().split(' ').all { w -> "${s.title} ${s.artist} ${s.album}".contains(w, true) } } }
     // "go to it" (the now column's title clicked): the song playing scrolled to, near the top
     LaunchedEffect(songs) { GoToPlaying.asked.collect { id -> songs.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { list.animateScrollToItem((it - 2).coerceAtLeast(0)) } } }
+    // a letter over each run when it's in a to z order (a long list is found by its letters)
+    val letters = sort == Sort.AZ || sort == Sort.ARTIST
+    fun letter(s: Song): String = Library.sortName(if (sort == Sort.ARTIST) s.albumArtist.ifBlank { s.artist } else s.title).firstOrNull()?.uppercaseChar()?.let { if (it.isLetter()) it.toString() else "#" } ?: "#"
+    BoxWithConstraints(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM)) { cascading {
-        if (songs.isNotEmpty()) item(key = "head") { TableHead() }
-        itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open, table = true, order = songs) { Player.play(songs, i) } }
+        @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+        stickyHeader(key = "head") {
+            Column(Modifier.background(Ink.black)) {
+                ListBar(find, { find = it }, songs.size, all.size, null, {})
+                if (songs.isNotEmpty()) TableHead()
+            }
+        }
+        songs.forEachIndexed { i, s ->
+            if (letters && (i == 0 || letter(songs[i - 1]) != letter(s))) item(key = "l" + letter(s)) {
+                Box(Modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(top = if (i == 0) 6.dp else 22.dp, bottom = 4.dp)) { BasicText(letter(s), style = headline(18.sp, Ink.mid)) }
+            }
+            item(key = s.id) { SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open, table = true, order = songs) { Player.play(songs, i) } }
+        }
     }}
+    // where the table stops short on a wide window: what's being browsed, at a glance (2026-12-07)
+    if (maxWidth > SIDE + 1100.dp + 32.dp + 240.dp + SIDE) Column(Modifier.align(Alignment.TopStart).padding(top = 64.dp, start = SIDE + 1100.dp + 32.dp).width(240.dp).card(28.dp).padding(20.dp)) {
+        BasicText("In view", style = headline(15.sp))
+        Spacer(Modifier.height(12.dp))
+        BasicText(withDots("${songs.size}", 56.sp), style = pixel(56.sp))
+        BasicText(if (songs.size == 1) "song" else "songs", style = pixel(12.sp, Ink.mid))
+        Spacer(Modifier.height(12.dp))
+        val secs = songs.sumOf { it.duration } / 1000
+        val total = if (secs >= 86400) "${secs / 86400}d ${secs % 86400 / 3600}h" else if (secs >= 3600) "${secs / 3600}h ${secs % 3600 / 60}m" else clock(secs * 1000)
+        BasicText(withDots(total, 13.sp), style = pixel(13.sp))
+        BasicText("of music", style = pixel(12.sp, Ink.dim))
+        val lossless = songs.count { it.format.lowercase() in setOf("flac", "alac", "wav") }
+        if (lossless > 0) { Spacer(Modifier.height(12.dp)); BasicText(withDots("$lossless lossless", 13.sp), style = pixel(13.sp)) }
+    }
+    }
 }
 
 /** A song as words: its title, and under it who and where; lit while it plays. A click plays it, in its list. */
@@ -1263,7 +1296,11 @@ fun SongRow(
                     if (artistGo != null) Word(s.artist, pixel(13.sp, if (dim) Ink.dim else Ink.mid)) { artistGo(Page.Artist(s.albumArtist.ifBlank { s.artist.substringBefore(", ") })) }
                     else BasicText(s.artist, style = pixel(13.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                BasicText(s.album, style = pixel(13.sp, Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(.6f).padding(end = 12.dp))
+                Row(Modifier.weight(.6f).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(s.album, style = pixel(13.sp, Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    // lossless: a small dot after the record (the file is exact; hi-res, the dot lit)
+                    if (s.format.lowercase() in setOf("flac", "alac", "wav")) Box(Modifier.padding(start = 8.dp).size(5.dp).background(if (s.bits > 16) Ink.ink else Ink.mid, androidx.compose.foundation.shape.CircleShape))
+                }
             }
             // a length not known (YouTube's top songs come without one): none said
             if (number == null && play) Box(Modifier.padding(start = 16.dp).widthIn(min = 32.dp), contentAlignment = Alignment.CenterEnd) { PlayNow(onClick) }
@@ -2585,22 +2622,18 @@ private fun FilterRow(counts: Map<String, Int>, genres: List<Pair<String, Int>>,
     val folder by SongsFrom.folder.collectAsState()
     val now = if (from in counts) from else "all"
     @Composable
-    fun Choice(word: String, count: Int?, lit: Boolean, onClick: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
-        Word(word, pixel(13.sp, if (lit) Ink.ink else Ink.dim), touch = 8.dp, onClick = onClick)
-        count?.let { BasicText(" $it", style = pixel(12.sp, if (lit) Ink.mid else Ink.dim)) }
-    }
-    androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+    fun Choice(word: String, count: Int?, lit: Boolean, onClick: () -> Unit) = Chip(if (count != null) "$word  $count" else word, lit, onClick = onClick)
+    androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         if (counts.size > 1) SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }.forEach { (k, word) ->
             Choice(word, counts[k].takeIf { k != "all" }, k == now) { SongsFrom.choose(k) }
         }
-        if (counts.size > 1 && (genres.isNotEmpty() || genre.isNotEmpty())) Box(Modifier.width(1.dp).height(14.dp).background(Ink.line))
         // the genres dropped down from one word, as the places' menu is (2026-11-10: "a cleaner way to display genres"):
         // every genre, or the one chosen, lit
         if (genres.isNotEmpty() || genre.isNotEmpty()) {
             // the chosen one always there, even with none of its songs tagged yet
             val all = if (genre.isNotEmpty() && genres.none { it.first == genre }) genres + (genre to 0) else genres
-            DropWord(genre.ifEmpty { "every genre" }, genre.isNotEmpty(),
+            DropWord(genre.ifEmpty { "every genre" }, genre.isNotEmpty(), chip = true, rows =
                 listOf(DropRow("every genre", null, genre.isEmpty()) { SongsFrom.setGenre("") }) +
                     all.map { (g, n) -> DropRow(g, n, g == genre) { SongsFrom.setGenre(g) } })
         }
@@ -2612,7 +2645,7 @@ private fun FilterRow(counts: Map<String, Int>, genres: List<Pair<String, Int>>,
                 return if (root != null) (java.io.File(root.path).name + path.removePrefix(root.path)).replace('\\', '/').lowercase()
                     else Library.said(java.io.File(path))
             }
-            DropWord(if (folder.isEmpty()) "every folder" else short(folder).substringAfterLast('/'), folder.isNotEmpty(),
+            DropWord(if (folder.isEmpty()) "every folder" else short(folder).substringAfterLast('/'), folder.isNotEmpty(), chip = true, rows =
                 listOf(DropRow("every folder", null, folder.isEmpty()) { SongsFrom.folder.value = "" }) +
                     folders.map { (f, n) -> DropRow(short(f), n, f == folder) { SongsFrom.folder.value = f } })
         }
@@ -2625,13 +2658,10 @@ private fun FilterRow(counts: Map<String, Int>, genres: List<Pair<String, Int>>,
 private fun RecordsFrom(counts: Map<String, Int>, modifier: Modifier) {
     val from by SongsFrom.records.collectAsState()
     val now = if (from in counts) from else "all"
-    androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+    androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }.forEach { (k, word) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Word(word, pixel(13.sp, if (k == now) Ink.ink else Ink.dim), touch = 8.dp) { SongsFrom.chooseRecords(k) }
-                counts[k].takeIf { k != "all" }?.let { BasicText(" $it", style = pixel(12.sp, if (k == now) Ink.mid else Ink.dim)) }
-            }
+            Chip(counts[k].takeIf { k != "all" }?.let { "$word  $it" } ?: word, k == now) { SongsFrom.chooseRecords(k) }
         }
     }
 }
