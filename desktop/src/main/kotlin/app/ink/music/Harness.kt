@@ -56,6 +56,8 @@ object Harness {
             "find" -> { Finding.query = arg; Nav.open(Page.Find) }
             "scroll" -> scroll.value = n
             "panel" -> SidePanel.which.value = arg.ifEmpty { null }
+            // the white look, for a screenshot (not kept: the run's copy of the data is thrown away)
+            "paper" -> Ink.paper = true
         }
     }
 }
