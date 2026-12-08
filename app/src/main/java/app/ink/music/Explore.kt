@@ -1178,9 +1178,9 @@ object Fests {
 @Composable
 fun FestivalsShelf(pages: Pages) {
     val ctx = LocalContext.current
-    val soon = remember { Festivals.soon(Fests.all(ctx)) }
+    val soon = remember { Festivals.soon(Fests.all(ctx), days = 300) }
     if (soon.isEmpty() || !YouTubeMusic.available) return
-    Heading("festivals soon")
+    Heading("festivals ahead")
     Shelf(soon) { f -> FestivalPoster(f) { pages.open(Page.Festival(f.name)) } }
     Spacer(Modifier.height(8.dp))
 }
