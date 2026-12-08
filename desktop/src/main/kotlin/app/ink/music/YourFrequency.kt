@@ -85,8 +85,10 @@ object YourFrequency {
                 val openedOn = recent.takeLast(8).map { it.second }.toSet()
                 val fresh = ranked.take(60).filter { o -> Radio.key(o.title, o.artist) !in recent.map { it.first } && FrequencyMix.who(o.artist) !in openedOn }
                 val near = fresh.ifEmpty { ranked.take(60) }
-                val opening = (if (Math.random() < .25) pool.filter { Radio.key(it.title, it.artist) !in recent.map { r -> r.first } }.randomOrNull() else null)
-                    ?: near.getOrNull((Math.random().let { it * it } * near.size).toInt())
+                // it opens on a file on this computer where there is one: a server's or a stream's song can take many seconds to start (or fail)
+                val local = near.filter { !it.tube && !it.server }.ifEmpty { near }
+                val opening = (if (Math.random() < .25) pool.filter { !it.tube && !it.server && Radio.key(it.title, it.artist) !in recent.map { r -> r.first } }.randomOrNull() else null)
+                    ?: local.getOrNull((Math.random().let { it * it } * local.size).toInt())
                     ?: pool.shuffled().firstOrNull() ?: return@launch
                 Openings.add(Radio.key(opening.title, opening.artist), FrequencyMix.who(opening.artist))
                 synchronized(this@YourFrequency) {
