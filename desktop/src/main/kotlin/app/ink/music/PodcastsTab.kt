@@ -320,7 +320,7 @@ private fun InkPicksHero(open: (Page) -> Unit) {
             Spacer(Modifier.height(18.dp))
             Pill("Open", filled = true) { open(Page.Show(show.feed, show)) }
         }
-        val cols = 5
+        val cols = 6
         Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             list.chunked(cols).forEachIndexed { r, row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

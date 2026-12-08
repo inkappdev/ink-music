@@ -1,6 +1,14 @@
 {
  "picks": [
   {
+   "title": "Otherworld",
+   "note": "One of the shows ink keeps up with. Open it to see why."
+  },
+  {
+   "title": "How Long Gone",
+   "note": "Chris Black and Jason Stewart talk music, culture and whatever else comes up, at length."
+  },
+  {
    "title": "Song Exploder",
    "note": "Musicians take one of their songs apart, layer by layer, and tell how it was made. Twenty minutes, never a dull one."
   },
@@ -35,6 +43,10 @@
   {
    "title": "Disgraceland",
    "note": "The wildest stories in rock and roll, told like a story."
+  },
+  {
+   "title": "Popcast",
+   "note": "The New York Times on pop music: who's rising, what the charts mean, and why a song took over."
   }
  ]
 }
