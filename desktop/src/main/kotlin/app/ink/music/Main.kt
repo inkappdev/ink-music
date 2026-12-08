@@ -783,7 +783,13 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
         }
         // one row (2026-11-12, it was two, the orders ten words across): the order in use, dropped down; the songs' sources
         // and genre after a hairline; then shuffle all, add music, and list or grid
-        if (!none && tab in setOf("albums", "artists", "songs")) Row(Modifier.padding(horizontal = SIDE).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // narrow (under 1200 dp): the sources and genres drop to a row of their own below, not a column squeezed between find and the buttons
+        if (!none && tab in setOf("albums", "artists", "songs")) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val narrow = maxWidth < 1200.dp
+        val filters = tab == "songs" && (counts.size > 1 || genres.isNotEmpty() || folders.size > 1)
+        val recordFilters = tab == "albums" && recordCounts.size > 1
+        Column {
+        Row(Modifier.padding(horizontal = SIDE).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             SortRow(tab, when (tab) { "albums" -> Sorts.RECORDS; "artists" -> Sorts.ARTISTS; else -> Sorts.SONGS })
             if (tab == "songs" || tab == "artists" || tab == "albums") {
                 val q by LibFind.text.collectAsState()
@@ -791,10 +797,10 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
                 Spacer(Modifier.width(8.dp))
                 ListBar(q, { LibFind.text.value = it }, 0, 0, null, {}, bare = true)
             }
-            if (tab == "songs" && (counts.size > 1 || genres.isNotEmpty() || folders.size > 1)) {
+            if (filters && !narrow) {
                 Spacer(Modifier.width(14.dp))
                 FilterRow(counts, genres, folders, Modifier.weight(1f).padding(end = 20.dp))
-            } else if (tab == "albums" && recordCounts.size > 1) {
+            } else if (recordFilters && !narrow) {
                 Spacer(Modifier.width(14.dp))
                 RecordsFrom(recordCounts, Modifier.weight(1f).padding(end = 20.dp))
             } else Spacer(Modifier.weight(1f))
@@ -819,6 +825,10 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
                     Chip("grid", grid) { SongsFrom.view(true) }
                 }
             }
+        }
+        if (narrow && filters) Box(Modifier.padding(horizontal = SIDE).padding(bottom = 10.dp)) { FilterRow(counts, genres, folders, Modifier.fillMaxWidth()) }
+        else if (narrow && recordFilters) Box(Modifier.padding(horizontal = SIDE).padding(bottom = 10.dp)) { RecordsFrom(recordCounts, Modifier.fillMaxWidth()) }
+        }
         }
         Spacer(Modifier.height(4.dp))
         if (read && none && tab in setOf("albums", "artists", "songs")) {
@@ -2157,7 +2167,7 @@ object Bar {
  * preview are in more since 2026-11-29.
  */
 private val BAR_WORDS = 580.dp
-private val BAR_VOLUME = 860.dp
+private val BAR_VOLUME = 1000.dp
 private val BAR_BEAT = 640.dp
 
 /** The line filling with the song in the cover's colour, to go anywhere in it ([SeekLine]). */
