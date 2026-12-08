@@ -1,5 +1,10 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.hoverable
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -298,25 +303,37 @@ private fun InkPicksHero(open: (Page) -> Unit) {
     val list = picks?.takeIf { it.isNotEmpty() } ?: return
     var at by remember { mutableStateOf(0) }
     val (show, note) = list[at.coerceIn(0, list.lastIndex)]
-    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 24.dp).card(28.dp).padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-        CoverOf(remember(show.feed, show.art) { Pods.face(show) }, show.title, Modifier.size(240.dp), px = 600)
-        Spacer(Modifier.width(32.dp))
-        Column(Modifier.weight(1f)) {
+    // the card's words on the left, the picks as a grid on the right (over half): dim, each lighting under the mouse and
+    // bringing its show up as the main one; they come in one after another and stay inside the card
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 24.dp).card(28.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 28.dp)) {
             BasicText("ink recommends", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(8.dp))
-            BasicText(show.title, style = headline(40.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BasicText(show.title, style = headline(40.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (show.author.isNotBlank()) BasicText(show.author.lowercase(), style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
-            if (note.isNotBlank()) BasicText(note, style = pixel(15.sp), modifier = Modifier.padding(top = 14.dp).widthIn(max = 560.dp))
+            if (note.isNotBlank()) BasicText(note, style = pixel(15.sp), modifier = Modifier.padding(top = 14.dp))
             Spacer(Modifier.height(18.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Pill("Open", filled = true) { open(Page.Show(show.feed, show)) }
-            }
+            Pill("Open", filled = true) { open(Page.Show(show.feed, show)) }
         }
-        // the others, small: a click brings one up
-        if (list.size > 1) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            list.forEachIndexed { i, (s, _) ->
-                Box(Modifier.size(52.dp).then(Modifier.alpha(if (i == at) 1f else .45f)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { at = i })) {
-                    CoverOf(remember(s.feed, s.art) { Pods.face(s) }, s.title, Modifier.fillMaxSize(), px = 160)
+        val cols = 5
+        Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            list.chunked(cols).forEachIndexed { r, row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEachIndexed { c, (s, _) ->
+                        val i = r * cols + c
+                        val src = remember { MutableInteractionSource() }
+                        val over by src.collectIsHoveredAsState()
+                        LaunchedEffect(over) { if (over) at = i }
+                        val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+                        LaunchedEffect(Unit) { kotlinx.coroutines.delay(60L * i); shown.animateTo(1f, tween(Motion.ENTER, easing = Motion.expo)) }
+                        val lit by androidx.compose.animation.core.animateFloatAsState(if (i == at) 1f else .32f, tween(Motion.ENTER, easing = Motion.expo), label = "pick")
+                        Box(Modifier.weight(1f).aspectRatio(1f).graphicsLayer { alpha = lit * shown.value; translationY = (1f - shown.value) * 12.dp.toPx() }
+                            .hoverable(src).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { open(Page.Show(s.feed, s)) })) {
+                            CoverOf(remember(s.feed, s.art) { Pods.face(s) }, s.title, Modifier.fillMaxSize(), px = 300)
+                        }
+                    }
+                    // a short last row keeps its tiles the grid's size
+                    repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
