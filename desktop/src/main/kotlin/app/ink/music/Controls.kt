@@ -162,6 +162,7 @@ fun Glyph(kind: String, name: String, colour: Color, modifier: Modifier = Modifi
                     else { drawRoundRect(k, androidx.compose.ui.geometry.Offset(w * .35f, h * .3f), androidx.compose.ui.geometry.Size(w * .1f, h * .4f), androidx.compose.ui.geometry.CornerRadius(w * .04f))
                         drawRoundRect(k, androidx.compose.ui.geometry.Offset(w * .55f, h * .3f), androidx.compose.ui.geometry.Size(w * .1f, h * .4f), androidx.compose.ui.geometry.CornerRadius(w * .04f)) }
                 }
+                "stop" -> drawRoundRect(c, androidx.compose.ui.geometry.Offset(w * .22f, h * .22f), androidx.compose.ui.geometry.Size(w * .56f, h * .56f), androidx.compose.ui.geometry.CornerRadius(w * .1f))
                 "prev" -> { tri(w * .9f, w * .3f, c); line(w * .12f, h * .22f, w * .12f, h * .78f) }
                 "next" -> { tri(w * .1f, w * .7f, c); line(w * .88f, h * .22f, w * .88f, h * .78f) }
                 "shuffle" -> {
@@ -224,6 +225,8 @@ fun Controls(n: Player.Now, modifier: Modifier = Modifier, small: Boolean = fals
         Glyph("prev", "back", Ink.ink, size = side) { Player.previous() }
         Glyph(if (n.playing) "pause" else "play", if (n.playing) "pause" else "play", Ink.ink, size = if (small) 34.dp else 46.dp) { Player.toggle() }
         Glyph("next", "next", Ink.ink, size = side) { Player.next() }
+        // stop: the queue emptied and the bar gone (2026-12-07, Bronson)
+        Glyph("stop", "stop", Ink.mid, Modifier.padding(start = if (small) 2.dp else 0.dp), side - 4.dp) { Player.stop() }
         if (both) Glyph(
             if (repeat == 2) "repeat1" else "repeat",
             when (repeat) { 2 -> "repeat one"; 0 -> "repeat, off"; else -> "repeat, on" },

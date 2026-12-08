@@ -1007,6 +1007,7 @@ object Player {
         stoppedAt = -1
         mpv?.command("stop")
         _queue.value = emptyList()
+        _now.value = null
         heard.value = null
         // remembered: the next start opens with nothing playing, as the phone does
         keep()
