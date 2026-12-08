@@ -2473,6 +2473,9 @@ fun pageList(part: String = ""): androidx.compose.foundation.lazy.LazyListState 
         } ?: return@LaunchedEffect
         if (!state.isScrollInProgress && state.firstVisibleItemIndex < back.first) state.scrollToItem(back.first, back.second)
     }
+    // the harness's `scroll N` (screenshots of what's down a page)
+    val to by Harness.scroll
+    if (to > 0) androidx.compose.runtime.LaunchedEffect(to) { state.scrollToItem(to) }
     if (k != null) androidx.compose.runtime.DisposableEffect(k, state) { onDispose { PageScroll.kept[k] = state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset } }
     return state
 }

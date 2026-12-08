@@ -462,7 +462,7 @@ private fun SinceYouWereHere(since: Long, lines: List<NewLine>) {
 
 /** Listen's shelves in their usual order (Fresh.order moves them for the moment); the phone's keys, where shared. */
 // listen is you, INK is the world (2026-11-12, Bronson): live sets and ink radio are INK's; your mix is here
-val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "forYou", "videos", "dialedIn", "yours", "madeForYou", "kept", "tubeMixes", "spotify", "spotifyMine", "episodes", "mixes", "yourMix", "nts", "because",
+val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "forYou", "videos", "yourMix", "dialedIn", "yours", "madeForYou", "kept", "tubeMixes", "spotify", "spotifyMine", "episodes", "mixes", "nts", "because",
     "newToYou", "onRepeat", "fresh", "jumpBack", "forgotten", "uploads", "tubeLists", "tubeArtists", "tubeRecords", "newest", "lists")
 
 /**

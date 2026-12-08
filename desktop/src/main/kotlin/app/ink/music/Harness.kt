@@ -27,6 +27,9 @@ object Harness {
         }, "ink-harness").apply { isDaemon = true }.start()
     }
 
+    /** `scroll N`: the page's list taken to its Nth item (0 leaves it). */
+    val scroll = androidx.compose.runtime.mutableStateOf(0)
+
     private fun run(line: String) {
         val w = line.split(" ", limit = 2)
         val arg = w.getOrNull(1).orEmpty()
@@ -50,6 +53,7 @@ object Harness {
             // a folder of the lists whose names hold this word, opened (the sidebar's nesting, for a screenshot)
             "folder" -> { val k = HereLists.all.value.filter { it.name.contains(arg, true) }.map { "here:" + it.id } + Server.playlists.value.filter { it.name.contains(arg, true) }.map { "srv:" + it.id } + TubeAccount.playlists.value.filter { it.title.contains(arg, true) }.map { "yt:" + it.url }
                 k.forEach { RailFolders.put(it, arg) } }
+            "scroll" -> scroll.value = n
             "panel" -> SidePanel.which.value = arg.ifEmpty { null }
         }
     }

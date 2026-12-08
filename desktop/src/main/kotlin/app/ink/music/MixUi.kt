@@ -1,6 +1,13 @@
 package app.ink.music
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.unit.em
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,20 +85,49 @@ fun MixFinding(st: TempoMixes.State) {
     )
 }
 
-/** A tempo chosen, and a mix begun at it (a genre's MIX IT, your music's): the tempos as words, START THE MIX, the mix as it's found. */
+/**
+ * A tempo chosen, and a mix begun at it (a genre's MIX IT, your music's): a card of its own (2026-12-07, Bronson: "a more fun
+ * design, more prominent"): the tempo big in dots, a bar of dots that beats at it, the tempos as chips, START THE MIX as a
+ * filled pill, the mix as it's found under.
+ */
 @Composable
 fun MixAt(title: String, heading: String, line: String, start: (Int) -> Unit) {
     val st by TempoMixes.state.collectAsState()
     val ours = st?.takeIf { it.title.equals(title, true) && it.bpm > 0 }
     var bpm by remember(title) { mutableStateOf(ours?.bpm ?: 125) }
-    Column {
+    // one bar (four beats) of dots going round at the chosen tempo
+    val bar by androidx.compose.animation.core.rememberInfiniteTransition(label = "mix").animateFloat(0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(4 * 60_000 / bpm, easing = androidx.compose.animation.core.LinearEasing)), label = "bar")
+    val going = ours != null && !ours.done && ours.bpm == bpm
+    Column(Modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(bottom = 8.dp)) {
         Section(heading, line)
-        Row {
-            for (t in TempoMixes.TEMPOS) Word("$t", pixel(14.sp, if (bpm == t) Ink.ink else Ink.dim), Modifier.padding(end = 20.dp), touch = 8.dp) { bpm = t }
+        Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(Ink.raised).padding(24.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                BasicText("$bpm", style = if (Hand.dots) androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 96.sp, color = Ink.ink, letterSpacing = (-.02).em) else headline(96.sp))
+                BasicText("bpm", style = pixel(14.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 18.dp))
+                Spacer(Modifier.weight(1f))
+                Canvas(Modifier.width(360.dp).height(44.dp).padding(bottom = 10.dp)) {
+                    val n = 16
+                    val gap = size.width / n
+                    val at = bar * n
+                    for (i in 0 until n) {
+                        val beat = i % 4 == 0
+                        // the dot the bar is at, brightest; those just passed fading
+                        val behind = ((at - i + n) % n)
+                        val glow = if (behind < 3f) 1f - behind / 3f else 0f
+                        val r = (if (beat) 6.dp else 3.5.dp).toPx() * (1f + .35f * glow)
+                        drawCircle(Ink.ink.copy(alpha = (if (beat) .32f else .18f) + .68f * glow), r, Offset(gap * (i + .5f), size.height / 2))
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                for (t in TempoMixes.TEMPOS) Chip("$t", bpm == t, act = true) { bpm = t }
+                Spacer(Modifier.weight(1f))
+                Pill(if (going) "Mixing" else "Start the mix", filled = true) { start(bpm) }
+            }
+            ours?.let { Spacer(Modifier.height(18.dp)); MixFinding(it) }
         }
-        Spacer(Modifier.height(12.dp))
-        Word(if (ours != null && !ours.done && ours.bpm == bpm) "MIXING" else "START THE MIX", headline(28.sp), touch = 8.dp) { start(bpm) }
-        ours?.let { Spacer(Modifier.height(16.dp)); MixFinding(it) }
     }
 }
 
