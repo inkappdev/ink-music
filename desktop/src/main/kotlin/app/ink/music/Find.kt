@@ -410,7 +410,8 @@ private val Upper = androidx.compose.ui.text.input.VisualTransformation { t ->
 
 @Composable
 fun Label(text: String) {
-    BasicText(text, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+    // a section's title, read at a glance (2026-12-07, Bronson: "a lot of titles of sections are too small, you just read over them")
+    BasicText(text.replaceFirstChar { it.uppercase() }, style = headline(22.sp), modifier = Modifier.padding(top = 22.dp, bottom = 10.dp))
 }
 
 /**

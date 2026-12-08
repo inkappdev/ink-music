@@ -111,10 +111,11 @@ fun FrequencyCard() {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     val two = maxWidth >= 1080.dp
     // the soft look: the dial a raised card (2026-12-07)
-    Row(Modifier.card(26.dp).padding(26.dp)) {
-    Column(if (two) Modifier.width(620.dp) else Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
+    // the card stops at 1480 dp and its two halves share it (the dial a little wider), not a dial of 620 with black beside it (2026-12-07, Bronson: "too much empty space")
+    Row(Modifier.widthIn(max = 1480.dp).card(26.dp).padding(26.dp)) {
+    Column(if (two) Modifier.weight(1.25f) else Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            BasicText(said("frequency"), style = label())
+            BasicText("Frequency", style = headline(32.sp))
             if (playing && Hand.dots) Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(6.dp).background(LIVE, CircleShape))
                 BasicText("live", style = label(), modifier = Modifier.padding(start = 6.dp))
@@ -183,7 +184,7 @@ fun FrequencyCard() {
             if (!starting) { if (!on) YourFrequency.start() else Player.toggle() }
         }
     }
-    if (two) Column(Modifier.weight(1f).padding(start = 72.dp)) { FrequencySide(on, coming = true) }
+    if (two) Column(Modifier.weight(1f).padding(start = 64.dp)) { FrequencySide(on, coming = true) }
     }
     }
 }
@@ -198,7 +199,7 @@ private fun FrequencySide(on: Boolean, coming: Boolean) {
     if (coming) {
         val queue by Player.queue.collectAsState()
         val now by Player.now.collectAsState()
-        BasicText(said("coming up"), style = label())
+        BasicText("Coming up", style = headline(20.sp))
         val at = now?.index ?: -1
         val next = if (on && at >= 0) queue.drop(at + 1).take(8) else emptyList()
         val starting by YourFrequency.starting.collectAsState()
@@ -223,17 +224,17 @@ private fun FrequencySide(on: Boolean, coming: Boolean) {
     // each a record of theirs, small, developing in one after another (2026-11-29, Bronson: "more visual"): dots first,
     // then the cover itself over them; a click, their page
     if (stuck.isNotEmpty()) Column(Modifier.padding(top = if (coming) 32.dp else 18.dp)) {
-        BasicText(said("found here, now yours"), style = label())
-        val side = if (coming) 88.dp else 64.dp
+        BasicText("Found here, now yours", style = headline(20.sp))
+        val side = if (coming) 112.dp else 64.dp
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            stuck.take(if (coming) 6 else 5).forEachIndexed { k, name -> FoundTile(name, k, side) }
+            stuck.take(if (coming) 5 else 5).forEachIndexed { k, name -> FoundTile(name, k, side) }
         }
         if (stuck.size > (if (coming) 6 else 5)) BasicText(said("and ${stuck.size - if (coming) 6 else 5} more"), style = label(Ink.mid), modifier = Modifier.padding(top = 8.dp))
     }
     // passed by: what it found and let go unplayed, a click plays one (YourFrequency.passed)
     val passed by YourFrequency.passed.collectAsState()
     if (passed.isNotEmpty()) Column(Modifier.padding(top = 18.dp)) {
-        BasicText(said("passed by"), style = label())
+        BasicText("Passed by", style = headline(20.sp))
         passed.take(8).forEach { s ->
             Word(said("${s.title} - ${s.artist}".lowercase()), label(Ink.mid), Modifier.padding(top = 6.dp), touch = 3.dp) { YourFrequency.playPassed(s) }
         }
