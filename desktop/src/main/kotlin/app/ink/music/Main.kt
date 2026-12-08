@@ -785,11 +785,13 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
         // and genre after a hairline; then shuffle all, add music, and list or grid
         // narrow (under 1200 dp): the sources and genres drop to a row of their own below, not a column squeezed between find and the buttons
         if (!none && tab in setOf("albums", "artists", "songs")) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val narrow = maxWidth < 1200.dp
+        val listing by SongsFrom.grid.collectAsState()
+        val narrow = maxWidth < 1200.dp || (tab == "songs" && !listing)
         val filters = tab == "songs" && (counts.size > 1 || genres.isNotEmpty() || folders.size > 1)
         val recordFilters = tab == "albums" && recordCounts.size > 1
         Column {
-        Row(Modifier.padding(horizontal = SIDE).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // the songs list reads across 1100 dp at most, so its buttons end where it does, not at the window's far edge
+        Row(Modifier.then(if (tab == "songs" && !listing) Modifier.widthIn(max = 1100.dp + SIDE * 2) else Modifier).padding(horizontal = SIDE).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             SortRow(tab, when (tab) { "albums" -> Sorts.RECORDS; "artists" -> Sorts.ARTISTS; else -> Sorts.SONGS })
             if (tab == "songs" || tab == "artists" || tab == "albums") {
                 val q by LibFind.text.collectAsState()
