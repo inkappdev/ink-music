@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -158,6 +160,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
     // a lossless song's moment across the cover, while it types (the word between the times waits for it)
     var typing by remember { mutableStateOf(false) }
     var heardUp by remember { mutableStateOf(false) }
+    LaunchedEffect(PathAsk.up.value) { if (PathAsk.up.value) { heardUp = true; PathAsk.up.value = false } }
     val artist = n.song.takeUnless { it.station || it.episode }?.let { it.albumArtist.ifBlank { it.artist.substringBefore(", ") } }
     // an episode's words open its show, where a song's open its artist and record
     val show = remember(n.song.id) { if (n.song.episode) Pods.page(n.song) else null }
@@ -384,7 +387,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
         }
         // what's heard: on a wide window a band rising over the player's foot, the path across it (SignalBand); else the
         // page of its own over the player, as on the phone
-        val band = !tall && maxWidth >= 1100.dp
+        val band = false // the redesigned page, as the phone's, at every width (2026-12-07)
         AnimatedVisibility(
             heardUp && (heard != null || on != null),
             modifier = if (band) Modifier.align(Alignment.BottomStart) else Modifier,
@@ -495,7 +498,7 @@ fun Scrubber(n: Player.Now, accent: Color, modifier: Modifier = Modifier, middle
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: MutableState<Long?> = remember { mutableStateOf(null) }, beat: Boolean = true, ends: Boolean = false, dots: Boolean = false, dot: Dp = 3.dp) {
+fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: MutableState<Long?> = remember { mutableStateOf(null) }, beat: Boolean = true, ends: Boolean = false, dots: Boolean = false, dot: Dp = 3.dp, facts: (@Composable () -> Unit)? = null) {
     val pos by Player.position.collectAsState()
     val live = !n.song.station && n.duration > 0
     var hover by remember { mutableStateOf<Float?>(null) }   // where the mouse is along it, 0 to 1
@@ -559,7 +562,10 @@ fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: 
         }
         // automix: the song's beat over the line (BeatCounter), not while the mouse is on it or in a blend; `beat` off
         // where it has a place of its own (the mini player's, beside its controls)
-        if (beat && live && h == null && k == null) BeatCounter(n.song.id, n.playing, Modifier.align(Alignment.TopCenter))
+        if (beat && live && h == null && k == null) {
+            if (facts != null) Row(Modifier.align(Alignment.TopCenter), verticalAlignment = Alignment.CenterVertically) { facts() }
+            else BeatCounter(n.song.id, n.playing, Modifier.align(Alignment.TopCenter))
+        }
         if (k != null && mix != null) MixBar(mix, k, old, accent, thick, Modifier.align(Alignment.BottomStart), dot)
         else if (dots) DotLine(frac, accent, thick, Modifier.align(Alignment.BottomStart), dot)
         else if (cut != null) MixPointBar(frac, cut.toFloat() / n.duration, accent, thick, Modifier.align(Alignment.BottomStart), dot)
@@ -587,7 +593,7 @@ fun HeardWord(h: Heard?, typing: Boolean, onOpen: () -> Unit) {
     var last by remember { mutableStateOf(h) }
     if (h != null) last = h
     AnimatedVisibility(h != null && !typing, enter = fadeIn(tween(SETTLE, easing = SETTLING)), exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
-        last?.let { Word(it.word, pixel(12.sp, if (it.lossless) Ink.ink else Ink.mid), onClick = onOpen) }
+        last?.let { GlowWord(it.word, it.lossless, onOpen) }
     }
 }
 
@@ -940,3 +946,34 @@ fun androidx.compose.foundation.layout.BoxScope.ColumnEdge(onBack: () -> Unit) {
 
 /** A station drawn as its sleeve (no look, print or backdrop on it); one with its own picture (NTS's mixtapes) is drawn as a record. */
 private fun sleeved(s: Song) = s.station && s.art == null
+
+
+/** What opens the signal path from outside the player (the mini player's quality): set, then the player opens it and clears it. */
+object PathAsk { val up = mutableStateOf(false) }
+
+/**
+ * The quality word in a hairline pill with a faint light running round it, a racetrack with a short fading tail (the phone's,
+ * 2026-12-04): it opens the signal path, and plain it didn't look like it would. Still under less motion.
+ */
+@Composable
+fun GlowWord(word: String, lossless: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val less by Moves.less.collectAsState()
+    val t by (if (!less) androidx.compose.animation.core.rememberInfiniteTransition(label = "heard").animateFloat(0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(tween(4200, easing = androidx.compose.animation.core.LinearEasing)), label = "t") else remember { mutableStateOf(0f) })
+    Word(word, pixel(12.sp, if (lossless) Ink.ink else Ink.mid), modifier.clip(pill).border(1.dp, Ink.line, pill).drawWithContent {
+        drawContent()
+        if (less) return@drawWithContent
+        val w = 1.dp.toPx(); val h = size.height - w; val perim = 2 * (size.width - w - h) + Math.PI.toFloat() * h
+        val head = t * perim
+        val n = 30; val seg = perim * .24f / n
+        for (k in 0 until n) {
+            val a = .36f * Math.pow(1.0 - k / n.toDouble(), 1.8).toFloat()
+            val phase = k * seg + seg * 1.6f - head
+            for ((width, f) in listOf(5.dp.toPx() to .12f, 3.dp.toPx() to .22f, w to 1f))
+                drawRoundRect(Ink.ink.copy(alpha = a * f), androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, h),
+                    androidx.compose.ui.geometry.CornerRadius(h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(width, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(seg * 1.6f, perim), phase)))
+        }
+    }.padding(horizontal = 10.dp, vertical = 3.dp), onClick = onClick)
+}

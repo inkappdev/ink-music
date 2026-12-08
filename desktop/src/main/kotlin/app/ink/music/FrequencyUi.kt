@@ -272,24 +272,39 @@ private fun Pixels(tuned: Float, moving: Boolean, needle: Color, newColour: Colo
     var tick by remember { mutableIntStateOf(0) }
     // still with less motion (Moves)
     val less by Moves.less.collectAsState()
-    LaunchedEffect(moving, less) { if (moving && !less) while (true) { kotlinx.coroutines.delay(140); tick++ } }
+    // on the beat when the song's is known (automix's measure, else the tempo read: the bar's), else the old seven a second
+    val now by Player.now.collectAsState()
+    val songId = now?.song?.id
+    val period by androidx.compose.runtime.produceState(0.0, songId) {
+        value = 0.0
+        val id = songId ?: return@produceState
+        while (value == 0.0) {
+            value = Crossfade.endsOf(id)?.let { e -> (e.head ?: e.tail)?.takeIf { it.sure >= Beat.SURE }?.period } ?: Tempos.kept(id)?.takeIf { it.bpm > 0 }?.let { 60_000 / it.bpm } ?: 0.0
+            if (value == 0.0) kotlinx.coroutines.delay(2_000)
+        }
+    }
+    val beating = period > 0
+    LaunchedEffect(moving, less, beating) { if (moving && !less) while (true) { kotlinx.coroutines.delay(if (beating) 33 else 140); tick++ } }
     // drawn again through its first second: arriving with listen's cascade (faded in from nothing), its first drawing
     // could be kept empty and the dial stayed blank till a click (2026-11-27, Bronson)
     var settle by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { repeat(12) { kotlinx.coroutines.delay(100); settle++ } }
     Canvas(modifier) {
-        if (settle < 0) return@Canvas
+        if (settle < 0 || tick < 0) return@Canvas
         val sx = size.width / cols; val sy = size.height / rows
         val mix = FrequencyMix.shares(FrequencyMix.Dials(tuned.toDouble()))
         val yours = mix.getValue(FrequencyMix.YOURS).toFloat(); val near = mix.getValue(FrequencyMix.NEAR).toFloat()
         val at = (tuned * cols).toInt().coerceIn(0, cols - 1)
-        val rnd = java.util.Random(tick * 7919L)
+        val rnd = java.util.Random(if (beating) 0L else tick * 7919L)
+        // the beat's phase from the play position: a hit at each beat falling away fast (low columns most), the rest gently moving
+        val phase = if (beating) (Player.position.value / period).let { it - Math.floor(it) } else 0.0
+        val hit = if (beating && moving) Math.pow(1.0 - phase, 3.0) else 0.0
         for (i in 0 until cols) {
             val x = (i + .5f) / cols
             val colour = when { x < yours -> Ink.ink; x < yours + near -> Ink.mid; else -> newColour }
             // under the mouse the columns swell, highest where it is, falling away either side
             val swell = hover?.let { h -> val d = (x - h) * cols; 6.0 * kotlin.math.exp(-d * d / 6.0) } ?: 0.0
-            val lit = (4 + kotlin.math.sin(i / 3.2 + tick * .15) * 3 + (if (i < cols / 4) 3 else 0) + (if (moving) rnd.nextInt(6) else 2) + swell).toInt().coerceIn(1, rows)
+            val lit = (4 + kotlin.math.sin(i / 3.2 + (if (beating) 0 else tick) * .15) * 3 + (if (i < cols / 4) 3 else 0) + (if (beating && moving) (hit * (6 - 4.0 * i / cols) + rnd.nextInt(2)).toInt() + 1 else if (moving) rnd.nextInt(6) else 2) + swell).toInt().coerceIn(1, rows)
             for (k in 0 until rows) {
                 val c = when { i == at -> needle; k < lit -> colour; else -> OFF }
                 // round dots in DOT MATRIX, ink's square pixels otherwise

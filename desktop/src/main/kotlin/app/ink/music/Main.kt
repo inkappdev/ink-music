@@ -1910,7 +1910,7 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
         // the bar's top edge over the line's reach: dragged up, the bar taller and its cover bigger (BarEdge)
         Box(Modifier.fillMaxWidth()) {
             // the pill's line in the small dots, with room under it (2026-12-07): the cover no longer sits on it
-            SeekLine(n, cover?.accent ?: Ink.ink, beat = beatOn, ends = true, dot = 3.dp)
+            SeekLine(n, cover?.accent ?: Ink.ink, beat = beatOn, ends = true, dot = 3.dp, facts = { BarFacts(n, onOpen) })
             BarEdge(Modifier.align(Alignment.TopStart))
         }
         Spacer(Modifier.height(8.dp))
@@ -1952,24 +1952,6 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
                             else if (!n.song.station) onArtist(n.song.albumArtist.ifBlank { n.song.artist.substringBefore(", ") })
                         }
                         on?.let { BasicText("  on ${it.name.lowercase()}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    }
-                    // the file's quality and the tempo, always under the artist (2026-12-07, Bronson: gone from the player, put back)
-                    val heardNow by Player.heard.collectAsState()
-                    val facts = (heardNow?.takeIf { it.id == n.song.id }?.word ?: n.song.quality).takeIf { !n.song.station }.orEmpty()
-                    // typed out as it's read, as the phone's lines are (TypedLine), again for each song
-                    if (facts.isNotEmpty()) key(n.song.id) { TypedLine(facts, pixel(12.sp, Ink.dim), Modifier.padding(top = 2.dp)) }
-                    // the four beat squares ticking with the tempo and key (automix has measured it), as the phone's
-                    if (!n.song.station && !n.song.episode) {
-                        // (measured by automix, the beat is over the line already)
-                        if (Crossfade.endsOf(n.song.id) == null) {
-                            // not measured by automix: the tempo and key read quickly, off the main thread (Tempos), kept
-                            val read by androidx.compose.runtime.produceState<Tempos.Read?>(Tempos.kept(n.song.id), n.song.id) {
-                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Tempos.of(n.song) }.getOrNull() }
-                            }
-                            read?.takeIf { it.bpm > 0 }?.let { r ->
-                                key(n.song.id) { TypedLine("${Math.round(r.bpm)} BPM" + (r.key?.let { "  ·  ${it.camelot}" } ?: ""), pixel(12.sp, Ink.dim), Modifier.padding(top = 2.dp)) }
-                            }
-                        }
                     }
                 }
             }
@@ -2771,4 +2753,27 @@ fun PickBar() {
         }
         Word("done", pixel(14.sp, Ink.mid), touch = 8.dp) { Picking.clear() }
     }
+}
+
+
+/**
+ * What the mini player says over its line, between the times (2026-12-07, Bronson: the beat and the quality side by side, the quality
+ * glowing so you know to click it): the beat as automix measured it, else the tempo and key read quickly (Tempos); then the format
+ * heard, which opens the signal path in the player.
+ */
+@Composable
+private fun BarFacts(n: Player.Now, onOpen: () -> Unit) {
+    if (n.song.station || n.song.episode) return
+    val measured = Crossfade.endsOf(n.song.id) != null
+    if (measured) BeatCounter(n.song.id, n.playing, Modifier)
+    else {
+        val read by androidx.compose.runtime.produceState<Tempos.Read?>(Tempos.kept(n.song.id), n.song.id) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Tempos.of(n.song) }.getOrNull() }
+        }
+        read?.takeIf { it.bpm > 0 }?.let { r -> BasicText("${Math.round(r.bpm)} BPM" + (r.key?.let { "  ·  ${it.camelot}" } ?: ""), style = pixel(12.sp, Ink.mid)) }
+    }
+    val heardNow by Player.heard.collectAsState()
+    val h = heardNow?.takeIf { it.id == n.song.id }
+    val word = h?.word ?: n.song.quality
+    if (word.isNotEmpty()) GlowWord(word, h?.lossless == true, { PathAsk.up.value = true; onOpen() }, Modifier.padding(start = 12.dp))
 }
