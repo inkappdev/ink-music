@@ -1954,13 +1954,14 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
                         on?.let { BasicText("  on ${it.name.lowercase()}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                     // the file's quality and the tempo, always under the artist (2026-12-07, Bronson: gone from the player, put back)
-                    val facts = n.song.quality.takeIf { it.isNotEmpty() && !n.song.station }.orEmpty()
+                    val heardNow by Player.heard.collectAsState()
+                    val facts = (heardNow?.takeIf { it.id == n.song.id }?.word ?: n.song.quality).takeIf { !n.song.station }.orEmpty()
                     // typed out as it's read, as the phone's lines are (TypedLine), again for each song
                     if (facts.isNotEmpty()) key(n.song.id) { TypedLine(facts, pixel(12.sp, Ink.dim), Modifier.padding(top = 2.dp)) }
                     // the four beat squares ticking with the tempo and key (automix has measured it), as the phone's
                     if (!n.song.station && !n.song.episode) {
-                        if (Crossfade.endsOf(n.song.id) != null) BeatCounter(n.song.id, n.playing, Modifier.padding(top = 4.dp))
-                        else {
+                        // (measured by automix, the beat is over the line already)
+                        if (Crossfade.endsOf(n.song.id) == null) {
                             // not measured by automix: the tempo and key read quickly, off the main thread (Tempos), kept
                             val read by androidx.compose.runtime.produceState<Tempos.Read?>(Tempos.kept(n.song.id), n.song.id) {
                                 value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Tempos.of(n.song) }.getOrNull() }
