@@ -567,7 +567,8 @@ fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: 
         }
         // automix: the song's beat over the line (BeatCounter), not while the mouse is on it or in a blend; `beat` off
         // where it has a place of its own (the mini player's, beside its controls)
-        if (beat && live && h == null && k == null) {
+        // (the mini player's facts stay while the mouse is over the line: the quality there is a button, and it hid as the mouse came to it)
+        if (beat && live && k == null && (h == null || facts != null)) {
             if (facts != null) Row(Modifier.align(Alignment.TopCenter), verticalAlignment = Alignment.CenterVertically) { facts() }
             else BeatCounter(n.song.id, n.playing, Modifier.align(Alignment.TopCenter))
         }
