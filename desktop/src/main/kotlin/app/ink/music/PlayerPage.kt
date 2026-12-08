@@ -598,7 +598,7 @@ fun HeardWord(h: Heard?, typing: Boolean, onOpen: () -> Unit) {
     var last by remember { mutableStateOf(h) }
     if (h != null) last = h
     AnimatedVisibility(h != null && !typing, enter = fadeIn(tween(SETTLE, easing = SETTLING)), exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
-        last?.let { GlowWord(it.word, it.lossless, onOpen) }
+        last?.let { GlowWord(it.word, it.lossless, onOpen, Modifier.offset(y = (-5).dp)) }
     }
 }
 
@@ -980,5 +980,5 @@ fun GlowWord(word: String, lossless: Boolean, onClick: () -> Unit, modifier: Mod
                     androidx.compose.ui.geometry.CornerRadius(h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(width, cap = androidx.compose.ui.graphics.StrokeCap.Round,
                         pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(seg * 1.6f, perim), phase)))
         }
-    }.padding(horizontal = 10.dp, vertical = 3.dp), onClick = onClick)
+    }.padding(horizontal = 10.dp, vertical = 2.dp), onClick = onClick)
 }

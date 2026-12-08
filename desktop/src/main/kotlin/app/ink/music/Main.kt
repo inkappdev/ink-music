@@ -1911,7 +1911,6 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
         Box(Modifier.fillMaxWidth()) {
             // the pill's line in the small dots, with room under it (2026-12-07): the cover no longer sits on it
             SeekLine(n, cover?.accent ?: Ink.ink, beat = beatOn, ends = true, dot = 3.dp, facts = { BarFacts(n, onOpen) })
-            BarEdge(Modifier.align(Alignment.TopStart))
         }
         Spacer(Modifier.height(8.dp))
         // a narrow window (an upright screen, or the rail beside the bar): the song keeps its room, and what the player
@@ -2027,35 +2026,10 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
 object Bar {
     val LEAST = 72.dp
     val MOST = 168.dp
-    private val file = java.io.File(Home.dir, "bar-height")
-    val side = kotlinx.coroutines.flow.MutableStateFlow(
-        (runCatching { file.readText().trim().toFloat() }.getOrNull()?.takeIf { it.isFinite() }?.dp ?: LEAST).coerceIn(LEAST, MOST),
-    )
-    fun keep() { runCatching { file.writeText(side.value.value.toString()) } }
+    // one size (2026-12-07, Bronson: no resizing the bar)
+    val side = kotlinx.coroutines.flow.MutableStateFlow(LEAST)
 }
 
-/**
- * The bar's top edge, to drag: a strip over the top of the line's reach (the line keeps the rest, nearer itself), the
- * up-and-down arrow over it and a hairline while the mouse is on it or it's held, as the now column's edge has. 14 of
- * the reach's 24: a press a little low for the edge takes the edge, never the song somewhere else (it was 8, the two
- * touching, 2026-11-09).
- */
-@Composable
-private fun BarEdge(modifier: Modifier = Modifier) {
-    val edge = remember { MutableInteractionSource() }
-    val over by edge.collectIsHoveredAsState()
-    var dragging by remember { mutableStateOf(false) }
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    Box(
-        modifier.fillMaxWidth().height(14.dp).hoverable(edge)
-            .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon(java.awt.Cursor(java.awt.Cursor.N_RESIZE_CURSOR)))
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = { dragging = true }, onDragEnd = { dragging = false; Bar.keep() }, onDragCancel = { dragging = false },
-                ) { c, dy -> c.consume(); Bar.side.value = (Bar.side.value - with(density) { dy.toDp() }).coerceIn(Bar.LEAST, Bar.MOST) }
-            },
-    ) { if (over || dragging) Box(Modifier.fillMaxWidth().height(1.dp).background(if (dragging) Ink.mid else Ink.line)) }
-}
 
 /**
  * How wide the bar along the foot is before it shows each of these too (under [BAR_WORDS]: the cover, the song, back /
