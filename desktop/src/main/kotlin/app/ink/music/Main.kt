@@ -1958,7 +1958,18 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
                     // typed out as it's read, as the phone's lines are (TypedLine), again for each song
                     if (facts.isNotEmpty()) key(n.song.id) { TypedLine(facts, pixel(12.sp, Ink.dim), Modifier.padding(top = 2.dp)) }
                     // the four beat squares ticking with the tempo and key (automix has measured it), as the phone's
-                    if (!n.song.station) BeatCounter(n.song.id, n.playing, Modifier.padding(top = 4.dp))
+                    if (!n.song.station && !n.song.episode) {
+                        if (Crossfade.endsOf(n.song.id) != null) BeatCounter(n.song.id, n.playing, Modifier.padding(top = 4.dp))
+                        else {
+                            // not measured by automix: the tempo and key read quickly, off the main thread (Tempos), kept
+                            val read by androidx.compose.runtime.produceState<Tempos.Read?>(Tempos.kept(n.song.id), n.song.id) {
+                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Tempos.of(n.song) }.getOrNull() }
+                            }
+                            read?.takeIf { it.bpm > 0 }?.let { r ->
+                                key(n.song.id) { TypedLine("${Math.round(r.bpm)} BPM" + (r.key?.let { "  ·  ${it.camelot}" } ?: ""), pixel(12.sp, Ink.dim), Modifier.padding(top = 2.dp)) }
+                            }
+                        }
+                    }
                 }
             }
             // three parts (2026-11-29, Bronson: the bar needed work, its arrow read as more's): the song at the left, the
