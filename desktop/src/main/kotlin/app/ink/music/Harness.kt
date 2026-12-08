@@ -53,6 +53,7 @@ object Harness {
             // a folder of the lists whose names hold this word, opened (the sidebar's nesting, for a screenshot)
             "folder" -> { val k = HereLists.all.value.filter { it.name.contains(arg, true) }.map { "here:" + it.id } + Server.playlists.value.filter { it.name.contains(arg, true) }.map { "srv:" + it.id } + TubeAccount.playlists.value.filter { it.title.contains(arg, true) }.map { "yt:" + it.url }
                 k.forEach { RailFolders.put(it, arg) } }
+            "find" -> { Finding.query = arg; Nav.open(Page.Find) }
             "scroll" -> scroll.value = n
             "panel" -> SidePanel.which.value = arg.ifEmpty { null }
         }

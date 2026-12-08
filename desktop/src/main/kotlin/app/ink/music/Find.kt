@@ -204,7 +204,7 @@ fun FindTab(open: (Page) -> Unit) {
         if (ask != null && tube == null) BasicText("couldn't reach youtube music; enter asks again", style = pixel(12.sp, Ink.mid))
         else if (ask != null && foundArtists.isEmpty() && foundRecords.isEmpty() && foundSongs.isEmpty() && foundLists.isEmpty() && byId == null && streamed == null &&
             foundTubeLists.isEmpty() && stations.isEmpty() && spotify.isEmpty() && tubeSongs.isEmpty() && tubeVideos.isEmpty() && tubeRecords.isEmpty() && tubeArtists.isEmpty() && tubePlaylists.isEmpty())
-            BasicText("nothing called that", style = pixel(12.sp, Ink.mid))
+            DotEmpty("Nothing called that", "fewer words, or an artist's name")
         else if (big) BasicText(
             if (online.isEmpty()) "your artists, records, songs and playlists, radio's stations, and youtube music's; enter looks; shift enter plays the songs found; esc clears"
             else if (foundSongs.isEmpty() && tubeSongs.isNotEmpty()) "enter looks again; shift enter plays youtube music's songs found" else "enter looks again; shift enter plays your songs found",

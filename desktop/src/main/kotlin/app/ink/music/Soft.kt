@@ -160,3 +160,29 @@ fun PlayingBars(playing: Boolean, colour: androidx.compose.ui.graphics.Color = I
         }
     }
 }
+
+/**
+ * An empty or waiting place in dots (2026-12-07, ink's own): a small field of round dots in a slow wave, a headline and a
+ * line under it, where a page had one dim word. `moving`: the wave goes (a wait); still for a place that is simply empty.
+ */
+@Composable
+fun DotEmpty(title: String, line: String = "", moving: Boolean = false, modifier: Modifier = Modifier) {
+    val t by androidx.compose.animation.core.rememberInfiniteTransition(label = "empty").animateFloat(0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "wave")
+    val less by Moves.less.collectAsState()
+    androidx.compose.foundation.layout.Column(modifier.padding(vertical = 18.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.size(width = 132.dp, height = 60.dp)) {
+            val cols = 11; val rows = 5
+            val gap = size.width / cols
+            for (j in 0 until rows) for (i in 0 until cols) {
+                // a ridge of dots rising and falling across, the wave moving with `t`
+                val phase = if (moving && !less) t * 2 * Math.PI else 0.0
+                val h = (kotlin.math.sin(i * .7 - phase) * .5 + .5) * (rows - 1)
+                val lit = j >= rows - 1 - h
+                drawCircle(Ink.ink.copy(alpha = if (lit) .75f else .14f), 3.dp.toPx(), androidx.compose.ui.geometry.Offset(gap * (i + .5f), size.height * (j + .5f) / rows))
+            }
+        }
+        BasicText(title, style = headline(22.sp), modifier = Modifier.padding(top = 12.dp))
+        if (line.isNotEmpty()) BasicText(line, style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
+    }
+}

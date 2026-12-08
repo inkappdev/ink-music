@@ -168,7 +168,7 @@ fun NewReleasesPage(open: (Page) -> Unit, onClose: () -> Unit) {
                 Box(Modifier.padding(top = 12.dp)) { Section("ALSO OUT", also?.first?.takeIf { it.isNotEmpty() }?.let { "from youtube music's editors: ${it.take(3).joinToString(", ")}" } ?: "youtube music's, the singles and reissues left out") }
             }
             val r = rest
-            if (r == null) item(span = { GridItemSpan(maxLineSpan) }) { BasicText("reading", style = pixel(12.sp, Ink.mid)) }
+            if (r == null) item(span = { GridItemSpan(maxLineSpan) }) { DotEmpty("Reading", "youtube music's lists are on their way", moving = true) }
             else items(r, key = { it.url }) { a -> TubeTile(a, Modifier.fillMaxWidth()) { open(Page.Tube(a)) } }
         }
     }
@@ -194,7 +194,7 @@ fun AllMoodsPage(open: (Page) -> Unit, onClose: () -> Unit) {
                 }
             }
             val all = moods
-            if (all == null) item(span = { GridItemSpan(maxLineSpan) }) { BasicText("reading", style = pixel(12.sp, Ink.mid)) }
+            if (all == null) item(span = { GridItemSpan(maxLineSpan) }) { DotEmpty("Reading", "youtube music's lists are on their way", moving = true) }
             else {
                 fun ordered(xs: List<InnerTube.Mood>) = xs.sortedWith(compareByDescending<InnerTube.Mood> { counts[it.title] ?: 0 }.thenBy { Moods.rank(it.title) })
                 listOf("moods" to ordered(all.filter { !it.genre }), "genres" to ordered(all.filter { it.genre })).filter { it.second.isNotEmpty() }.forEach { (label, xs) ->

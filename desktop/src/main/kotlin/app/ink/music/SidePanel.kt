@@ -76,7 +76,7 @@ fun SidePanelView(open: (Page) -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (which == "lyrics") {
                 val song = now?.song
-                if (song == null) BasicText("nothing is playing", style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(16.dp))
+                if (song == null) DotEmpty("Nothing playing", "pick a song and it lands here", modifier = Modifier.padding(16.dp))
                 else {
                     val lines = rememberLyrics(song)
                     val pos by Player.position.collectAsState()
