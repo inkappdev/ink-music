@@ -99,7 +99,7 @@ fun PodcastsTab(open: (Page) -> Unit) {
         if (fresh.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "freshHead") {
                 Section("NEW EPISODES", "from the shows you follow", Modifier.padding(top = 20.dp)) {
-                    Word("play them", pixel(14.sp), touch = 8.dp) { Player.play(fresh.take(8)) }
+                    Pill("play them", filled = true, small = true) { Player.play(fresh.take(8)) }
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }, key = "fresh") {
@@ -122,22 +122,17 @@ fun PodcastsTab(open: (Page) -> Unit) {
     }
 }
 
-/** "find a show", typed in Archivo as typed (its case kept), or a feed's link pasted. */
+/** "find a show", typed as typed (its case kept), or a feed's link pasted. */
 @Composable
 private fun FindShow() {
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        BasicText("find a show, or paste its feed", style = pixel(12.sp, Ink.mid))
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                if (showQuery.isEmpty()) BasicText("SONG EXPLODER", style = headline(30.sp, Ink.dim))
-                BasicTextField(showQuery, { showQuery = it }, singleLine = true, textStyle = headline(30.sp), cursorBrush = SolidColor(Ink.ink),
-                    modifier = Modifier.fillMaxWidth().typing())
-            }
-            if (showQuery.isNotEmpty()) Word("clear", pixel(13.sp, Ink.mid), Modifier.padding(start = 16.dp), touch = 8.dp) { showQuery = "" }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
+            if (showQuery.isEmpty()) BasicText("Find a show, or paste its feed", style = headline(24.sp, Ink.dim))
+            BasicTextField(showQuery, { showQuery = it }, singleLine = true, textStyle = headline(24.sp), cursorBrush = SolidColor(Ink.ink),
+                modifier = Modifier.fillMaxWidth().typing())
         }
-        Spacer(Modifier.height(6.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
+        if (showQuery.isNotEmpty()) Word("clear", pixel(13.sp, Ink.mid), Modifier.padding(start = 16.dp), touch = 8.dp) { showQuery = "" }
     }
 }
 

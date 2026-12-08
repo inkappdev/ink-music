@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -145,10 +146,9 @@ internal fun NewList(onMake: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
     fun make() { val n = name.trim(); if (n.isNotEmpty()) { onMake(n); name = "" } }
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText("new > ", style = pixel(14.sp, Ink.mid))
+        Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
-                if (name.isEmpty()) BasicText("a name for it", style = pixel(14.sp, Ink.dim))
+                if (name.isEmpty()) BasicText("New playlist: a name for it", style = pixel(14.sp, Ink.dim))
                 BasicTextField(
                     name, { name = it }, singleLine = true, textStyle = pixel(14.sp), cursorBrush = SolidColor(Ink.ink),
                     modifier = Modifier.fillMaxWidth().typing().onPreviewKeyEvent { k ->
@@ -158,7 +158,5 @@ internal fun NewList(onMake: (String) -> Unit) {
             }
             if (name.isNotBlank()) Word("make", pixel(14.sp), touch = 8.dp) { make() }
         }
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
     }
 }

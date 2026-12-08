@@ -99,14 +99,14 @@ fun DialedInSheet(open: (Page) -> Unit) {
             // a row of nine where each can be 130 dp and more; else three by three, at most 600 wide
             val nine = maxWidth >= 130.dp * 9
             val cols = if (nine) 9 else 3
-            val side = if (nine) (maxWidth - 8.dp) / 9 else min((maxWidth - 2.dp) / 3, 200.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            val side = if (nine) (maxWidth - 64.dp) / 9 else min((maxWidth - 16.dp) / 3, 200.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 slots.chunked(cols).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { s -> androidx.compose.runtime.key(s.key) {
                             val song = songOf(s.song)
                             val lit = song != null && playing?.let { playingIs(s, it) } == true
-                            Box(Modifier.width(side)) { Slot(s, song, lit, side.value >= 170, scope, open) }
+                            Box(Modifier.width(side).soft()) { Slot(s, song, lit, side.value >= 170, scope, open) }
                         }}
                     }
                 }

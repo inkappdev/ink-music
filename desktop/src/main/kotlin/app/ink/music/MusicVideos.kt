@@ -253,7 +253,7 @@ Column(Modifier.width(each).clickable(remember { MutableInteractionSource() }, i
 @Composable
 internal fun VideoFrame(c: MusicVideos.Clip, modifier: Modifier) {
     val f by produceState<MusicVideos.Frame?>(null, c.id) { value = MusicVideos.frame(c.id) }
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.soft()) {
         f?.let { Image(it.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: NameCover(c.title, maxWidth)
     }
 }

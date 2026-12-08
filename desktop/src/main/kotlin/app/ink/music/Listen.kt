@@ -760,11 +760,11 @@ fun ListsPage(open: (Page) -> Unit) {
 @Composable
 private fun ListsView(open: (Page) -> Unit) {
     val grid by ListsGrid.on.collectAsState()
-    Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-        Word("list", pixel(14.sp, if (!grid) Ink.ink else Ink.dim), touch = 8.dp) { ListsGrid.set(false) }
-        Word("grid", pixel(14.sp, if (grid) Ink.ink else Ink.dim), touch = 8.dp) { ListsGrid.set(true) }
+    Row(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Chip("list", !grid) { ListsGrid.set(false) }
+        Chip("grid", grid) { ListsGrid.set(true) }
         // a playlist brought in from spotify (Import)
-        Word("from spotify", pixel(14.sp, Ink.mid), touch = 8.dp) { open(Page.Import) }
+        Chip("from spotify", false, act = true) { open(Page.Import) }
     }
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -124,17 +125,17 @@ fun RadioTab() {
         if (!searching) {
             // genres, places, the order: one row each, slid through; lit is chosen, a second click lets it go
             wide("genres") {
-                Shelf(gap = 18.dp) {
-                    item { Word("ink radio", pixel(13.sp, if (genre == null && country == null) Ink.ink else Ink.dim), touch = 8.dp) { genre = null; country = null; region = null } }
+                Shelf(gap = 8.dp) {
+                    item { Chip("ink radio", genre == null && country == null, act = true) { genre = null; country = null; region = null } }
                     RadioBrowser.GENRES.forEach { g ->
-                        item { Word(g.word, pixel(13.sp, if (genre == g) Ink.ink else Ink.dim), touch = 8.dp) { genre = if (genre == g) null else g } }
+                        item { Chip(g.word, genre == g, act = true) { genre = if (genre == g) null else g } }
                     }
                 }
             }
             wide("places") {
-                Shelf(gap = 18.dp) {
-                    item { BasicText("in", style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 8.dp)) }
-                    item { Word("anywhere", pixel(13.sp, if (country == null) Ink.ink else Ink.dim), touch = 8.dp) { country = null; region = null } }
+                Shelf(gap = 8.dp) {
+                    item { BasicText("in", style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 9.dp, end = 4.dp)) }
+                    item { Chip("anywhere", country == null, act = true) { country = null; region = null } }
                     places.forEach { c ->
                         item { Word(if (c == home) "${c.short} (near you)" else c.short, pixel(13.sp, if (country == c) Ink.ink else Ink.dim), touch = 8.dp) {
                             country = if (country == c) null else c; region = null
@@ -143,14 +144,14 @@ fun RadioTab() {
                 }
             }
             if (country != null && regions.isNotEmpty()) wide("regions") {
-                Shelf(gap = 18.dp) {
+                Shelf(gap = 8.dp) {
                     item { Word("all of ${country!!.short}", pixel(13.sp, if (region == null) Ink.ink else Ink.dim), touch = 8.dp) { region = null } }
-                    regions.forEach { r -> item { Word(r.name.lowercase(), pixel(13.sp, if (region == r.name) Ink.ink else Ink.dim), touch = 8.dp) { region = if (region == r.name) null else r.name } } }
+                    regions.forEach { r -> item { Chip(r.name.lowercase(), region == r.name, act = true) { region = if (region == r.name) null else r.name } } }
                 }
             }
             if (browsing) wide("order") {
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    RadioBrowser.Order.entries.forEach { o -> Word(o.word, pixel(13.sp, if (order == o) Ink.ink else Ink.dim), touch = 8.dp) { order = o } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RadioBrowser.Order.entries.forEach { o -> Chip(o.word, order == o, act = true) { order = o } }
                 }
             }
         }
@@ -227,14 +228,13 @@ private fun LazyGridScope.stations(shown: List<Shown>, part: String) {
     }
 }
 
-/** "find a station >" and what's typed: a name, a genre, a place, or a stream's link; enter looks again, esc clears. */
+/** A raised field and what's typed: a name, a genre, a place, or a stream's link; enter looks again, esc clears. */
 @Composable
 private fun StationField(query: String) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText("find a station > ", style = pixel(14.sp, Ink.mid))
+        Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) BasicText("a name, a genre, a place, or a stream's link", style = pixel(14.sp, Ink.dim))
+                if (query.isEmpty()) BasicText("Find a station: a name, a genre, a place, or a stream's link", style = pixel(14.sp, Ink.dim))
                 BasicTextField(
                     query, { RadioAsk.query.value = it }, singleLine = true, textStyle = pixel(14.sp), cursorBrush = SolidColor(Ink.ink),
                     modifier = Modifier.fillMaxWidth().typing().onPreviewKeyEvent { k ->
@@ -247,7 +247,5 @@ private fun StationField(query: String) {
             }
             if (query.isNotEmpty()) Word("clear", pixel(12.sp, Ink.mid), touch = 8.dp) { RadioAsk.query.value = "" }
         }
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
     }
 }

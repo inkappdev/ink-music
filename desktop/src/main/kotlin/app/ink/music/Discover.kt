@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -347,9 +350,9 @@ fun MadeForYou() {
         Section("MADE FOR YOU", "from what you play, new each day or each monday")
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val across = if (maxWidth > 1000.dp) 2 else 1
-            Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 mixes.chunked(across).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                         row.forEach { m -> MixRow(m, Modifier.weight(1f)) }
                         repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -365,12 +368,14 @@ private fun MixRow(m: Discover.Mix, modifier: Modifier) {
     // first of each two took the whole width and the second was crushed to a sliver beside its "play": "s" and an arrow)
     Box(modifier) {
     WithMenu({ listOf(listOf("play" to { Player.play(m.songs) }, "shuffle" to { Player.play(m.songs.shuffled()) }), listOf("keep as a list" to { HereLists.make(m.title.lowercase(), m.songs); Unit })) }) {
-    Row(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.play(m.songs) }),
+    // the soft look (2026-12-08): each a raised card, its four covers one rounded square
+    Row(Modifier.fillMaxWidth().heightIn(min = 144.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(Ink.raised)
+        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.play(m.songs) }).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically) {
         // four covers, two by two (what's in it at a look)
         val four = remember(m) { m.songs.distinctBy { it.albumId }.take(4) }
-        Column(Modifier.size(112.dp)) {
-            four.chunked(2).forEach { pair -> Row { pair.forEach { s -> CoverOf(s, s.album.ifEmpty { s.title }, Modifier.size(56.dp), px = 160) } } }
+        Column(Modifier.size(112.dp).soft()) {
+            four.chunked(2).forEach { pair -> Row { pair.forEach { s -> CoverOf(s, s.album.ifEmpty { s.title }, Modifier.size(56.dp), px = 160, square = true) } } }
         }
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
