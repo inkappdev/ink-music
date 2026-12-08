@@ -2419,7 +2419,7 @@ fun HeadWords(modifier: Modifier = Modifier, gap: androidx.compose.ui.unit.Dp = 
 @Composable
 fun CoversWord(modifier: Modifier = Modifier) {
     val on by ListCovers.on.collectAsState()
-    Word("covers", pixel(14.sp, if (on) Ink.ink else Ink.dim), modifier, touch = 8.dp) { ListCovers.set(!on) }
+    Chip("covers", on, modifier) { ListCovers.set(!on) }
 }
 
 

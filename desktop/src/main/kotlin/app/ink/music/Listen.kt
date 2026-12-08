@@ -958,12 +958,12 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
                             DropRow("a page with every service", null, false) { ListOut.save("$name, everywhere", "html", ListOut.htmlAll(name, s)) },
                             DropRow("an .inkmusic file", null, false) { ListOut.save(name, "inkmusic", ListOut.inkmusic(name, s)) },
                         ))
-                        Word(if (copied) "links copied" else "copy links", pixel(14.sp, if (copied) Ink.ink else Ink.mid), touch = 8.dp) { ListOut.copy(ListOut.links(s)); copied = true }
+                        Chip(if (copied) "links copied" else "copy links", copied) { ListOut.copy(ListOut.links(s)); copied = true }
                         // a list here: let it go (a second click, as remove all's)
                         if (id.startsWith(HereLists.PREFIX)) {
                             var sure by remember { mutableStateOf(false) }
                             LaunchedEffect(sure) { if (sure) { kotlinx.coroutines.delay(3_000); sure = false } }
-                            Word(if (sure) "delete it" else "delete list", pixel(14.sp, if (sure) Ink.ink else Ink.dim), touch = 8.dp) {
+                            Chip(if (sure) "delete it" else "delete list", sure) {
                                 if (!sure) sure = true else { HereLists.delete(id); onClose() }
                             }
                         }
@@ -1176,7 +1176,10 @@ object HiddenLists {
 fun ListFind(query: String, onQuery: (String) -> Unit) {
     // always open (2026-12-07, Bronson: the search not behind a click)
     androidx.compose.foundation.layout.Column(Modifier.width(420.dp)) {
-        Field("find in it", query, onQuery, "a song, an artist, a record") {}
+        val pill = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+        Box(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 20.dp, vertical = 6.dp)) {
+            Field("find in it", query, onQuery, "a song, an artist, a record") {}
+        }
         if (query.isNotEmpty()) Word("clear", pixel(12.sp, Ink.mid), touch = 6.dp) { onQuery("") }
     }
 }
