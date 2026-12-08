@@ -902,6 +902,7 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
     }
     // a song found in it (ListFind)
     var find by remember { mutableStateOf("") }
+    var sort by remember { mutableStateOf(ListSort.ADDED) }
     val list = pageList()
     // a list of yours: files dropped on the window go into it (Dropped), and files can be added from a folder
     val mine = id.startsWith(HereLists.PREFIX)
@@ -935,7 +936,7 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
                     // mix beside play and shuffle, as big (2026-11-17, a tester: it was down among the small words)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PlayShuffle(s)
-                        MixWord(name, s, Modifier.padding(start = 24.dp), bold = true)
+                        MixWord(name, s, Modifier.padding(start = 10.dp), bold = true)
                     }
                         }
                     }
@@ -951,7 +952,7 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
                         KeepOffline(s)
                         // the list written out: as words, as a spreadsheet, as a page, a file to share (2026-11-11); one
                         // word with its kinds dropped down (they were five words in a row of their own)
-                        DropWord("save as", true, listOf(
+                        DropWord("save as", true, chip = true, rows = listOf(
                             DropRow("text", null, false) { ListOut.save(name, "txt", ListOut.text(s)) },
                             DropRow("a spreadsheet (csv)", null, false) { ListOut.save(name, "csv", ListOut.csv(s)) },
                             DropRow("a page", null, false) { ListOut.save(name, "html", ListOut.html(name, s)) },
@@ -975,13 +976,14 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
                     BasicText("or drop them here", style = pixel(12.sp, Ink.mid))
                 }
                 MixProgress(name)
+                if (!s.isNullOrEmpty() && s.size > 12) TopArtists(s, find, { find = it })
                 Spacer(Modifier.height(14.dp))
             }
             val s = songs.orEmpty()
             // found in it: each song keeps its own place in the list (taking one out is by its place)
-            val shown = s.withIndex().filter { matches(it.value, find) }
+            val shown = s.withIndex().filter { matches(it.value, find) }.let { w -> if (sort == ListSort.ADDED) w else when (sort) { ListSort.TITLE -> w.sortedBy { it.value.title.lowercase() }; ListSort.ARTIST -> w.sortedBy { it.value.artist.lowercase() }; ListSort.TIME -> w.sortedByDescending { it.value.duration }; else -> w } }
             val order = shown.map { it.value }
-            if (s.size > 8) item(key = "find") { androidx.compose.foundation.layout.Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, s.size, find) } }
+            if (s.size > 8) item(key = "find") { ListBar(find, { find = it }, shown.size, s.size, sort, { sort = it }) }
             if (shown.isNotEmpty()) item(key = "head") { TableHead() }
             itemsIndexed(shown, key = { _, (i, x) -> "$i" + x.id }) { k, (i, x) ->
                 SongRow(x, said = "${x.artist}  ·  ${x.album}".lowercase(), open = open, cover = covers, table = true,

@@ -1,0 +1,69 @@
+package app.ink.music
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** How a playlist's table is ordered (2026-12-07): as it came, or by a column. */
+enum class ListSort(val word: String) { ADDED("as it is"), TITLE("title"), ARTIST("artist"), TIME("longest") }
+
+fun List<Song>.inOrder(sort: ListSort): List<Song> = when (sort) {
+    ListSort.ADDED -> this
+    ListSort.TITLE -> sortedBy { it.title.lowercase() }
+    ListSort.ARTIST -> sortedBy { it.artist.lowercase() }
+    ListSort.TIME -> sortedByDescending { it.duration }
+}
+
+/**
+ * The bar over a long playlist's table (2026-12-07, Bronson: the find box was big and floating): a slim search pill, how
+ * many it narrowed to, and the order at the right, all on the row the table's head sits under.
+ */
+@Composable
+fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort: ListSort, onSort: (ListSort) -> Unit, modifier: Modifier = Modifier) {
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    Row(modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(320.dp).clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 18.dp, vertical = 9.dp)) {
+            if (find.isEmpty()) BasicText("find in this list", style = pixel(13.sp, Ink.dim))
+            BasicTextField(find, onFind, singleLine = true, textStyle = pixel(13.sp, Ink.ink), cursorBrush = SolidColor(Ink.ink), modifier = Modifier.fillMaxWidth())
+        }
+        if (find.isNotEmpty()) {
+            Word("clear", pixel(12.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 6.dp) { onFind("") }
+            BasicText(if (shown == 0) "none of $total" else "$shown of $total", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp))
+        }
+        Spacer(Modifier.weight(1f))
+        DropWord(sort.word, lit = sort != ListSort.ADDED, chip = true, rows = ListSort.entries.map { o -> DropRow(o.word, null, o == sort) { onSort(o) } })
+    }
+}
+
+/** The artists most in a playlist, each a chip that narrows it to them; again, back to all. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun TopArtists(songs: List<Song>, find: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+    val top = androidx.compose.runtime.remember(songs) {
+        songs.groupBy { it.artist.substringBefore(",").trim() }.filter { it.key.isNotBlank() && it.value.size >= 2 }
+            .entries.sortedByDescending { it.value.size }.take(6).map { it.key to it.value.size }
+    }
+    if (top.isEmpty()) return
+    Column(modifier.padding(top = 22.dp)) {
+        BasicText("Most in it", style = headline(15.sp, Ink.ink))
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            top.forEach { (name, n) -> Chip("${name.lowercase()}  $n", find.equals(name, true)) { onPick(if (find.equals(name, true)) "" else name) } }
+        }
+    }
+}

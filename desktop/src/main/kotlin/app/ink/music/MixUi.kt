@@ -142,9 +142,9 @@ fun MixWord(title: String, songs: List<Song>?, modifier: Modifier = Modifier, bo
     // folds them away (2026-11-16, Bronson: "when you click mix and all the options open up theres no way to get rid of
     // them": they took the word's place in the row, with nothing to put it back)
     val shape by TempoMixes.shape.collectAsState()
-    if (going) { Word(if (bold) "MIXING" else "mixing", if (bold) headline(14.sp) else pixel(14.sp, Ink.ink), modifier, touch = 8.dp) {}; return }
+    if (going) { if (bold) Pill("Mixing", modifier, off = true) {} else Word("mixing", pixel(14.sp, Ink.ink), modifier, touch = 8.dp) {}; return }
     Box(modifier) {
-        DropWord(if (bold) "MIX" else "mix", lit = false, size = 14.sp, bold = bold, rows = TempoMixes.Shape.entries.map { sh ->
+        DropWord(if (bold) "Mix" else "mix", lit = false, size = 14.sp, bold = bold, chip = bold, big = bold, rows = TempoMixes.Shape.entries.map { sh ->
             DropRow(sh.word, null, sh == shape) { TempoMixes.shape(sh); TempoMixes.list(title, songs, sh) }
         })
     }

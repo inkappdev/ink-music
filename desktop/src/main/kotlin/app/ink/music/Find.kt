@@ -443,6 +443,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
     val playlist = a.playlist
     // a song found in a playlist (ListFind)
     var find by remember { mutableStateOf("") }
+    var sort by remember { mutableStateOf(ListSort.ADDED) }
     val covers by ListCovers.on.collectAsState()
     // as last read, at once, if it was ever read here; else the songs as each page comes. Read fresh every time, and
     // the fresh list put in once whole (a list grown or changed since). Its play words wait for it whole
@@ -476,14 +477,14 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                BasicText(songs?.let { s -> if (!whole) "${s.size} songs, reading" else listOf("${s.size} ${if (s.size == 1) "song" else "songs"}", clock(s.sumOf { it.duration })).joinToString("  ·  ") } ?: "reading",
+                BasicText(withDots(songs?.let { s -> if (!whole) "${s.size} songs, reading" else listOf("${s.size} ${if (s.size == 1) "song" else "songs"}", clock(s.sumOf { it.duration })).joinToString("  ·  ") } ?: "reading", 12.sp),
                     style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(16.dp))
                 songs?.takeIf { it.isNotEmpty() && whole }?.let { s ->
                     // a playlist's mix beside play and shuffle: a way to play it too
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PlayShuffle(s)
-                        if (playlist) MixWord(a.title, s, Modifier.padding(start = 24.dp), bold = true)
+                        if (playlist) MixWord(a.title, s, Modifier.padding(start = 10.dp), bold = true)
                     }
                     // yours on YouTube Music, a copy of a Spotify playlist: kept in step with it (InStep)
                     if (playlist && TubeAccount.playlists.collectAsState().value.any { TubeAccount.listId(it) == TubeAccount.listId(a) }) InStepLine("youtube", TubeAccount.listId(a), a.title)
@@ -500,7 +501,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                             followed.none { TubeAccount.listId(it) == TubeAccount.listId(a) }
                         if (playlist && !yoursThere) {
                             val on = followed.any { TubeAccount.listId(it) == TubeAccount.listId(a) }
-                            Word(if (on) "following" else "follow", pixel(14.sp, if (on) Ink.ink else Ink.mid), touch = 8.dp) { FollowedLists.set(a, !on) }
+                            Chip(if (on) "following" else "follow", on) { FollowedLists.set(a, !on) }
                         }
                         KeepOffline(s)
                         // a copy as a list of yours, every song, kept here even if whoever made it takes theirs down
@@ -511,7 +512,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                         val covers by ListCovers.on.collectAsState()
                         var copied by remember(a.url) { mutableStateOf(false) }
                         LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(2_000); copied = false } }
-                        DropWord(if (copied) "link copied" else "more", lit = copied, size = 14.sp, rows = listOfNotNull(
+                        DropWord(if (copied) "link copied" else "more", lit = copied, size = 14.sp, chip = true, rows = listOfNotNull(
                             DropRow(if (covers) "covers beside songs: on" else "covers beside songs: off", null, covers) { ListCovers.set(!covers) }.takeIf { playlist },
                             DropRow(if (copy != null) "open your copy" else "keep a copy as your list", null, copy != null) {
                                 if (copy != null) open(Page.List(copy.id, copy.name)) else HereLists.make(a.title, s)
@@ -525,6 +526,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                 }
                 // the mix as it's found: its tempo beating, the songs dropping in
                 if (playlist) MixProgress(a.title)
+                if (playlist && whole) songs?.let { TopArtists(it, find, { n -> find = n }) }
 
             }
             Spacer(Modifier.width(40.dp))
@@ -533,11 +535,12 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
             // the songs in their own box, never past what critics said under them (a record's, not a playlist's)
             androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
                 LazyColumn(Modifier.weight(1f, fill = false).feather(list), list, contentPadding = PaddingValues(bottom = 16.dp)) {
-                    val shown = if (playlist) matching(s, find) else s
-                    if (playlist && s.size > 8) item(key = "find") { androidx.compose.foundation.layout.Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, s.size, find) } }
+                    val shown = if (playlist) matching(s, find).inOrder(sort) else s
+                    val at = if (playlist) s.withIndex().associate { (i, x) -> x.id to i + 1 } else emptyMap()
+                    if (playlist && s.size > 8) item(key = "find") { ListBar(find, { find = it }, shown.size, s.size, sort, { sort = it }) }
                     if (playlist) item(key = "head") { TableHead(numbered = true) }
                     itemsIndexed(shown, key = { _, x -> x.id }) { i, x ->
-                        SongRow(x, number = if (find.isBlank()) "${i + 1}" else "${s.indexOf(x) + 1}", said = x.artist.takeIf { it != a.artist }?.lowercase(), cover = playlist && covers, table = playlist, open = open, order = shown) { Player.play(shown, i) }
+                        SongRow(x, number = if (find.isBlank() && sort == ListSort.ADDED) "${i + 1}" else "${at[x.id] ?: 0}", said = x.artist.takeIf { it != a.artist }?.lowercase(), cover = playlist && covers, table = playlist, open = open, order = shown) { Player.play(shown, i) }
                     }
                 }
                 if (!playlist) Critics(a.title, a.artist, across = true)

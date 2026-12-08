@@ -605,7 +605,8 @@ private fun App() {
             Box(Modifier.requiredWidth(seen).then(if (railFolded) Modifier.height(TOP + 12.dp + 48.dp + 12.dp) else Modifier.fillMaxHeight()).background(Ink.black).clipToBounds().padding(start = 12.dp, top = TOP + 12.dp, bottom = 12.dp, end = 8.dp)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(Ink.raised)) {
                 if (fold.value < 1f) Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { alpha = 1f - fold.value }) {
-                    Rail(place, { place = it; pages.clear() }, { if (pages.lastOrNull() != Page.Find) pages += Page.Find; Finding.asked.value++ },
+                    // a playlist's page open: its row in the sidebar is the lit one, not the place it was opened from
+                    Rail(if (pages.lastOrNull().let { it is Page.List || (it is Page.Tube && it.album.playlist) }) "" else place, { place = it; pages.clear() }, { if (pages.lastOrNull() != Page.Find) pages += Page.Find; Finding.asked.value++ },
                         { if (pages.lastOrNull() != Page.Settings) pages += Page.Settings })
                 }
                 if (fold.value > 0f) Box(Modifier.graphicsLayer { alpha = fold.value }) { FoldedRail { place = PLACES.filter { it !in Places.hidden.value }.let { s -> if (!Local.on && "ink" in s) "ink" else s.firstOrNull() ?: "listen" }; pages.clear() } }
@@ -2403,17 +2404,17 @@ private fun Around(a: Album, albums: List<Album>, open: (Page) -> Unit) {
  * is to do goes small on the lines under them ([HeadWords]).
  */
 @Composable
-fun PlayShuffle(songs: List<Song>, modifier: Modifier = Modifier) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-    Pill("PLAY", filled = true, small = true) { Player.play(songs) }
-    Pill("SHUFFLE", small = true) { Player.play(songs.shuffled()) }
+fun PlayShuffle(songs: List<Song>, modifier: Modifier = Modifier) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Pill("Play", filled = true) { Player.play(songs) }
+    Pill("Shuffle") { Player.play(songs.shuffled()) }
 }
 
 /** The small words under [PlayShuffle], wrapping onto another line rather than cut short ("copy l..."). */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HeadWords(modifier: Modifier = Modifier, gap: androidx.compose.ui.unit.Dp = 24.dp, words: @Composable () -> Unit) =
-    androidx.compose.foundation.layout.FlowRow(modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(gap),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) { words() }
+    androidx.compose.foundation.layout.FlowRow(modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) { words() }
 
 /** A list's word for covers beside its songs, lit when on (one choice for every list: [ListCovers]). */
 @Composable
@@ -2627,7 +2628,7 @@ class DropRow(val word: String, val count: Int?, val lit: Boolean, val beside: (
  */
 @Composable
 fun DropWord(label: String, lit: Boolean, rows: List<DropRow>, size: androidx.compose.ui.unit.TextUnit = 13.sp, bold: Boolean = false,
-             beside: (@Composable () -> Unit)? = null) = Box {
+             chip: Boolean = false, big: Boolean = false, beside: (@Composable () -> Unit)? = null) = Box {
     var down by remember { mutableStateOf(false) }
     // a click on the word or arrow while it's open: the popup's own outside click closes it first; not opened again
     val shut = remember { longArrayOf(0L) }
@@ -2635,6 +2636,19 @@ fun DropWord(label: String, lit: Boolean, rows: List<DropRow>, size: androidx.co
     val open = remember { androidx.compose.animation.core.MutableTransitionState(false) }
     open.targetState = down
     val turn by androidx.compose.animation.core.animateFloatAsState(if (down) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
+    if (chip) {
+        // a hairline pill with its arrow in (2026-12-07): beside the page's other pills, the same height; `big` as play and shuffle
+        val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+        val src = remember { MutableInteractionSource() }
+        val over by src.collectIsHoveredAsState()
+        Row(Modifier.pressScale(src).clip(pill).border(1.dp, if (down || over) Ink.mid else Ink.line, pill).hoverable(src).clickable(src, indication = null, onClick = felt(then = { flip() }))
+            .padding(horizontal = if (big) 20.dp else 14.dp, vertical = if (big) 11.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(label, maxLines = 1, style = if (big) headline(15.sp, Ink.ink) else pixel(13.sp, if (lit || down || over) Ink.ink else Ink.mid))
+            beside?.invoke()
+            Spacer(Modifier.width(8.dp))
+            Sprite(PLACES_DOWN, if (lit || down || over) Ink.ink else Ink.dim, 2.dp, Modifier.graphicsLayer { rotationZ = turn })
+        }
+    } else
     Row(verticalAlignment = Alignment.CenterVertically) {
         // bold: beside play and shuffle, as they are (a list's mix)
         Word(label, if (bold) headline(size) else pixel(size, if (!lit && !down) Ink.dim else Ink.ink), touch = 8.dp) { flip() }
@@ -2647,7 +2661,7 @@ fun DropWord(label: String, lit: Boolean, rows: List<DropRow>, size: androidx.co
         }
     }
     if (open.currentState || open.targetState) androidx.compose.ui.window.Popup(
-        offset = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.unit.IntOffset(0, 30.dp.roundToPx()) },
+        offset = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.unit.IntOffset(0, (if (chip) 46 else 30).dp.roundToPx()) },
         onDismissRequest = { down = false; shut[0] = System.currentTimeMillis() },
         properties = androidx.compose.ui.window.PopupProperties(focusable = true),
     ) {
