@@ -2,6 +2,7 @@ package app.ink.music
 
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -182,12 +183,12 @@ fun FindTab(open: (Page) -> Unit) {
             var value by remember { mutableStateOf(TextFieldValue(Finding.query, TextRange(Finding.query.length))) }
             // a recent search chosen: in the field, the cursor at its end
             LaunchedEffect(Finding.query) { if (value.text != Finding.query) value = TextFieldValue(Finding.query, TextRange(Finding.query.length)) }
-            Box(Modifier.weight(1f)) {
-                if (big && value.text.isEmpty()) BasicText("FIND", style = headline(44.sp, Ink.dim))
+            Box(Modifier.weight(1f).then(if (big) Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(32.dp)).background(Ink.raised).padding(horizontal = 28.dp, vertical = 18.dp) else Modifier)) {
+                if (big && value.text.isEmpty()) BasicText("Find music, artists, stations", style = headline(30.sp, Ink.dim))
                 BasicTextField(
                     value, { value = it; Finding.query = it.text }, singleLine = true,
-                    textStyle = if (big) headline(44.sp) else pixel(14.sp), cursorBrush = SolidColor(Ink.ink),
-                    visualTransformation = if (big) Upper else androidx.compose.ui.text.input.VisualTransformation.None,
+                    textStyle = if (big) headline(30.sp) else pixel(14.sp), cursorBrush = SolidColor(Ink.ink),
+                    
                     modifier = Modifier.fillMaxWidth().focusRequester(focus).typing().onPreviewKeyEvent { k ->
                         // esc leaves find from its field too (the field had kept it); a second esc with words in it clears them first
                         if (k.type == KeyEventType.KeyDown && k.key == Key.Escape) { if (Finding.query.isNotEmpty()) Finding.query = "" else Nav.back(); true } else
@@ -202,13 +203,13 @@ fun FindTab(open: (Page) -> Unit) {
                 )
             }
         }
-        Spacer(Modifier.height(if (big) 8.dp else 18.dp))
+        Spacer(Modifier.height(if (big) 14.dp else 18.dp))
         if (ask != null && tube == null) BasicText("couldn't reach youtube music; enter asks again", style = pixel(12.sp, Ink.mid))
         else if (ask != null && foundArtists.isEmpty() && foundRecords.isEmpty() && foundSongs.isEmpty() && foundLists.isEmpty() && byId == null && streamed == null &&
             foundTubeLists.isEmpty() && stations.isEmpty() && spotify.isEmpty() && tubeSongs.isEmpty() && tubeVideos.isEmpty() && tubeRecords.isEmpty() && tubeArtists.isEmpty() && tubePlaylists.isEmpty())
             DotEmpty("Nothing called that", "fewer words, or an artist's name")
         else if (big) BasicText(
-            if (online.isEmpty()) "your artists, records, songs and playlists, radio's stations, and youtube music's; enter looks; shift enter plays the songs found; esc clears"
+            if (online.isEmpty()) "your library, radio and youtube music; enter looks, shift enter plays what's found, esc clears"
             else if (foundSongs.isEmpty() && tubeSongs.isNotEmpty()) "enter looks again; shift enter plays youtube music's songs found" else "enter looks again; shift enter plays your songs found",
             style = pixel(12.sp, Ink.mid))
         // what you looked for lately, a click to look again
@@ -289,9 +290,11 @@ fun FindTab(open: (Page) -> Unit) {
             field(true)
             Spacer(Modifier.height(10.dp))
             fromLink()
+            // nothing of yours found: YouTube Music's take the left, not a blank column beside them
+            val noneMine = foundArtists.isEmpty() && foundRecords.isEmpty() && foundLists.isEmpty() && foundTubeLists.isEmpty() && stations.isEmpty() && foundSongs.isEmpty()
             Row(Modifier.fillMaxSize()) {
                 val mine = rememberLazyListState()
-                LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(mine), mine, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
+                if (!noneMine) LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(mine), mine, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
                     if (foundArtists.isNotEmpty()) {
                         item { Label("artists") }
                         items(foundArtists, key = { "a" + it.name }) { a -> ArtistRow(a) { open(Page.Artist(a.name)) } }
@@ -306,9 +309,9 @@ fun FindTab(open: (Page) -> Unit) {
                         }
                     }
                 }
-                Spacer(Modifier.width(40.dp))
+                if (!noneMine) Spacer(Modifier.width(40.dp))
                 val theirs = rememberLazyListState()
-                LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(theirs), theirs, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
+                LazyColumn((if (noneMine) Modifier.width(720.dp) else Modifier.weight(1f)).fillMaxHeight().feather(theirs), theirs, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
                     if (spotify.isNotEmpty()) {
                         item { Label("songs on spotify") }
                         itemsIndexed(spotify, key = { _, s -> "p" + s.id }) { i, s -> SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open) { Player.play(spotify, i) } }
@@ -402,12 +405,6 @@ private suspend fun tubeVideos(text: String): List<Song> = kotlinx.coroutines.co
     val asked = async { runCatching { YouTube.videos(text) }.getOrDefault(emptyList()) }
     val also = plain?.let { async { runCatching { YouTube.videos(it) }.getOrDefault(emptyList()) } }
     Search.best(text, (asked.await() + also?.await().orEmpty()).distinctBy { it.id }, { it.title }, { it.artist })
-}
-
-/** What's typed, shown in capitals (the headline's way), the text itself as typed. */
-private val Upper = androidx.compose.ui.text.input.VisualTransformation { t ->
-    androidx.compose.ui.text.input.TransformedText(androidx.compose.ui.text.AnnotatedString(t.text.uppercase().take(t.text.length).padEnd(t.text.length)),
-        androidx.compose.ui.text.input.OffsetMapping.Identity)
 }
 
 @Composable

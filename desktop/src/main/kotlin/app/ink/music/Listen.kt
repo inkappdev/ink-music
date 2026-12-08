@@ -792,7 +792,7 @@ private fun Mosaic(songs: List<Song>, name: String) {
     val four = remember(songs) { songs.distinctBy { it.albumId }.take(4) }
     when {
         four.size == 4 -> Column(Modifier.fillMaxSize()) {
-            four.chunked(2).forEach { row -> Row(Modifier.weight(1f)) { row.forEach { s -> CoverOf(s, s.album, Modifier.weight(1f).aspectRatio(1f), px = 320) } } }
+            four.chunked(2).forEach { row -> Row(Modifier.weight(1f)) { row.forEach { s -> CoverOf(s, s.album, Modifier.weight(1f).aspectRatio(1f), px = 320, square = true) } } }
         }
         four.isNotEmpty() -> CoverOf(four[0], four[0].album, Modifier.fillMaxSize(), px = 480)
         else -> Lettered(name)
@@ -916,7 +916,7 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                     val faces = s.orEmpty().distinctBy { it.albumId.ifEmpty { it.id } }.take(4)
                     Box(Modifier.size(190.dp).dotShadow().soft()) {
-                        if (faces.size >= 4) Column { for (r in 0..1) Row(Modifier.weight(1f)) { for (c in 0..1) Box(Modifier.weight(1f).fillMaxSize()) { faces[r * 2 + c].let { f -> CoverOf(f, f.album.ifEmpty { f.title }, Modifier.fillMaxSize(), px = 300) } } } }
+                        if (faces.size >= 4) Column { for (r in 0..1) Row(Modifier.weight(1f)) { for (c in 0..1) Box(Modifier.weight(1f).fillMaxSize()) { faces[r * 2 + c].let { f -> CoverOf(f, f.album.ifEmpty { f.title }, Modifier.fillMaxSize(), px = 300, square = true) } } } }
                         else faces.firstOrNull()?.let { f -> CoverOf(f, f.album.ifEmpty { f.title }, Modifier.fillMaxSize(), px = 400) }
                     }
                     Column(Modifier.weight(1f).height(190.dp), verticalArrangement = Arrangement.SpaceBetween) {

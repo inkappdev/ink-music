@@ -207,7 +207,7 @@ private fun StationTile(c: Stations.Curated, aired: Curation.Aired?, onClick: ()
  * A week's cover: the tape where it asks for one ([Tape]), else its four covers ([Mosaic]).
  */
 @Composable
-fun WeekCover(w: Weekly.Week, modifier: Modifier) = if (w.tape) Tape(w, modifier) else Mosaic(w.songs, modifier)
+fun WeekCover(w: Weekly.Week, modifier: Modifier) = modifier.dotShadow().soft().let { m -> if (w.tape) Tape(w, m) else Mosaic(w.songs, m) }
 
 /**
  * The tape (2026-11-18, the GTA mix, Bronson's pick of three): every one of a week's covers in the dither, each in its
@@ -239,7 +239,7 @@ fun Tape(w: Weekly.Week, modifier: Modifier) {
 /** Four of a week's covers in the dither, two by two, edge to edge: ink weekly's own cover (the phone's). */
 @Composable
 fun Mosaic(songs: List<Song>, modifier: Modifier) {
-    BoxWithConstraints(modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+    BoxWithConstraints(modifier.soft().background(androidx.compose.ui.graphics.Color.Black)) {
         val cell = maxWidth / 2
         val px = with(androidx.compose.ui.platform.LocalDensity.current) { cell.roundToPx() }
         val four = songs.distinctBy { it.art ?: it.albumId }.take(4)

@@ -1354,6 +1354,8 @@ fun SongRow(
             else if (now?.song?.id == s.id) Box(Modifier.padding(start = 16.dp).widthIn(min = 32.dp), contentAlignment = Alignment.CenterEnd) { PlayingBars(now?.playing == true) }
             else if (s.duration > 0) BasicText(clock(s.duration), style = pixel(12.sp, if (dim) Ink.dim else Ink.mid),
                 modifier = Modifier.padding(start = 16.dp).widthIn(min = 32.dp))
+            // no length: the column kept, so the next one's words stay in line (a queue's song without one sat shifted)
+            else if (table) Box(Modifier.padding(start = 16.dp).width(32.dp))
         }
         // its options, in a menu where it was clicked (2026-11-09: they were a row of nine words under the song, too
         // much to read, wrapping in narrow places and pushing the list down)
@@ -1713,7 +1715,7 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, onClick: (
 }
 
 @Composable
-fun CoverOf(song: Song?, name: String, modifier: Modifier, px: Int = 640, moving: Boolean = false, nameless: Boolean = false) {
+fun CoverOf(song: Song?, name: String, modifier: Modifier, px: Int = 640, moving: Boolean = false, nameless: Boolean = false, square: Boolean = false) {
     // a station: its own sleeve (its logo small and every shape; a word works)
     if (song?.station == true) return StationCover(song, modifier, moving)
     // 1-bit mode (the Konami code): every cover in the dither, its own colour
@@ -2189,7 +2191,10 @@ private fun QueuePage(open: (Page) -> Unit, onClose: () -> Unit) {
 
 /** Up next's own word for similar ([SimilarWord]): lit, it goes on with songs like these when it runs out. */
 @Composable
-fun RadioWord(modifier: Modifier = Modifier) = SimilarWord(pixel(13.sp), modifier, "keep playing similar")
+fun RadioWord(modifier: Modifier = Modifier) {
+    val on by Player.radio.collectAsState()
+    Chip("keep playing similar", on, modifier, act = true) { Player.radio(!on) }
+}
 
 /**
  * Similar on or off, the one control for it wherever it's shown (the bar, up next): lit while on, 35% while off, a
@@ -2293,7 +2298,7 @@ fun QueueList(open: (Page) -> Unit, list: androidx.compose.foundation.lazy.LazyL
             LaunchedEffect(shift, l) { if (l == null) aside.snapTo(0f) else aside.animateTo(shift, tween(Motion.ENTER, easing = Motion.expo)) }
             val dim by androidx.compose.animation.core.animateFloatAsState(if (l != null && !held) .45f else 1f, tween(Motion.ENTER, easing = Motion.expo), label = "dim")
             Row(
-                Modifier.hoverable(src).zIndex(if (held) 1f else 0f)
+                Modifier.then(if (table) Modifier.widthIn(max = 1116.dp) else Modifier).fillMaxWidth().hoverable(src).zIndex(if (held) 1f else 0f)
                     .graphicsLayer { translationY = if (held) drag else if (l == null) 0f else aside.value; alpha = dim },
                 verticalAlignment = Alignment.CenterVertically,
             ) {

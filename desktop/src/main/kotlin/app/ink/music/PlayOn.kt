@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
@@ -43,7 +45,7 @@ fun PlayOnPage(onClose: () -> Unit) {
             BasicText(if (speakers.isEmpty()) "looking for speakers on your network" else "speakers and tvs on your network",
                 style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(20.dp))
-            PlayOnList(onClose)
+            Box(Modifier.widthIn(max = 720.dp)) { PlayOnList(onClose) }
         }
     }
 }

@@ -104,7 +104,7 @@ fun ChartTile(c: Charts.Chart, modifier: Modifier, onClick: () -> Unit) {
 /** A chart's face, `k` its scale (a tile 1, the chart's page bigger). */
 @Composable
 fun ChartFace(c: Charts.Chart, modifier: Modifier, k: Float) {
-    Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding((12 * k).dp)) {
+    Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).padding((12 * k).dp)) {
         val what = when (c.kind) {
             Charts.Kind.GENRE, Charts.Kind.TOP -> "top"
             Charts.Kind.TODAY -> "today's top"
@@ -145,9 +145,9 @@ fun ChartsPage(open: (Page) -> Unit, onClose: () -> Unit) {
                     // opened at the place chosen, so it's in sight, lit
                     val row = androidx.compose.foundation.lazy.rememberLazyListState()
                     androidx.compose.runtime.LaunchedEffect(place) { Charts.PLACES.indexOfFirst { it.first == place }.takeIf { it > 0 }?.let { row.scrollToItem((it - 1).coerceAtLeast(0)) } }
-                    Shelf(gap = 18.dp, state = row) {
+                    Shelf(gap = 8.dp, state = row) {
                         Charts.PLACES.forEach { (code, name) ->
-                            item { Word(name, pixel(13.sp, if (code == place) Ink.ink else Ink.dim), touch = 8.dp) { ChartsKept.place(code) } }
+                            item { Chip(name, code == place, act = true) { ChartsKept.place(code) } }
                         }
                     }
                 }

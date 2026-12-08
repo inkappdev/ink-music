@@ -38,42 +38,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 
-/** Charts: three bars rising. */
-private val BARS = listOf("......#", "....#.#", "....#.#", "..#.#.#", "..#.#.#", "#.#.#.#")
-/** New releases: a sparkle, a small one beside it. */
-private val SPARK = listOf("...#....#.", "...#...###", "..###...#.", "#######...", "..###.....", "...#......", "...#......")
-/** Moods & genres: a wave. */
-private val WAVE = listOf("..##.....", ".#..#....", "#....#..#", "......##.")
-
-/** Radio: a dial. */
-private val RADIO = listOf("..###..", ".#...#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###..")
-/** Podcasts: a microphone. */
-private val MIC = listOf("..###..", "..###..", "..###..", "#.###.#", ".#####.", "...#...", "..###..")
-/** INK: a drop of ink. */
-private val DROP = listOf("...#...", "..###..", ".#####.", "#######", "#######", ".#####.", "..###..")
-/** Your year: a calendar. */
-private val CALENDAR = listOf("#######", "#.....#", "#.#.#.#", "#.....#", "#.#.#.#", "#.....#", "#######")
-/** Play on: a speaker, sound going out. */
-private val DOOR_SPEAKER = listOf("..#....", ".##.#..", "###..#.", "###..#.", ".##.#..", "..#....")
-
 /**
  * Ways in from listen, small (2026-11-17, Bronson: "a shelf of icons? charts, new releases, and one other thing"; more of
- * them 2026-12-07, "like we have on mobile"): each a hairline tile as INK's genres are, its sprite in pixels and its name,
- * wrapping onto rows as the window is wide.
+ * them 2026-12-07, "like we have on mobile"): each a raised card with its name and a line saying what's behind it (2026-12-08: the pixel sprites
+ * dropped for the soft look), wrapping onto rows as the window is wide.
  */
 @Composable
 fun Doors(open: (Page) -> Unit) {
     if (Local.on) return
     // two rows of four, each tile a quarter of the width less the gaps (a window narrower than 900 dp, three and the rest under)
-    val doors = listOf<Pair<Triple<String, List<String>, Boolean>, () -> Unit>>(
-        Triple("CHARTS", BARS, true) to { open(Page.ChartsAll) },
-        Triple("NEW RELEASES", SPARK, true) to { open(Page.NewReleases) },
-        Triple("MOODS & GENRES", WAVE, true) to { open(Page.AllMoods) },
-        Triple("INK WEEKLY", DROP, true) to { Nav.go("ink") },
-        Triple("RADIO", RADIO, true) to { Nav.go("radio") },
-        Triple("PODCASTS", MIC, true) to { Nav.go("podcasts") },
-        Triple("YOUR YEAR", CALENDAR, true) to { open(Page.Year) },
-        Triple("PLAY ON", DOOR_SPEAKER, true) to { open(Page.PlayOn) },
+    val doors = listOf<Pair<Pair<String, String>, () -> Unit>>(
+        ("CHARTS" to "what's playing everywhere") to { open(Page.ChartsAll) },
+        ("NEW RELEASES" to "yours, the critics', this friday's") to { open(Page.NewReleases) },
+        ("MOODS & GENRES" to "editors' lists for each") to { open(Page.AllMoods) },
+        ("INK WEEKLY" to "the week's songs, picked") to { Nav.go("ink") },
+        ("RADIO" to "stations, live") to { Nav.go("radio") },
+        ("PODCASTS" to "shows ink recommends") to { Nav.go("podcasts") },
+        ("YOUR YEAR" to "what you played") to { open(Page.Year) },
+        ("PLAY ON" to "a speaker or another screen") to { open(Page.PlayOn) },
     )
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val per = if (maxWidth >= 900.dp) 4 else 3
@@ -89,14 +71,17 @@ fun Doors(open: (Page) -> Unit) {
 }
 
 @Composable
-private fun Door(name: String, sprite: List<String>, modifier: Modifier, onClick: () -> Unit) {
+private fun Door(name: String, hint: String, modifier: Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
-    Box(modifier.fillMaxWidth().height(76.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, if (over) Ink.mid else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).hoverable(src)
-        .clickable(src, indication = null, onClick = felt(then = onClick)).padding(14.dp)) {
-        Sprite(sprite, if (over) Ink.ink else Ink.mid, 3.dp, Modifier.align(Alignment.TopStart))
-        BasicText(name.head(), style = headline(15.sp, if (over) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart))
+    Row(modifier.fillMaxWidth().height(76.dp).pressScale(src).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+        .background(if (over) Ink.high else Ink.raised).hoverable(src).clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            BasicText(name.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(hint, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Chevron('r', if (over) Ink.ink else Ink.dim, size = 14.dp)
     }
 }
 

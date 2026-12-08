@@ -209,7 +209,7 @@ private fun TopArtist(y: Year, open: (Page) -> Unit) {
     Head("YOUR ARTIST")
     Spacer(Modifier.height(16.dp))
     Row(verticalAlignment = Alignment.Bottom) {
-        Box(Modifier.size(360.dp).clickable(remember { MutableInteractionSource() }, indication = null) { open(Page.Artist(name)) }) {
+        Box(Modifier.size(360.dp).dotShadow().soft().clickable(remember { MutableInteractionSource() }, indication = null) { open(Page.Artist(name)) }) {
             if (face != null) Dithered(face, Modifier.fillMaxSize(), px = 720)
         }
         Spacer(Modifier.width(48.dp))
