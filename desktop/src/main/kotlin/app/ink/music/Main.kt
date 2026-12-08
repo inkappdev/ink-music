@@ -785,7 +785,7 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
         // and genre after a hairline; then shuffle all, add music, and list or grid
         if (!none && tab in setOf("albums", "artists", "songs")) Row(Modifier.padding(horizontal = SIDE).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             SortRow(tab, when (tab) { "albums" -> Sorts.RECORDS; "artists" -> Sorts.ARTISTS; else -> Sorts.SONGS })
-            if (tab == "songs" || tab == "artists") {
+            if (tab == "songs" || tab == "artists" || tab == "albums") {
                 val q by LibFind.text.collectAsState()
                 LaunchedEffect(tab) { LibFind.text.value = "" }
                 Spacer(Modifier.width(8.dp))
@@ -869,7 +869,7 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
                         }
                     }
                 }
-                key(rc, seed) { Records(records, open) }
+                key(rc, seed) { Records(records, open, sort = rc.sort) }
             }
             "artists" -> {
                 val artists = remember(albums, songs, ac, seed, heard) {
@@ -995,15 +995,25 @@ private fun MenuPlace(place: Int, shown: Boolean, content: @Composable () -> Uni
 }
 
 @Composable
-private fun Records(albums: List<Album>, open: (Page) -> Unit, header: (@Composable () -> Unit)? = null) {
+private fun Records(all: List<Album>, open: (Page) -> Unit, header: (@Composable () -> Unit)? = null, sort: Sort? = null) {
     val grid = pageGrid()
+    // the albums tab's find is in its bar (LibFind); a letter over each run in a to z or by artist (2026-12-07)
+    val find by LibFind.text.collectAsState()
+    val albums = remember(all, find, sort) { if (sort == null || find.isBlank()) all else all.filter { a -> find.trim().split(' ').all { "${a.title} ${a.artist}".contains(it, true) } } }
+    fun letter(a: Album) = Library.sortName(if (sort == Sort.ARTIST) a.artist else a.title).firstOrNull()?.uppercaseChar()?.let { if (it.isLetter()) it.toString() else "#" } ?: "#"
+    val letters = sort == Sort.AZ || sort == Sort.ARTIST
     LazyVerticalGrid(
         GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
         contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         if (header != null) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { header() }
-        items(albums, key = { it.id }) { a -> RecordTile(a, Modifier) { open(Page.Record(a.id)) } }
+        albums.forEachIndexed { i, a ->
+            if (letters && (i == 0 || letter(albums[i - 1]) != letter(a))) item(key = "l" + letter(a), span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                BasicText(letter(a), style = headline(18.sp, Ink.mid), modifier = Modifier.padding(top = if (i == 0) 0.dp else 12.dp))
+            }
+            item(key = a.id) { RecordTile(a, Modifier) { open(Page.Record(a.id)) } }
+        }
     }
 }
 
@@ -1677,11 +1687,23 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, onClick: (
     // a click opens it, a double click plays it, a right click its options (2026-11-11, a tester: double click and right
     // click everywhere, not only in a tracklist)
     var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
-    Column(modifier.combinedClickable(remember { MutableInteractionSource() }, indication = null,
+    val hov = remember { MutableInteractionSource() }
+    val over by hov.collectIsHoveredAsState()
+    Column(modifier.hoverable(hov).combinedClickable(remember { MutableInteractionSource() }, indication = null,
         onDoubleClick = felt { Player.play(a.songs) }, onClick = felt(then = onClick)).rightClick { menuAt = it }) {
         // inside what was clicked, so the menu opens from the click (beside it, from the grid's corner)
         menuAt?.let { RecordMenu(a, it) { menuAt = null } }
-        CoverOf(a.songs.first(), a.title, Modifier.fillMaxWidth().aspectRatio(1f), px = 400)
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            CoverOf(a.songs.first(), a.title, Modifier.fillMaxSize(), px = 400)
+            // hovered: a round play pill on the cover starts the record without opening it
+            androidx.compose.animation.AnimatedVisibility(over, Modifier.align(Alignment.BottomEnd).padding(10.dp),
+                enter = androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)), exit = androidx.compose.animation.fadeOut(tween(Motion.EXIT))) {
+                Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.ink)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.play(a.songs) }), contentAlignment = Alignment.Center) {
+                    Sprite(PLAY, Ink.black, 1.5.dp)
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         UnderCover(a.title, said)
     }
