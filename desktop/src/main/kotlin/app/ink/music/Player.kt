@@ -528,8 +528,12 @@ object Player {
         volume.value = to
         if (muted.value && to > 0) mute(false)
         glide(to)
-        if (keep) scope.launch { runCatching { Home.write(File(Home.dir, "volume"), to.toString()) } }
+        // written once, the latest, when the changes pause: a write per notch ran side by side and the last to land could be an
+        // earlier value (a wheel sweep left a middle one; on Windows a write refused by a scanner was lost, so the old one stayed)
+        if (keep) { saving?.cancel(); saving = scope.launch { kotlinx.coroutines.delay(250); runCatching { Home.write(File(Home.dir, "volume"), volume.value.toString()) } } }
     }
+
+    private var saving: kotlinx.coroutines.Job? = null
 
     private var gliding: kotlinx.coroutines.Job? = null
 
