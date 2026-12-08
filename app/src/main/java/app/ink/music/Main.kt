@@ -3852,7 +3852,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     if (Device.tv) {
         // a square card in the rail's foot: the cover is the card, a round pause on its corner, the song on a strip under it,
         // its progress along the foot (design D, 2026-12-05)
-        val tall = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+        val tall = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
             .border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), tall)
             .miniExits().tvCard(22.dp).focusRequester(TvKeys.miniReq).onFocusChanged { TvKeys.onMini = it.hasFocus }
