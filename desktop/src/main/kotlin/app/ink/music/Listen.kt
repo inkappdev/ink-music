@@ -1174,13 +1174,10 @@ object HiddenLists {
  */
 @Composable
 fun ListFind(query: String, onQuery: (String) -> Unit) {
-    var open by remember { mutableStateOf(query.isNotEmpty()) }
+    // always open (2026-12-07, Bronson: the search not behind a click)
     androidx.compose.foundation.layout.Column(Modifier.width(420.dp)) {
-        if (!open) Word("find in it", pixel(13.sp, Ink.mid), touch = 8.dp) { open = true }
-        else {
-            Field("find in it", query, onQuery, "a song, an artist, a record") {}
-            Word("clear", pixel(12.sp, Ink.mid), touch = 6.dp) { onQuery(""); open = false }
-        }
+        Field("find in it", query, onQuery, "a song, an artist, a record") {}
+        if (query.isNotEmpty()) Word("clear", pixel(12.sp, Ink.mid), touch = 6.dp) { onQuery("") }
     }
 }
 
