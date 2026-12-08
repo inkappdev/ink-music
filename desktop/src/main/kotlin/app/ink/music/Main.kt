@@ -1910,7 +1910,7 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
         // the bar's top edge over the line's reach: dragged up, the bar taller and its cover bigger (BarEdge)
         Box(Modifier.fillMaxWidth()) {
             // the pill's line in the small dots, with room under it (2026-12-07): the cover no longer sits on it
-            SeekLine(n, cover?.accent ?: Ink.ink, beat = beatOn, ends = true, dot = 3.dp, facts = { BarFacts(n, onOpen) })
+            SeekLine(n, cover?.accent ?: Ink.ink, beat = false, ends = true, dot = 3.dp)
         }
         Spacer(Modifier.height(8.dp))
         // a narrow window (an upright screen, or the rail beside the bar): the song keeps its room, and what the player
@@ -1952,6 +1952,8 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
                         }
                         on?.let { BasicText("  on ${it.name.lowercase()}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
+                    // the beat and the quality by the title, where there's room (2026-12-07, Bronson); the quality opens the signal path
+                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { BarFacts(n, onOpen, first = true) }
                 }
             }
             // three parts (2026-11-29, Bronson: the bar needed work, its arrow read as more's): the song at the left, the
@@ -2736,7 +2738,7 @@ fun PickBar() {
  * heard, which opens the signal path in the player.
  */
 @Composable
-private fun BarFacts(n: Player.Now, onOpen: () -> Unit) {
+private fun BarFacts(n: Player.Now, onOpen: () -> Unit, first: Boolean = false) {
     if (n.song.station || n.song.episode) return
     val measured = Crossfade.endsOf(n.song.id) != null
     if (measured) BeatCounter(n.song.id, n.playing, Modifier)
@@ -2749,5 +2751,5 @@ private fun BarFacts(n: Player.Now, onOpen: () -> Unit) {
     val heardNow by Player.heard.collectAsState()
     val h = heardNow?.takeIf { it.id == n.song.id }
     val word = h?.word ?: n.song.quality
-    if (word.isNotEmpty()) GlowWord(word, h?.lossless == true, { PathAsk.up.value = true; onOpen() }, Modifier.padding(start = 12.dp))
+    if (word.isNotEmpty()) GlowWord(word, h?.lossless == true, { PathAsk.up.value = true; onOpen() }, Modifier.padding(start = if (first && Crossfade.endsOf(n.song.id) == null && Tempos.kept(n.song.id) == null) 0.dp else 12.dp))
 }
