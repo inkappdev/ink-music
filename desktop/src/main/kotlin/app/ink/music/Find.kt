@@ -562,6 +562,8 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                     itemsIndexed(shown, key = { _, x -> x.id }) { i, x ->
                         SongRow(x, number = if (find.isBlank() && sort == ListSort.ADDED) "${i + 1}" else "${at[x.id] ?: 0}", said = x.artist.takeIf { it != a.artist }?.lowercase(), cover = playlist && covers, table = playlist, open = open, order = shown) { Player.play(shown, i) }
                     }
+                    // a record's own shelves (2026-12-07, as the library record's): more by them, records like it or fans also like
+                    if (!playlist) item(key = "around") { AroundOf(a.url, a.title, a.artist, Library.albums.collectAsState().value, open) }
                 }
                 if (!playlist) Critics(a.title, a.artist, across = true)
             }

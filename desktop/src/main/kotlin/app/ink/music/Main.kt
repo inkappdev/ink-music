@@ -2376,15 +2376,15 @@ fun LyricsBlock(lines: List<Line>, index: Int, modifier: Modifier, small: Boolea
  * like it (yours by the artists their fans also like, else those artists themselves). From their artist page, kept.
  */
 @Composable
-private fun Around(a: Album, albums: List<Album>, open: (Page) -> Unit) {
-    val info by androidx.compose.runtime.produceState<ArtistInfo?>(null, a.artist) { Artists.of(a.artist, "").collect { if (it != null) value = it } }
-    val mine = remember(albums, a) { albums.filter { it.id != a.id && it.artist.equals(a.artist, ignoreCase = true) }.sortedBy { it.year } }
+internal fun AroundOf(id: String, title: String, artist: String, albums: List<Album>, open: (Page) -> Unit) {
+    val info by androidx.compose.runtime.produceState<ArtistInfo?>(null, artist) { Artists.of(artist, "").collect { if (it != null) value = it } }
+    val mine = remember(albums, id) { albums.filter { it.id != id && it.artist.equals(artist, ignoreCase = true) }.sortedBy { it.year } }
     val i = info
-    val tube = remember(i, albums) { (i?.albums.orEmpty() + i?.singles.orEmpty().take(6)).filter { t -> albums.none { it.title.equals(t.title, ignoreCase = true) } && !t.title.equals(a.title, ignoreCase = true) } }
+    val tube = remember(i, albums) { (i?.albums.orEmpty() + i?.singles.orEmpty().take(6)).filter { t -> albums.none { it.title.equals(t.title, ignoreCase = true) } && !t.title.equals(title, ignoreCase = true) } }
     val like = i?.like.orEmpty()
     val near = remember(like, albums) {
         val names = like.map { it.name.lowercase() }.toSet()
-        albums.filter { it.artist.lowercase() in names }.shuffled(java.util.Random(a.id.hashCode().toLong())).take(12)
+        albums.filter { it.artist.lowercase() in names }.shuffled(java.util.Random(id.hashCode().toLong())).take(12)
     }
     Column(Modifier.padding(top = 28.dp)) {
         if (mine.isNotEmpty() || tube.isNotEmpty()) {
@@ -2786,3 +2786,6 @@ private fun BarFacts(n: Player.Now, onOpen: () -> Unit, first: Boolean = false) 
     val word = h?.word ?: n.song.quality
     if (word.isNotEmpty()) GlowWord(word, h?.lossless == true, { PathAsk.up.value = true; onOpen() }, Modifier.padding(start = if (first && Crossfade.endsOf(n.song.id) == null && Tempos.kept(n.song.id) == null) 0.dp else 12.dp))
 }
+
+@Composable
+private fun Around(a: Album, albums: List<Album>, open: (Page) -> Unit) = AroundOf(a.id, a.title, a.artist, albums, open)
