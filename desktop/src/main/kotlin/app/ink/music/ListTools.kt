@@ -1,10 +1,17 @@
 package app.ink.music
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth as fmw
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,16 +41,29 @@ fun List<Song>.inOrder(sort: ListSort): List<Song> = when (sort) {
  * The bar over a long playlist's table (2026-12-07, Bronson: the find box was big and floating): a slim search pill, how
  * many it narrowed to, and the order at the right, all on the row the table's head sits under.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort: ListSort, onSort: (ListSort) -> Unit, modifier: Modifier = Modifier) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-    Row(modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(320.dp).clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 18.dp, vertical = 9.dp)) {
-            if (find.isEmpty()) BasicText("find in this list", style = pixel(13.sp, Ink.dim))
-            BasicTextField(find, onFind, singleLine = true, textStyle = pixel(13.sp, Ink.ink), cursorBrush = SolidColor(Ink.ink), modifier = Modifier.fillMaxWidth())
+    // a small pill at rest that opens into the search box when it's clicked (2026-12-07, Bronson), and folds back when it's
+    // empty and let go; the bar is pinned over the table (stickyHeader), so it's there however far the list is scrolled
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(find.isNotEmpty()) }
+    val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    val wide by androidx.compose.animation.core.animateDpAsState(if (open) 320.dp else 84.dp, androidx.compose.animation.core.tween(Motion.ENTER, easing = Motion.expo), label = "find")
+    androidx.compose.runtime.LaunchedEffect(open) { if (open) runCatching { focus.requestFocus() } }
+    Row(modifier.widthIn(max = 1100.dp).fillMaxWidth().background(Ink.black).padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(wide).clip(pill).border(1.dp, if (open) Ink.mid else Ink.line, pill)
+            .then(if (!open) Modifier.clickable(androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { open = true } else Modifier)
+            .padding(horizontal = 18.dp, vertical = 9.dp)) {
+            if (!open) BasicText("find", style = pixel(13.sp, Ink.mid))
+            else {
+                if (find.isEmpty()) BasicText("find in this list", style = pixel(13.sp, Ink.dim))
+                BasicTextField(find, onFind, singleLine = true, textStyle = pixel(13.sp, Ink.ink), cursorBrush = SolidColor(Ink.ink),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (!it.isFocused && find.isEmpty()) open = false })
+            }
         }
         if (find.isNotEmpty()) {
-            Word("clear", pixel(12.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 6.dp) { onFind("") }
+            Word("clear", pixel(12.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 6.dp) { onFind(""); open = false }
             BasicText(if (shown == 0) "none of $total" else "$shown of $total", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 12.dp))
         }
         Spacer(Modifier.weight(1f))

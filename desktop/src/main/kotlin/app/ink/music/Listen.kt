@@ -983,7 +983,7 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
             // found in it: each song keeps its own place in the list (taking one out is by its place)
             val shown = s.withIndex().filter { matches(it.value, find) }.let { w -> if (sort == ListSort.ADDED) w else when (sort) { ListSort.TITLE -> w.sortedBy { it.value.title.lowercase() }; ListSort.ARTIST -> w.sortedBy { it.value.artist.lowercase() }; ListSort.TIME -> w.sortedByDescending { it.value.duration }; else -> w } }
             val order = shown.map { it.value }
-            if (s.size > 8) item(key = "find") { ListBar(find, { find = it }, shown.size, s.size, sort, { sort = it }) }
+            if (s.size > 8) stickyHeader(key = "find") { ListBar(find, { find = it }, shown.size, s.size, sort, { sort = it }) }
             if (shown.isNotEmpty()) item(key = "head") { TableHead() }
             itemsIndexed(shown, key = { _, (i, x) -> "$i" + x.id }) { k, (i, x) ->
                 SongRow(x, said = "${x.artist}  ·  ${x.album}".lowercase(), open = open, cover = covers, table = true,

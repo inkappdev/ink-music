@@ -537,7 +537,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                 LazyColumn(Modifier.weight(1f, fill = false).feather(list), list, contentPadding = PaddingValues(bottom = 16.dp)) {
                     val shown = if (playlist) matching(s, find).inOrder(sort) else s
                     val at = if (playlist) s.withIndex().associate { (i, x) -> x.id to i + 1 } else emptyMap()
-                    if (playlist && s.size > 8) item(key = "find") { ListBar(find, { find = it }, shown.size, s.size, sort, { sort = it }) }
+                    if (playlist && s.size > 8) stickyHeader(key = "find") { ListBar(find, { find = it }, shown.size, s.size, sort, { sort = it }) }
                     if (playlist) item(key = "head") { TableHead(numbered = true) }
                     itemsIndexed(shown, key = { _, x -> x.id }) { i, x ->
                         SongRow(x, number = if (find.isBlank() && sort == ListSort.ADDED) "${i + 1}" else "${at[x.id] ?: 0}", said = x.artist.takeIf { it != a.artist }?.lowercase(), cover = playlist && covers, table = playlist, open = open, order = shown) { Player.play(shown, i) }
