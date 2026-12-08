@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.animation.core.tween
@@ -305,7 +306,11 @@ private fun InkPicksHero(open: (Page) -> Unit) {
     val (show, note) = list[at.coerceIn(0, list.lastIndex)]
     // the card's words on the left, the picks as a grid on the right (over half): dim, each lighting under the mouse and
     // bringing its show up as the main one; they come in one after another and stay inside the card
-    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 24.dp).card(28.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+    // the lit show's cover color, dimly, behind the whole card, easing from one to the next
+    val tint by androidx.compose.animation.animateColorAsState(
+        rememberCover(remember(show.feed, show.art) { Pods.face(show) }, 300)?.accent?.copy(alpha = .2f) ?: Color.Transparent,
+        tween(Motion.ENTER * 2, easing = Motion.expo), label = "pick tint")
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 24.dp).card(28.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(tint).padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 28.dp)) {
             BasicText("ink recommends", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(8.dp))
