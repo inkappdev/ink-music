@@ -2422,7 +2422,7 @@ private fun KeptPage(pages: Pages) {
  * A week's cover: the tape where it asks for one ([Tape]), else its four covers ([Mosaic]).
  */
 @Composable
-fun WeekCover(w: Weekly.Week, modifier: Modifier) = if (w.tape) Tape(w, modifier) else Mosaic(w.songs, modifier)
+fun WeekCover(w: Weekly.Week, modifier: Modifier) = if (w.tape) Tape(w, modifier) else if (Device.tv) Mosaic(w.songs, modifier) else WeekNumeral(w, modifier)
 
 /**
  * The tape (2026-11-18, the GTA mix, Bronson's pick of three): every one of a week's covers in the dither, each in its
@@ -2527,7 +2527,7 @@ private fun WeeklyPage(number: Int, pages: Pages) {
             // its name on its covers, on a black tab in their corner (a sleeve's label: pale covers would swallow it)
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
                 WeekCover(w, Modifier.size(headerSide(maxWidth)).align(Alignment.Center))
-                if (!w.tape) BasicText(w.title.head(), style = headline(56.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                if (!w.tape && !(!Device.tv && saysOnlyNumber(w.title))) BasicText(w.title.head(), style = headline(56.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.background(Ink.black).padding(start = 20.dp, end = 14.dp, top = 8.dp, bottom = 0.dp))
             }
             Column(Modifier.padding(horizontal = 20.dp)) {

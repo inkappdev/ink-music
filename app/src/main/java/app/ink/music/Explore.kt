@@ -522,7 +522,7 @@ private fun InkWeeklyCover(pages: Pages) {
             WeekCover(w, Modifier.size(headerSide(maxWidth)))
             // its name on its covers, on a black tab in their corner (a sleeve's label: pale covers would swallow it);
             // the tape has its own band
-            if (!w.tape) BasicText(w.title.head(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            if (!w.tape && !(!Device.tv && saysOnlyNumber(w.title))) BasicText(w.title.head(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.background(Ink.black).padding(start = 0.dp, end = 14.dp, top = 8.dp, bottom = 0.dp))
         }
         @Composable
@@ -544,7 +544,7 @@ private fun InkWeeklyCover(pages: Pages) {
                         // presses; down from them, the week's shelf (2026-11-10: picking a song here as well was twice over)
                         Box(Modifier.size(side), contentAlignment = Alignment.BottomStart) {
                             WeekCover(w, Modifier.size(side))
-                            if (!w.tape) BasicText(w.title.head(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            if (!w.tape && !(!Device.tv && saysOnlyNumber(w.title))) BasicText(w.title.head(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.background(Ink.black).padding(start = 0.dp, end = 14.dp, top = 8.dp, bottom = 0.dp))
                         }
                         Spacer(Modifier.width(32.dp))
