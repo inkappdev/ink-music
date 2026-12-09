@@ -500,6 +500,15 @@ object InkTitle {
 
     val on: Boolean = Home.windows && System.getProperty("ink.titlebar") != "windows" && wanted == "ink" &&
         runCatching { com.jetbrains.JBR.isWindowDecorationsSupported() }.getOrDefault(false)
+    /**
+     * The Mac on JetBrains' Java: its bar as tall as Finder's and Music's toolbar, the traffic lights centred in it
+     * with ink's back and sidebar buttons (2026-12-08, Bronson: they sat too high).
+     */
+    val mac: Boolean = Home.mac && runCatching { com.jetbrains.JBR.isWindowDecorationsSupported() }.getOrDefault(false)
+    const val MAC_HEIGHT = 52f
+    /** Where the traffic lights end, as the bar says: ink's buttons start after it. */
+    var lights by mutableStateOf(76f)
+
     /** The strip's height, in ink's own size (dp at ink's size 1). */
     const val HEIGHT = 34f
     /** The bar as it's set now: the strip tells it, at each move of the mouse, that it's the bar's ([TitleStrip]). */
@@ -510,16 +519,18 @@ object InkTitle {
 
     /** The main window's bar made ink's, `k` its size (settings): the strip as tall as the pages' [TOP] is drawn. */
     fun apply(window: java.awt.Window, k: Float) {
-        if (!on) return
+        if (!on && !mac) return
         this.k = k
         if (Win.full) return   // full screen: no bar till it's left, and then at this size
         val frame = window as? java.awt.Frame ?: return
         runCatching {
             val d = com.jetbrains.JBR.getWindowDecorations()
             val bar = d.createCustomTitleBar()
-            bar.height = HEIGHT * k
+            bar.height = if (mac) MAC_HEIGHT else HEIGHT * k
             bar.putProperty("controls.dark", true)
             d.setCustomTitleBar(frame, bar)
+            if (mac && bar.leftInset > 0) lights = bar.leftInset
+            Log.d("title bar: height ${bar.height}, inset ${bar.leftInset}")
             this.bar = bar
         }.onFailure { Log.d("title bar: $it") }
     }
@@ -551,8 +562,8 @@ object InkTitle {
  */
 @Composable
 fun TitleStrip(k: Float) {
-    if (!InkTitle.on || Win.full) return
-    Box(Modifier.fillMaxWidth().height((InkTitle.HEIGHT * k).dp).pointerInput(Unit) {
+    if ((!InkTitle.on && !InkTitle.mac) || Win.full) return
+    Box(Modifier.fillMaxWidth().height((if (InkTitle.mac) InkTitle.MAC_HEIGHT else InkTitle.HEIGHT * k).dp).pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) {
                 awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Main)
@@ -570,7 +581,8 @@ fun TitleStrip(k: Float) {
  */
 @Composable
 fun MacTitleStrip(k: Float) {
-    if (!Home.mac) return
+    // on JetBrains' Java the bar does it (TitleStrip)
+    if (!Home.mac || InkTitle.mac) return
     Box(Modifier.fillMaxWidth().height((28f * k).dp).pointerInput(Unit) {
         val slop = viewConfiguration.touchSlop
         var last = 0L

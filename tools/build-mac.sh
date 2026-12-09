@@ -17,6 +17,10 @@ if [ -z "${JAVA_HOME:-}" ]; then
   JAVA_HOME=$(/usr/libexec/java_home -v 21 2>/dev/null) || { echo "no JDK 21: brew install --cask temurin@21"; exit 1; }
   export JAVA_HOME
 fi
+# the app carries JetBrains' Java where it's there (INK_RUNTIME, or unzipped to ~/ink-build/jbr), for the title bar
+# tall enough for ink's buttons beside the traffic lights; on another Java the Mac's own short bar
+jbr="$HOME/ink-build/jbr/Contents/Home"
+if [ -z "${INK_RUNTIME:-}" ] && [ -x "$jbr/bin/jpackage" ]; then export INK_RUNTIME="$jbr"; fi
 
 # libmpv and everything it needs, beside it in the app (found through @loader_path), each signed again (ad hoc) once
 # its paths are rewritten, or macOS won't load it
@@ -31,7 +35,8 @@ dylibbundler -of -b -x "$out/libmpv.2.dylib" -d "$out" -p @loader_path/ -s "$(br
 chmod u+w "$out"/*.dylib
 codesign --force -s - "$out"/*.dylib
 
-rm -rf desktop/build/compose/binaries/main/dmg
+# the runtime image too: kept from a build on another Java, it was packaged again
+rm -rf desktop/build/compose/binaries/main/dmg desktop/build/compose/tmp/main/runtime
 GITHUB_SHA=$(git rev-parse HEAD 2>/dev/null || echo here) ./gradlew -q :desktop:packageDmg -PdesktopOnly --no-daemon
 
 # signed as ink music: its own keychain for the while, each piece of code from the inside out (Java's runtime,

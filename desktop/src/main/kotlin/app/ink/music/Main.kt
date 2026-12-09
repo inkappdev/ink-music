@@ -489,7 +489,7 @@ private fun androidx.compose.ui.window.FrameWindowScope.Menus() {
 }
 
 /** Clear of the Mac's traffic lights, and of Windows' buttons (InkTitle): the title bar is gone, its buttons stay. */
-val TOP = if (Home.mac) 40.dp else if (InkTitle.on) InkTitle.HEIGHT.dp else if (Frameless.on) Frameless.HEIGHT else 0.dp
+val TOP = if (Home.mac) (if (InkTitle.mac) InkTitle.MAC_HEIGHT.dp else 40.dp) else if (InkTitle.on) InkTitle.HEIGHT.dp else if (Frameless.on) Frameless.HEIGHT else 0.dp
 val SIDE = 44.dp
 
 @Composable
@@ -1794,7 +1794,8 @@ fun BackButton() {
     val can = pages.isNotEmpty()
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
-    Box(Modifier.padding(start = if (Home.mac) 84.dp else 16.dp, top = ((TOP - 30.dp) / 2).coerceAtLeast(0.dp)).size(30.dp)
+    val start = if (!Home.mac) 16.dp else if (InkTitle.mac) InkTitle.lights.dp - 4.dp else 84.dp
+    Box(Modifier.padding(start = start, top = ((TOP - 30.dp) / 2).coerceAtLeast(0.dp)).size(30.dp)
         .border(1.dp, if (can && over) Ink.mid else Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape)
         .hoverable(src).then(if (can) Modifier.clickable(src, indication = null, onClick = felt { Nav.back() }) else Modifier),
         contentAlignment = Alignment.Center) {
@@ -1804,7 +1805,7 @@ fun BackButton() {
     val folded by RailFold.on.collectAsState()
     if (RailFold.room && pages.lastOrNull() != Page.Playing)
         Glyph("sidebar", if (folded) "show the sidebar" else "hide the sidebar", Ink.mid,
-            Modifier.padding(start = if (Home.mac) 122.dp else 54.dp, top = ((TOP - 30.dp) / 2).coerceAtLeast(0.dp)), 18.dp) { RailFold.set(!folded) }
+            Modifier.padding(start = start + 38.dp, top = ((TOP - 30.dp) / 2).coerceAtLeast(0.dp)), 18.dp) { RailFold.set(!folded) }
 }
 
 /**
