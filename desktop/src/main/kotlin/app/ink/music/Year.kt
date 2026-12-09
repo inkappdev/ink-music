@@ -300,6 +300,12 @@ private fun TopArtist(y: Year, open: (Page) -> Unit) {
         Spacer(Modifier.width(48.dp))
         Column(Modifier.weight(1f)) {
             BasicText("$n plays, more than anyone", style = pixel(12.sp, Ink.mid), modifier = Modifier.coming(0))
+            val mine = remember(y, name) { y.listens.filter { it.artist.substringBefore(", ").equals(name, true) } }
+            if (mine.isNotEmpty()) {
+                val share = Math.round(mine.sumOf { it.ms } * 100f / y.listens.sumOf { it.ms }.coerceAtLeast(1))
+                BasicText("$share% of everything you played, on ${mine.map { yrDay(it.at) }.distinct().size} days, first heard ${yrDate(mine.minOf { it.at })}",
+                    style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp).coming(1))
+            }
             Spacer(Modifier.height(14.dp))
             y.artists.drop(1).forEachIndexed { i, (a, c) ->
                 Row(Modifier.padding(vertical = 6.dp).coming(i + 1), verticalAlignment = Alignment.Bottom) {
@@ -326,6 +332,10 @@ private fun TopSongs(y: Year, modifier: Modifier) {
             Spacer(Modifier.height(12.dp))
             BasicText(first.title.uppercase(), style = headline(34.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             BasicText("${first.artist.lowercase()}   $n ${if (n == 1) "play" else "plays"}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val key = Radio.key(first.title, first.artist)
+            val mine = remember(y, key) { y.listens.filter { Radio.key(it.title, it.artist) == key } }
+            if (mine.isNotEmpty()) BasicText("on ${mine.map { yrDay(it.at) }.distinct().size} days, first heard ${yrDate(mine.minOf { it.at })}",
+                style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 2.dp))
         }
         Spacer(Modifier.height(18.dp))
         y.songs.drop(1).forEachIndexed { i, (h, c) ->
@@ -412,6 +422,22 @@ private fun Hours(y: Year, modifier: Modifier) {
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth()) {
             listOf("12 am", "6 am", "noon", "6 pm").forEach { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.weight(1f)) }
+        }
+        // and the week: a bar for each day, the busiest in the colour
+        y.habits?.weekdays?.takeIf { w -> w.any { it > 0 } }?.let { w ->
+            val tall = w.max().coerceAtLeast(1); val busiest = w.indexOf(tall)
+            Spacer(Modifier.height(28.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                "mtwtfss".forEachIndexed { k, name ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.height(44.dp), contentAlignment = Alignment.BottomCenter) {
+                            Box(Modifier.width(14.dp).height((44 * w[k].toFloat() / tall * grow.value).dp.coerceAtLeast(4.dp)).clip(RoundedCornerShape(50)).background(if (k == busiest) accent else Ink.dim))
+                        }
+                        BasicText(name.toString(), style = pixel(12.sp, if (k == busiest) Ink.ink else Ink.mid), modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            BasicText("${listOf("mondays", "tuesdays", "wednesdays", "thursdays", "fridays", "saturdays", "sundays")[busiest]} are yours", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
