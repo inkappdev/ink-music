@@ -376,7 +376,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                                     else LyricsBlock(all, all.indexOfLast { it.at <= pos + Lyrics.LEAD }, Modifier.fillMaxSize(), big = true, onSeek = Player::seek, position = pos)
                                 }
                                 "up next" -> Column {
-                                    RadioWord(Modifier.padding(start = 10.dp, bottom = 12.dp))
+                                    RadioWord(Modifier.padding(bottom = 12.dp))
                                     QueueList(open, rememberLazyListState(), PaddingValues(start = 10.dp, end = 10.dp, bottom = 16.dp), Modifier.fillMaxSize(), follow = true)
                                 }
                                 // the notes, and under them the song's family (SongFamily), scrolled where they're long
