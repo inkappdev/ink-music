@@ -198,7 +198,36 @@ object ShareCard {
         c.drawText(y.year.toString(), M, 640f, headline(300f))
         c.drawText("%,d".format(y.minutes), M, 820f, headline(140f))
         c.drawText("minutes", M, 880f, pixel(34f))
-        var at = 1000f
+        val accent = cover?.accent ?: Ink.ink
+        y.habits?.let { h ->
+            // the year as dots beside the minutes: a row a month, a dot a day, as bright as its minutes; the busiest in the cover's colour
+            val left = 560f; val cell = (W - M - left) / 31f; val rowH = 15f
+            val now = java.util.Calendar.getInstance()
+            val last = if (now.get(java.util.Calendar.YEAR) == y.year) now.get(java.util.Calendar.DAY_OF_YEAR) else 366
+            val most = h.dayMinutes.values.max().coerceAtLeast(1)
+            val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+            for (m in 0 until 12) {
+                val first = java.util.Calendar.getInstance().apply { clear(); set(y.year, m, 1) }
+                for (d in 0 until first.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)) {
+                    val doy = first.apply { set(java.util.Calendar.DAY_OF_MONTH, d + 1) }.get(java.util.Calendar.DAY_OF_YEAR)
+                    val min = h.dayMinutes[doy] ?: 0L
+                    val color = when {
+                        doy > last -> Ink.line.copy(alpha = .5f)
+                        min == 0L -> Ink.line
+                        doy == h.busyDay -> accent
+                        else -> androidx.compose.ui.graphics.lerp(Ink.dim, Ink.ink, Math.pow(min.toDouble() / most, .6).toFloat())
+                    }
+                    dot.color = color.toArgb()
+                    val x = left + d * cell + cell / 2; val yy = 704f + m * rowH + rowH / 2
+                    val r = cell * (if (doy == h.busyDay) .46f else .34f)
+                    if (Hand.dots) c.drawCircle(x, yy, r, dot) else c.drawRect(x - r, yy - r, x + r, yy + r, dot)
+                }
+            }
+            // and what the days came to
+            val said = listOfNotNull("${y.days} days with music", if (h.streak > 1) "longest run ${h.streak} days" else null).joinToString("   ")
+            layout(said, pixel(30f), side, 1).let { c.save(); c.translate(M, 920f); it.draw(c); c.restore() }
+        }
+        var at = 1030f
         // the artist heard most, then the song
         y.artists.firstOrNull()?.let { (a, _) ->
             c.drawText("top artist", M, at, pixel(30f)); at += 20f

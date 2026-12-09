@@ -117,9 +117,9 @@ class Habits(
 )
 
 private fun yrDay(ms: Long): Int = Calendar.getInstance().apply { timeInMillis = ms }.get(Calendar.DAY_OF_YEAR)
-private fun yrDate(ms: Long): String = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(ms)).lowercase()
+internal fun yrDate(ms: Long): String = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(ms)).lowercase()
 private fun yrDateLong(ms: Long): String = java.text.SimpleDateFormat("EEEE d MMM", java.util.Locale.getDefault()).format(java.util.Date(ms)).lowercase()
-private fun yrSpan(minutes: Long): String = if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
+internal fun yrSpan(minutes: Long): String = if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
 
 private fun habitsOf(these: List<History.Heard>): Habits? {
     if (these.isEmpty()) return null
