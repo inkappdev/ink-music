@@ -358,7 +358,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     // new from your artists: out this week or picked lately, by artists you play (where ink weekly was: it's INK's cover now)
     if (uFromYours.isNotEmpty()) sections["fromYours"] = {
         Heading("new from your artists")
-        Shelf(uFromYours) { s ->
+        Carousel(uFromYours) { s ->
             val art by androidx.compose.runtime.produceState(s.art, s) { value = Picks.artOf(s, s.pick.record) }
             PickTile(remember(s, art) { s.copy(pick = s.pick.copy(art = art), art = art) }, pages)
         }
@@ -366,7 +366,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     // three of every ten from INK: the critics' and djs' picks, near your taste first, a stretch now and then
     if (uForYou.isNotEmpty()) sections["forYou"] = {
         Heading("picked for you", "by critics and djs")
-        Shelf(uForYou) { p ->
+        Carousel(uForYou) { p ->
             val s = p.item
             val art by androidx.compose.runtime.produceState(s.art, s) { value = Picks.artOf(s, s.pick.record) }
             PickTile(remember(s, art) { s.copy(pick = s.pick.copy(art = art), art = art) }, pages, Fresh.reason(s, p.stretch, taste), near = !p.stretch)
@@ -404,7 +404,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     // youtube music's own mixes for you (signed in): supermix, discover, new release, replay
     if (tubeMixes.isNotEmpty()) sections["tubeMixes"] = {
         Label("your mixes on youtube music")
-        Shelf(tubeMixes) { l -> MixTile(l) { pages.open(Page.TubeList(l)) } }
+        Carousel(tubeMixes) { l -> MixTile(l) { pages.open(Page.TubeList(l)) } }
     }
     if (spotifyHome.isNotEmpty()) sections["spotify"] = { SpotifyShelvesShown(SpotifyHome.shelves(spotifyHome)) { pages.open(it) } }
     // your own playlists on Spotify (liked songs first), once signed in and read (2026-12-04)
@@ -412,7 +412,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     if (spotifyMine.isNotEmpty()) sections["spotifyMine"] = { SpotifyMineShelf(spotifyMine) { pages.open(it) } }
     if (mixes.isNotEmpty()) sections["mixes"] = {
         Label("mixes for you")
-        Shelf(mixes) { a -> Tile(a.hit, a.name, "mix", face = a.face, dither = true) { scope.launch { Listen.mix(a.hit!!) } } }
+        Carousel(mixes) { a -> Tile(a.hit, a.name, "mix", face = a.face, dither = true) { scope.launch { Listen.mix(a.hit!!) } } }
     }
     // your own music at a tempo, from INK (2026-11-12): made from yours, so it's listen's
     if (!Device.tv) sections["yourMix"] = { YourMix() }
@@ -426,7 +426,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     // what your youtube music artists put out this year, newest first (none, no row)
     if (uFresh.isNotEmpty()) sections["fresh"] = {
         Label("new from your artists on youtube music")
-        Shelf(uFresh) { a -> TubeTile(a, Modifier.width(140.dp)) { pages.open(Page.Tube(a)) } }
+        Carousel(uFresh) { a -> TubeTile(a, Modifier.fillMaxWidth()) { pages.open(Page.Tube(a)) } }
     }
     if (uForgotten.size >= 4) sections["forgotten"] = {
         Label("forgotten favorites")
@@ -620,6 +620,39 @@ internal fun <T> Shelf(items: List<T>, tile: @Composable (T) -> Unit) {
     Spacer(Modifier.height(10.dp))
 }
 
+/** A tile's width while it's a card in a [Carousel] (else its own, 140 dp). */
+internal val LocalCardWidth = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.unit.Dp?> { null }
+
+/**
+ * A shelf with one in focus at a time (2026-12-09, Bronson, after YouTube Music's): the cards swipe and snap, the one in focus
+ * whole at the heading's edge, the next peeking beside it, dimmer (selection is brightness); a dot a card (a few, mapped, past twelve)
+ * under them. A TV keeps its row.
+ */
+@Composable
+internal fun <T> Carousel(items: List<T>, tile: @Composable (T) -> Unit) {
+    if (onTv()) return Shelf(items, tile)
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val card = (screen - 120.dp).coerceIn(170.dp, 280.dp)
+    val state = androidx.compose.foundation.pager.rememberPagerState { items.size }
+    androidx.compose.foundation.pager.HorizontalPager(state, contentPadding = PaddingValues(horizontal = 20.dp),
+        pageSpacing = 14.dp, pageSize = androidx.compose.foundation.pager.PageSize.Fixed(card), beyondViewportPageCount = 1) { page ->
+        // how far this card is from the middle, 0 (in it) to 1 (a card away or more)
+        val away = ((state.currentPage - page) + state.currentPageOffsetFraction).let { if (it < 0) -it else it }.coerceAtMost(1f)
+        androidx.compose.runtime.CompositionLocalProvider(LocalCardWidth provides card) {
+            Box(Modifier.graphicsLayer { alpha = 1f - .45f * away; val k = 1f - .06f * away; scaleX = k; scaleY = k }) { tile(items[page]) }
+        }
+    }
+    val view = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(state) { androidx.compose.runtime.snapshotFlow { state.settledPage }.collect { view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) } }
+    val dots = items.size.coerceAtMost(12)
+    if (dots > 1) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center) {
+        val lit = if (items.size <= 12) state.currentPage else state.currentPage * dots / items.size
+        for (i in 0 until dots) Box(Modifier.padding(horizontal = 4.dp).size(5.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+            .background(if (i == lit) Ink.ink else Ink.line))
+    }
+    Spacer(Modifier.height(10.dp))
+}
+
 @Composable
 internal fun <T> ShelfIndexed(items: List<T>, tile: @Composable (Int, T) -> Unit) {
     LazyRow(Modifier.tvShelf(), state = tvRowState(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -695,7 +728,7 @@ private fun MixTile(l: TubeList, onClick: () -> Unit) {
         }
     }
     val mark = remember(l) { TubeMixes.mark(l.name, l.art) }
-    Column(Modifier.width(140.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
+    Column(Modifier.width(LocalCardWidth.current ?: 140.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).soft().background(Ink.black)) {
             // the lighter grain: just a trace of it (it was film heavy)
             face?.let { Mono(it, Modifier.fillMaxSize(), grain = Grain.tile) }
@@ -725,7 +758,7 @@ internal fun Tile(song: Song?, name: String, said: String, face: String? = null,
     val tv = onTv()
     // held as asked (an artist's face), else a song's own (not a mix's or a list's face, not a station)
     val hold = held ?: song?.takeIf { face == null && !it.station }?.let { s -> { Held.song(s) } }
-    Column(Modifier.width(140.dp).pressScale().warmOnRest(song).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    Column(Modifier.width(LocalCardWidth.current ?: 140.dp).pressScale().warmOnRest(song).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = if (hold != null && !tv) ({ haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); hold() }) else null,
         onClick = felt(then = onClick))) {
         // a mix or a playlist: its picture in the dither (YouTube's lettering on it made ink's)

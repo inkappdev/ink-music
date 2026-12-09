@@ -443,7 +443,7 @@ internal fun PickTile(s: Picks.Shown, pages: Pages, reason: String? = null, near
     // held: its options from the foot (Held), send and not for me among them; a TV keeps the two words under it
     val tv = onTv()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Column(Modifier.width(150.dp).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    Column(Modifier.width(LocalCardWidth.current ?: 150.dp).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { if (tv) asking = true else { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); Held.pick(s) } }) {
         Fresh.tapped(Fresh.key(s.pick))
         // the play build has no YouTube Music: the review is all there is to open
