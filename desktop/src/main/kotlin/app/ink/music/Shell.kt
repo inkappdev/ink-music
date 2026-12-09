@@ -149,7 +149,9 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
             if (sources.size > 2) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 sources.forEach { Chip(it, it == which, act = true) { RailSource.now.value = it } }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            // fading at both ends, once there's more that way: a row was cut through the middle under "Playlists"
+            val down = rememberScrollState()
+            Column(Modifier.weight(1f).feather(down as androidx.compose.foundation.gestures.ScrollableState, 16.dp, 16.dp).verticalScroll(down)) {
                 if (which == "all") {
                     Row1("Loved songs", at == Page.List(LOVED, "Loved songs"), thumb = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Sprite(HEART, RED, 2.dp) } }) { Nav.open(Page.List(LOVED, "Loved songs")) }
                 }
