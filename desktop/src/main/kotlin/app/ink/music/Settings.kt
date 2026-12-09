@@ -1137,9 +1137,7 @@ private fun LookPreview() {
         .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).clipToBounds()) {
         if (behind != Look.PLAIN) Backdrop(c, behind, song, true)
         val side = maxHeight * .58f
-        val off = side * .05f
         Box(Modifier.padding(start = 28.dp, top = 28.dp)) {
-            if (behind == Look.PLAIN && CoverPrint.on.collectAsState().value != Print.CLEAR) Dithered(song, Modifier.offset(off, off).size(side), px = 800)
             Box(Modifier.size(side)) {
                 CoverOf(song, song.album.ifEmpty { song.title }, Modifier.fillMaxSize().graphicsLayer {
                     clip = true

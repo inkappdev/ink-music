@@ -170,7 +170,8 @@ private fun Opening(y: Year, some: Boolean) {
     val gone = (now.get(Calendar.DAY_OF_YEAR) - 1f) / now.getActualMaximum(Calendar.DAY_OF_YEAR)
     val computer = if (Home.mac) "mac" else "computer"
     Head("YOUR YEAR")
-    Row(verticalAlignment = Alignment.Bottom) {
+    // flows: a narrow window takes the minutes under the year, never "5,69 / 7"
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(64.dp), itemVerticalAlignment = Alignment.Bottom) {
         Column(Modifier.width(560.dp)) {
             BasicText(y.year.toString(), style = headline(180.sp).copy(lineHeight = 180.sp), maxLines = 1)
             val line = remember { Animatable(0f) }
@@ -178,7 +179,6 @@ private fun Opening(y: Year, some: Boolean) {
             Box(Modifier.fillMaxWidth().height(2.dp).background(Ink.line)) { Box(Modifier.fillMaxWidth(line.value).fillMaxHeight().background(accent)) }
             BasicText("${Math.round(gone * 100)}% of the year gone", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 8.dp))
         }
-        Spacer(Modifier.width(64.dp))
         if (some) Column(Modifier.padding(bottom = 26.dp)) {
             val counted = remember { Animatable(0f) }
             LaunchedEffect(Unit) { counted.animateTo(y.minutes.toFloat(), tween(1_400, easing = Motion.expo)) }

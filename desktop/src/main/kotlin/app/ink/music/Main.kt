@@ -248,9 +248,10 @@ fun main() {
                 TitleStrip(Size.of(chosen))
                 // Linux: the island and the edges of a window with no frame (Frameless)
                 FramelessChrome()
-                BackButton()
                 // the Mac: a double-click along the top zooms, as a title bar's does (MacTitleStrip)
                 MacTitleStrip(Size.of(chosen))
+                // over the strips, or they take its clicks
+                BackButton()
             }
         }
         MiniWindow()
@@ -488,7 +489,7 @@ private fun androidx.compose.ui.window.FrameWindowScope.Menus() {
 }
 
 /** Clear of the Mac's traffic lights, and of Windows' buttons (InkTitle): the title bar is gone, its buttons stay. */
-val TOP = if (Home.mac) 28.dp else if (InkTitle.on) InkTitle.HEIGHT.dp else if (Frameless.on) Frameless.HEIGHT else 0.dp
+val TOP = if (Home.mac) 40.dp else if (InkTitle.on) InkTitle.HEIGHT.dp else if (Frameless.on) Frameless.HEIGHT else 0.dp
 val SIDE = 44.dp
 
 @Composable
@@ -1792,7 +1793,7 @@ fun BackButton() {
     val can = pages.isNotEmpty()
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
-    Box(Modifier.padding(start = if (Home.mac) 84.dp else 16.dp, top = (TOP - 30.dp) / 2).size(30.dp)
+    Box(Modifier.padding(start = if (Home.mac) 84.dp else 16.dp, top = ((TOP - 30.dp) / 2).coerceAtLeast(0.dp)).size(30.dp)
         .border(1.dp, if (can && over) Ink.mid else Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape)
         .hoverable(src).then(if (can) Modifier.clickable(src, indication = null, onClick = felt { Nav.back() }) else Modifier),
         contentAlignment = Alignment.Center) {
@@ -1969,7 +1970,7 @@ private fun RecordPage(id: String, song: Song?, open: (Page) -> Unit, onClose: (
             Spacer(Modifier.width(40.dp))
             // the songs in their own box, never past the quotes under them (2026-11-09: beside the cover they were crowded)
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                LazyColumn(Modifier.weight(1f, fill = false).widthIn(max = 1100.dp).feather(list), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) { songs() }
+                LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().feather(list).wrapContentWidth(Alignment.Start).widthIn(max = 1100.dp), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) { songs() }
                 Critics(a.title, a.artist, across = true)
             }
         }

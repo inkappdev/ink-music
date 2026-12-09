@@ -200,7 +200,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                 // the cover over the words, not beside them, where beside it the words had a third of the width and the
                 // song's name broke mid-word (2026-11-09)
                 val upright = tall
-                // the print's offset, a twentieth of the cover; the cover as big as that leaves room for
+                // a twentieth of the cover kept free beside and under it; the cover as big as that leaves room for
                 val side: Dp = (if (upright) minOf(maxWidth * .6f, (maxHeight - 35.dp) * .44f)
                     else minOf((maxHeight - 17.dp - 18.dp) / 1.05f, maxWidth * .5f)).coerceAtLeast(120.dp)
                 val off = side * .05f
@@ -217,8 +217,6 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                         // each side of the push its own song's cover (the leaving one isn't drawn as the arriving one)
                         AnimatedContent(n.song, transitionSpec = { push(this, dir) }, contentKey = { it.id }, label = "push") { s ->
                             Box(Modifier.size(side + off)) {
-                                // its print beside it, while there's no background (the background takes its place)
-                                if (!sleeved(s) && behind == Look.PLAIN && CoverPrint.on.collectAsState().value != Print.CLEAR) Dithered(s, Modifier.offset(off, off).size(side), px = 1200)
                                 var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
                                 Box(Modifier.size(side).clickable(remember { MutableInteractionSource() }, indication = null) { Player.toggle() }
                                     .rightClick { menuAt = it }) {
@@ -369,7 +367,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                                     else LyricsBlock(all, all.indexOfLast { it.at <= pos + Lyrics.LEAD }, Modifier.fillMaxSize(), big = true, onSeek = Player::seek, position = pos)
                                 }
                                 "up next" -> Column {
-                                    RadioWord()
+                                    RadioWord(Modifier.padding(start = 10.dp, bottom = 12.dp))
                                     QueueList(open, rememberLazyListState(), PaddingValues(start = 10.dp, end = 10.dp, bottom = 16.dp), Modifier.fillMaxSize(), follow = true)
                                 }
                                 // the notes, and under them the song's family (SongFamily), scrolled where they're long
@@ -631,7 +629,7 @@ private fun Moment(n: Player.Now, h: Heard?, onTyping: (Boolean) -> Unit) {
         big = ""; small = ""
         onTyping(false)
     }
-    Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = .55f * (1f - leave.value))), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().soft().background(Ink.black.copy(alpha = .55f * (1f - leave.value))), contentAlignment = Alignment.Center) {
         Column(Modifier.graphicsLayer { alpha = 1f - leave.value }, horizontalAlignment = Alignment.CenterHorizontally) {
             BasicText(big, style = headline(56.sp))
             Spacer(Modifier.height(12.dp))
@@ -655,7 +653,7 @@ private fun SetSleeve(channel: String, name: String, onOpen: (Page) -> Unit) {
     LaunchedEffect(said) { if (said != null) { delay(1_600); said = null } }
     val scroll = androidx.compose.foundation.rememberScrollState()
     LaunchedEffect(heard.size) { scroll.animateScrollTo(scroll.maxValue) }
-    Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = .38f))) {
+    Box(Modifier.fillMaxSize().soft().background(Ink.black.copy(alpha = .38f))) {
         Column(Modifier.fillMaxSize().padding(28.dp)) {
             // the set's name over its tracklist, as the phone's sleeve has it (2026-11-12, Bronson: with the name gone it was
             // only a list; "looks nice" with it, though the words beside say it too)
@@ -868,7 +866,6 @@ fun RemotePlayerPage(o: Continue.Offer, open: (Page) -> Unit, onClose: () -> Uni
                         }
                         DotLine(if (length > 0 && !o.song.station) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f, accent, 1.dp, Modifier.width(side))
                         Box(Modifier.size(side + off)) {
-                            if (!o.song.station && CoverPrint.on.collectAsState().value != Print.CLEAR) Dithered(o.song, Modifier.offset(off, off).size(side), px = 1200)
                             CoverOf(o.song, o.song.album.ifEmpty { o.song.title }, Modifier.size(side), px = 1200, moving = o.playing)
                         }
                     }

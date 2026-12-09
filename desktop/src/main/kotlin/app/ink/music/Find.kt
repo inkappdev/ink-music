@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
@@ -311,7 +312,7 @@ fun FindTab(open: (Page) -> Unit) {
                 }
                 if (!noneMine) Spacer(Modifier.width(40.dp))
                 val theirs = rememberLazyListState()
-                LazyColumn((if (noneMine) Modifier.width(720.dp) else Modifier.weight(1f)).fillMaxHeight().feather(theirs), theirs, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
+                LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(theirs).then(if (noneMine) Modifier.wrapContentWidth(Alignment.Start).width(720.dp) else Modifier), theirs, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
                     if (spotify.isNotEmpty()) {
                         item { Label("songs on spotify") }
                         itemsIndexed(spotify, key = { _, s -> "p" + s.id }) { i, s -> SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open) { Player.play(spotify, i) } }
@@ -546,7 +547,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
             val s = songs.orEmpty()
             // the songs in their own box, never past what critics said under them (a record's, not a playlist's)
             androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
-                LazyColumn(Modifier.weight(1f, fill = false).widthIn(max = 1100.dp).feather(list), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
+                LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().feather(list).wrapContentWidth(Alignment.Start).widthIn(max = 1100.dp), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
                     val shown = if (playlist) matching(s, find).inOrder(sort) else s
                     val at = if (playlist) s.withIndex().associate { (i, x) -> x.id to i + 1 } else emptyMap()
                     // the find bar and the table's head pinned together, one header (apart, the head slid under the bar as the list loaded)
