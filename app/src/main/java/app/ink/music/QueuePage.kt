@@ -84,7 +84,7 @@ internal fun recordOf(s: Song): Page? = when {
  * Swiped left far enough (the word lit, a tick) it's out (#4), with "undo" at the top a few seconds.
  */
 @Composable
-fun QueuePage(onClose: () -> Unit) {
+fun QueuePage(onClose: () -> Unit, sheet: Boolean = false) {
     val queue by Playback.queue.collectAsState()
     val now by Playback.now.collectAsState()
     val playing = now?.index ?: -1
@@ -110,9 +110,9 @@ fun QueuePage(onClose: () -> Unit) {
 
     if (Device.tv) { TvQueue(queue, now, playing, list, finding); return }
     Column(
-        Modifier.fillMaxSize().background(Ink.black)
+        Modifier.fillMaxSize().then(if (sheet) Modifier else Modifier.background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)))
             .noFocus().clickable(remember { MutableInteractionSource() }, indication = null) { options = null }
-            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)).navigationBarsPadding(),
+            .navigationBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = if (onTv()) 48.dp else 20.dp, end = 20.dp, top = if (onTv()) 36.dp else 14.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
@@ -150,7 +150,7 @@ fun QueuePage(onClose: () -> Unit) {
                     }
                 }
             }
-            CloseArrow(onClick = onClose)
+            if (!sheet) CloseArrow(onClick = onClose)
         }
         Spacer(Modifier.height(14.dp))
         // the list softens just under the heading as it goes behind it
@@ -386,13 +386,13 @@ private val ARTIST_W = floatArrayOf(.3f, .38f, .24f)
  * playing there lit, the ones before dim. Only looked at: that device keeps its own order.
  */
 @Composable
-fun RemoteQueuePage(r: Everywhere.Remote, onClose: () -> Unit) {
+fun RemoteQueuePage(r: Everywhere.Remote, onClose: () -> Unit, sheet: Boolean = false) {
     androidx.activity.compose.BackHandler(onBack = onClose)
     val list = rememberLazyListState()
     LaunchedEffect(Unit) { if (r.index > 0) list.scrollToItem((r.index - 1).coerceAtLeast(0)) }
     Column(
-        Modifier.fillMaxSize().background(Ink.black).noFocus().clickable(remember { MutableInteractionSource() }, indication = null) {}
-            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)).navigationBarsPadding(),
+        Modifier.fillMaxSize().then(if (sheet) Modifier else Modifier.background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)))
+            .noFocus().clickable(remember { MutableInteractionSource() }, indication = null) {}.navigationBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
@@ -400,7 +400,7 @@ fun RemoteQueuePage(r: Everywhere.Remote, onClose: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 BasicText("${r.songs.size} songs   on ${r.where.removePrefix("ink music on ")}", style = pixel(12.sp, Ink.mid))
             }
-            CloseArrow(onClick = onClose)
+            if (!sheet) CloseArrow(onClick = onClose)
         }
         Spacer(Modifier.height(14.dp))
         val soft = dev.chrisbanes.haze.rememberHazeState()

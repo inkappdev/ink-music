@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.sp
  * Android's (apps may not choose the route): "bluetooth" opens its switcher.
  */
 @Composable
-fun PlayOnPage(onClose: () -> Unit, onPair: (() -> Unit)? = null) {
+fun PlayOnPage(onClose: () -> Unit, onPair: (() -> Unit)? = null, sheet: Boolean = false) {
     val ctx = LocalContext.current
     val speakers by Casting.speakers.collectAsState()
     val on by Casting.on.collectAsState()
@@ -63,9 +63,9 @@ fun PlayOnPage(onClose: () -> Unit, onPair: (() -> Unit)? = null) {
     val away = remote?.takeIf { r -> r.playing && Everywhere.places().any { it.id == r.peer } }
 
     Column(
-        Modifier.fillMaxSize().background(Ink.black)
+        Modifier.fillMaxSize().then(if (sheet) Modifier else Modifier.background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)))
             .noFocus().clickable(remember { MutableInteractionSource() }, indication = null) {}
-            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)).navigationBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
@@ -74,7 +74,7 @@ fun PlayOnPage(onClose: () -> Unit, onPair: (() -> Unit)? = null) {
                 Spacer(Modifier.height(6.dp))
                 BasicText("the music moves there from where it is", style = pixel(12.sp, Ink.mid))
             }
-            CloseArrow(onClick = onClose)
+            if (!sheet) CloseArrow(onClick = onClose)
         }
         Spacer(Modifier.height(26.dp))
         LazyColumn(Modifier.weight(1f)) {

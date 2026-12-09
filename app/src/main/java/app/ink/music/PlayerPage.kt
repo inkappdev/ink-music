@@ -451,9 +451,9 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
         }
         androidx.compose.animation.AnimatedVisibility(
             queueUp,
-            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
-            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
-        ) { QueuePage(onClose = { queueUp = false }) }
+            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it },
+            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it },
+        ) { if (Device.tv) QueuePage(onClose = { queueUp = false }) else Sheet(onClose = { queueUp = false }, color = Ink.black) { _, _ -> QueuePage(onClose = { queueUp = false }, sheet = true) } }
         androidx.compose.animation.AnimatedVisibility(
             addUp && (airedSong ?: n.song) != null,
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it },
@@ -461,9 +461,9 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
         ) { (airedSong ?: n.song)?.let { song -> AddToList(song, onDone = { name -> addUp = false; added = name }, onClose = { addUp = false }) } }
         androidx.compose.animation.AnimatedVisibility(
             playOnUp,
-            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
-            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
-        ) { PlayOnPage(onClose = { playOnUp = false }, onPair = { playOnUp = false; onOpen(Page.HandOver) }) }
+            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it },
+            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it },
+        ) { if (Device.tv) PlayOnPage(onClose = { playOnUp = false }, onPair = { playOnUp = false; onOpen(Page.HandOver) }) else Sheet(onClose = { playOnUp = false }) { _, _ -> PlayOnPage(onClose = { playOnUp = false }, onPair = { playOnUp = false; onOpen(Page.HandOver) }, sheet = true) } }
         androidx.compose.animation.AnimatedVisibility(
             heardUp && (n.heard != null || n.device.isNotEmpty()),
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it },

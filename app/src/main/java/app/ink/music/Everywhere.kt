@@ -382,11 +382,9 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
         }
         androidx.compose.animation.AnimatedVisibility(
             queueUp,
-            enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } +
-                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(Motion.ENTER, easing = Motion.expo)),
-            exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } +
-                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(Motion.EXIT, easing = Motion.expo)),
-        ) { RemoteQueuePage(r, onClose = { queueUp = false }) }
+            enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(Motion.ENTER, easing = Motion.expo)) { it },
+            exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(Motion.EXIT, easing = Motion.expo)) { it },
+        ) { if (Device.tv) RemoteQueuePage(r, onClose = { queueUp = false }) else Sheet(onClose = { queueUp = false }, color = Ink.black) { _, _ -> RemoteQueuePage(r, onClose = { queueUp = false }, sheet = true) } }
     }
 }
 

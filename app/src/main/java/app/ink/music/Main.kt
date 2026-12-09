@@ -534,7 +534,7 @@ private fun App() {
                         is Page.Tube -> TubeAlbumPage(p.album, pages)
                         is Page.SpotifyList -> SpotifyListPage(p.item, pages)
                         is Page.AddTo -> AddToPage(p.song, pages)
-                        is Page.AddToMany -> AddToList(p.songs, onDone = { pages.back(); Picking.clear() }, onClose = { pages.close() })
+                        is Page.AddToMany -> AddToList(p.songs, onDone = { pages.back(); Picking.clear() }, onClose = { pages.close() }, page = true)
                         is Page.Watch -> WatchPage(p.clip, p.list, pages)
                         is Page.Version -> VersionPage(p.song, pages)
                         is Page.Path -> PathPage(p.song, pages)
@@ -3399,7 +3399,7 @@ fun AddToList(s: Song, onDone: (String) -> Unit, onClose: () -> Unit) {
  * playlist is made on the phone unless another place is chosen under its name.
  */
 @Composable
-fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) {
+fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit, page: Boolean = false) {
     val s = songs.first()
     val onServer = songs.filter { Server.idOf(it) != null }
     val onTube = songs.filter { !it.station && !it.episode }
@@ -3446,7 +3446,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
         }
     }
     val list = rememberLazyListState()
-    Sheet(onClose = onClose) { frost, top -> LazyColumn(
+    val body: @Composable (dev.chrisbanes.haze.HazeState, androidx.compose.ui.unit.Dp) -> Unit = { frost, top -> LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
@@ -3480,6 +3480,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
             }
         }
     } }
+    if (page) FrostedPage(onClose, body) else Sheet(onClose, content = body)
 }
 
 /**
@@ -3731,7 +3732,7 @@ fun FrostedPage(onClose: (() -> Unit)? = null, content: @Composable (HazeState, 
  * the source of, and how far down to start. A TV has no touch: the plain page and its close arrow.
  */
 @Composable
-fun Sheet(onClose: () -> Unit, content: @Composable (HazeState, Dp) -> Unit) {
+fun Sheet(onClose: () -> Unit, color: androidx.compose.ui.graphics.Color = Ink.high, content: @Composable (HazeState, Dp) -> Unit) {
     if (Device.tv) return FrostedPage(onClose, content)
     val frost = rememberHazeState()
     val bar = bars.asPaddingValues().calculateTopPadding()
@@ -3768,7 +3769,7 @@ fun Sheet(onClose: () -> Unit, content: @Composable (HazeState, Dp) -> Unit) {
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .55f * (1f - (pull / tall).coerceIn(0f, 1f))))
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose))
         val round = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        Column(Modifier.fillMaxSize().padding(top = bar + 36.dp).graphicsLayer { translationY = pull }.clip(round).background(Ink.high).nestedScroll(pulling)) {
+        Column(Modifier.fillMaxSize().padding(top = bar + 36.dp).graphicsLayer { translationY = pull }.clip(round).background(color).nestedScroll(pulling)) {
             Box(Modifier.fillMaxWidth().height(30.dp).draggable(
                 androidx.compose.foundation.gestures.rememberDraggableState { d -> pull = (pull + d).coerceAtLeast(0f) },
                 androidx.compose.foundation.gestures.Orientation.Vertical, onDragStopped = { v -> settle(v) },
