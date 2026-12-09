@@ -878,6 +878,14 @@ class PlayerService : MediaLibraryService() {
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 // the network's fault (any song's): tried again once it's back, whatever the tries below came to
                 if (error.errorCode in 2000 until 3000) againWhenOnline()
+                // a song that can't be read (a cut-short or corrupt file, a stream that wasn't audio: 3000s and the
+                // decoder's 4000s): on to the next, played, rather than sitting in its error (2026-12-09: a server
+                // song "Source error", the music stopped for good). Never for the network's, which would skip the whole queue offline.
+                if (error.errorCode !in 2000 until 3000 && player.hasNextMediaItem()) {
+                    android.util.Log.d("ink-skip", "${player.currentMediaItem?.mediaId} unreadable (${error.errorCodeName}): on to the next")
+                    player.seekToNextMediaItem(); player.prepare(); player.play()
+                    return
+                }
                 val uri = player.currentMediaItem?.localConfiguration?.uri ?: return
                 if (uri.scheme != "ytm" || error.errorCode !in 2000 until 3000) return
                 val id = "y" + uri.host
