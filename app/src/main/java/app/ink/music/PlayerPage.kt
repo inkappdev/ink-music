@@ -518,10 +518,10 @@ private val SLEEPS = listOf("15m" to 15 * 60_000L, "30m" to 30 * 60_000L, "45m" 
 private fun Mode(text: String, color: Color, tv: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     // a TV: the same pill, bigger, that the remote lights (the ring then is the pill's own size)
-    // the phone's: a surface, not a hairline (the soft look), the lit one a step brighter; the words centred in the room they're given
+    // a hairline (the card shows through: a dark fill sat heavy on it), the lit one brighter; the words centred in the room they're given
     BasicText(text, style = pixel(if (tv) 16.sp else 14.sp, color).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
         modifier = modifier.then(if (tv) Modifier.tvLit() else Modifier).clip(pill)
-            .then(if (tv) Modifier.border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill) else Modifier.background(if (color == Ink.ink) Ink.high else Ink.raised))
+            .border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = if (tv) 16.dp else 14.dp, vertical = if (tv) 11.dp else 9.dp))
 }
 
