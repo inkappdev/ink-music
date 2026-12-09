@@ -337,7 +337,6 @@ fun MiniWindow() {
 private fun MiniSleeve(n: Player.Now) {
     val cover = rememberCover(n.song, 320)
     val accent by animateColorAsState(cover?.accent ?: Ink.ink, tween(Motion.ENTER), label = "accent")
-    val names by Marquees.on.collectAsState()
     val (title, artist) = said(n)
     // a right click on it, the song's options (2026-11-11, a tester: none in the mini player)
     var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
@@ -347,8 +346,6 @@ private fun MiniSleeve(n: Player.Now) {
         // nothing a click does: the cover is what the window's taken hold of by, to drag it
         CoverOf(n.song, n.song.album.ifEmpty { n.song.title }, Modifier.fillMaxHeight().aspectRatio(1f), px = 320, moving = n.playing)
         Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
-            // the player's marquee, small and faint: under the words, never over them
-            Marquee(artist, n.playing && names, Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 10.dp), size = 64.sp, color = Ink.ink.copy(alpha = .09f))
             Column(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 10.dp)) {
                     // a station's song, said or heard (OnAirSong): its title finds it, its artist opens their page, back in the
@@ -357,7 +354,7 @@ private fun MiniSleeve(n: Player.Now) {
                     val airedSong = rememberAiredSong(n)
                     Row(verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
-                            BasicText(title.uppercase(), style = headline(20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            BasicText(title, style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                                     onClick = felt { Mini.close(); OnAirSong.find(aired.title, aired.artist!!) }) else Modifier)
                             Spacer(Modifier.height(2.dp))
@@ -365,14 +362,13 @@ private fun MiniSleeve(n: Player.Now) {
                                 modifier = if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                                     onClick = felt { Mini.close(); Nav.open(Page.Artist(aired.artist!!.substringBefore(", "))) }) else Modifier)
                         }
-                        Pixel(OPEN, "back to the window", Ink.mid) { Mini.close() }
+                        // the soft look's own drawn glyph, not the pixel arrow (2026-12-08, Bronson: the mini player needed work)
+                        Glyph("full", "back to the window", Ink.mid, Modifier.padding(start = 8.dp, top = 2.dp), 18.dp) { Mini.close() }
                     }
                     Spacer(Modifier.weight(1f))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Controls(n, small = true)
-                        Heart(airedSong ?: n.song, 2.dp, Modifier.padding(start = 10.dp))
-                        // stop here too (2026-11-28, a tester): the music over without going back to the window
-                        Word("stop", pixel(12.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 6.dp) { Player.stop() }
+                        Heart(airedSong ?: n.song, 2.dp, Modifier.padding(start = 12.dp))
                         Spacer(Modifier.weight(1f))
                         if (!n.song.station && n.duration > 0) BeatCounter(n.song.id, n.playing, Modifier.padding(end = 6.dp), key = false)
                     }
