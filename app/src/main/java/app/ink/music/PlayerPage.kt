@@ -1869,7 +1869,7 @@ fun PlayerPreview(which: Int, modifier: Modifier = Modifier) {
                             }
                             Spacer(Modifier.height(36.dp))
                             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                listOf("queue", "lyrics", "playlist", "stop").forEach { BasicText(it, style = pixel(16.sp, SAID)) }
+                                listOf("queue", "cast", "lyrics", "stop").forEach { BasicText(it, style = pixel(16.sp, SAID)) }
                             }
                             Spacer(Modifier.height(20.dp))
                             Marquee(n.artist, Marquees.on.collectAsState().value, Modifier.requiredWidth(full.first),

@@ -68,7 +68,6 @@ fun LookPage(pages: Pages) {
                 androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.weight(1f).fillMaxHeight(), beyondViewportPageCount = 0) { page ->
                     PlayerPreview(page, Modifier.fillMaxSize())
                 }
-                MixesPreview(Modifier.weight(1f).fillMaxHeight())
                 ArtistPreview(Modifier.weight(1f).fillMaxHeight())
             }
             Spacer(Modifier.height(8.dp))
@@ -272,7 +271,6 @@ private fun Group(name: String, line: String? = null) {
 private fun LooksGrid() {
     val ctx = LocalContext.current
     val behind by Looks.on.collectAsState()
-    val cover by Moving.cover.collectAsState()
         val dithered by Moving.artistDither.collectAsState()
     val grain by Moving.artistGrain.collectAsState()
     val xray by Moving.artistXray.collectAsState()
@@ -288,8 +286,6 @@ private fun LooksGrid() {
         Moving.set(ctx, artistDither = word == "dither", artistGrain = word == "blur", artistXray = word == "x-ray")
     }
     val places = listOf(
-        Place("the\ncover", lookWord(cover),
-            (listOf("as it is" to { Moving.set(ctx, cover = null) }) + asLook.map { (w, l) -> w to { Moving.set(ctx, cover = l) } }).toMap()),
         Place("behind\nit", lookWord(behind),
             (listOf("as it is" to { Looks.set(ctx, Look.AS_IS) }) + asLook.map { (w, l) -> w to { Looks.set(ctx, l) } } + listOf("black" to { Looks.set(ctx, Look.PLAIN) })).toMap()),
         Place("artist\npages", if (artistExtra.isNotEmpty()) artistExtra else if (xray) "x-ray" else if (grain) "blur" else if (dithered) "dither" else "as it is",
@@ -357,43 +353,3 @@ private fun ArtistPreview(modifier: Modifier) {
     }
 }
 
-/**
- * Mixes and lists in small (2026-11-25): a listen shelf, MIXES FOR YOU, two by two, each tile a song you played lately in
- * the look chosen for mixes and lists, named as a mix is.
- */
-@Composable
-private fun MixesPreview(modifier: Modifier) {
-    val ctx = LocalContext.current
-    val recent by androidx.compose.runtime.produceState(emptyList<Song>()) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            History.read(ctx).asReversed().distinctBy { it.artist.substringBefore(", ").lowercase() }.mapNotNull { h ->
-                Library.song(h.id) ?: YouTubeMusic.known(h.id) ?: h.takeIf { it.id.startsWith("y") }?.let {
-                    Song(id = it.id, uri = android.net.Uri.parse("ytm://" + it.id.removePrefix("y")), title = it.title, artist = it.artist, album = it.album,
-                        albumId = it.record.ifEmpty { it.id }, albumArtist = it.artist, duration = it.ms, disc = 1, track = 0, year = 0, format = "youtube")
-                }
-            }.take(4).ifEmpty {
-                // nothing played yet: a few well-known songs found on YouTube Music, so the tiles can still be styled
-                if (!YouTubeMusic.available) emptyList() else Showcase.mixes.mapNotNull { (t, a) ->
-                    Showcase.found[t] ?: runCatching { YouTubeMusic.find(t, a) }.getOrNull()?.also { Showcase.found[t] = it }
-                }
-            }
-        }
-    }
-    Shrunk(modifier) {
-        Column(Modifier.fillMaxSize().padding(top = 60.dp)) {
-            Heading("mixes for you", "made from what you play")
-            if (recent.isEmpty()) BasicText("play something, and see them here", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(20.dp))
-            recent.chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
-                    row.forEach { s ->
-                        Column(Modifier.weight(1f)) {
-                            Covered(s, Modifier.fillMaxWidth().aspectRatio(1f), px = 480)
-                            BasicText("${s.artist.substringBefore(", ").head()} MIX", style = headline(16.sp), maxLines = 1, modifier = Modifier.padding(top = 8.dp))
-                            BasicText("mix", style = pixel(12.sp, Ink.mid))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

@@ -90,10 +90,8 @@ object Moving {
         _when.value = said.getOrNull(0)?.takeIf { it == WIFI || it == ALWAYS || it == OFF } ?: if (Device.tv) OFF else WIFI
         // the first builds' words: "in the look" (or "dithered") meant the background's look; it's taken as it was then
         val look = Looks.on.value
-        _cover.value = when (val w = said.getOrNull(1)) {
-            "in the look", "dithered" -> look.takeIf { it in coverLooks }
-            else -> coverLooks.firstOrNull { it.name == w }
-        }
+        // the player's cover is as it is, always (2026-12-09, Bronson: no choosing it); an old choice is let go
+        _cover.value = null
         val canvas = said.getOrNull(2).orEmpty()
         _canvasOn.value = canvas != "no canvas"
         _canvas.value = when (canvas) {
