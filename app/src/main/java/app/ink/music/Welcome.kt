@@ -89,12 +89,18 @@ import androidx.compose.ui.graphics.asImageBitmap
 @Composable
 fun Welcome(onAllowed: () -> Unit, onDone: () -> Unit) {
     var step by rememberSaveable { mutableStateOf(0) }
-    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onDone() }
-    fun finish() {
-        Seeds.welcome()
-        if (android.os.Build.VERSION.SDK_INT >= 33) notify.launch(Manifest.permission.POST_NOTIFICATIONS) else onDone()
+    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    var asked by rememberSaveable { mutableStateOf(false) }
+    // notifications asked once, as the last step settles (not over the first page you see)
+    fun ask() {
+        if (asked) return
+        asked = true
+        if (android.os.Build.VERSION.SDK_INT >= 33) notify.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
-    if (onTv()) { TvWelcome { finish() }; return }
+    fun finish() { Seeds.welcome(); onDone() }
+    if (onTv()) { TvWelcome { Seeds.welcome(); onDone() }; return }
+    // the artists done: with some picked (and YouTube Music to play from), their first mix; else straight in
+    val last = if (YouTubeMusic.available) 4 else 3
     Box(Modifier.fillMaxSize().background(Ink.black)) {
         AnimatedContent(
             targetState = step,
@@ -107,13 +113,20 @@ fun Welcome(onAllowed: () -> Unit, onDone: () -> Unit) {
             label = "welcome",
         ) { s ->
             when (s) {
-                0 -> Hello { step = 1 }
+                0 -> Hello(onNext = { step = 1 }, onSkip = { ask(); finish() })
                 1 -> Sources(onAllowed) { step = if (YouTubeMusic.available && LastFm.available) 2 else 3 }
                 // your listening elsewhere, so ink music knows you from the first day (2026-11-11)
                 2 -> KnowMe { step = 3 }
-                else -> if (YouTubeMusic.available) ArtistPicker("PICK A FEW ARTISTS YOU LOVE", skip = true, onDone = { finish() })
-                    else GenrePicker { finish() }
+                3 -> if (YouTubeMusic.available) ArtistPicker("PICK A FEW ARTISTS YOU LOVE", skip = true,
+                        onDone = { if (Seeds.artists.value.isEmpty()) { ask(); finish() } else step = 4 })
+                    else GenrePicker { ask(); finish() }
+                else -> FirstMix(onPlay = { ask(); finish() }, onDone = ::finish)
             }
+        }
+        // where you are in it: a dot a step, the one you're on lit (the first screen has none)
+        if (step > 0) Row(Modifier.align(Alignment.TopCenter).windowInsetsPadding(bars).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (i in 1..last) Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                .background(if (i == step) Ink.ink else Ink.line))
         }
     }
 }
@@ -169,7 +182,7 @@ private fun TvPair(onNext: () -> Unit) {
 
 /** INK MUSIC over covers drifting by, the line about it, and the one word to go on. */
 @Composable
-private fun Hello(onNext: () -> Unit) {
+private fun Hello(onNext: () -> Unit, onSkip: () -> Unit) {
     val ctx = LocalContext.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     // real records' covers (the full build): the well-loved artists' best-known songs, found and drawn
@@ -218,12 +231,79 @@ private fun Hello(onNext: () -> Unit) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(bars).navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp)
             .graphicsLayer { alpha = words.value }) {
             Spacer(Modifier.weight(1f))
-            BasicText("INK", style = headline(96.sp))
-            BasicText("MUSIC", style = pixel(40.sp), modifier = Modifier.padding(top = 6.dp))
+            // the two close: INK's line is as tall as its letters, MUSIC tucked up under it
+            BasicText("INK", style = headline(96.sp).copy(lineHeight = 84.sp))
+            BasicText("MUSIC", style = pixel(40.sp).copy(lineHeight = 40.sp), modifier = Modifier.offset(y = (-6).dp))
             Spacer(Modifier.height(22.dp))
             BasicText("designed around the music you love", style = pixel(13.sp, Ink.mid))
             Spacer(Modifier.height(30.dp))
-            Pill("Begin", filled = true, onClick = onNext)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Pill("Begin", filled = true, onClick = onNext)
+                Chip("skip", false, Modifier.padding(start = 12.dp), act = true, onClick = onSkip)
+            }
+        }
+    }
+}
+
+/**
+ * The last step: the first mix, made from the artists you picked: their faces, one line, and a play (never started for
+ * you: it plays when you press, and notifications are asked then). "not now" goes straight in.
+ */
+@Composable
+private fun FirstMix(onPlay: () -> Unit, onDone: () -> Unit) {
+    val picks = remember { Seeds.artists.value }
+    val scope = rememberCoroutineScope()
+    var starting by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(bars).navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp)) {
+        Spacer(Modifier.height(20.dp))
+        BasicText("YOUR FIRST MIX", style = headline(40.sp))
+        Spacer(Modifier.height(8.dp))
+        BasicText("from ${picks.size} ${if (picks.size == 1) "artist" else "artists"} you picked. play it when you're ready; listen is waiting behind it",
+            style = pixel(12.sp, Ink.mid))
+        Spacer(Modifier.height(24.dp))
+        // their faces, one after another
+        val shown = picks.filter { it.face != null }.take(5)
+        // the first big, the rest small under it, each coming in a beat after the last
+        @Composable fun Rises(i: Int, modifier: Modifier, content: @Composable () -> Unit) {
+            val seen = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { delay(250L + i * 140L); seen.animateTo(1f, tween(Motion.ENTER + 200, easing = Motion.expo)) }
+            Column(modifier.graphicsLayer { alpha = seen.value; translationY = (1f - seen.value) * 24f }) { content() }
+        }
+        shown.firstOrNull()?.let { a ->
+            Rises(0, Modifier.fillMaxWidth()) {
+                CoverOf(faceSong(a.name, a.face!!), a.name, Modifier.fillMaxWidth().aspectRatio(1f))
+                BasicText(a.name.lowercase(), style = pixel(14.sp, Ink.ink), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        if (shown.size > 1) Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (c in 0 until 4) {
+                val a = shown.getOrNull(c + 1)
+                if (a == null) { Spacer(Modifier.weight(1f)); continue }
+                Rises(c + 1, Modifier.weight(1f)) {
+                    CoverOf(faceSong(a.name, a.face!!), a.name, Modifier.fillMaxWidth().aspectRatio(1f))
+                    BasicText(a.name.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Pill(if (starting) "Finding songs" else "Play", filled = true, off = starting) {
+                if (starting) return@Pill
+                starting = true
+                scope.launch {
+                    // each artist's best-known song (kept with them), shuffled; YouTube Music's radio from the first behind it
+                    val hits = withContext(Dispatchers.IO) {
+                        picks.map { a -> async { a.hit ?: YouTubeMusic.hit(a.name)?.also { Seeds.found(a.name, it) } } }.awaitAll().filterNotNull().shuffled()
+                    }
+                    if (hits.isNotEmpty()) {
+                        Playback.play(hits, 0)
+                        val more = withContext(Dispatchers.IO) { YouTubeMusic.related(hits.first().id) }
+                        Playback.follow(hits.first(), more)
+                    }
+                    onPlay()
+                }
+            }
+            Chip("not now", false, Modifier.padding(start = 12.dp), act = true, onClick = onDone)
         }
     }
 }
@@ -346,7 +426,7 @@ private fun Sources(onAllowed: () -> Unit, onNext: () -> Unit) {
             if (YouTubeMusic.available) {
                 // no account needed; signing in (if you like) brings your liked songs, playlists and artists in
                 val who by YouTubeAccount.who.collectAsState()
-                Source("youtube music", who?.let { w -> "signed in as ${w.name.ifEmpty { w.handle }.lowercase()}" }
+                Source("YouTube Music", who?.let { w -> "signed in as ${w.name.ifEmpty { w.handle }.lowercase()}" }
                     ?: "search and play anything, no account needed", true) {}
                 if (who == null && !tv) Column(Modifier.padding(bottom = 14.dp)) {
                     Chip("sign in", false, Modifier.padding(top = 6.dp), act = true) { YouTubeAccount.openSignIn(ctx) }

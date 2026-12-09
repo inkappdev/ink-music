@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -214,11 +215,15 @@ fun ShowPage(feed: String, first: Podcasts.Show?, pages: Pages) {
         item(key = "head") {
             val s = show
             Column {
-                if (s != null) CoverOf(remember(s.feed, s.art) { Pods.face(s) }, s.title, Modifier.fillMaxWidth(.62f).aspectRatio(1f), px = 800)
-                Spacer(Modifier.height(16.dp))
-                BasicText((s?.title ?: "").head(), style = headline(34.sp).copy(lineHeight = 34.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (!s?.author.isNullOrBlank()) BasicText(s!!.author.lowercase(), style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
-                Spacer(Modifier.height(14.dp))
+                // a small cover at the left, the name at its right, as the record and playlist pages have it
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (s != null) CoverOf(remember(s.feed, s.art) { Pods.face(s) }, s.title, Modifier.size(128.dp), px = 800)
+                    Column(Modifier.padding(start = 16.dp)) {
+                        BasicText((s?.title ?: "").head(), style = headline(30.sp).copy(lineHeight = 30.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        if (!s?.author.isNullOrBlank()) BasicText(s!!.author.lowercase(), style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // the filled pill is the one thing to do: follow, until it is done
                     if (s != null) Act(if (followed) "Following" else "Follow", filled = !followed) {
@@ -231,6 +236,7 @@ fun ShowPage(feed: String, first: Podcasts.Show?, pages: Pages) {
                 if (about.isNotBlank()) BasicText(about.lowercase(), style = pixel(12.sp, Ink.mid).copy(lineHeight = 19.sp),
                     maxLines = if (more) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 14.dp).clickable(remember { MutableInteractionSource() }, indication = null) { more = !more })
+                if (about.length > 180) Chip(if (more) "less" else "more", false, Modifier.padding(top = 10.dp), act = true) { more = !more }
                 if (failed) BasicText("couldn't read this show's feed", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp))
                 if (episodes == null && !failed) BasicText("reading its episodes", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp))
                 episodes?.let { BasicText("${it.size} episodes", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp)) }

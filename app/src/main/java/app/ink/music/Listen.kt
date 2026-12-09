@@ -932,9 +932,8 @@ private fun KnowMeCard(shut: () -> Unit) {
     BasicText("your listening on last.fm or listenbrainz, brought in by your name, so ink music knows you from today. nothing's sent, no password",
         style = pixel(12.sp, Ink.mid))
     Spacer(Modifier.height(10.dp))
-    Row {
-        for (w in listOf("last.fm", "listenbrainz"))
-            Word(w, pixel(14.sp, if (where == w) Ink.ink else Ink.dim), Modifier.padding(end = 26.dp), touch = 8.dp) { where = w }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (w in listOf("last.fm", "listenbrainz")) Chip(w, where == w) { where = w }
     }
     Spacer(Modifier.height(10.dp))
     Field("your $where name", name, { name = it }, "", androidx.compose.ui.text.input.KeyboardType.Text)
