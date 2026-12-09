@@ -515,11 +515,13 @@ private val SLEEPS = listOf("15m" to 15 * 60_000L, "30m" to 30 * 60_000L, "45m" 
 
 /** One of the player's second-row choices: a hairline pill (lit, a brighter one) on the phone, the plain word on a TV. */
 @Composable
-private fun Mode(text: String, color: Color, tv: Boolean, onClick: () -> Unit) {
+private fun Mode(text: String, color: Color, tv: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     // a TV: the same pill, bigger, that the remote lights (the ring then is the pill's own size)
-    BasicText(text, style = pixel(if (tv) 16.sp else 14.sp, color), maxLines = 1,
-        modifier = (if (tv) Modifier.tvLit() else Modifier).clip(pill).border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill)
+    // the phone's: a surface, not a hairline (the soft look), the lit one a step brighter; the words centred in the room they're given
+    BasicText(text, style = pixel(if (tv) 16.sp else 14.sp, color).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
+        modifier = modifier.then(if (tv) Modifier.tvLit() else Modifier).clip(pill)
+            .then(if (tv) Modifier.border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill) else Modifier.background(if (color == Ink.ink) Ink.high else Ink.raised))
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = if (tv) 16.dp else 14.dp, vertical = if (tv) 11.dp else 9.dp))
 }
 
@@ -555,21 +557,17 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
         if (!episode && n.song?.station != true) FadesWord(pixel(style, SAID), Modifier.tvLit())
         stop()
     } }
-    // the phone: what's between sits in the true middle of the row (2026-12-04: SpaceBetween left lyrics off centre,
-    // the words either side being different widths)
-    // with a playlist word or an episode's too (four or more), spread evenly as they were: no one of them is the middle
-    else if (episode) Fit(least = 12f / 14) { Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Mode("queue", SAID, tv, onClick = onQueue)
-        middle()
-        stop()
-    } }
-    else Fit(least = 12f / 14) { Centred(
-        start = { Mode("queue", SAID, tv, onClick = onQueue) },
-        middle = { Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { middle() } },
-        end = stop,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-    ) }
+    // the phone: equal pills filling the row (2026-12-09: pills of every width, the middle ones off to one side, looked odd)
+    else Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Mode("queue", SAID, tv, Modifier.weight(1f), onClick = onQueue)
+        if (!tv) Mode("cast", if (n.device.isNotEmpty()) Ink.ink else SAID, tv, Modifier.weight(1f)) { PlayOnAsk.asked.value = true }
+        if (lyricsWord) Mode(lyrics, if (lyricsOn) Ink.ink else OFF, tv, Modifier.weight(1f)) { onFind?.invoke() ?: Lyrics.toggle() }
+        if (episode) {
+            var skip by remember { mutableStateOf(Podcasts.skipSilence) }
+            Mode("skip silence", if (skip) Ink.ink else OFF, tv, Modifier.weight(1.4f)) { skip = !skip; Playback.skipSilence(skip) }
+        }
+        Mode("stop", if (n.playing) SAID else OFF, tv, Modifier.weight(1f)) { Playback.stop(); onStop() }
+    }
 }
 
 
