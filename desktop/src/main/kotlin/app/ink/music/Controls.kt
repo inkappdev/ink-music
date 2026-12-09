@@ -182,6 +182,11 @@ fun Glyph(kind: String, name: String, colour: Color, modifier: Modifier = Modifi
                     drawCircle(c, w * .1f, androidx.compose.ui.geometry.Offset(w * .5f, h * .62f), style = stroke)
                     drawCircle(c, w * .035f, androidx.compose.ui.geometry.Offset(w * .5f, h * .26f))
                 }
+                // the sidebar, as Finder's and Music's: a chevron there read as a second back button
+                "sidebar" -> {
+                    drawRoundRect(c, androidx.compose.ui.geometry.Offset(w * .06f, h * .14f), androidx.compose.ui.geometry.Size(w * .88f, h * .72f), androidx.compose.ui.geometry.CornerRadius(w * .14f), style = stroke)
+                    line(w * .38f, h * .14f, w * .38f, h * .86f)
+                }
                 "mini" -> {
                     drawRoundRect(c, androidx.compose.ui.geometry.Offset(w * .06f, h * .16f), androidx.compose.ui.geometry.Size(w * .88f, h * .68f), androidx.compose.ui.geometry.CornerRadius(w * .1f), style = stroke)
                     drawRoundRect(c, androidx.compose.ui.geometry.Offset(w * .5f, h * .5f), androidx.compose.ui.geometry.Size(w * .34f, h * .24f), androidx.compose.ui.geometry.CornerRadius(w * .04f))

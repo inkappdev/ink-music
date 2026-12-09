@@ -125,7 +125,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
     // a section's name: bold and white (2026-12-07, Bronson: "Library and Playlists bolder, whiter"); Playlists is also the way to
     // the page of them all (smart ones, a new one), so there's no row for that
     @Composable fun Head(word: String, onClick: (() -> Unit)? = null, lit: Boolean = false) =
-        Word(word, headline(15.sp, Ink.ink), Modifier.padding(start = 12.dp, top = 20.dp, bottom = 6.dp), touch = 4.dp) { onClick?.invoke() }
+        Word(word, headline(15.sp, Ink.ink), Modifier.padding(start = 10.dp, top = 20.dp, bottom = 6.dp), touch = 4.dp) { onClick?.invoke() }
     val letter: @Composable (String) -> (@Composable () -> Unit) = { n -> { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BasicText(n.take(1).uppercase(), style = headline(13.sp, Ink.mid)) } } }
     val cover: @Composable (Song?, String) -> (@Composable () -> Unit) = { song, n -> { if (song != null) CoverOf(song, n, Modifier.fillMaxSize(), px = 120) else letter(n)() } }
     Column(Modifier.fillMaxHeight().width(RAIL - 20.dp).padding(start = 8.dp, end = 6.dp, top = 22.dp, bottom = 16.dp)) {
@@ -133,7 +133,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
             BasicText("INK", style = headline(22.sp))
             Spacer(Modifier.weight(1f))
             // fold the sidebar in (⌘⇧\)
-            Chevron('l', Ink.dim, Modifier.padding(end = 4.dp), size = 20.dp) { RailFold.set(true) }
+            Glyph("sidebar", "hide the sidebar", Ink.dim, size = 18.dp) { RailFold.set(true) }
         }
         Row1("Search", false, onClick = onFind)
         shown.filter { it in setOf("listen", "ink") }.forEach { Row1(it, it == place, onClick = { onPlace(it) }) }
@@ -267,7 +267,7 @@ private fun RailPairing() {
 @Composable
 fun FoldedRail(onInk: () -> Unit) {
     // just a round button to bring the rail back out
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Chevron('r', Ink.mid, size = 24.dp) { RailFold.set(false) } }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Glyph("sidebar", "show the sidebar", Ink.mid, size = 20.dp) { RailFold.set(false) } }
 }
 
 /** The rail folded in: as wide as INK and its arrow. */
