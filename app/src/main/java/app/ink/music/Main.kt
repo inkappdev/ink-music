@@ -2438,7 +2438,7 @@ fun Tape(w: Weekly.Week, modifier: Modifier) {
         val all = remember(w.songs) { w.songs.distinctBy { it.art ?: it.albumId } }
         if (all.isNotEmpty()) Column {
             // the middle row is under the band: there the first five again, so twenty all show above and below it
-            for (r in 0 until 5) Row { for (c in 0 until 5) Dithered(all[(if (r == 2) c else (if (r < 2) r else r - 1) * 5 + c) % all.size], Modifier.size(cell), px = px, own = true) }
+            for (r in 0 until 5) Row { for (c in 0 until 5) Dithered(all[(if (r == 2) c else (if (r < 2) r else r - 1) * 5 + c) % all.size], Modifier.size(cell), px = px, own = true, trim = true) }
         }
         val k = with(LocalDensity.current) { 1.dp.toSp().value }
         val big = (side.value * .15f * k).sp
@@ -2462,7 +2462,10 @@ fun Mosaic(songs: List<Song>, modifier: Modifier) {
         Column {
             for (r in 0..1) Row {
                 for (c in 0..1) four.getOrNull(r * 2 + c)?.let {
-                    if (Device.tv) TvDithered(it, Modifier.size(cell), px) else Covered(it, Modifier.size(cell), px = px)
+                    if (Device.tv) TvDithered(it, Modifier.size(cell), px)
+                    // each cell a tile of its own, a hairline round it: a dark cover (all black but a mark) keeps its square, so the four read one size
+                    else Box(Modifier.size(cell).padding(2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))
+                        .border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))) { Covered(it, Modifier.fillMaxSize(), px = px, trim = true) }
                 } ?: Spacer(Modifier.size(cell))
             }
         }
@@ -2782,7 +2785,7 @@ fun pullQuote(about: String): Pair<String?, String> = Bio.pullQuote(about)
  * in the look chosen for them ([Covered]).
  */
 @Composable
-fun Dithered(photo: Song, modifier: Modifier, px: Int = 1080, print0: Print = Print.DITHER, own: Boolean = false, chosen: Boolean = false) {
+fun Dithered(photo: Song, modifier: Modifier, px: Int = 1080, print0: Print = Print.DITHER, own: Boolean = false, chosen: Boolean = false, trim: Boolean = false) {
     // pictures follow the look page's grid alone, DOT MATRIX or not (2026-11-25, Bronson: "split clean"; DOT MATRIX is the
     // type and the pixel pieces); `chosen` kept for who calls it so
     val print = print0
@@ -2805,7 +2808,7 @@ fun Dithered(photo: Song, modifier: Modifier, px: Int = 1080, print0: Print = Pr
         val frames by androidx.compose.runtime.produceState<List<androidx.compose.ui.graphics.ImageBitmap>?>(null, cover, print) {
             val c = cover ?: return@produceState
             value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                Looks.develop(c.image.asAndroidBitmap(), c.accent, side, density.density, print = print)?.map { it.asImageBitmap() }
+                Looks.develop(c.image.asAndroidBitmap().let { if (trim) trimmed(it) else it }, c.accent, side, density.density, print = print)?.map { it.asImageBitmap() }
             }
         }
         val shown = remember(frames) { Animatable(0f) }
@@ -2827,7 +2830,7 @@ fun Dithered(photo: Song, modifier: Modifier, px: Int = 1080, print0: Print = Pr
 
 /** A mix's or a list's picture in the look chosen for them (settings, the look, COVERS): the dither, tiles or grain. */
 @Composable
-fun Covered(photo: Song, modifier: Modifier, px: Int = 1080) = Dithered(photo, modifier.soft(), px, CoverPrint.on.collectAsState().value, chosen = true)
+fun Covered(photo: Song, modifier: Modifier, px: Int = 1080, trim: Boolean = false) = Dithered(photo, modifier.soft(), px, CoverPrint.on.collectAsState().value, chosen = true, trim = trim)
 
 /**
  * An artist's photo as an x-ray in its own accent ([Xray]), developing in from black as covers do; black till it's
