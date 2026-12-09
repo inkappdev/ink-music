@@ -2807,7 +2807,7 @@ fun DropWord(label: String, lit: Boolean, rows: List<DropRow>, size: androidx.co
             exit = androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
         ) {
             Column(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).heightIn(max = 440.dp)
-                .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp)) {
+                .scrollFaded().padding(horizontal = 18.dp, vertical = 12.dp)) {
                 rows.forEachIndexed { i, r ->
                     // each row rising in 30 ms after the one before (the first dozen; the rest with the last)
                     val shown = remember { androidx.compose.animation.core.Animatable(0f) }

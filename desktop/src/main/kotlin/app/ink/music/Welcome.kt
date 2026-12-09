@@ -208,7 +208,7 @@ private fun MusicStep(onBack: () -> Unit, onNext: () -> Unit) {
     StepFrame("WHERE'S YOUR MUSIC?", onBack, foot = {
         Pill("NEXT", filled = true, onClick = onNext)
     }) {
-        Column(Modifier.verticalScroll(rememberScrollState()).widthIn(max = 640.dp)) {
+        Column(Modifier.scrollFaded().widthIn(max = 640.dp)) {
             Column(Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { chooseFolder { Library.choose(it) } }).padding(vertical = 10.dp)) {
                 BasicText("YOUR FILES", style = headline(30.sp, if (files > 0) Ink.ink else Ink.mid))
                 BasicText(remember(at, files) { "${Library.said} · " + if (files > 0) "$files songs" else "none here: pick a folder" },
@@ -259,7 +259,7 @@ private fun LikeStep(onBack: () -> Unit, onDone: () -> Unit) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
                 val across = (maxWidth / 150.dp).toInt().coerceIn(3, 6)
                 val side = (maxWidth - 18.dp * (across - 1)) / across
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column(Modifier.scrollFaded()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         GENRE_WORDS.forEach { (w, _) ->
                             val on = w in genres

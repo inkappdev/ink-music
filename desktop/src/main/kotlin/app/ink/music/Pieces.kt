@@ -17,6 +17,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -246,6 +247,13 @@ fun Modifier.feather(state: androidx.compose.foundation.gestures.ScrollableState
     val top by androidx.compose.animation.core.animateFloatAsState(if (state.canScrollBackward) 1f else 0f, tween(Motion.FADE), label = "top")
     val bottom by androidx.compose.animation.core.animateFloatAsState(if (state.canScrollForward) 1f else 0f, tween(Motion.FADE), label = "bottom")
     return feather({ top }, { bottom }, topSize, bottomSize)
+}
+
+/** A column scrolled, fading in under what's above it (and, where [bottom] says, at its foot) once there's more that way. */
+@Composable
+fun Modifier.scrollFaded(top: Dp = TOP_FADE, bottom: Dp = 0.dp): Modifier {
+    val state = androidx.compose.foundation.rememberScrollState()
+    return feather(state as androidx.compose.foundation.gestures.ScrollableState, top, bottom).then(Modifier.verticalScroll(state))
 }
 
 /** How far a list fades in under what's above it, once scrolled: a hard cut through the words looked broken (2026-12-08). */

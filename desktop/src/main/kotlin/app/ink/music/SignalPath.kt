@@ -105,7 +105,7 @@ fun SignalPath(h: Heard?, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Ink.black).clickable(remember { MutableInteractionSource() }, indication = null) {}) {
         Close(onClose)
         Row(Modifier.fillMaxSize().padding(start = SIDE, end = SIDE, top = 8.dp)) {
-            Column(Modifier.width(400.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = PLAYER_ROOM)) {
+            Column(Modifier.width(400.dp).fillMaxHeight().scrollFaded().padding(bottom = PLAYER_ROOM)) {
                 BasicText("What you hear", style = headline(40.sp))
                 Spacer(Modifier.height(18.dp))
                 Column(Modifier.fillMaxWidth().clip(box).border(1.dp, Ink.line, box).padding(22.dp)) {
@@ -148,7 +148,7 @@ fun SignalPath(h: Heard?, onClose: () -> Unit) {
                     BasicText(verdict.substringAfter(": ", verdict), style = pixel(14.sp, Ink.mid).copy(lineHeight = 20.sp), modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp))
             }
             Spacer(Modifier.width(40.dp))
-            Column(Modifier.weight(1f).widthIn(max = 760.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 64.dp, bottom = PLAYER_ROOM)) {
+            Column(Modifier.weight(1f).widthIn(max = 760.dp).fillMaxHeight().scrollFaded().padding(top = 64.dp, bottom = PLAYER_ROOM)) {
                 Column(Modifier.animateContentSize(tween(Motion.ENTER * 2, easing = Motion.expo)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     steps.forEachIndexed { i, (label, value) ->
                         key(label) {
@@ -270,7 +270,7 @@ fun SignalColumn(h: Heard?, onClose: () -> Unit, modifier: Modifier = Modifier) 
     val breath by androidx.compose.animation.core.rememberInfiniteTransition(label = "pulse").animateFloat(
         .35f, .8f, androidx.compose.animation.core.infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "breath")
     Column(modifier.fillMaxSize().background(Ink.black).clickable(remember { MutableInteractionSource() }, indication = null) {}
-        .verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 24.dp)) {
+        .scrollFaded().padding(top = 6.dp, bottom = 24.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             BasicText("WHAT YOU HEAR", style = headline(20.sp))
             Spacer(Modifier.weight(1f))

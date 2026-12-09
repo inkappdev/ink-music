@@ -213,7 +213,7 @@ fun ShowPage(feed: String, first: Podcasts.Show?, open: (Page) -> Unit, onClose:
         Close(onClose)
         Row(Modifier.fillMaxSize().padding(start = SIDE, end = SIDE, top = 16.dp)) {
             val s = show
-            Column(Modifier.width(320.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+            Column(Modifier.width(320.dp).fillMaxHeight().scrollFaded()) {
                 if (s != null) CoverOf(remember(s.feed, s.art) { Pods.face(s) }, s.title, Modifier.size(320.dp), px = 800)
                 Spacer(Modifier.height(16.dp))
                 BasicText((s?.title ?: "").uppercase(), style = headline(30.sp), maxLines = 4, overflow = TextOverflow.Ellipsis)
@@ -276,7 +276,7 @@ fun EpisodeNotes(id: String, modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
     Box(modifier.feather(scroll)) {
         BasicText(text.lowercase(), style = pixel(13.sp, Ink.ink).copy(lineHeight = 21.sp),
-            modifier = Modifier.widthIn(max = READ).fillMaxWidth().verticalScroll(scroll).padding(bottom = PLAYER_ROOM))
+            modifier = Modifier.widthIn(max = READ).fillMaxWidth().feather(scroll as androidx.compose.foundation.gestures.ScrollableState, TOP_FADE).verticalScroll(scroll).padding(bottom = PLAYER_ROOM))
     }
 }
 

@@ -420,7 +420,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
             Column(
                 Modifier.width(340.dp).heightIn(max = maxHeight * .55f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     .clickable(remember { MutableInteractionSource() }, indication = null) {}
-                    .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+                    .scrollFaded().padding(horizontal = 20.dp, vertical = 16.dp),
             ) {
                 BasicText("PLAY ON", style = headline(20.sp))
                 Spacer(Modifier.height(10.dp))
@@ -673,7 +673,7 @@ private fun SetSleeve(channel: String, name: String, onOpen: (Page) -> Unit) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
             Spacer(Modifier.height(10.dp))
             if (heard.isEmpty()) BasicText("listening for the first track", style = pixel(12.sp, Ink.mid))
-            Column(Modifier.weight(1f).verticalScroll(scroll)) {
+            Column(Modifier.weight(1f).feather(scroll as androidx.compose.foundation.gestures.ScrollableState, TOP_FADE, TOP_FADE).verticalScroll(scroll)) {
                 heard.forEachIndexed { i, t ->
                     // a tap, their page (their songs, records, more like them); held, the track put next
                     Row(Modifier.fillMaxWidth().combinedClickable(remember { MutableInteractionSource() }, indication = null,

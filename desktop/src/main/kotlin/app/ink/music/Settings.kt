@@ -80,7 +80,7 @@ fun SettingsPage(onClose: () -> Unit) {
                 // the parts' names alone, clean, nothing under them (2026-11-12; a line under each said how it stood, too
                 // much writing, and with the big player under them keys and about were hidden); a window too short for
                 // even these scrolls them
-                Column(Modifier.width(340.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                Column(Modifier.width(340.dp).fillMaxHeight().scrollFaded(bottom = 16.dp)) {
                     BasicText("SETTINGS", style = headline(56.sp))
                     Spacer(Modifier.height(28.dp))
                     Settings.PARTS.forEach { p ->
