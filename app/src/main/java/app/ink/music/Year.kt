@@ -401,7 +401,11 @@ private fun Sounded(y: Year, shown: Boolean) {
         val lossless = sound.hiRes + sound.lossless
         val counted = remember { Animatable(0f) }
         LaunchedEffect(shown) { if (shown) { counted.snapTo(0f); counted.animateTo(lossless * 100, tween(1_200, easing = Motion.expo)) } }
-        BasicText("${counted.value.toInt()}%", style = numeral(headline(120.sp).copy(lineHeight = 120.sp)))
+        // the dotted face's own % reads as a ×: the number dotted, the sign in the plain face beside it
+        Row(verticalAlignment = Alignment.Bottom) {
+            BasicText("${counted.value.toInt()}", style = numeral(headline(120.sp).copy(lineHeight = 120.sp)))
+            BasicText("%", style = headline(44.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 22.dp))
+        }
         BasicText("of it lossless", style = pixel(14.sp, Ink.mid))
         Spacer(Modifier.height(28.dp))
         // the three parts, side by side along one line

@@ -185,16 +185,20 @@ object Covers {
 
     @Volatile private var clean = false
 
-    /** The covers kept before pictures were read whole (some only half there) cleared once, to be fetched again. */
+    /**
+     * The covers kept before pictures were read whole (some only half there), and before Navidrome's blue vinyl for no
+     * cover was thrown out (2026-12-09: a song's cover was still the vinyl, kept from before), cleared once each, to be
+     * fetched again.
+     */
     private fun cleared(ctx: Context) {
         if (clean) return
         synchronized(this) {
             if (clean) return
             val dir = java.io.File(ctx.cacheDir, "covers")
-            val mark = java.io.File(dir, ".whole")
-            if (!mark.exists()) {
+            val marks = listOf(".whole", ".no-vinyl").map { java.io.File(dir, it) }
+            if (marks.any { !it.exists() }) {
                 dir.listFiles { f -> f.name.endsWith(".jpg") }?.forEach { it.delete() }
-                dir.mkdirs(); mark.createNewFile()
+                dir.mkdirs(); marks.forEach { it.createNewFile() }
             }
             clean = true
         }
