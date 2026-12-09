@@ -152,7 +152,10 @@ object Win {
 @Composable
 fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
     val now by Player.now.collectAsState()
-    val n = now ?: return Close(onClose)
+    // stopped from here, the page goes with it
+    var had by remember { mutableStateOf(false) }
+    val n = now ?: run { if (had) LaunchedEffect(Unit) { onClose() }; return Close(onClose) }
+    had = true
     val cover = rememberCover(n.song, 1200)
     val accent by animateColorAsState(cover?.accent ?: Ink.ink, tween(Motion.ENTER), label = "accent")
     val heard by Player.heard.collectAsState()
@@ -279,9 +282,14 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                                     Heart(if (s.station) airedSong ?: s else s, 3.dp, Modifier.padding(start = 8.dp))
                                 }
                                 Spacer(Modifier.height(12.dp))
-                                if (s.episode) Word(by.lowercase(), pixel(14.sp)) { show?.let(open) }
-                                else if (s.station && aired != null) Word(by.lowercase(), pixel(14.sp)) { open(Page.Artist(aired.artist!!.substringBefore(", "))) }
-                                else if (!s.station) Word(by.lowercase(), pixel(14.sp)) { open(Page.Artist(s.albumArtist.ifBlank { s.artist.substringBefore(", ") })) }
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    if (s.episode) Word(by.lowercase(), pixel(14.sp)) { show?.let(open) }
+                                    else if (s.station && aired != null) Word(by.lowercase(), pixel(14.sp)) { open(Page.Artist(aired.artist!!.substringBefore(", "))) }
+                                    else if (!s.station) Word(by.lowercase(), pixel(14.sp)) { open(Page.Artist(s.albumArtist.ifBlank { s.artist.substringBefore(", ") })) }
+                                    // what's heard (on a speaker, what's sent there), a click to its path
+                                    val castQuality by Casting.quality.collectAsState()
+                                    if (!s.station && n.duration > 0) HeardWord(if (on != null) sent(castQuality, s.id) else heard?.takeIf { it.id == s.id }, typing) { heardUp = !heardUp }
+                                }
                                 if (s.album.isNotEmpty() && !s.episode) Word(s.album.lowercase(), pixel(14.sp, Ink.mid)) { open(Page.Record(s.albumId, s)) }
                                 Spacer(Modifier.height(4.dp))
                                 // an episode's day out ("oct 31"), a song's year
@@ -306,12 +314,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (n.song.episode) EpisodeControls(n, Modifier.width(320.dp)) else Controls(n, Modifier.width(320.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Volume(line = 140.dp)
-                                // how one song turns into the next, beside the volume as in the bar (TransitionWord)
-                                TransitionWord(Modifier.padding(start = 20.dp))
-                                PreviewWord(Modifier.padding(start = 16.dp))
-                            }
+                            Volume(line = 140.dp)
                         }
                         // the rule under the controls the song's line too, its times at its ends (2026-11-12, Bronson: a
                         // second line "somewhere on the right", in place of a band along the cover's foot he didn't like);
@@ -319,14 +322,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                         if (!n.song.station && n.duration > 0) {
                             Spacer(Modifier.height(4.dp))
                             // the one line, in round dots (2026-12-07: the plain one along the cover's top edge gone); what's heard between its times
-                            Box(Modifier.fillMaxWidth()) {
-                                SeekLine(n, accent, beat = false, ends = true, dots = true)
-                                // on a speaker, what's sent there: a click to its path too
-                                val castQuality by Casting.quality.collectAsState()
-                                Box(Modifier.align(Alignment.TopCenter)) {
-                                    HeardWord(if (on != null) sent(castQuality, n.song.id) else heard?.takeIf { it.id == n.song.id }, typing) { heardUp = !heardUp }
-                                }
-                            }
+                            SeekLine(n, accent, beat = false, ends = true, dots = true)
                         } else {
                             Spacer(Modifier.height(18.dp))
                             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
@@ -334,11 +330,22 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                         }
                         }
                         Spacer(Modifier.height(14.dp))
-                        // the panel's words; stop at the row's end
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        // the panel's words, and at the row's end what's done with the song; a narrow window takes them under
+                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row {
                             for (w in words)
                                 Chip(w, w == panel, Modifier.padding(end = 8.dp)) { shows = w }
-                            Spacer(Modifier.weight(1f))
+                        }
+                        Row {
+                            // how one song turns into the next, and preview: each click the next
+                            val mode by Crossfade.mode.collectAsState()
+                            Chip(if (mode == Crossfade.OFF) "no fades" else mode, mode != Crossfade.OFF, Modifier.padding(end = 8.dp), act = true) {
+                                val modes = TRANSITIONS.map { it.first }
+                                Crossfade.set(modes[(modes.indexOf(mode) + 1) % modes.size])
+                            }
+                            val taste by Preview.secs.collectAsState()
+                            Chip(if (taste == 0) "preview off" else "preview $taste s", taste > 0, Modifier.padding(end = 8.dp), act = true) { Preview.next() }
                             // into one of your playlists (the phone's player's word), its page over the player
                             // a station's: the song it's playing, found
                             val listed = if (n.song.station) airedSong else n.song.takeIf { canAddToList(it) }
@@ -349,7 +356,9 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                             val tick by androidx.compose.runtime.produceState(0L, sleep) { while (sleep > 0) { value = System.currentTimeMillis(); kotlinx.coroutines.delay(20_000) } }
                             Chip(remember(sleep, tick) { if (sleep == 0L) "sleep" else Sleep.said().removePrefix("sleep · ").let { "sleep $it" } },
                                 sleep != 0L, Modifier.padding(end = 8.dp), act = true) { Sleep.next() }
-                            Chip("stop", false, act = n.playing) { Player.stop(); onClose() }
+                            // an episode's controls have no stop of their own
+                            if (n.song.episode) Chip("stop", false, act = n.playing) { Player.stop() }
+                        }
                         }
                         Spacer(Modifier.height(14.dp))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -597,7 +606,7 @@ fun HeardWord(h: Heard?, typing: Boolean, onOpen: () -> Unit) {
     var last by remember { mutableStateOf(h) }
     if (h != null) last = h
     AnimatedVisibility(h != null && !typing, enter = fadeIn(tween(SETTLE, easing = SETTLING)), exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
-        last?.let { GlowWord(it.word, it.lossless, onOpen, Modifier.offset(y = (-5).dp)) }
+        last?.let { GlowWord(it.word, it.lossless, onOpen) }
     }
 }
 

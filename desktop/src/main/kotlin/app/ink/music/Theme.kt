@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -108,7 +109,12 @@ fun WholeWords(text: String, style: TextStyle, maxLines: Int, modifier: Modifier
             text.split(' ', '\n').filter { it.isNotEmpty() }.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 0
         }
         val k = if (constraints.hasBoundedWidth && widest > room && widest > 0) (room.toFloat() / widest).coerceIn(.6f, 1f) else 1f
-        BasicText(text, style = if (k < 1f) style.copy(fontSize = style.fontSize * k) else style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        val sized = if (k < 1f) style.copy(fontSize = style.fontSize * k) else style
+        // as wide as its longest line, not all the room it wrapped in: what follows it (the player's heart) sits beside the words
+        val laid = measurer.measure(text, sized, TextOverflow.Ellipsis, maxLines = maxLines, constraints = androidx.compose.ui.unit.Constraints(maxWidth = room))
+        val longest = (0 until laid.lineCount).maxOf { laid.getLineRight(it) }
+        val fit = with(androidx.compose.ui.platform.LocalDensity.current) { (kotlin.math.ceil(longest).toInt() + 1).coerceAtMost(room).toDp() }
+        BasicText(text, style = sized, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(fit))
     }
 }
 
