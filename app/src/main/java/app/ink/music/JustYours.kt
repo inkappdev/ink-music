@@ -124,7 +124,7 @@ fun JustYoursRows(opened: Opened) {
     val dotted by MenuStyle.glyphs.collectAsState()
     val menuAt = if (!atBottom) 2 else if (dotted) 1 else 0
     SettingRow("MENU", listOf("bottom words", "bottom glyphs", "top word")[menuAt], opened,
-        "how you get to a place: a bar along the bottom that tucks away as you scroll, of words or of dotted glyphs (library holds albums, artists, songs, podcasts and lists), or the place's word along the top that drops every place down") {
+        "how you get to a place: a bar along the bottom that tucks away as you scroll, of words or of dotted glyphs (library holds albums, artists, songs and lists; radio and podcasts stand beside it), or the place's word along the top that drops every place down") {
         Pick(listOf("bottom words" to (menuAt == 0), "bottom glyphs" to (menuAt == 1), "top word" to (menuAt == 2))) { MenuStyle.choose(it) }
     }
 }

@@ -71,12 +71,12 @@ object TabBarState {
     var go: (String) -> Unit = {}
 
     /** The places that live under "library". */
-    val LIBRARY = listOf("albums", "artists", "songs", "podcasts", "lists")
+    val LIBRARY = listOf("albums", "artists", "songs", "lists")
 }
 
 /**
- * The bar: listen, ink, library, radio, find, as words in a rounded bar (a hairline round it, a step up from the page);
- * the place you're on lit in a pill. Library opens a second row of what's in it (albums, artists, songs, podcasts, lists)
+ * The bar: listen, ink, library, radio, podcasts, find, as words in a rounded bar (a hairline round it, a step up from the page);
+ * the place you're on lit in a pill. Library opens a second row of what's in it (albums, artists, songs, lists); radio and podcasts stand beside it
  * and closes again once one is chosen. Over it the mini player floats.
  */
 @Composable
@@ -88,7 +88,7 @@ fun TabBar(frost: HazeState, pages: Pages) {
     LaunchedEffect(tab) { open = false }
     // a group of one is that place itself, no second row
     val first = listOf("listen", "ink").filter { it in tabs }
-    val last = listOf("radio").filter { it in tabs }
+    val last = listOf("radio", "podcasts").filter { it in tabs }
     val middle = when (group.size) { 0 -> emptyList(); 1 -> group; else -> listOf("library") }
     val words = first + middle + last + "find"
     val shape = RoundedCornerShape(26.dp)
@@ -148,5 +148,6 @@ private val GLYPHS = mapOf(
     "ink" to listOf("...#...", "...#...", "..###..", ".#####.", "#######", "#######", ".#####."),
     "library" to listOf("#######", "#.....#", "#######", ".......", "#######", "#.....#", "#######"),
     "radio" to listOf("..#.....", "...#....", "########", "#......#", "#.##.#.#", "#.##.#.#", "########"),
+    "podcasts" to listOf("..###..", "..###..", "..###..", "#.###.#", "#.....#", ".#####.", "...#..."),
     "find" to listOf(".####..", "#....#.", "#....#.", "#....#.", ".####..", "....##.", ".....##"),
 )
