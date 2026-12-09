@@ -133,7 +133,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
             BasicText("INK", style = headline(22.sp))
             Spacer(Modifier.weight(1f))
             // fold the sidebar in (⌘⇧\)
-            Glyph("sidebar", "hide the sidebar", Ink.dim, size = 18.dp) { RailFold.set(true) }
+            if (TOP == 0.dp) Glyph("sidebar", "hide the sidebar", Ink.dim, size = 18.dp) { RailFold.set(true) }
         }
         Row1("Search", false, onClick = onFind)
         shown.filter { it in setOf("listen", "ink") }.forEach { Row1(it, it == place, onClick = { onPlace(it) }) }
@@ -270,13 +270,15 @@ fun FoldedRail(onInk: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Glyph("sidebar", "show the sidebar", Ink.mid, size = 20.dp) { RailFold.set(false) } }
 }
 
-/** The rail folded in: as wide as INK and its arrow. */
-val FOLDED = 72.dp
+/** With a top strip the button is up there and folded takes no room; without, a column for the button. */
+val FOLDED get() = if (TOP == 0.dp) 72.dp else 0.dp
 val FOLD_LEFT = listOf("..#", ".#.", "#..", ".#.", "..#")
 val FOLD_RIGHT = listOf("#..", ".#.", "..#", ".#.", "#..")
 
 /** The rail folded in (2026-11-10, kept): the page takes its room, the INK wordmark left with an arrow by it to bring it out. */
 object RailFold {
+    /** Whether the window is wide enough for a sidebar at all. */
+    var room by mutableStateOf(false)
     private val file = java.io.File(Home.dir, "rail-folded")
     val on = kotlinx.coroutines.flow.MutableStateFlow(file.exists())
     fun set(t: Boolean) { on.value = t; runCatching { if (t) file.writeText("") else file.delete() } }

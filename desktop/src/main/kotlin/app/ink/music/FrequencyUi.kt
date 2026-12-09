@@ -110,10 +110,16 @@ fun FrequencyCard() {
     // a wide window (2026-11-29, Bronson: blank to its right): the dial at its width, what's coming up beside it
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     val two = maxWidth >= 1080.dp
+    val first by YourFrequency.first.collectAsState()
+    // what stuck (FrequencyMemory): the artists it brought you that you've since loved or played away from it
+    val stuck by androidx.compose.runtime.produceState<List<String>>(emptyList(), first) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { YourFrequency.stuck() }.getOrDefault(emptyList()) }
+    }
+    val beside = two && (on || starting || stuck.isNotEmpty())
     // the soft look: the dial a raised card (2026-12-07)
     // the card stops at 1480 dp and its two halves share it (the dial a little wider), not a dial of 620 with black beside it (2026-12-07, Bronson: "too much empty space")
-    Row(Modifier.widthIn(max = 1480.dp).card(28.dp).padding(26.dp)) {
-    Column(if (two) Modifier.weight(1.25f) else Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
+    Row(Modifier.widthIn(max = if (beside) 1480.dp else 672.dp).card(28.dp).padding(26.dp)) {
+    Column(if (beside) Modifier.weight(1.25f) else Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             BasicText("Frequency", style = headline(32.sp))
             if (playing && Hand.dots) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -170,7 +176,7 @@ fun FrequencyCard() {
                 }
             }
         }
-        if (!two) FrequencySide(on, coming = false)
+        if (!two) FrequencySide(on, coming = false, stuck)
         // a mood's picked on the moods page (ink's twelve, each playing this in it): here only said, and put away in a click
         InkMoods.ALL.firstOrNull { it.key == d.mood }?.let { m ->
             Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -186,7 +192,7 @@ fun FrequencyCard() {
         // under it, where the card was blank: what's been played this sitting, and what it let go by
         if (two && on) { SoFar(); PassedBy(true) }
     }
-    if (two) Column(Modifier.weight(1f).padding(start = 64.dp)) { FrequencySide(on, coming = true) }
+    if (beside) Column(Modifier.weight(1f).padding(start = 64.dp)) { FrequencySide(on, coming = true, stuck) }
     }
     }
 }
@@ -196,17 +202,15 @@ fun FrequencyCard() {
  * yours, near or new, a click playing it; then what stuck, and what it passed by.
  */
 @Composable
-private fun FrequencySide(on: Boolean, coming: Boolean) {
-    val first by YourFrequency.first.collectAsState()
-    if (coming) {
+private fun FrequencySide(on: Boolean, coming: Boolean, stuck: List<String>) {
+    val begun by YourFrequency.starting.collectAsState()
+    if (coming && (on || begun)) {
         val queue by Player.queue.collectAsState()
         val now by Player.now.collectAsState()
         BasicText("Coming up", style = headline(20.sp))
         val at = now?.index ?: -1
         val next = if (on && at >= 0) queue.drop(at + 1).take(8) else emptyList()
-        val starting by YourFrequency.starting.collectAsState()
-        if (next.isEmpty() && (on || starting)) Finding()
-        else if (next.isEmpty()) BasicText(said("play, and what it finds shows here"), style = label(Ink.dim), modifier = Modifier.padding(top = 14.dp))
+        if (next.isEmpty()) Finding()
         next.forEachIndexed { k, s ->
             Row(Modifier.fillMaxWidth().padding(top = 14.dp).pointerHoverIcon(PointerIcon.Hand)
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.jump(at + 1 + k) }),
@@ -226,13 +230,9 @@ private fun FrequencySide(on: Boolean, coming: Boolean) {
             }
         }
     }
-    // what stuck (FrequencyMemory): the artists it brought you that you've since loved or played away from it
-    val stuck by androidx.compose.runtime.produceState<List<String>>(emptyList(), first) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { YourFrequency.stuck() }.getOrDefault(emptyList()) }
-    }
     // each a record of theirs, small, developing in one after another (2026-11-29, Bronson: "more visual"): dots first,
     // then the cover itself over them; a click, their page
-    if (stuck.isNotEmpty()) Column(Modifier.padding(top = if (coming) 32.dp else 18.dp)) {
+    if (stuck.isNotEmpty()) Column(Modifier.padding(top = if (!coming) 18.dp else if (on || begun) 32.dp else 0.dp)) {
         BasicText("Found here, now yours", style = headline(20.sp))
         val shown = if (coming) 6 else 5
         if (coming) {

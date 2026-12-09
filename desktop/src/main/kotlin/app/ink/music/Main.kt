@@ -597,6 +597,7 @@ private fun App() {
         // slides from where it was into place while the rail opens or shuts over black: laid out once, not every frame
         // as the width moved (2026-11-10: the page shifted jerkily), the rail's words rising in as it opens
         val railed = frame != Frame.NARROW
+        androidx.compose.runtime.SideEffect { RailFold.room = railed }
         val fold = remember { androidx.compose.animation.core.Animatable(if (railFolded) 1f else 0f) }
         LaunchedEffect(railFolded) { fold.animateTo(if (railFolded) 1f else 0f, tween(Motion.ENTER, easing = Motion.expo)) }
         val laid = if (railFolded) FOLDED else RAIL
@@ -610,7 +611,7 @@ private fun App() {
                     Rail(if (pages.lastOrNull().let { it is Page.List || (it is Page.Tube && it.album.playlist) }) "" else place, { place = it; pages.clear() }, { if (pages.lastOrNull() != Page.Find) pages += Page.Find; Finding.asked.value++ },
                         { if (pages.lastOrNull() != Page.Settings) pages += Page.Settings })
                 }
-                if (fold.value > 0f) Box(Modifier.graphicsLayer { alpha = fold.value }) { FoldedRail { place = PLACES.filter { it !in Places.hidden.value }.let { s -> if (!Local.on && "ink" in s) "ink" else s.firstOrNull() ?: "listen" }; pages.clear() } }
+                if (TOP == 0.dp && fold.value > 0f) Box(Modifier.graphicsLayer { alpha = fold.value }) { FoldedRail { place = PLACES.filter { it !in Places.hidden.value }.let { s -> if (!Local.on && "ink" in s) "ink" else s.firstOrNull() ?: "listen" }; pages.clear() } }
             }
         }
         // the side panel takes its room from the page (not over it): 360 dp and a gap
@@ -1799,6 +1800,11 @@ fun BackButton() {
         contentAlignment = Alignment.Center) {
         Chevron('l', if (can) (if (over) Ink.ink else Ink.mid) else Ink.dim.copy(alpha = .4f), size = 20.dp)
     }
+    // the sidebar's, beside it, in one place whether it's out or folded (not over the player, or a window with no room for it)
+    val folded by RailFold.on.collectAsState()
+    if (RailFold.room && pages.lastOrNull() != Page.Playing)
+        Glyph("sidebar", if (folded) "show the sidebar" else "hide the sidebar", Ink.mid,
+            Modifier.padding(start = if (Home.mac) 122.dp else 54.dp, top = ((TOP - 30.dp) / 2).coerceAtLeast(0.dp)), 18.dp) { RailFold.set(!folded) }
 }
 
 /**
