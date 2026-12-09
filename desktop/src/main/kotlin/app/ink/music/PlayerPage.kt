@@ -380,10 +380,10 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                                     QueueList(open, rememberLazyListState(), PaddingValues(start = 10.dp, end = 10.dp, bottom = 16.dp), Modifier.fillMaxSize(), follow = true)
                                 }
                                 // the notes, and under them the song's family (SongFamily), scrolled where they're long
-                                else -> Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                                else -> androidx.compose.foundation.rememberScrollState().let { down -> Column(Modifier.feather(down as androidx.compose.foundation.gestures.ScrollableState, TOP_FADE).verticalScroll(down)) {
                                     Notes(n, heard?.takeIf { it.id == n.song.id }, on?.name)
                                     if (!n.song.station && !n.song.episode) SongFamily(n.song, open)
-                                }
+                                } }
                             }
                         }
                     }

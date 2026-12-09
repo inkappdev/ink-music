@@ -80,7 +80,8 @@ fun VersionPage(s: Song, onClose: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = SIDE, end = SIDE, top = 16.dp, bottom = PLAYER_ROOM)) {
+        val down = rememberScrollState()
+        Column(Modifier.fillMaxSize().feather(down as androidx.compose.foundation.gestures.ScrollableState, TOP_FADE).verticalScroll(down).padding(start = SIDE, end = SIDE, top = 16.dp, bottom = PLAYER_ROOM)) {
             Column(Modifier.widthIn(max = 640.dp)) {
                 BasicText("YOUTUBE VERSION", style = headline(56.sp), maxLines = 2)
                 Spacer(Modifier.height(8.dp))

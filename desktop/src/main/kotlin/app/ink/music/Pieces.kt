@@ -248,17 +248,20 @@ fun Modifier.feather(state: androidx.compose.foundation.gestures.ScrollableState
     return feather({ top }, { bottom }, topSize, bottomSize)
 }
 
+/** How far a list fades in under what's above it, once scrolled: a hard cut through the words looked broken (2026-12-08). */
+val TOP_FADE = 24.dp
+
 // a list's, a grid's or a column's feather comes with its scrollbar (every page's long lists at once)
 @Composable
-fun Modifier.feather(state: androidx.compose.foundation.lazy.LazyListState, topSize: Dp = 0.dp, bottomSize: Dp = 0.dp): Modifier =
+fun Modifier.feather(state: androidx.compose.foundation.lazy.LazyListState, topSize: Dp = TOP_FADE, bottomSize: Dp = 0.dp): Modifier =
     scrollbar(androidx.compose.foundation.rememberScrollbarAdapter(state)).feather(state as androidx.compose.foundation.gestures.ScrollableState, topSize, bottomSize)
 
 @Composable
-fun Modifier.feather(state: androidx.compose.foundation.lazy.grid.LazyGridState, topSize: Dp = 0.dp, bottomSize: Dp = 0.dp): Modifier =
+fun Modifier.feather(state: androidx.compose.foundation.lazy.grid.LazyGridState, topSize: Dp = TOP_FADE, bottomSize: Dp = 0.dp): Modifier =
     scrollbar(androidx.compose.foundation.rememberScrollbarAdapter(state)).feather(state as androidx.compose.foundation.gestures.ScrollableState, topSize, bottomSize)
 
 @Composable
-fun Modifier.feather(state: androidx.compose.foundation.ScrollState, topSize: Dp = 0.dp, bottomSize: Dp = 0.dp): Modifier =
+fun Modifier.feather(state: androidx.compose.foundation.ScrollState, topSize: Dp = TOP_FADE, bottomSize: Dp = 0.dp): Modifier =
     scrollbar(androidx.compose.foundation.rememberScrollbarAdapter(state)).feather(state as androidx.compose.foundation.gestures.ScrollableState, topSize, bottomSize)
 
 /**

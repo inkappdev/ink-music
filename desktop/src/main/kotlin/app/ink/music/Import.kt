@@ -198,7 +198,8 @@ fun ImportPage(open: (Page) -> Unit) {
     }
     val c = chosen
     val m = matched
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 24.dp, bottom = PLAYER_ROOM)) {
+    val down = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().feather(down), down, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 24.dp, bottom = PLAYER_ROOM)) {
         item {
             BasicText((c?.name ?: "FROM SPOTIFY").uppercase(), style = headline(44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))

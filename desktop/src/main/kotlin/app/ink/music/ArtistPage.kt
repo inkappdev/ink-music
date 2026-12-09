@@ -379,7 +379,7 @@ private fun Reading(open: Boolean, name: String, about: String, from: String?, o
                     Word("close", pixel(14.sp), touch = 8.dp, onClick = onClose)
                 }
                 val scroll = rememberScrollState()
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 36.dp, end = 36.dp, top = 18.dp, bottom = 40.dp)) {
+                Column(Modifier.fillMaxSize().feather(scroll as androidx.compose.foundation.gestures.ScrollableState, TOP_FADE).verticalScroll(scroll).padding(start = 36.dp, end = 36.dp, top = 18.dp, bottom = 40.dp)) {
                     BasicText(name.uppercase(), style = headline(56.sp).copy(lineHeight = 52.sp))
                     Spacer(Modifier.height(22.dp))
                     said?.let {

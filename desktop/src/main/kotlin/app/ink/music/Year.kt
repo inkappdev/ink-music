@@ -137,7 +137,8 @@ fun YearPage(open: (Page) -> Unit, onClose: () -> Unit) {
         Close(onClose)
         if (y == null) return@Column
         val some = y.minutes > 0
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = SIDE, end = SIDE, top = 8.dp, bottom = PLAYER_ROOM)) {
+        val down = rememberScrollState()
+        Column(Modifier.fillMaxSize().feather(down as androidx.compose.foundation.gestures.ScrollableState, TOP_FADE).verticalScroll(down).padding(start = SIDE, end = SIDE, top = 8.dp, bottom = PLAYER_ROOM)) {
             Opening(y, some)
             if (some) {
                 Spacer(Modifier.height(64.dp))

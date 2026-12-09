@@ -1221,7 +1221,7 @@ private fun Songs(all: List<Song>, sort: Sort, open: (Page) -> Unit) {
     val letters = sort == Sort.AZ || sort == Sort.ARTIST
     fun letter(s: Song): String = Library.sortName(if (sort == Sort.ARTIST) s.albumArtist.ifBlank { s.artist } else s.title).firstOrNull()?.uppercaseChar()?.let { if (it.isLetter()) it.toString() else "#" } ?: "#"
     BoxWithConstraints(Modifier.fillMaxSize()) {
-    LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM)) { cascading {
+    LazyColumn(Modifier.fillMaxSize().feather(list, topSize = 0.dp), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM)) { cascading {
         @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
         stickyHeader(key = "head") {
             Column(Modifier.background(Ink.black)) {
@@ -2263,9 +2263,11 @@ fun QueueList(open: (Page) -> Unit, list: androidx.compose.foundation.lazy.LazyL
     // each next one starts, what's been played above it a scroll away (2026-11-09); not while a row's held
     if (follow) {
         val opened = remember { booleanArrayOf(false) }
+        // a fade's height short of the top, so the song playing isn't the one washed out
+        val clear = with(androidx.compose.ui.platform.LocalDensity.current) { -TOP_FADE.roundToPx() }
         LaunchedEffect(at, queue.size) {
             if (at < 0 || at >= queue.size || lifted != null) return@LaunchedEffect
-            if (!opened[0]) { opened[0] = true; list.scrollToItem(at) } else list.animateScrollToItem(at)
+            if (!opened[0]) { opened[0] = true; list.scrollToItem(at, clear) } else list.animateScrollToItem(at, clear)
         }
     }
     // let go: it glides the rest of the way into its place, then the queue's moved (the rows then where they're drawn)
@@ -2292,7 +2294,7 @@ fun QueueList(open: (Page) -> Unit, list: androidx.compose.foundation.lazy.LazyL
     }
     // the playing song's cover colour, the progress line's, for its row's wash
     val accent = rememberCover(now?.song, 300)?.accent
-    LazyColumn(modifier.feather(list, topSize = 0.dp, bottomSize = 32.dp), list, contentPadding = pad) {
+    LazyColumn(modifier.feather(list, bottomSize = 32.dp), list, contentPadding = pad) {
         // no keys: one song can be queued twice (so a row's place is its index, and the held one is followed by index)
         itemsIndexed(queue) { i, s ->
             val src = remember { MutableInteractionSource() }
