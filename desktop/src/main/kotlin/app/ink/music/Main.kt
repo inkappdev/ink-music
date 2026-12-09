@@ -2197,7 +2197,7 @@ private fun QueuePage(open: (Page) -> Unit, onClose: () -> Unit) {
             Spacer(Modifier.height(16.dp))
         }
         // the table's head over the list (not in it: the rows are found by their place), its Time clear of the grip at each row's end
-        if (queue.isNotEmpty()) Box(Modifier.padding(start = SIDE, end = SIDE)) { TableHead(end = 16.dp) }
+        if (queue.isNotEmpty()) Box(Modifier.padding(start = SIDE, end = SIDE)) { TableHead(end = 26.dp) }
         QueueList(open, list, PaddingValues(start = SIDE, end = SIDE, bottom = PLAYER_ROOM), Modifier.fillMaxSize(), table = true)
     }
 }
@@ -2315,7 +2315,8 @@ fun QueueList(open: (Page) -> Unit, list: androidx.compose.foundation.lazy.LazyL
                     .graphicsLayer { translationY = if (held) drag else if (l == null) 0f else aside.value; alpha = dim },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.weight(1f)) {
+                // 10 dp short of the grip: the playing song's pill reaches that far past its row, and ran into it
+                Box(Modifier.weight(1f).padding(end = 10.dp)) {
                     SongRow(s, said = s.artist.lowercase(), open = open, lit = i == at, dim = i < at, onRemove = { Player.remove(i) }, glow = accent, table = table) { Player.jump(i) }
                 }
                 // its grip, at its right end (where the titles line up with the headings above is left alone)
