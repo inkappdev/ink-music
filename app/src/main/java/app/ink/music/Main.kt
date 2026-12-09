@@ -57,6 +57,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -3445,7 +3446,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit) 
         }
     }
     val list = rememberLazyListState()
-    FrostedPage(onClose = onClose) { frost, top -> LazyColumn(
+    Sheet(onClose = onClose) { frost, top -> LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
@@ -3718,6 +3719,63 @@ fun FrostedPage(onClose: (() -> Unit)? = null, content: @Composable (HazeState, 
                 CloseArrow(onClick = onClose)
             }
             Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = false))
+        }
+    }
+}
+
+/**
+ * A sheet: a page as its own layer over the one under it (2026-12-09, Bronson: "people realize to slide away more"): the
+ * top of the page beneath still showing above it, its top corners rounded as the player's control card's are, a grab bar
+ * at the top. Pulled down from the bar, or from the top of what scrolls in it, it comes with the finger and goes (past a
+ * sixth of the screen, or flung); a tap on the page showing above it closes it too. `content` gets the frost its list is
+ * the source of, and how far down to start. A TV has no touch: the plain page and its close arrow.
+ */
+@Composable
+fun Sheet(onClose: () -> Unit, content: @Composable (HazeState, Dp) -> Unit) {
+    if (Device.tv) return FrostedPage(onClose, content)
+    val frost = rememberHazeState()
+    val bar = bars.asPaddingValues().calculateTopPadding()
+    var pull by remember { mutableFloatStateOf(0f) }
+    var tall by remember { mutableIntStateOf(1) }
+    val close by androidx.compose.runtime.rememberUpdatedState(onClose)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun settle(v: Float) {
+        if (pull > tall / 6f || v > 1500f) close()
+        else scope.launch { androidx.compose.animation.core.animate(pull, 0f, animationSpec = tween(Motion.EXIT, easing = Motion.expo)) { x, _ -> pull = x } }
+    }
+    val pulling = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                if (pull <= 0f || available.y >= 0f) return Offset.Zero
+                val take = maxOf(available.y, -pull)
+                pull += take
+                return Offset(0f, take)
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+                pull += available.y
+                return Offset(0f, available.y)
+            }
+            override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                if (pull <= 0f) return androidx.compose.ui.unit.Velocity.Zero
+                settle(available.y)
+                return available
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize().onSizeChanged { tall = it.height }) {
+        // the page beneath, dimmed (a tap on it closes), as light as the sheet is let down
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .55f * (1f - (pull / tall).coerceIn(0f, 1f))))
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose))
+        val round = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        Column(Modifier.fillMaxSize().padding(top = bar + 36.dp).graphicsLayer { translationY = pull }.clip(round).background(Ink.high).nestedScroll(pulling)) {
+            Box(Modifier.fillMaxWidth().height(30.dp).draggable(
+                androidx.compose.foundation.gestures.rememberDraggableState { d -> pull = (pull + d).coerceAtLeast(0f) },
+                androidx.compose.foundation.gestures.Orientation.Vertical, onDragStopped = { v -> settle(v) },
+            ), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(40.dp).height(4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.dim))
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) { content(frost, 4.dp) }
         }
     }
 }

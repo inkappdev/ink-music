@@ -456,8 +456,8 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
         ) { QueuePage(onClose = { queueUp = false }) }
         androidx.compose.animation.AnimatedVisibility(
             addUp && (airedSong ?: n.song) != null,
-            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
-            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
+            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it },
+            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it },
         ) { (airedSong ?: n.song)?.let { song -> AddToList(song, onDone = { name -> addUp = false; added = name }, onClose = { addUp = false }) } }
         androidx.compose.animation.AnimatedVisibility(
             playOnUp,
@@ -466,9 +466,9 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
         ) { PlayOnPage(onClose = { playOnUp = false }, onPair = { playOnUp = false; onOpen(Page.HandOver) }) }
         androidx.compose.animation.AnimatedVisibility(
             heardUp && (n.heard != null || n.device.isNotEmpty()),
-            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { (it * .06f).toInt() } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
-            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { (it * .04f).toInt() } + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
-        ) { SignalPath(n, onClose = { heardUp = false }) }
+            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it },
+            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it },
+        ) { if (Device.tv) SignalPath(n, onClose = { heardUp = false }) else Sheet(onClose = { heardUp = false }) { _, _ -> SignalPath(n, onClose = { heardUp = false }, sheet = true) } }
     }
 }
 
@@ -1451,7 +1451,7 @@ private val SETTLING = androidx.compose.animation.core.CubicBezierEasing(.45f, 0
  * whether it's exact, and if not what touched it. On a speaker, the path ends there: the speaker plays it itself.
  */
 @Composable
-private fun SignalPath(n: Now, onClose: () -> Unit) {
+private fun SignalPath(n: Now, onClose: () -> Unit, sheet: Boolean = false) {
     val h = n.heard
     val ctx = LocalContext.current
     val k = { hz: Int -> "${Heard.khz(hz)} khz" }
@@ -1615,7 +1615,7 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
     val into = remember { androidx.compose.ui.focus.FocusRequester() }
     if (Device.tv) LaunchedEffect(Unit) { delay(Motion.ENTER.toLong()); runCatching { into.requestFocus() } }
     Column(
-        Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
+        (if (sheet) Modifier.fillMaxSize() else Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)))
             .navigationBarsPadding().padding(horizontal = if (Device.tv) 48.dp else 20.dp, vertical = if (Device.tv) 36.dp else 14.dp)
             .then(if (Device.tv) Modifier.focusRequester(into).focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
                 else Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())),
@@ -1625,9 +1625,9 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth()) {
             if (tv) BasicText("WHAT YOU HEAR", style = headline(40.sp), modifier = Modifier.weight(1f))
             else Spacer(Modifier.weight(1f))
-            CloseArrow(SAID, onClick = onClose)
+            if (!sheet) CloseArrow(SAID, onClick = onClose)
         }
-        if (!tv) { Spacer(Modifier.height(20.dp)); BasicText("WHAT YOU HEAR", style = headline(44.sp)) }
+        if (!tv) { Spacer(Modifier.height(if (sheet) 0.dp else 20.dp)); BasicText("WHAT YOU HEAR", style = headline(44.sp)) }
         Spacer(Modifier.height(if (tv) 18.dp else 14.dp))
         // the signal travelling down it, once as it opens (asked): each step lit in turn from dim, the meter filling
         // as it goes; then "exact?". Moving less, all of it at once
