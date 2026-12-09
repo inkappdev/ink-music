@@ -4939,6 +4939,6 @@ object ArtistLook {
     val small = kotlinx.coroutines.flow.MutableStateFlow(false)
     fun setSmall(c: android.content.Context, on: Boolean) { small.value = on; runCatching { java.io.File(c.filesDir, "artist-small").let { if (on) it.writeText("1") else it.delete() } } }
     private fun file(c: android.content.Context) = java.io.File(c.filesDir, "artist-look")
-    fun start(c: android.content.Context) { small.value = java.io.File(c.filesDir, "artist-small").exists(); extra.value = runCatching { file(c).readText().trim() }.getOrDefault("") }
+    fun start(c: android.content.Context) { small.value = java.io.File(c.filesDir, "artist-small").exists(); extra.value = runCatching { file(c).readText().trim().let { if (it == "soft dots") "dots" else if (it == "tiles") "" else it } }.getOrDefault("") }
     fun set(c: android.content.Context, look: String) { extra.value = look; runCatching { if (look.isEmpty()) file(c).delete() else file(c).writeText(look) } }
 }

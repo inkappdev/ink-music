@@ -86,11 +86,11 @@ object DotMatrix {
     private fun putLooks(c: Context, dots: Boolean) {
         val kept = runCatching { lookFile(c, dots).readLines() }.getOrNull()
         val (cover, behind, print, artist) = kept?.takeIf { it.size >= 4 }
-            ?: if (dots) listOf(Look.DOTS.name, Look.SOFTDOTS.name, Print.DOTS.name, "dots") else return
+            ?: if (dots) listOf(Look.DOTS.name, Look.DOTS.name, Print.DITHER.name, "dots") else return
         Moving.set(c, cover = Look.entries.firstOrNull { it.name == cover })
         Look.entries.firstOrNull { it.name == behind }?.let { Looks.set(c, it) }
         Print.entries.firstOrNull { it.name == print }?.let { CoverPrint.set(c, it) }
-        ArtistLook.set(c, if (artist == "tiles" || artist == "dots" || artist == "soft dots") artist else "")
+        ArtistLook.set(c, if (artist == "dots") artist else "")
         Moving.set(c, artistDither = artist == "dither", artistGrain = artist == "blur", artistXray = artist == "x-ray")
     }
 

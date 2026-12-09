@@ -41,7 +41,7 @@ object Looks {
 
     private fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
     fun start(c: Context) {
-        _on.value = Look.entries.firstOrNull { it.name == prefs(c).getString("art", null) }
+        _on.value = Look.entries.firstOrNull { it.name == prefs(c).getString("art", null) && it != Look.PIXELS && it != Look.SOFTDOTS }   // tiles and soft dots went 2026-12-09
             // a TV: blur or black only (2026-12-05, Bronson: the rest hard to read anything over from a sofa)
             ?.takeIf { !Device.tv || it in tvLooks } ?: Look.BLUR
     }
@@ -216,10 +216,10 @@ internal fun boxBlur(px: IntArray, n: Int, r: Int, rows: Boolean) {
 /** How mixes and lists are drawn from their covers (settings, the look, COVERS): the dither, tiles or grain. */
 // as it is unless chosen otherwise (2026-12-04, the redesign: no effect till someone picks one; x-ray before)
 object CoverPrint {
-    private val _on = MutableStateFlow(Print.CLEAR)
+    private val _on = MutableStateFlow(Print.DITHER)
     val on: StateFlow<Print> = _on
     private fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
-    fun start(c: Context) { _on.value = Print.entries.firstOrNull { it.name == prefs(c).getString("print", null) } ?: Print.CLEAR }
+    fun start(c: Context) { _on.value = Print.DITHER }   // one look for mixes and lists since 2026-12-09 (Bronson): the dither; no choosing
     fun set(c: Context, print: Print) { _on.value = print; prefs(c).edit().putString("print", print.name).apply() }
 }
 

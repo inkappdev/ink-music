@@ -265,8 +265,7 @@ private fun Group(name: String, line: String? = null) {
 }
 
 /**
- * PICTURES (2026-11-25): the four places a picture is drawn across the top (the player's cover, behind it, mixes and
- * lists, artist pages), one set of looks down the side, a lit square for each place's (a round dot in DOT MATRIX); every
+ * PICTURES (2026-11-25; mixes and lists left it 2026-12-09, one look of their own: the dither): the places a picture is chosen (the player's cover, behind it, artist pages), one set of looks down the side, a lit square for each place's (a round dot in DOT MATRIX); every
  * look for every place but black, behind the player alone (a faint point elsewhere). A tap chooses, the preview shows it.
  */
 @Composable
@@ -274,20 +273,18 @@ private fun LooksGrid() {
     val ctx = LocalContext.current
     val behind by Looks.on.collectAsState()
     val cover by Moving.cover.collectAsState()
-    val print by CoverPrint.on.collectAsState()
-    val dithered by Moving.artistDither.collectAsState()
+        val dithered by Moving.artistDither.collectAsState()
     val grain by Moving.artistGrain.collectAsState()
     val xray by Moving.artistXray.collectAsState()
-    val looks = listOf("as it is", "dither", "tiles", "dots", "soft dots", "blur", "x-ray", "black")
+    val looks = listOf("as it is", "dither", "dots", "blur", "x-ray", "black")
     // each place: which look it's in, and what each look it can take does
     class Place(val head: String, val on: String, val can: Map<String, () -> Unit>)
     val artistExtra by ArtistLook.extra.collectAsState()
     // every look for every place (2026-11-25, Bronson), but black: only behind the player
-    fun lookWord(l: Look?) = when (l) { null, Look.AS_IS -> "as it is"; Look.DITHER -> "dither"; Look.PIXELS -> "tiles"; Look.DOTS -> "dots"; Look.SOFTDOTS -> "soft dots"; Look.BLUR -> "blur"; Look.XRAY -> "x-ray"; Look.PLAIN -> "black" }
-    val asLook = mapOf("dither" to Look.DITHER, "tiles" to Look.PIXELS, "dots" to Look.DOTS, "soft dots" to Look.SOFTDOTS, "blur" to Look.BLUR, "x-ray" to Look.XRAY)
-    val asPrint = mapOf("as it is" to Print.CLEAR, "dither" to Print.DITHER, "tiles" to Print.TILES, "dots" to Print.DOTS, "soft dots" to Print.SOFTDOTS, "blur" to Print.GRAIN, "x-ray" to Print.XRAY)
+    fun lookWord(l: Look?) = when (l) { null, Look.AS_IS -> "as it is"; Look.DITHER -> "dither"; Look.DOTS -> "dots"; Look.BLUR -> "blur"; Look.XRAY -> "x-ray"; Look.PLAIN -> "black"; else -> "as it is" }
+    val asLook = mapOf("dither" to Look.DITHER, "dots" to Look.DOTS, "blur" to Look.BLUR, "x-ray" to Look.XRAY)
     fun artist(word: String) {
-        ArtistLook.set(ctx, if (word == "tiles" || word == "dots" || word == "soft dots") word else "")
+        ArtistLook.set(ctx, if (word == "dots") word else "")
         Moving.set(ctx, artistDither = word == "dither", artistGrain = word == "blur", artistXray = word == "x-ray")
     }
     val places = listOf(
@@ -295,9 +292,8 @@ private fun LooksGrid() {
             (listOf("as it is" to { Moving.set(ctx, cover = null) }) + asLook.map { (w, l) -> w to { Moving.set(ctx, cover = l) } }).toMap()),
         Place("behind\nit", lookWord(behind),
             (listOf("as it is" to { Looks.set(ctx, Look.AS_IS) }) + asLook.map { (w, l) -> w to { Looks.set(ctx, l) } } + listOf("black" to { Looks.set(ctx, Look.PLAIN) })).toMap()),
-        Place("mixes,\nlists", asPrint.entries.firstOrNull { it.value == print }?.key ?: "as it is", asPrint.mapValues { (_, p) -> { CoverPrint.set(ctx, p) } }),
         Place("artist\npages", if (artistExtra.isNotEmpty()) artistExtra else if (xray) "x-ray" else if (grain) "blur" else if (dithered) "dither" else "as it is",
-            listOf("as it is", "dither", "tiles", "dots", "soft dots", "blur", "x-ray").associateWith { w -> { artist(w) } }),
+            listOf("as it is", "dither", "dots", "blur", "x-ray").associateWith { w -> { artist(w) } }),
     )
     // a place at a time: its name, then the looks it can take as chips, the lit one chosen (the soft look, 2026-12-04; a grid of dots before)
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {

@@ -54,9 +54,9 @@ object Moving {
 
     /** The effects a cover takes (blur would hide it; plain is as it is). */
     // every look but black (2026-11-25: every look for every place)
-    val coverLooks = listOf(Look.DITHER, Look.PIXELS, Look.DOTS, Look.SOFTDOTS, Look.BLUR, Look.XRAY)
+    val coverLooks = listOf(Look.DITHER, Look.DOTS, Look.BLUR, Look.XRAY)
     /** The effects a canvas takes. */
-    val canvasLooks = listOf(Look.BLUR, Look.PIXELS, Look.DITHER, Look.XRAY)
+    val canvasLooks = listOf(Look.BLUR, Look.DITHER, Look.XRAY)
 
     private val _when = MutableStateFlow(WIFI)
     val whenOn: StateFlow<String> = _when
