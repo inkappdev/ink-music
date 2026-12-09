@@ -94,10 +94,7 @@ fun FrequencyCard() {
     // where the spectrum is on the screen, so the flip starts from the needle
     var spectrumAt by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     fun let(t: Float) {
-        // let go at concert A: DOT MATRIX turns (the easter egg), the needle left where it is
-        // (the flip from where the needle was let go, across the whole screen)
-        if (DotMatrix.isA(FrequencyMix.hzOf(t.toDouble()))) DotMatrix.flip(ctx, !DotMatrix.on.value,
-            spectrumAt?.let { b -> androidx.compose.ui.geometry.Offset(b.left + t * b.width, b.center.y) })
+        // (concert A used to turn DOT MATRIX on and off: it's always on since 2026-12-09; the readout still settles on 440)
         YourFrequency.turn(ctx, d.copy(tuned = t.toDouble().coerceIn(0.0, 1.0)))
     }
     val t = tuned.toDouble()

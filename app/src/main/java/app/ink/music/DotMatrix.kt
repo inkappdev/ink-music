@@ -44,10 +44,11 @@ object DotMatrix {
 
     /** Read as the screens start, before anything's drawn: the hand set to match. */
     fun start(c: Context) {
-        // on unless turned off (2026-12-04, the soft try): a first run, with neither file, turns it on
-        if (!file(c).exists() && !foundFile(c).exists()) runCatching { file(c).createNewFile() }
-        on.value = file(c).exists()
-        found.value = on.value || foundFile(c).exists()
+        // always on (2026-12-09, Bronson: ink's own type no longer looked good; the choice is gone): a hand turned off
+        // before is put back on
+        runCatching { file(c).createNewFile(); foundFile(c).createNewFile() }
+        on.value = true
+        found.value = true
         apply()
         if (on.value) android.util.Log.i("ink-moving", "dot matrix: moving dots ${if (dotsBuild()) "build" else "won't build here"}")
     }
