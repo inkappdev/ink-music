@@ -1721,17 +1721,13 @@ private fun LovedPage(pages: Pages) {
                 Act("Shuffle") { Playback.play(theirs.shuffled(), 0) }
                 CoversWord()
             }
-            if (theirs.isNotEmpty()) Row(Modifier.padding(top = 12.dp)) {
-                Spacer(Modifier.weight(1f))
-                // the order: the one chosen lit
-                Chip("latest", recent, Modifier.padding(end = 8.dp)) { Loved.order(true) }
+            // the order and, with a YouTube sign-in, narrowed to just your youtube likes (they live in loved, so one list, not two
+            // that look alike): one wrapping row, so the chips sit together and don't each take a line
+            if (theirs.isNotEmpty()) FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("latest", recent) { Loved.order(true) }
                 Chip("a to z", !recent) { Loved.order(false) }
-            }
-            // narrow to just your youtube likes — they live in loved, so there's one list, not two that look alike
-            if (who != null && liked.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                Row {
-                    Chip("everything", !only, Modifier.padding(end = 8.dp)) { onlyLiked = false }
+                if (who != null && liked.isNotEmpty()) {
+                    Chip("everything", !only) { onlyLiked = false }
                     Chip("youtube likes", only) { onlyLiked = true }
                 }
             }
@@ -3769,7 +3765,7 @@ private val SWIPE = 96.dp
  * Full width, past the list's side margins (`by` each side): a cover edge to edge. Its height
  * says nothing of the margins, so what's under it lines up as usual.
  */
-private fun Modifier.bleed(by: Dp) = layout { m, c ->
+internal fun Modifier.bleed(by: Dp) = layout { m, c ->
     val px = by.roundToPx()
     val w = c.maxWidth + 2 * px
     val p = m.measure(c.copy(minWidth = w, maxWidth = w))

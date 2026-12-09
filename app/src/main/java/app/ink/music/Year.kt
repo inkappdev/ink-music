@@ -241,7 +241,7 @@ private fun TopArtist(y: Year, shown: Boolean) {
             // room left for the name and the four under it
             val side = minOf(maxWidth, maxHeight - 290.dp, 380.dp).coerceAtLeast(120.dp)
             Box(Modifier.size(side)) {
-                if (face != null) Dithered(face, Modifier.fillMaxSize(), px = 720)
+                if (face != null) Dithered(face, Modifier.fillMaxSize().soft(), px = 720)
             }
         }
         // the name across the whole width, past the page's margins, moving

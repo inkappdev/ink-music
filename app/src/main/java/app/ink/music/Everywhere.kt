@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
@@ -267,6 +269,9 @@ fun RemoteMini(frost: HazeState, r: Everywhere.Remote, onOpen: () -> Unit) {
     val accent = cover?.accent
     val card = if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, if (Ink.paper) .10f else .24f) else Ink.high
     val barBelow = TabBarState.mode
+    // a card stands over the system's bar as the mini player's does: it keeps its black strip when the tab bar slides away
+    SideEffect { TabBarState.miniUp = true }
+    DisposableEffect(Unit) { onDispose { TabBarState.miniUp = false } }
     Column(Modifier.fillMaxWidth()) {
         // a TV: under the page, beside the rail, not across the whole screen
         Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {

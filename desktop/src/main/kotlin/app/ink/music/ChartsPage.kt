@@ -202,9 +202,9 @@ fun ChartPage(c: Charts.Chart, open: (Page) -> Unit, onClose: () -> Unit) {
                     if (ups > 0) BasicText("$ups new since you last looked", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp))
                 }
             }
-            Spacer(Modifier.width(40.dp))
+            Spacer(Modifier.width(30.dp))   // the list's 10 dp side padding holds the playing row's pill
             val list = pageList("chart")
-            LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(list), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
+            LazyColumn(Modifier.weight(1f).fillMaxHeight().feather(list), list, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = PLAYER_ROOM)) {
                 val s = songs.orEmpty()
                 itemsIndexed(s, key = { _, x -> x.id }) { i, x ->
                     val move = moves?.getOrNull(i).orEmpty().let { m ->

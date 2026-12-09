@@ -233,7 +233,7 @@ fun QueuePage(onClose: () -> Unit) {
                         // the song playing: its name its progress, filling from the left in its cover's colour (the
                         // computer's since 2026-11-09; a station, no length, stays plain)
                         val n = now
-                        if (i == playing && l == null && n != null && n.duration > 0) PlayingTitle(q.title.uppercase(), tone, n)
+                        if (i == playing && l == null && n != null && n.duration > 0) PlayingTitle(q.title.head(), tone, n)
                         else BasicText(q.title.head(), style = headline(18.sp, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         BasicText(q.artist.lowercase(), style = pixel(12.sp, if (tone == Ink.ink) Ink.mid else Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -283,7 +283,7 @@ private fun TvQueue(queue: List<Queued>, now: Now?, playing: Int, list: androidx
                 Box(Modifier.dotShadow()) { CoverOf(current.song, current.title, Modifier.size(220.dp).soft(), px = 440) }
                 Spacer(Modifier.height(16.dp))
                 val n = now
-                if (n != null && n.duration > 0) PlayingTitle(current.title.uppercase(), Ink.ink, n)
+                if (n != null && n.duration > 0) PlayingTitle(current.title.head(), Ink.ink, n)
                 else BasicText(current.title.head(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 BasicText(current.artist.lowercase(), style = pixel(13.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -415,7 +415,7 @@ fun RemoteQueuePage(r: Everywhere.Remote, onClose: () -> Unit) {
                     Row(Modifier.fillMaxWidth().height(ROW), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             // the song playing there filling with its cover's color, as this phone's own queue does
-                            if (i == r.index && r.length > 0 && !q.station) FilledTitle(q.title.uppercase(), tone, q, r.length, r.playing, r) { r.positionNow() }
+                            if (i == r.index && r.length > 0 && !q.station) FilledTitle(q.title.head(), tone, q, r.length, r.playing, r) { r.positionNow() }
                             else BasicText(q.title.head(), style = headline(18.sp, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             BasicText(q.artist.lowercase(), style = pixel(12.sp, if (tone == Ink.ink) Ink.mid else Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }

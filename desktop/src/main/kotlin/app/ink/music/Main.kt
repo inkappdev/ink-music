@@ -1974,10 +1974,10 @@ private fun RecordPage(id: String, song: Song?, open: (Page) -> Unit, onClose: (
             item(key = "said") { Critics(a.title, a.artist) }
         }} else Row(Modifier.fillMaxSize()) {
             head()
-            Spacer(Modifier.width(40.dp))
+            Spacer(Modifier.width(30.dp))   // the list's 10 dp side padding holds the playing row's pill
             // the songs in their own box, never past the quotes under them (2026-11-09: beside the cover they were crowded)
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().feather(list).wrapContentWidth(Alignment.Start).widthIn(max = 1100.dp), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) { songs() }
+                LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().feather(list).wrapContentWidth(Alignment.Start).widthIn(max = 1100.dp), list, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = PLAYER_ROOM)) { songs() }
                 Critics(a.title, a.artist, across = true)
             }
         }

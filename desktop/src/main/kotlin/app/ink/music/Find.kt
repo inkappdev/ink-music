@@ -542,12 +542,13 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                 if (playlist && whole) songs?.let { TopArtists(it, find, { n -> find = n }) }
 
             }
-            Spacer(Modifier.width(40.dp))
+            // 30, not 40: the list's 10 dp side padding is room for the playing row's pill, which reaches past its sides
+            Spacer(Modifier.width(30.dp))
             val list = pageList()
             val s = songs.orEmpty()
             // the songs in their own box, never past what critics said under them (a record's, not a playlist's)
             androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
-                LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().feather(list, topSize = if (playlist) 0.dp else TOP_FADE).wrapContentWidth(Alignment.Start).widthIn(max = 1100.dp), list, contentPadding = PaddingValues(bottom = PLAYER_ROOM)) {
+                LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().feather(list, topSize = if (playlist) 0.dp else TOP_FADE).wrapContentWidth(Alignment.Start).widthIn(max = 1100.dp), list, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = PLAYER_ROOM)) {
                     val shown = if (playlist) matching(s, find).inOrder(sort) else s
                     val at = if (playlist) s.withIndex().associate { (i, x) -> x.id to i + 1 } else emptyMap()
                     // the find bar and the table's head pinned together, one header (apart, the head slid under the bar as the list loaded)

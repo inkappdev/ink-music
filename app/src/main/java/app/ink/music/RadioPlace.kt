@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -105,20 +106,22 @@ fun RadioPlace(pages: Pages, pad: PaddingValues, grid: LazyGridState) {
     // NTS's infinite mixtapes: as kept at once, then read again once a day
     val mixtapes by produceState(remember { Stations.mixtapes(ctx) }) { value = Stations.freshMixtapes(ctx).ifEmpty { value } }
     val now by Playback.now.collectAsState()
+    val side = pad.calculateStartPadding(androidx.compose.ui.platform.LocalLayoutDirection.current)
     LazyVerticalGrid(GridCells.Adaptive(150.dp), state = grid, contentPadding = pad,
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "head") { RadioHead(ours) }
         item(span = { GridItemSpan(maxLineSpan) }, key = "find") { StationField(query) }
         if (!searching) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "kinds") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // the chips run on past the page's margin to the screen's edge, as the shelves do
+                LazyRow(Modifier.bleed(side), contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { Chip("ink radio", genre == null && country == null) { genre = null; country = null; region = null } }
                     items(RadioBrowser.GENRES, key = { it.word }) { g -> Chip(g.word, genre == g) { genre = if (genre == g) null else g } }
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }, key = "places") {
                 if (!placesOpen && country == null) Row { Chip("in anywhere  +", false) { placesOpen = true } }
-                else LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                else LazyRow(Modifier.bleed(side), contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     item { BasicText("in", style = pixel(13.sp, Ink.mid)) }
                     item { Chip("anywhere", country == null) { country = null; region = null } }
                     items(places, key = { it.code }) { c ->
