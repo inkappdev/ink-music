@@ -281,7 +281,7 @@ private fun FirstMix(onPlay: () -> Unit, onDone: () -> Unit) {
                 if (a == null) { Spacer(Modifier.weight(1f)); continue }
                 Rises(c + 1, Modifier.weight(1f)) {
                     CoverOf(faceSong(a.name, a.face!!), a.name, Modifier.fillMaxWidth().aspectRatio(1f))
-                    BasicText(a.name.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                    BasicText(a.name.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }
