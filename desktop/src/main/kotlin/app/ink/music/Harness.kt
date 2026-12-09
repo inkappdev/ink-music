@@ -60,6 +60,7 @@ object Harness {
             // the panel the player opens on (record, lyrics, notes), said before "open playing"
             "sleeve" -> PlayerPanel.want = arg
             "fold" -> RailFold.set(true)
+            "speakers" -> PlayerPanel.speakers = true
             // the white look, for a screenshot (not kept: the run's copy of the data is thrown away)
             "paper" -> Ink.paper = true
         }

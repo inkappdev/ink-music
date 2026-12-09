@@ -168,7 +168,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
     // an episode's words open its show, where a song's open its artist and record
     val show = remember(n.song.id) { if (n.song.episode) Pods.page(n.song) else null }
     // where it plays, dropped down from its speaker at the top (it was the whole window: 2026-11-10, Bronson)
-    var speakersDown by remember { mutableStateOf(false) }
+    var speakersDown by remember { mutableStateOf(PlayerPanel.speakers.also { PlayerPanel.speakers = false }) }
     // which way the last change went, for the push: on (a later song in the queue, from the right) or back (from the left)
     val was = remember { intArrayOf(n.index) }
     val dir = remember(n.song.id) { (if (n.index >= was[0]) 1 else -1).also { was[0] = n.index } }
@@ -418,12 +418,12 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
         ) {
             // as tall as its speakers; scrolled only where they'd run past half the window and a bit
             Column(
-                Modifier.width(340.dp).heightIn(max = maxHeight * .55f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                Modifier.width(300.dp).heightIn(max = maxHeight * .6f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     .clickable(remember { MutableInteractionSource() }, indication = null) {}
-                    .scrollFaded().padding(horizontal = 20.dp, vertical = 16.dp),
+                    .scrollFaded(bottom = 28.dp).padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
             ) {
-                BasicText("PLAY ON", style = headline(20.sp))
-                Spacer(Modifier.height(10.dp))
+                BasicText("PLAY ON", style = headline(16.sp), modifier = Modifier.padding(start = 12.dp))
+                Spacer(Modifier.height(8.dp))
                 PlayOnList(onPicked = { speakersDown = false }, small = true)
             }
         }

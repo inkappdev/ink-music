@@ -427,7 +427,7 @@ object Nav {
 object PlayerSide { var right by mutableStateOf(false) }
 
 /** A panel the bar asks the player to open on (lyrics): taken once as the player opens. */
-object PlayerPanel { var want: String? = null }
+object PlayerPanel { var want: String? = null; /** The speakers dropdown open as the player does (screenshots). */ var speakers = false }
 
 /**
  * The Mac's menu bar: play (the song's controls, volume, lyrics, up next, play on), go (the places, ⌘1 to ⌘8, find,

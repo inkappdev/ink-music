@@ -76,7 +76,7 @@ fun PlayOnList(onPicked: () -> Unit = {}, small: Boolean = false) {
             val code by TubeAccount.code.collectAsState()
             val link by TubeAccount.link.collectAsState()
             val c = code
-            if (c == null) Place("YOUR PHONE", "pair one, and what plays here can move there", false, small) { TubeAccount.await() }
+            if (c == null) Place("YOUR PHONE", "pair one to move music there", false, small) { TubeAccount.await() }
             else Column(Modifier.padding(vertical = 10.dp)) {
                 BasicText("PAIR YOUR PHONE", style = headline(16.sp), modifier = Modifier.padding(bottom = 10.dp))
                 link?.let { QrCode(it, Modifier.size(140.dp)) }
@@ -122,6 +122,23 @@ private fun Place(name: String, said: String, lit: Boolean, small: Boolean, onCl
         androidx.compose.animation.core.tween(Motion.FADE), label = "place")
     val words by androidx.compose.animation.animateColorAsState(if (over) brighter(Ink.mid) else Ink.mid,
         androidx.compose.animation.core.tween(Motion.FADE), label = "said")
+    // the dropdown (small): on the sheet's own surface, so no card of a darker step round each row; a dot where it plays,
+    // the row under the mouse a step up, 2 dp apart (2026-12-08, Bronson: it needed a lot of work: rows twice this tall,
+    // the playing one the sheet's own color so it looked the odd one out)
+    if (small) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(if (lit) Ink.raised else if (over) Ink.raised.copy(alpha = .6f) else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
+            .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Hand)
+            .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (lit) Ink.ink else androidx.compose.ui.graphics.Color.Transparent))
+            Column(Modifier.padding(start = 12.dp)) {
+                BasicText(name, style = headline(14.sp, named), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                if (said.isNotEmpty()) BasicText(said, style = pixel(12.sp, words), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+        }
+        return
+    }
     // the soft look: each place a raised card (lit or under the mouse, a step up), 8 dp apart
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
         .background(if (lit) Ink.high else if (over) Ink.high.copy(alpha = .6f) else Ink.raised).hoverable(src)
