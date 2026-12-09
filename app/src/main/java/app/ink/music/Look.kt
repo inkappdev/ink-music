@@ -67,8 +67,14 @@ object Looks {
     /** A dot in whole pixels (7.5 would draw dots of two sizes): 8 on a 3x phone, 7 on a 2.75x. */
     fun cell(density: Float): Int = (DOT * density).roundToInt().coerceAtLeast(2)
 
+    /**
+     * The dot for a picture `shown` pixels across: the dither's own, but never so big that fewer than 64 fit across
+     * (2026-12-09: a playlist's small tile had about 30, too few to know a cover by).
+     */
+    fun cellFor(shown: Float, density: Float): Int = minOf(cell(density), (shown / 64).roundToInt()).coerceAtLeast(2)
+
     /** How many dots cover `shown` pixels, whole-pixel dots (the last cut by the edge). */
-    fun dots(shown: Float, density: Float): Int = kotlin.math.ceil(shown / cell(density)).toInt().coerceIn(24, 400)
+    fun dots(shown: Float, density: Float): Int = kotlin.math.ceil(shown / cellFor(shown, density)).toInt().coerceIn(24, 400)
 
     /** `calm`: how far down (0 to 1) the dots looks keep their dots smaller, so words over the top read (behind the player). */
     fun draw(art: Bitmap, look: Look, accent: Color, shown: Float, density: Float, calm: Float = 0f): Bitmap? = if (look == Look.PLAIN) null else try {

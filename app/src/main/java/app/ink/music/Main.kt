@@ -2812,7 +2812,7 @@ fun Dithered(photo: Song, modifier: Modifier, px: Int = 1080, print0: Print = Pr
         frames?.let { f ->
             // the dots drawn as dots, each exactly a whole number of pixels (Looks.cell), the grid centered and cut by
             // the edges, never stretched to fit (2026-11-11: dots of two sizes where a dot came to 7.5 pixels)
-            val cell = Looks.cell(density.density)
+            val cell = Looks.cellFor(side, density.density)
             val frame = f[((shown.value * f.size).toInt()).coerceIn(0, f.size - 1)]
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize().clipToBounds()) {
                 val w = frame.width * cell; val h = frame.height * cell
