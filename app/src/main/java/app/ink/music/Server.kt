@@ -243,6 +243,8 @@ object Server {
         // at its size, else whole (made smaller here): Navidrome's own smaller copy of a cover can be broken, cut short or
         // never coming, while the picture itself comes at once (2026-11-09: The Marías' Clueless, 2000 px)
         // Navidrome's blue vinyl for a record with no cover is no cover (Placeholder)
+        // (the player's process, which draws the lock screen's covers, never ran Main: its reference is loaded here)
+        app?.let(Placeholder::start)
         return runCatching { coverAt(a, art, px) }.getOrNull()?.takeUnless(Placeholder::isIt)
             ?: runCatching { coverAt(a, art, null) }.getOrNull()?.takeUnless(Placeholder::isIt)
     }

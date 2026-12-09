@@ -2,6 +2,7 @@ package app.ink.music
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +70,7 @@ data class Year(
     val hours: List<Long> = List(24) { 0L },  // minutes heard starting in each hour of the day
     val days: Int = 0,                        // the days anything was heard
     val listens: List<History.Heard> = emptyList(),   // this year's, for what it sounded like
+    val habits: Habits? = null,
 ) {
     companion object {
         fun of(all: List<History.Heard>, year: Int = Calendar.getInstance().get(Calendar.YEAR)): Year {
@@ -92,9 +98,75 @@ data class Year(
                 hours = hours.toList(),
                 days = days.size,
                 listens = these,
+                habits = habitsOf(these),
             )
         }
     }
+}
+
+/** The year's habits, read off its listens: which days, the longest runs, what was played over and over. */
+class Habits(
+    val dayMinutes: Map<Int, Long>,   // day of the year → minutes heard
+    val dayAt: Map<Int, Long>,        // day of the year → a time in it
+    val weekdays: List<Long>,         // minutes heard on Monday … Sunday
+    val streak: Int, val streakEnd: Int,        // the most days in a row, and the day it ended
+    val busyDay: Int, val busyMinutes: Long,
+    val sittingMs: Long, val sittingAt: Long,   // the longest stretch with no gap over ten minutes
+    val repeatTitle: String, val repeatTimes: Int, val repeatDay: Int,   // one song, most often in one day
+    val nightMinutes: Long,                      // heard from midnight to 5 am
+)
+
+private fun yrDay(ms: Long): Int = Calendar.getInstance().apply { timeInMillis = ms }.get(Calendar.DAY_OF_YEAR)
+private fun yrDate(ms: Long): String = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(ms)).lowercase()
+private fun yrDateLong(ms: Long): String = java.text.SimpleDateFormat("EEEE d MMM", java.util.Locale.getDefault()).format(java.util.Date(ms)).lowercase()
+private fun yrSpan(minutes: Long): String = if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
+
+private fun habitsOf(these: List<History.Heard>): Habits? {
+    if (these.isEmpty()) return null
+    val cal = Calendar.getInstance()
+    val day = HashMap<Int, Long>(); val dayAt = HashMap<Int, Long>()
+    val week = LongArray(7); var night = 0L
+    these.forEach { h ->
+        cal.timeInMillis = h.at
+        val d = cal.get(Calendar.DAY_OF_YEAR)
+        day[d] = (day[d] ?: 0L) + h.ms / 60_000; dayAt.putIfAbsent(d, h.at)
+        week[(cal.get(Calendar.DAY_OF_WEEK) + 5) % 7] += h.ms / 60_000   // Monday first
+        if (cal.get(Calendar.HOUR_OF_DAY) < 5) night += h.ms / 60_000
+    }
+    var best = 0; var bestEnd = 0; var run = 0; var prev = -2
+    for (d in day.keys.sorted()) { run = if (d == prev + 1) run + 1 else 1; if (run > best) { best = run; bestEnd = d }; prev = d }
+    val busy = day.maxByOrNull { it.value }!!
+    var start = 0L; var end = 0L; var sitting = 0L; var sittingAt = 0L
+    for (h in these.sortedBy { it.at }) {
+        if (end == 0L || h.at - end > 10 * 60_000L) start = h.at
+        end = h.at + h.ms
+        if (end - start > sitting) { sitting = end - start; sittingAt = start }
+    }
+    val again = these.groupBy { Radio.key(it.title, it.artist) to yrDay(it.at) }.maxByOrNull { it.value.size }!!
+    return Habits(day, dayAt, week.toList(), best, bestEnd, busy.key, busy.value, sitting, sittingAt,
+        again.value.first().title, again.value.size, again.key.second, night)
+}
+
+/** How old what you played is: the minutes in each decade the songs came out in, and the year they average to. */
+private class Ages(val decades: List<Pair<Int, Long>>, val average: Int, val oldest: Pair<History.Heard, Int>, val newest: Pair<History.Heard, Int>)
+
+private fun agesOf(listens: List<History.Heard>): Ages? {
+    val dated = listens.mapNotNull { h -> Library.song(h.id)?.year?.takeIf { it in 1900..2100 }?.let { h to it } }
+    if (dated.map { Radio.key(it.first.title, it.first.artist) }.distinct().size < 8) return null
+    val total = dated.sumOf { it.first.ms }.coerceAtLeast(1)
+    return Ages(
+        decades = dated.groupBy { it.second / 10 * 10 }.map { (d, v) -> d to v.sumOf { it.first.ms } }.sortedByDescending { it.first },
+        average = (dated.sumOf { it.second * it.first.ms.toDouble() } / total).toInt(),
+        oldest = dated.minBy { it.second }, newest = dated.maxBy { it.second },
+    )
+}
+
+/** What the minutes come to, in things people can feel. */
+private fun inWords(minutes: Long): String = when {
+    minutes >= 2_880 -> "that's %.1f days of music with no sleep, about %d albums front to back".format(minutes / 1440.0, minutes / 42)
+    minutes >= 1_440 -> "that's a whole day of music, nonstop: about ${minutes / 42} albums front to back"
+    minutes >= 120 -> "that's %.1f hours of music, about %d albums".format(minutes / 60.0, minutes / 42)
+    else -> "a start: the year's still warming up"
 }
 
 /** A heard song as a song (for its cover): the library's, else enough of one to name it. */
@@ -145,7 +217,24 @@ fun YearPage(pages: Pages) {
     val scope = rememberCoroutineScope()
     val y = year
     val some = y != null && y.minutes > 0
-    val count = (if (some) 6 else 1) + if (ever.isNotEmpty()) 1 else 0
+    val ages = remember(y) { if (some) agesOf(y!!.listens) else null }
+    // the pages, in the order they're swiped through
+    val parts = ArrayList<@Composable (Boolean) -> Unit>()
+    if (y != null) {
+        parts += { shown -> Opening(y, some, more = some || ever.isNotEmpty(), shown) }
+        if (some) {
+            parts += { shown -> EveryDay(y, shown) }
+            parts += { shown -> TopArtist(y, shown) }
+            parts += { shown -> TopSongs(y, shown) }
+            parts += { shown -> Records("YOUR RECORDS", y.records.map { (h, n) -> h.song() to n }, "", shown) }
+            parts += { shown -> Hours(y, shown) }
+            parts += { shown -> Marathons(y, shown) }
+            ages?.let { a -> parts += { shown -> AgeOfMusic(y, a, shown) } }
+            parts += { shown -> Sounded(y, shown) }
+        }
+        if (ever.isNotEmpty()) parts += { shown -> Records("ALL TIME ON YOUR SERVER", ever.map { it.face to it.plays }, ", every app", shown) }
+    }
+    val count = parts.size.coerceAtLeast(1)
     val pager = rememberPagerState { count }
     Column(Modifier.fillMaxSize().background(Ink.black).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)).navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -159,15 +248,7 @@ fun YearPage(pages: Pages) {
             val shown = pager.currentPage == i
             // clear of the mini player along the foot
             Box(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = LocalFoot.current + 12.dp)) {
-                when {
-                    i == 0 -> Opening(y, some, more = count > 1, shown)
-                    some && i == 1 -> TopArtist(y, shown)
-                    some && i == 2 -> TopSongs(y, shown)
-                    some && i == 3 -> Records("YOUR RECORDS", y.records.map { (h, n) -> h.song() to n }, "", shown)
-                    some && i == 4 -> Hours(y, shown)
-                    some && i == 5 -> Sounded(y, shown)
-                    else -> Records("ALL TIME ON YOUR SERVER", ever.map { it.face to it.plays }, ", every app", shown)
-                }
+                parts.getOrNull(i)?.invoke(shown)
             }
         }
     }
@@ -196,7 +277,10 @@ private fun Opening(y: Year, some: Boolean, more: Boolean, shown: Boolean) {
         // the year's line: as far as it's gone
         val line = remember { Animatable(0f) }
         LaunchedEffect(shown) { if (shown) { line.snapTo(0f); line.animateTo(gone, tween(1_200, easing = Motion.expo)) } }
-        Box(Modifier.fillMaxWidth().height(2.dp).background(Ink.line)) { Box(Modifier.fillMaxWidth(line.value).fillMaxHeight().background(accent)) }
+        if (Hand.dots) Canvas(Modifier.fillMaxWidth().height(7.dp)) {
+            val r = size.height / 2; var x = r
+            while (x < size.width) { drawCircle(if (x / size.width <= line.value) accent else Ink.line, r, Offset(x, r)); x += r * 3.8f }
+        } else Box(Modifier.fillMaxWidth().height(2.dp).background(Ink.line)) { Box(Modifier.fillMaxWidth(line.value).fillMaxHeight().background(accent)) }
         BasicText("${Math.round(gone * 100)}% of the year gone", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(36.dp))
         if (some) {
@@ -212,6 +296,8 @@ private fun Opening(y: Year, some: Boolean, more: Boolean, shown: Boolean) {
             val span = ((now.timeInMillis - y.since) / 86_400_000L + 1).toInt().coerceAtLeast(y.days)
             val since = if (first.get(Calendar.DAY_OF_YEAR) > 7) " since " + java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(first.time).lowercase() else " this year"
             BasicText("listened on ${y.days} of $span days$since", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp).coming(3, shown))
+            // what that comes to, in things you can feel
+            BasicText(inWords(y.minutes), style = pixel(13.sp), modifier = Modifier.padding(top = 22.dp).coming(4, shown))
         } else {
             BasicText("STARTS NOW", style = headline(44.sp))
             Spacer(Modifier.height(12.dp))
@@ -247,6 +333,14 @@ private fun TopArtist(y: Year, shown: Boolean) {
         // the name across the whole width, past the page's margins, moving
         Marquee(name, shown, Modifier.requiredWidth(LocalContext.current.resources.displayMetrics.let { (it.widthPixels / it.density).dp }), size = 96.sp)
         BasicText("$n plays, more than anyone", style = pixel(12.sp, Ink.mid), modifier = Modifier.coming(0, shown))
+        // how much of the year they were
+        val mine = remember(y, name) { y.listens.filter { it.artist.substringBefore(", ").equals(name, true) } }
+        if (mine.isNotEmpty()) {
+            val share = Math.round(mine.sumOf { it.ms } * 100f / y.listens.sumOf { it.ms }.coerceAtLeast(1))
+            val days = mine.map { yrDay(it.at) }.distinct().size
+            BasicText("$share% of everything you played, on $days days, first heard ${yrDate(mine.minOf { it.at })}",
+                style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp).coming(1, shown))
+        }
         Spacer(Modifier.height(16.dp))
         y.artists.drop(1).forEachIndexed { i, (a, c) ->
             Row(Modifier.padding(vertical = 5.dp).coming(i + 1, shown), verticalAlignment = Alignment.Bottom) {
@@ -284,6 +378,10 @@ private fun TopSongs(y: Year, shown: Boolean) {
             Spacer(Modifier.height(12.dp))
             BasicText(first.title.head(), style = headline(34.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             BasicText("${first.artist.lowercase()}   $n ${if (n == 1) "play" else "plays"}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val key = Radio.key(first.title, first.artist)
+            val mine = remember(y, key) { y.listens.filter { Radio.key(it.title, it.artist) == key } }
+            if (mine.isNotEmpty()) BasicText("on ${mine.map { yrDay(it.at) }.distinct().size} days, first heard ${yrDate(mine.minOf { it.at })}",
+                style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 2.dp).coming(0, shown))
         }
         Spacer(Modifier.height(18.dp))
         rows.drop(1).forEachIndexed { i, (h, c) ->
@@ -381,6 +479,24 @@ private fun Hours(y: Year, shown: Boolean) {
         Row(Modifier.fillMaxWidth()) {
             listOf("12 am", "6 am", "noon", "6 pm").forEach { BasicText(it, style = pixel(12.sp, Ink.mid), modifier = Modifier.weight(1f)) }
         }
+        // and the week: a column for each day, the busiest in the colour
+        y.habits?.weekdays?.takeIf { w -> w.any { it > 0 } }?.let { w ->
+            Spacer(Modifier.height(26.dp))
+            val tall = w.max().coerceAtLeast(1)
+            val busiest = w.indexOf(tall)
+            Row(Modifier.fillMaxWidth().coming(2, shown), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("m", "t", "w", "t", "f", "s", "s").forEachIndexed { d, name ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.BottomCenter) {
+                            Box(Modifier.width(14.dp).height((44 * w[d].toFloat() / tall * grow.value).dp.coerceAtLeast(4.dp)).clip(RoundedCornerShape(50)).background(if (d == busiest) accent else Ink.dim))
+                        }
+                        BasicText(name, style = pixel(12.sp, if (d == busiest) Ink.ink else Ink.mid), modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            BasicText("${listOf("mondays", "tuesdays", "wednesdays", "thursdays", "fridays", "saturdays", "sundays")[busiest]} are yours",
+                style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 8.dp).coming(3, shown))
+        }
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -429,6 +545,153 @@ private fun Sounded(y: Year, shown: Boolean) {
         if (sound.top.isNotEmpty()) {
             BasicText("HEARD MOST AS", style = headline(16.sp, Ink.mid), modifier = Modifier.coming(4, shown))
             BasicText(sound.top.head(), style = headline(34.sp), modifier = Modifier.coming(5, shown))
+        }
+    }
+}
+
+/**
+ * Every day: the year as a field of dots, a row a month and a dot a day, each lit as bright as the minutes of that day
+ * (the busiest in the colour of your top record), filling in from January as the page comes; the days to come stay
+ * faint. Under it, the days you listened on and the longest run of them.
+ */
+@Composable
+private fun EveryDay(y: Year, shown: Boolean) {
+    val h = y.habits ?: return
+    val top = y.records.firstOrNull()?.first?.song()
+    val accent = rememberCover(top, 320)?.accent ?: Ink.ink
+    val fill = remember { Animatable(0f) }
+    LaunchedEffect(shown) { if (shown) { fill.snapTo(0f); fill.animateTo(1f, tween(2_000, easing = Motion.expo)) } }
+    val most = h.dayMinutes.values.max().coerceAtLeast(1)
+    val today = remember { Calendar.getInstance() }
+    val last = if (today.get(Calendar.YEAR) == y.year) today.get(Calendar.DAY_OF_YEAR) else 366
+    // the day of the year of every dot
+    val months = remember(y.year) {
+        Array(12) { m ->
+            val c = Calendar.getInstance().apply { clear(); set(y.year, m, 1) }
+            IntArray(c.getActualMaximum(Calendar.DAY_OF_MONTH)) { d -> c.apply { set(Calendar.DAY_OF_MONTH, d + 1) }.get(Calendar.DAY_OF_YEAR) }
+        }
+    }
+    val total = months.sumOf { it.size }
+    Column(Modifier.fillMaxSize()) {
+        Head("EVERY DAY")
+        Spacer(Modifier.height(14.dp))
+        BasicText("${y.days}", style = numeral(headline(88.sp)), modifier = Modifier.coming(0, shown))
+        BasicText("days with music, of the $last so far", style = pixel(14.sp, Ink.mid), modifier = Modifier.coming(1, shown))
+        Spacer(Modifier.height(26.dp))
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            val label = 20.dp
+            val step = (maxWidth - label) / 31
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                months.forEachIndexed { m, days ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicText("jfmamjjasond"[m].toString(), style = pixel(12.sp, Ink.dim), modifier = Modifier.width(label))
+                        Canvas(Modifier.width(step * 31).height(step)) {
+                            val s = size.height
+                            days.forEachIndexed { d, doy ->
+                                val order = (months.take(m).sumOf { it.size } + d) / total.toFloat()
+                                if (order > fill.value) return@forEachIndexed
+                                val min = h.dayMinutes[doy] ?: 0L
+                                val c = when {
+                                    doy > last -> Ink.line.copy(alpha = .5f)
+                                    min == 0L -> Ink.line
+                                    doy == h.busyDay -> accent
+                                    else -> lerp(Ink.dim, Ink.ink, Math.pow(min.toDouble() / most, .6).toFloat())
+                                }
+                                val at = Offset(d * s + s / 2, s / 2)
+                                val r = s * (if (doy == h.busyDay) .46f else .34f)
+                                if (Hand.dots) drawCircle(c, r, at) else drawRect(c, Offset(at.x - r, at.y - r), androidx.compose.ui.geometry.Size(r * 2, r * 2))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        BasicText("busiest day, ${yrDate(h.dayAt[h.busyDay] ?: 0L)}: ${yrSpan(h.busyMinutes)}", style = pixel(13.sp), modifier = Modifier.coming(2, shown))
+        if (h.streak > 1) BasicText("longest run: ${h.streak} days in a row, to ${yrDate(h.dayAt[h.streakEnd] ?: 0L)}", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp).coming(3, shown))
+    }
+}
+
+/**
+ * Marathons: the year's records, each on a raised card: the longest run of days, the longest sitting, the busiest day,
+ * the song played over and over in a day, and what was played after midnight.
+ */
+@Composable
+private fun Marathons(y: Year, shown: Boolean) {
+    val h = y.habits ?: return
+    Column(Modifier.fillMaxSize()) {
+        Head("MARATHONS")
+        Spacer(Modifier.height(14.dp))
+        var i = 0
+        // `unit`: said after a number (in the dotted face, as the page's other numbers: the headline face would lift the
+        // first letter after it); none: `big` is a title, in the headline face
+        @Composable fun stat(label: String, big: String, small: String, unit: String? = null) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).coming(i++, shown).clip(RoundedCornerShape(26.dp)).background(Ink.raised).padding(horizontal = 20.dp, vertical = 14.dp)) {
+                BasicText(label, style = pixel(12.sp, Ink.dim))
+                if (unit == null) BasicText(big, style = headline(30.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else Row(verticalAlignment = Alignment.Bottom) {
+                    BasicText(big, style = numeral(headline(38.sp)), maxLines = 1)
+                    if (unit.isNotEmpty()) BasicText(unit, style = pixel(14.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 6.dp))
+                }
+                BasicText(small, style = pixel(12.sp, Ink.mid), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (h.streak > 1) stat("LONGEST RUN", "${h.streak}", "ending ${yrDate(h.dayAt[h.streakEnd] ?: 0L)}: music every one of them", unit = "days in a row")
+        stat("LONGEST SITTING", yrSpan(h.sittingMs / 60_000), unit = "", small = "from ${java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(h.sittingAt)).lowercase()} on ${yrDate(h.sittingAt)}, no break over ten minutes")
+        stat("BUSIEST DAY", yrSpan(h.busyMinutes), yrDateLong(h.dayAt[h.busyDay] ?: 0L), unit = "")
+        if (h.repeatTimes >= 3) stat("ON REPEAT", h.repeatTitle.head(), "${h.repeatTimes} times on ${yrDate(h.dayAt[h.repeatDay] ?: 0L)}: that's a lot")
+        if (h.nightMinutes > 0) stat("AFTER MIDNIGHT", yrSpan(h.nightMinutes), "heard between midnight and 5 am", unit = "")
+    }
+}
+
+/**
+ * The age of your music: the year the songs came out, averaged over the minutes you heard them, said big; the decades
+ * as rows of dots, the biggest the fullest; the oldest and the newest song you played.
+ */
+@Composable
+private fun AgeOfMusic(y: Year, a: Ages, shown: Boolean) {
+    val top = y.records.firstOrNull()?.first?.song()
+    val accent = rememberCover(top, 320)?.accent ?: Ink.ink
+    val fill = remember { Animatable(0f) }
+    LaunchedEffect(shown) { if (shown) { fill.snapTo(0f); fill.animateTo(1f, tween(1_100, easing = Motion.expo)) } }
+    val now = Calendar.getInstance().get(Calendar.YEAR)
+    val most = a.decades.maxOf { it.second }.coerceAtLeast(1)
+    val all = a.decades.sumOf { it.second }.coerceAtLeast(1)
+    Column(Modifier.fillMaxSize()) {
+        Head("AGE OF YOUR MUSIC")
+        Spacer(Modifier.height(14.dp))
+        BasicText("${a.average}", style = numeral(headline(96.sp)), modifier = Modifier.coming(0, shown))
+        BasicText(
+            when {
+                now - a.average <= 1 -> "your average song is brand new"
+                now - a.average < 6 -> "your average song is ${now - a.average} years old: you live in the present"
+                else -> "your average song is ${now - a.average} years old: an old soul"
+            },
+            style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp).coming(1, shown))
+        Spacer(Modifier.height(30.dp))
+        a.decades.take(7).forEachIndexed { i, (d, ms) ->
+            val lit = Math.round(24 * ms.toFloat() / most * fill.value)
+            Row(Modifier.padding(vertical = 6.dp).coming(i, shown), verticalAlignment = Alignment.CenterVertically) {
+                BasicText("${d}s", style = pixel(13.sp), modifier = Modifier.width(54.dp))
+                Canvas(Modifier.weight(1f).height(12.dp)) {
+                    val n = 24; val step = size.width / n; val r = minOf(step * .36f, size.height / 2)
+                    for (k in 0 until n) {
+                        val c = if (k < lit) accent else Ink.line
+                        val at = Offset(k * step + step / 2, size.height / 2)
+                        if (Hand.dots) drawCircle(c, r, at) else drawRect(c, Offset(at.x - r, at.y - r), androidx.compose.ui.geometry.Size(r * 2, r * 2))
+                    }
+                }
+                BasicText("${Math.round(ms * 100f / all)}%", style = pixel(12.sp, Ink.mid), modifier = Modifier.width(44.dp).padding(start = 8.dp))
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        BasicText("OLDEST", style = headline(14.sp, Ink.mid), modifier = Modifier.coming(7, shown))
+        BasicText("${a.oldest.first.title.head()}, ${a.oldest.second}", style = headline(22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.coming(7, shown))
+        BasicText(a.oldest.first.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.coming(7, shown))
+        if (a.newest.first.title != a.oldest.first.title) {
+            Spacer(Modifier.height(14.dp))
+            BasicText("NEWEST", style = headline(14.sp, Ink.mid), modifier = Modifier.coming(8, shown))
+            BasicText("${a.newest.first.title.head()}, ${a.newest.second}", style = headline(22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.coming(8, shown))
+            BasicText(a.newest.first.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.coming(8, shown))
         }
     }
 }

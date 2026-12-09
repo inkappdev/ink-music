@@ -187,7 +187,7 @@ object Covers {
 
     /**
      * The covers kept before pictures were read whole (some only half there), and before Navidrome's blue vinyl for no
-     * cover was thrown out (2026-12-09: a song's cover was still the vinyl, kept from before), cleared once each, to be
+     * cover was thrown out (2026-12-09: a song's cover was still the vinyl, kept from before, and saved again by the player's process, which never had its picture to know it by), cleared once each, to be
      * fetched again.
      */
     private fun cleared(ctx: Context) {
@@ -195,7 +195,7 @@ object Covers {
         synchronized(this) {
             if (clean) return
             val dir = java.io.File(ctx.cacheDir, "covers")
-            val marks = listOf(".whole", ".no-vinyl").map { java.io.File(dir, it) }
+            val marks = listOf(".whole", ".no-vinyl-2").map { java.io.File(dir, it) }
             if (marks.any { !it.exists() }) {
                 dir.listFiles { f -> f.name.endsWith(".jpg") }?.forEach { it.delete() }
                 dir.mkdirs(); marks.forEach { it.createNewFile() }
