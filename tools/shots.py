@@ -30,6 +30,7 @@ PAGES = [
     ("queue", ["go listen", "open queue"]), ("playon", ["go listen", "open playon"]),
     ("empty", ["go listen", "find qqzxwvjk"]), ("mix", ["go listen", "scroll 5"]), ("mix2", ["go listen", "scroll 7"]), ("mix3", ["go listen", "scroll 10"]), ("mix4", ["go listen", "scroll 13"]), ("mix5", ["go listen", "scroll 17"]), ("mix6", ["go listen", "scroll 22"]), ("folder", ["go albums", "folder weekly"]), ("playlist", ["list loved"]), ("playlist2", ["list loved", "scroll 4"]), ("panel", ["go listen", "play 0", "panel up next"]), ("panellyrics", ["go listen", "play 0", "panel lyrics"]),
     ("playing", ["go listen", "play 0", "open playing"]),
+    *[(f"playing-{w}", ["go listen", "play 0", f"sleeve {w}", "open playing"]) for w in ("record", "lyrics", "notes")],
 ]
 
 
@@ -116,7 +117,7 @@ def run(size, n):
             time.sleep(40 if name == "ink3" else 3 if name not in ("tube0", "tube1", "artist", "record") else 6)
             shot(name)
             print(size, name, "ok", flush=True)
-            if name == "playing":
+            if name.startswith("playing"):
                 send(["close"])
     finally:
         for p in (app,):

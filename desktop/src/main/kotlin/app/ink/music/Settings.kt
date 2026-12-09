@@ -64,7 +64,7 @@ fun SettingsPage(onClose: () -> Unit) {
     LaunchedEffect(part) { Settings.last = part }
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 16.dp)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(start = SIDE, end = SIDE, top = 16.dp)) {
         // a narrow window (an upright screen): the parts as words across the top, the part chosen the whole width under
         // them (the 340 column of parts left the settings a third of the window, 2026-11-09)
         val narrow = maxWidth < 860.dp
