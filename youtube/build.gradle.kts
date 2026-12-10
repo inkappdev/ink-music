@@ -5,15 +5,12 @@ plugins {
     id("org.jetbrains.kotlin.multiplatform")
 }
 
-val ios = providers.gradleProperty("ios").orNull != null
-
 kotlin {
     // the phone's bytecode level, so its Kotlin can take this in
     jvm {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
     }
     jvmToolchain(21)
-    if (ios) { iosArm64(); iosSimulatorArm64() }
     sourceSets {
         commonMain.dependencies {
             // the shared JSON, network and hashes
