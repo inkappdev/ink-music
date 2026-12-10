@@ -1770,7 +1770,7 @@ private val BAYER = intArrayOf(0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 
 private const val DEVELOP = 600
 
 /** What a page leaves under its end for the floating player (the pill's height and the gap round it). */
-val PLAYER_ROOM = 112.dp
+val PLAYER_ROOM = 92.dp
 
 /** A song's words as shown: a station's, what it says it's playing (its own name and city with nothing said). */
 @Composable
@@ -1795,17 +1795,17 @@ fun BackButton() {
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
     val start = if (!Home.mac) 16.dp else if (InkTitle.mac) InkTitle.lights.dp - 4.dp else 84.dp
-    Box(Modifier.padding(start = start, top = ((TOP - 30.dp) / 2).coerceAtLeast(0.dp)).size(30.dp)
+    Box(Modifier.padding(start = start, top = ((TOP - 24.dp) / 2).coerceAtLeast(0.dp)).size(24.dp)
         .border(1.dp, if (can && over) Ink.mid else Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape)
         .hoverable(src).then(if (can) Modifier.clickable(src, indication = null, onClick = felt { Nav.back() }) else Modifier),
         contentAlignment = Alignment.Center) {
-        Chevron('l', if (can) (if (over) Ink.ink else Ink.mid) else Ink.dim.copy(alpha = .4f), size = 20.dp)
+        Chevron('l', if (can) (if (over) Ink.ink else Ink.mid) else Ink.dim.copy(alpha = .4f), size = 16.dp)
     }
     // the sidebar's, beside it, in one place whether it's out or folded (not over the player, or a window with no room for it)
     val folded by RailFold.on.collectAsState()
     if (RailFold.room && pages.lastOrNull() != Page.Playing)
         Glyph("sidebar", if (folded) "show the sidebar" else "hide the sidebar", Ink.mid,
-            Modifier.padding(start = start + 38.dp, top = ((TOP - 30.dp) / 2).coerceAtLeast(0.dp)), 18.dp) { RailFold.set(!folded) }
+            Modifier.padding(start = start + 32.dp, top = ((TOP - 24.dp) / 2).coerceAtLeast(0.dp)), 15.dp) { RailFold.set(!folded) }
 }
 
 /**
@@ -2040,17 +2040,17 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
     // the card takes the cover's color, as the phone's (a quarter of it over the raised black), easing as the song changes
     val tint = cover?.accent
     val card by androidx.compose.animation.animateColorAsState(if (tint != null) androidx.compose.ui.graphics.lerp(Ink.high, tint, .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
-    Column(Modifier.widthIn(max = 1240.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+    Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 10.dp)
         .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).rightClick { menuAt = it }
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
-        .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp)) {
+        .padding(start = 12.dp, end = 12.dp, top = 5.dp, bottom = 8.dp)) {
         menuAt?.let { SongMenu(n.song, null, null, it, playing = true) { menuAt = null } }
         // the bar's top edge over the line's reach: dragged up, the bar taller and its cover bigger (BarEdge)
         Box(Modifier.fillMaxWidth()) {
             // the pill's line in the small dots, with room under it (2026-12-07): the cover no longer sits on it
             SeekLine(n, cover?.accent ?: Ink.ink, beat = false, ends = true, dot = 3.dp)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         // a narrow window (an upright screen, or the rail beside the bar): the song keeps its room, and what the player
         // has too goes as the bar narrows: the beat first, then similar, the transition and preview (into more), then the
         // volume, then the words; the cover, the song, back / play / next and the heart always, as the phone's bar
@@ -2164,7 +2164,7 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
  * about a cover's size on a shelf, so the page above keeps the window.
  */
 object Bar {
-    val LEAST = 72.dp
+    val LEAST = 56.dp
     val MOST = 168.dp
     // one size (2026-12-07, Bronson: no resizing the bar)
     val side = kotlinx.coroutines.flow.MutableStateFlow(LEAST)
