@@ -1,0 +1,32 @@
+#
+# A fatal error has been detected by the Java Runtime Environment:
+#
+#  SIGSEGV (0xb) at pc=0x00007f7e80f8b8ed, pid=3881674, tid=3923644
+#
+# JRE version: OpenJDK Runtime Environment Temurin-21.0.12.1+1 (21.0.12.1+1) (build 21.0.12.1+1-LTS)
+# Java VM: OpenJDK 64-Bit Server VM Temurin-21.0.12.1+1 (21.0.12.1+1-LTS, mixed mode, sharing, tiered, compressed oops, compressed class ptrs, g1 gc, linux-amd64)
+# Problematic frame:
+# C  [libc.so.6+0xfa8ed]
+[timeout occurred during error reporting in step "printing problematic frame"] after 30 s.
+# Core dump will be written. Default location: Determined by the following: "/usr/lib/systemd/systemd-coredump %P %u %g %s %t %c %h %d %F %I" (alternatively, falling back to /home/bronson/src/ink-music/desktop/core.3881674)
+#
+# If you would like to submit a bug report, please visit:
+#   https://github.com/adoptium/adoptium-support/issues
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: -Dink.cmd=/tmp/ink-shots-home-3881585/cmd -Dink.ao=null -Dapple.awt.application.appearance=NSAppearanceNameDarkAqua -Dcompose.application.configure.swing.globals=true -Dcompose.application.resources.dir=/home/bronson/src/ink-music/desktop/build/compose/tmp/prepareAppResources --add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED -XX:+UseG1GC -XX:G1PeriodicGCInterval=20000 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:+UseStringDeduplication -XX:+ExplicitGCInvokesConcurrent -Xms64m -Xmx768m -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant app.ink.music.MainKt
+
+Host: 
+[timeout occurred during error reporting in step "printing summary machine and OS info"] after 30 s.
+Time: Wed Dec  9 19:03:47 2026 CST elapsed time: 1357.683179 seconds (0d 0h 22m 37s)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x00007f7de49364e0):  JavaThread "C2 CompilerThread2" daemon [_thread_in_vm, id=3923644, stack(0x00007f7db5100000,0x00007f7db5200000) (1024K)]
+
+
+Current CompileTask:
+C2:1357683 15949       4       java.math.BigInteger::
+------ Timeout during error reporting after 120 s. ------

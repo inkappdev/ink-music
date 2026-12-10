@@ -2422,7 +2422,7 @@ private fun KeptPage(pages: Pages) {
  * A week's cover: the tape where it asks for one ([Tape]), else its four covers ([Mosaic]).
  */
 @Composable
-fun WeekCover(w: Weekly.Week, modifier: Modifier) = if (w.tape) Tape(w, modifier) else if (Device.tv) Mosaic(w.songs, modifier) else WeekNumeral(w, modifier)
+fun WeekCover(w: Weekly.Week, modifier: Modifier) = if (w.tape) Tape(w, modifier) else Mosaic(w.songs, modifier)
 
 /**
  * The tape (2026-11-18, the GTA mix, Bronson's pick of three): every one of a week's covers in the dither, each in its
@@ -2463,9 +2463,8 @@ fun Mosaic(songs: List<Song>, modifier: Modifier) {
             for (r in 0..1) Row {
                 for (c in 0..1) four.getOrNull(r * 2 + c)?.let {
                     if (Device.tv) TvDithered(it, Modifier.size(cell), px)
-                    // each cell a tile of its own, a hairline round it: a dark cover (all black but a mark) keeps its square, so the four read one size
-                    else Box(Modifier.size(cell).padding(2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))
-                        .border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))) { Covered(it, Modifier.fillMaxSize(), px = px, trim = true) }
+                    // the albums' own covers, as they are (2026-12-09, Bronson: no effects), each a rounded tile with a small gap
+                    else Box(Modifier.size(cell).padding(2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))) { CoverOf(it, it.album, Modifier.fillMaxSize(), px = px) }
                 } ?: Spacer(Modifier.size(cell))
             }
         }
@@ -2524,13 +2523,12 @@ private fun WeeklyPage(number: Int, pages: Pages) {
         contentPadding = PaddingValues(top = top, bottom = LocalFoot.current + 24.dp),
     ) {
         item { Column(Modifier.cascade(0)) {
-            // its name on its covers, on a black tab in their corner (a sleeve's label: pale covers would swallow it)
+            // its name under its covers (2026-12-09, Bronson: nothing over them), the tape its own band
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
                 WeekCover(w, Modifier.size(headerSide(maxWidth)).align(Alignment.Center))
-                if (!w.tape && !(!Device.tv && saysOnlyNumber(w.title))) BasicText(w.title.head(), style = headline(56.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.background(Ink.black).padding(start = 20.dp, end = 14.dp, top = 8.dp, bottom = 0.dp))
             }
             Column(Modifier.padding(horizontal = 20.dp)) {
+                if (!w.tape) BasicText(w.title.head(), style = headline(40.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 16.dp))
                 Spacer(Modifier.height(14.dp))
                 BasicText(listOf(w.heading, Weekly.day(w.date)).filter { it.isNotEmpty() }.joinToString("   "), style = pixel(12.sp, Ink.mid))
                 if (w.note.isNotEmpty()) {

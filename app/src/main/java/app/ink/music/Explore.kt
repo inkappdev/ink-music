@@ -516,14 +516,11 @@ private fun InkWeeklyCover(pages: Pages) {
         Spacer(Modifier.height(10.dp))
         val tv = onTv()
         @Composable
-        fun Covers(modifier: Modifier) = BoxWithConstraints(modifier
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.Weekly(w.week)) }),
-            contentAlignment = Alignment.BottomStart) {
-            WeekCover(w, Modifier.size(headerSide(maxWidth)))
-            // its name on its covers, on a black tab in their corner (a sleeve's label: pale covers would swallow it);
-            // the tape has its own band
-            if (!w.tape && !(!Device.tv && saysOnlyNumber(w.title))) BasicText(w.title.head(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.background(Ink.black).padding(start = 0.dp, end = 14.dp, top = 8.dp, bottom = 0.dp))
+        fun Covers(modifier: Modifier) = Column(modifier
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.Weekly(w.week)) })) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) { WeekCover(w, Modifier.size(headerSide(maxWidth))) }
+            // its name under its covers (2026-12-09, Bronson: nothing over them); the tape has its own band
+            if (!w.tape) BasicText(w.title.head(), style = headline(30.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
         }
         @Composable
         fun PlayRow(modifier: Modifier) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -544,7 +541,7 @@ private fun InkWeeklyCover(pages: Pages) {
                         // presses; down from them, the week's shelf (2026-11-10: picking a song here as well was twice over)
                         Box(Modifier.size(side), contentAlignment = Alignment.BottomStart) {
                             WeekCover(w, Modifier.size(side))
-                            if (!w.tape && !(!Device.tv && saysOnlyNumber(w.title))) BasicText(w.title.head(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            if (!w.tape) BasicText(w.title.head(), style = headline(52.sp).copy(lineHeight = 50.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.background(Ink.black).padding(start = 0.dp, end = 14.dp, top = 8.dp, bottom = 0.dp))
                         }
                         Spacer(Modifier.width(32.dp))

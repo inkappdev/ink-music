@@ -66,7 +66,11 @@ fun InkWeekly() {
         val wide = room >= 820.dp
         Column {
             Row(verticalAlignment = Alignment.Bottom) {
-                Box(Modifier.size(if (wide) side else room)) { WeekCover(w, Modifier.fillMaxSize()) }
+                Column(Modifier.width(if (wide) side else room)) {
+                    Box(Modifier.size(if (wide) side else room)) { WeekCover(w, Modifier.fillMaxSize()) }
+                    // its name under its covers (2026-12-09, Bronson: nothing over them); the tape has its own band
+                    if (!w.tape) BasicText(w.title.head(), style = headline(30.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.dp))
+                }
                 if (wide) {
                     Spacer(Modifier.width(40.dp))
                     Column(Modifier.weight(1f)) { WeekWords(w, latest, big = true) { chosen = null } }
@@ -127,8 +131,6 @@ private fun WeekWords(w: Weekly.Week, latest: Boolean, big: Boolean, onLatest: (
             style = pixel(12.sp, Ink.mid))
         if (!latest) { Spacer(Modifier.width(18.dp)); Word("this week's", pixel(12.sp), touch = 6.dp, onClick = onLatest) }
     }
-    Spacer(Modifier.height(10.dp))
-    BasicText(w.title.uppercase(), style = headline(if (big) 64.sp else 48.sp).copy(lineHeight = if (big) 62.sp else 46.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
     if (w.note.isNotEmpty()) {
         Spacer(Modifier.height(14.dp))
         BasicText(w.note.lowercase(), style = pixel(14.sp, Ink.ink.copy(alpha = .75f)).copy(lineHeight = 23.sp), maxLines = 5, overflow = TextOverflow.Ellipsis,
@@ -236,7 +238,7 @@ fun Tape(w: Weekly.Week, modifier: Modifier) {
     }
 }
 
-/** Four of a week's covers in the dither, two by two, edge to edge: ink weekly's own cover (the phone's). */
+/** Four of a week's covers, as they are, two by two, each a rounded tile with a small gap: ink weekly's own cover (the phone's; no effects since 2026-12-09). */
 @Composable
 fun Mosaic(songs: List<Song>, modifier: Modifier) {
     BoxWithConstraints(modifier.soft().background(androidx.compose.ui.graphics.Color.Black)) {
@@ -245,7 +247,9 @@ fun Mosaic(songs: List<Song>, modifier: Modifier) {
         val four = songs.distinctBy { it.art ?: it.albumId }.take(4)
         Column {
             for (r in 0..1) Row {
-                for (c in 0..1) four.getOrNull(r * 2 + c)?.let { Covered(it, Modifier.size(cell), px = px) } ?: Spacer(Modifier.size(cell))
+                for (c in 0..1) four.getOrNull(r * 2 + c)?.let {
+                    Box(Modifier.size(cell).padding(2.dp).soft()) { CoverOf(it, it.album.ifEmpty { it.title }, Modifier.fillMaxSize(), px = px) }
+                } ?: Spacer(Modifier.size(cell))
             }
         }
     }
