@@ -973,7 +973,7 @@ fun GlowWord(word: String, lossless: Boolean, onClick: () -> Unit, modifier: Mod
     val less by Moves.less.collectAsState()
     val t by (if (!less) androidx.compose.animation.core.rememberInfiniteTransition(label = "heard").animateFloat(0f, 1f,
         androidx.compose.animation.core.infiniteRepeatable(tween(4200, easing = androidx.compose.animation.core.LinearEasing)), label = "t") else remember { mutableStateOf(0f) })
-    Word(word, pixel(12.sp, if (lossless) Ink.ink else Ink.mid), modifier.clip(pill).border(1.dp, Ink.line, pill).drawWithContent {
+    Word(word, pixel(12.sp, if (lossless) Ink.ink else Ink.mid).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), modifier.clip(pill).border(1.dp, Ink.line, pill).drawWithContent {
         drawContent()
         if (less) return@drawWithContent
         val w = 1.dp.toPx(); val h = size.height - w; val perim = 2 * (size.width - w - h) + Math.PI.toFloat() * h
