@@ -177,9 +177,9 @@ object Fresh {
         ForYou.order(list.distinctBy { Curation.key(it.pick) }, { t.of(it.pick.artist) }, ::picked, ::fresh,
             { seen.fresh(key(it.pick)) }, Moment.issue().toLong(), stretch = t.appetite)
 
-    /** Why it's here, when that's worth a line: a stretch, someone you love, whom your artists' fans like, Last.fm's. */
+    /** Why it's here, when that's worth a line: someone you love, whom your artists' fans like, Last.fm's. */
     fun reason(s: Picks.Shown, stretch: Boolean, t: Taste = taste.value): String? {
-        if (stretch) return "a stretch"
+        // ("a stretch" left unsaid, as the phone's since 2026-12-04: it sat low and odd under a tile; the pick still comes from outside your taste)
         return when (val w = t.why(s.pick.artist)) {
             Taste.Why.Loved -> "you love them"
             is Taste.Why.Like -> "if you like ${w.of.lowercase()}"

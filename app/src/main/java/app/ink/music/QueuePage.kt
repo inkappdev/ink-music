@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.launch
@@ -453,7 +454,11 @@ private fun FilledTitle(title: String, base: androidx.compose.ui.graphics.Color,
         while (true) { pos = at(); if (!moves) break; if (less) delay(1_000) else androidx.compose.runtime.withFrameMillis { } }
     }
     val k = if (length > 0) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f
-    val accent = rememberCover(song, 300)?.accent ?: Ink.ink
+    val accent = (rememberCover(song, 300)?.accent ?: Ink.ink).let { a0 ->
+        // a dark or deep colour (a pure blue) read badly over the black: lifted toward white till it's about a mid grey's brightness
+        val l = a0.luminance()
+        if (l >= .5f) a0 else androidx.compose.ui.graphics.lerp(a0, androidx.compose.ui.graphics.Color.White, (.5f - l) / (1f - l))
+    }
     val c by androidx.compose.animation.animateColorAsState(accent, tween(Motion.ENTER * 2, easing = Motion.expo), label = "fill")
     Box {
         BasicText(title, style = headline(18.sp, base), maxLines = 1, overflow = TextOverflow.Ellipsis)

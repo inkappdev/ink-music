@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.draw.drawBehind
@@ -1674,7 +1675,9 @@ private fun PlayingTitle(title: String, base: Color, accent: Color) {
         while (true) paced(20) { t -> at = (at + (t - last)).coerceAtMost(len.toDouble()); last = t }
     }
     val k = if (len > 0) (at / len).toFloat().coerceIn(0f, 1f) else 0f
-    val c by androidx.compose.animation.animateColorAsState(accent, tween(Motion.ENTER * 2, easing = Motion.expo), label = "fill")
+    // a dark or deep colour (a pure blue) read badly over the black card: lifted toward white till it's about as bright as a mid grey
+    val lit = accent.luminance().let { l -> if (l >= .5f) accent else androidx.compose.ui.graphics.lerp(accent, androidx.compose.ui.graphics.Color.White, (.5f - l) / (1f - l)) }
+    val c by androidx.compose.animation.animateColorAsState(lit, tween(Motion.ENTER * 2, easing = Motion.expo), label = "fill")
     Box {
         BasicText(title, style = headline(17.sp, base), maxLines = 1, overflow = TextOverflow.Ellipsis)
         BasicText(title, style = headline(17.sp, c), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1805,9 +1808,10 @@ fun BackButton() {
     }
     // the sidebar's, beside it, in one place whether it's out or folded (not over the player, or a window with no room for it)
     val folded by RailFold.on.collectAsState()
+    // (the glyph's own 6 dp round it counted, so its middle is the circle's)
     if (RailFold.room && pages.lastOrNull() != Page.Playing)
         Glyph("sidebar", if (folded) "show the sidebar" else "hide the sidebar", Ink.mid,
-            Modifier.padding(start = start + 32.dp, top = ((TOP - 24.dp) / 2).coerceAtLeast(0.dp)), 15.dp) { RailFold.set(!folded) }
+            Modifier.padding(start = start + 30.dp, top = ((TOP - 30.dp) / 2).coerceAtLeast(0.dp)), 18.dp) { RailFold.set(!folded) }
 }
 
 /**
