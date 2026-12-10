@@ -19,6 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -514,28 +516,33 @@ fun RemoteBar(o: Continue.Offer, onArtist: (String) -> Unit, onOpen: () -> Unit 
     val cover = rememberCover(o.song, 300)
     val pos by produceState(o.positionNow(), o) { while (true) { value = o.positionNow(); kotlinx.coroutines.delay(500) } }
     val length = o.length
-    Column(Modifier.fillMaxWidth().background(Ink.black).padding(start = SIDE, end = SIDE, bottom = 14.dp)) {
-        // the line, in the cover's colour, filling as it plays there
-        Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).height(1.dp).background(Ink.line)) {
-            if (length > 0 && !o.song.station) Box(Modifier.fillMaxWidth((pos.toFloat() / length).coerceIn(0f, 1f)).height(1.dp).background(cover?.accent ?: Ink.ink))
-        }
+    // a floating card as the player's own bar (2026-12-09, Bronson: the old full-width bar was left over): the cover's colour
+    // a quarter over the raised black, rounded, its line in dots
+    val tint = cover?.accent
+    val card by androidx.compose.animation.animateColorAsState(if (tint != null) androidx.compose.ui.graphics.lerp(Ink.high, tint, .24f) else Ink.high, androidx.compose.animation.core.tween(Motion.ENTER * 2, easing = Motion.expo), label = "remote card")
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 10.dp)
+        .clip(shape).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), shape)
+        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)) {
+        // its place there, in dots, filling as it plays
+        DotLine(if (length > 0 && !o.song.station) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f, cover?.accent ?: Ink.ink, 1.dp, Modifier.padding(bottom = 6.dp), dot = 3.dp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Opens(Modifier.size(72.dp), onOpen) { CoverOf(o.song, o.song.album.ifEmpty { o.song.title }, Modifier.fillMaxSize()) }
+            Opens(Modifier.size(56.dp).soft(), onOpen) { CoverOf(o.song, o.song.album.ifEmpty { o.song.title }, Modifier.fillMaxSize()) }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Word(o.song.title.uppercase(), headline(20.sp), onClick = onOpen)
+                Word(o.song.title, headline(20.sp), onClick = onOpen)
                 Spacer(Modifier.height(4.dp))
                 Word(o.song.artist.lowercase(), pixel(12.sp, Ink.mid)) { if (!o.song.station) onArtist(o.song.albumArtist.ifBlank { o.song.artist.substringBefore(", ") }) }
                 BasicText((if (o.playing) "playing on " else "paused on ") + o.from + (if (o.device.isNotEmpty()) " · on ${o.device.lowercase()}" else ""),
                     style = pixel(12.sp, Ink.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // steering it there
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Pixel(BACK, "back, there", Ink.mid, cell = 3.dp) { SyncHub.steer(o.peer, "previous") }
-                Pixel(if (o.playing) PAUSE else PLAY, if (o.playing) "pause, there" else "play, there", Ink.ink, cell = 3.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Glyph("prev", "back, there", Ink.ink, size = 20.dp) { SyncHub.steer(o.peer, "previous") }
+                Glyph(if (o.playing) "pause" else "play", if (o.playing) "pause, there" else "play, there", Ink.ink, size = 34.dp) {
                     SyncHub.steer(o.peer, if (o.playing) "pause" else "play")
                 }
-                Pixel(NEXT, "next, there", Ink.mid, cell = 3.dp) { SyncHub.steer(o.peer, "next") }
+                Glyph("next", "next, there", Ink.ink, size = 20.dp) { SyncHub.steer(o.peer, "next") }
             }
             Spacer(Modifier.width(24.dp))
             BasicText(if (o.song.station) "live" else "${clock(pos)} / ${clock(length)}", style = pixel(12.sp, Ink.mid), modifier = Modifier.widthIn(min = 96.dp))
