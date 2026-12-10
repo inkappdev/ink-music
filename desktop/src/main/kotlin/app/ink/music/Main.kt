@@ -2559,14 +2559,6 @@ fun HeadWords(modifier: Modifier = Modifier, gap: androidx.compose.ui.unit.Dp = 
     androidx.compose.foundation.layout.FlowRow(modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) { words() }
 
-/** A list's word for covers beside its songs, lit when on (one choice for every list: [ListCovers]). */
-@Composable
-fun CoversWord(modifier: Modifier = Modifier) {
-    val on by ListCovers.on.collectAsState()
-    Chip("covers", on, modifier) { ListCovers.set(!on) }
-}
-
-
 /** The page being drawn's place ("index:page", or "place:<name>" for the library's places), for what it keeps. */
 val LocalPageKey = androidx.compose.runtime.compositionLocalOf<String?> { null }
 

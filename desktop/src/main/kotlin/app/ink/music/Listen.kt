@@ -952,7 +952,6 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
                     else if (Server.playlists.collectAsState().value.any { it.id == id && it.mine }) InStepLine("server", id, name)
                     var copied by remember { mutableStateOf(false) }
                     HeadWords {
-                        CoversWord()
                         KeepOffline(s)
                         // the list written out: as words, as a spreadsheet, as a page, a file to share (2026-11-11); one
                         // word with its kinds dropped down (they were five words in a row of their own)

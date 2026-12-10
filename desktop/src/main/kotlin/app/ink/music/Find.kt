@@ -509,11 +509,9 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                         // songs' covers, if wanted; its link on YouTube Music onto the clipboard (2026-11-10)
                         val here by HereLists.all.collectAsState()
                         val copy = here.firstOrNull { it.name == a.title && it.songs.size == s.size }
-                        val covers by ListCovers.on.collectAsState()
                         var copied by remember(a.url) { mutableStateOf(false) }
                         LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(2_000); copied = false } }
                         DropWord(if (copied) "link copied" else "more", lit = copied, size = 14.sp, chip = true, rows = listOfNotNull(
-                            DropRow(if (covers) "covers beside songs: on" else "covers beside songs: off", null, covers) { ListCovers.set(!covers) }.takeIf { playlist },
                             DropRow(if (copy != null) "open your copy" else "keep a copy as your list", null, copy != null) {
                                 if (copy != null) open(Page.List(copy.id, copy.name)) else HereLists.make(a.title, s)
                             },
