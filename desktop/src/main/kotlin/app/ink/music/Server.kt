@@ -41,6 +41,22 @@ object Server {
     private val folderFile = File(Home.dir, "server-library.json")
 
     /** The server's libraries (Navidrome's, its music folders), id to name: a choice only when there's more than one. */
+    /** Artists' sort names as the server has them ("Sakamoto, Ryuichi" for 坂本龍一), so find matches them too. */
+    val artistSort = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** The sort names of the artists in `artist` ("a, b"), as words to search; empty when the server gave none. */
+    fun sortOf(artist: String): String = artist.split(", ").mapNotNull { artistSort.value[it] }.joinToString(" ")
+
+    private fun readArtistSort(a: Account) {
+        val groups = call(a, "getArtists", *inFolder())?.optJSONObject("artists")?.optJSONArray("index") ?: return
+        val m = HashMap<String, String>()
+        for (g in 0 until groups.length()) {
+            val l = groups.optJSONObject(g)?.optJSONArray("artist") ?: continue
+            for (i in 0 until l.length()) l.optJSONObject(i)?.let { o -> o.optString("sortName").takeIf { it.isNotEmpty() && it != o.optString("name") }?.let { m[o.optString("name")] = it } }
+        }
+        artistSort.value = m
+    }
+
     val folders = MutableStateFlow<List<Pair<String, String>>>(emptyList())
     /** The one library read (a tester's ask, 2026-10-30), or null: all of them. */
     val folder = MutableStateFlow(runCatching { folderFile.readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() })
@@ -115,6 +131,7 @@ object Server {
                     if (folder.value != null && folders.value.none { it.first == folder.value }) { folder.value = null; folderFile.delete() }
                 }
                                 // whose each record is (a song says only who sings it)
+                runCatching { readArtistSort(a) }
                 val recordArtist = HashMap<String, String>()
                 var offset = 0
                 while (true) {
@@ -342,6 +359,14 @@ object Server {
     /** `song` at the end of a playlist; false when the server hasn't the song, or said no. */
     suspend fun addTo(playlist: String, song: Song): Boolean = change { a ->
         call(a, "updatePlaylist", "playlistId" to playlist, "songIdToAdd" to (idOf(song) ?: return@change null))
+    }
+
+    /** These songs into a playlist in one call, those already in it left out (Navidrome adds a song again every time). How many went in, 0 if all were there; null if the server refused. */
+    suspend fun addAll(playlist: String, songs: List<Song>): Int? {
+        val have = playlist(playlist).map { it.id }.toSet()
+        val ids = songs.filter { it.id !in have }.mapNotNull(::idOf).distinct()
+        if (ids.isEmpty()) return 0
+        return if (change { a -> call(a, "updatePlaylist", "playlistId" to playlist, *ids.map { id -> "songIdToAdd" to id }.toTypedArray()) }) ids.size else null
     }
 
     /** A playlist of yours there given a new name (2026-11-24, a tester: lists couldn't be renamed from a right click). */

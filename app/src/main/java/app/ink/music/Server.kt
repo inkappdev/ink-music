@@ -45,6 +45,22 @@ object Server {
     /** Whether the server finds paths by how songs sound (OpenSubsonic's `sonicSimilarity`: Navidrome with AudioMuse-AI). */
     val sonic = MutableStateFlow(false)
 
+    /** Artists' sort names as the server has them ("Sakamoto, Ryuichi" for 坂本龍一), so find matches them too (an issue, 2026-12-09). */
+    val artistSort = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** The sort names of the artists in `artist` ("a, b"), as words to search; empty when the server gave none. */
+    fun sortOf(artist: String): String = artist.split(", ").mapNotNull { artistSort.value[it] }.joinToString(" ")
+
+    private fun readArtistSort(a: Account) {
+        val groups = call(a, "getArtists", *inFolder())?.optJSONObject("artists")?.optJSONArray("index") ?: return
+        val m = HashMap<String, String>()
+        for (g in 0 until groups.length()) {
+            val l = groups.optJSONObject(g)?.optJSONArray("artist") ?: continue
+            for (i in 0 until l.length()) l.optJSONObject(i)?.let { o -> o.optString("sortName").takeIf { it.isNotEmpty() && it != o.optString("name") }?.let { m[o.optString("name")] = it } }
+        }
+        artistSort.value = m
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** The server's libraries (Navidrome's music folders), id to name: a choice only when there's more than one. */
@@ -168,6 +184,7 @@ object Server {
                     if (list.length() < 500) break
                     offset += 500
                 }
+                runCatching { readArtistSort(a) }
                 val songs = ArrayList<Song>()
                 val starred = HashSet<String>()
                 val starredAt = HashMap<String, Long>()

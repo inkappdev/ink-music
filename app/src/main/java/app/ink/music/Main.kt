@@ -3045,9 +3045,10 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
         videosAll.filter { it.id !in have && Radio.key(it.title, it.artist) !in have }.take(12)
     }
     val artists = remember(albums, songs) { artistsOf(albums, songs) }
-    val foundArtists = remember(q, artists) { if (q.isEmpty()) emptyList() else artists.mapNotNull { a -> Search.rank(a.name, q)?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(8) }
-    val foundRecords = remember(q, albums) { if (q.isEmpty()) emptyList() else albums.mapNotNull { a -> Search.rank(q, a.title, a.artist)?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(12) }
-    val foundSongs = remember(q, songs) { if (q.isEmpty()) emptyList() else songs.mapNotNull { s -> Search.rank(q, s.title, s.artist, s.album)?.let { it to s } }.sortedBy { it.first }.map { it.second }.take(50) }
+    val sorts by Server.artistSort.collectAsState()
+    val foundArtists = remember(q, artists, sorts) { if (q.isEmpty()) emptyList() else artists.mapNotNull { a -> (Search.rank(a.name, q) ?: sorts[a.name]?.let { Search.rank(it, q) })?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(8) }
+    val foundRecords = remember(q, albums, sorts) { if (q.isEmpty()) emptyList() else albums.mapNotNull { a -> Search.rank(q, a.title, a.artist, Server.sortOf(a.artist))?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(12) }
+    val foundSongs = remember(q, songs, sorts) { if (q.isEmpty()) emptyList() else songs.mapNotNull { s -> Search.rank(q, s.title, s.artist, s.album, Server.sortOf(s.artist))?.let { it to s } }.sortedBy { it.first }.map { it.second }.take(50) }
     // your playlists: the server's, and YouTube Music's (signed in)
     val foundLists = remember(q, serverLists) { if (q.isEmpty()) emptyList() else serverLists.mapNotNull { l -> Search.rank(l.name, q)?.let { it to l } }.sortedBy { it.first }.map { it.second }.take(8) }
     val hiddenLists by HiddenLists.ids.collectAsState()

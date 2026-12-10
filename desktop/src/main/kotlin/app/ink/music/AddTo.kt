@@ -69,6 +69,7 @@ fun AddToPage(songs: List<Song>, onDone: () -> Unit, onClose: () -> Unit) {
     // what's happening: adding, in, or didn't take
     var said by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var already by remember { mutableStateOf(false) }
     // your server's lists as they are now (one made in another app since)
     LaunchedEffect(Unit) { Server.readPlaylists() }
     fun put(name: String, add: suspend () -> Boolean) {
@@ -77,6 +78,7 @@ fun AddToPage(songs: List<Song>, onDone: () -> Unit, onClose: () -> Unit) {
         scope.launch {
             val ok = add()
             busy = false
+            if (ok && already) { already = false; said = "already in ${name.lowercase()}"; return@launch }
             said = if (ok) "added to ${name.lowercase()}" else "that didn't take: ${if (s.server || s.tube) "try again" else "it isn't there to add"}"
             if (ok) { delay(900); onDone() }
         }
@@ -111,7 +113,7 @@ fun AddToPage(songs: List<Song>, onDone: () -> Unit, onClose: () -> Unit) {
                 }
             }
             if (account != null) items(mine, key = { "n" + it.id }) { pl ->
-                ListChoice(pl.name, "${pl.count} ${if (pl.count == 1) "song" else "songs"}") { put(pl.name) { songs.map { Server.addTo(pl.id, it) }.all { it } } }
+                ListChoice(pl.name, "${pl.count} ${if (pl.count == 1) "song" else "songs"}") { put(pl.name) { Server.addAll(pl.id, songs)?.also { n -> if (n == 0) already = true } != null } }
             }
             if (who != null) {
                 item {

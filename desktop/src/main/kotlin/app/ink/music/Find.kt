@@ -108,9 +108,10 @@ fun FindTab(open: (Page) -> Unit) {
     val typed = when { link != null && link!!.title.isNotEmpty() -> "${link!!.artist.substringBefore(", ")} ${link!!.title}"; pasted -> ""; else -> raw }
     val q = Search.fold(typed)
     val artists = remember(albums, songs) { artistsOf(albums, songs) }
-    val foundArtists = remember(q, artists) { if (q.isEmpty()) emptyList() else artists.mapNotNull { a -> Search.rank(a.name, q)?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(8) }
-    val foundRecords = remember(q, albums) { if (q.isEmpty()) emptyList() else albums.mapNotNull { a -> Search.rank(q, a.title, a.artist)?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(16) }
-    val foundSongs = remember(q, songs) { if (q.isEmpty()) emptyList() else songs.mapNotNull { s -> Search.rank(q, s.title, s.artist, s.album)?.let { it to s } }.sortedBy { it.first }.map { it.second }.take(60) }
+    val sorts by Server.artistSort.collectAsState()
+    val foundArtists = remember(q, artists, sorts) { if (q.isEmpty()) emptyList() else artists.mapNotNull { a -> (Search.rank(a.name, q) ?: sorts[a.name]?.let { Search.rank(it, q) })?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(8) }
+    val foundRecords = remember(q, albums, sorts) { if (q.isEmpty()) emptyList() else albums.mapNotNull { a -> Search.rank(q, a.title, a.artist, Server.sortOf(a.artist))?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(16) }
+    val foundSongs = remember(q, songs, sorts) { if (q.isEmpty()) emptyList() else songs.mapNotNull { s -> Search.rank(q, s.title, s.artist, s.album, Server.sortOf(s.artist))?.let { it to s } }.sortedBy { it.first }.map { it.second }.take(60) }
     // your playlists: the server's, and YouTube Music's (signed in)
     val foundLists = remember(q, serverLists) { if (q.isEmpty()) emptyList() else serverLists.mapNotNull { l -> Search.rank(l.name, q)?.let { it to l } }.sortedBy { it.first }.map { it.second }.take(8) }
     val foundTubeLists = remember(q, tubeLists) { if (q.isEmpty()) emptyList() else tubeLists.mapNotNull { l -> Search.rank(l.title, q)?.let { it to l } }.sortedBy { it.first }.map { it.second }.take(8) }
