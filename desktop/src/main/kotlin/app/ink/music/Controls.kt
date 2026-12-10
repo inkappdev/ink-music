@@ -225,6 +225,8 @@ fun Controls(n: Player.Now, modifier: Modifier = Modifier, small: Boolean = fals
     val repeat by Player.repeat.collectAsState()
     val side = if (small) 20.dp else 24.dp
     Row(modifier, horizontalArrangement = if (small) Arrangement.spacedBy(6.dp) else Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        // the bar's play button in the middle of the card: stop sits to its right alone, so the same room at the left
+        if (small) Spacer(Modifier.width(18.dp))
         // shuffle and repeat too where there's room (the bar too since 2026-11-12, a tester: shuffle a click away)
         if (both) Glyph("shuffle", if (shuffle) "shuffle, on" else "shuffle, off", if (shuffle) Ink.ink else OFF, Modifier.padding(end = if (small) 6.dp else 0.dp), side) { Player.shuffle() }
         Glyph("prev", "back", Ink.ink, size = side) { Player.previous() }
