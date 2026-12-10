@@ -833,7 +833,6 @@ private fun Scrubber(
     k: Float? = null, old: Color = accent, new: Color = accent, low: Boolean = false, middle: @Composable () -> Unit = {},
 ) {
     val mix = n.mix
-    val beat = rememberBeat(n, mix)
     // down with the controls (settings, the look): a grab at the line's end, and a tick under the thumb every 5 s of moving it
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     LaunchedEffect(scrub.at != null) { if (low && scrub.at != null) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
@@ -923,9 +922,9 @@ private fun Scrubber(
             val grow = Modifier.align(androidx.compose.ui.Alignment.BottomStart)
                 .wrapContentHeight(androidx.compose.ui.Alignment.Bottom, unbounded = true)
             if (k != null && mix != null) MixBar(mix, k, old, new, thick, grow)
-            else if (point != null) MixPointBar(frac, point.cutAt.toFloat() / point.full, accent, thick, grow, beat)
+            else if (point != null) MixPointBar(frac, point.cutAt.toFloat() / point.full, accent, thick, grow)
             // every music progress line is the dotted one, whatever the hand (2026-12-07)
-            else DotLine(frac, accent, thick, grow, beat)
+            else DotLine(frac, accent, thick, grow)
             if (low && !blend) {
                 val grab by animateDpAsState(if (held) 24.dp else 14.dp, tween(if (held) Motion.ENTER else Motion.EXIT, easing = Motion.expo), label = "grab")
                 // bottom-aligned as the line is, then dropped half the difference: centred on the line wherever the box's room falls
@@ -2034,16 +2033,14 @@ private fun FadesWord(style: androidx.compose.ui.text.TextStyle, modifier: Modif
  * the least), lit in the cover's colour as far as the song's got and 12% after.
  */
 @Composable
-private fun DotLine(frac: Float, accent: androidx.compose.ui.graphics.Color, thick: Dp, modifier: Modifier, beat: () -> Float = { 0f }) {
+private fun DotLine(frac: Float, accent: androidx.compose.ui.graphics.Color, thick: Dp, modifier: Modifier) {
     val d = maxOf(thick, 3.dp)
     Canvas(modifier.fillMaxWidth().height(d)) {
         val r = d.toPx() / 2; val step = d.toPx() * 1.8f
         val n = (size.width / step).toInt().coerceAtLeast(1)
-        val b = beat()
         for (i in 0..n) {
             val x = (i * step + r).coerceAtMost(size.width - r)
-            val lit = x / size.width <= frac
-            drawCircle(if (lit) accent else Ink.line, if (lit && b > 0f) r * (1f + 1.3f * swell(x, size.width * frac, step, b)) else r, androidx.compose.ui.geometry.Offset(x, size.height / 2))
+            drawCircle(if (x / size.width <= frac) accent else Ink.line, r, androidx.compose.ui.geometry.Offset(x, size.height / 2))
         }
     }
 }

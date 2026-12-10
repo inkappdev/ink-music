@@ -123,7 +123,7 @@ fun MixBar(mix: Mix, k: Float, old: Color, new: Color, line: Dp, modifier: Modif
  * past it, what'll be heard under the next song, dotted.
  */
 @Composable
-fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: Modifier = Modifier, beat: () -> Float = { 0f }) {
+fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxWidth().height(line + 8.dp)) {
         val y = size.height - line.toPx()
         val w = size.width
@@ -131,12 +131,9 @@ fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: 
         // DOT MATRIX: round dots as the plain line has them (DotLine), the ones past the mix point dimmer
         if (true) {   // every music line is dotted whatever the hand (2026-12-07)
             val d = maxOf(line.toPx(), 3.dp.toPx()); val r = d / 2; val step = d * 1.8f
-            val b = beat()
             for (i in 0..(w / step).toInt().coerceAtLeast(1)) {
                 val x = (i * step + r).coerceAtMost(w - r)
-                val lit = x <= cut && x / w <= frac
-                val grow = if (lit && b > 0f) 1f + 1.3f * swell(x, w * frac, step, b) else 1f
-                drawCircle(if (x > cut) Ink.dim else if (x / w <= frac) accent else Ink.line, r * grow, Offset(x, size.height - r))
+                drawCircle(if (x > cut) Ink.dim else if (x / w <= frac) accent else Ink.line, r, Offset(x, size.height - r))
             }
             drawRect(lerp(Ink.mid, Ink.ink, .5f), Offset(cut - 1.dp.toPx() / 2, size.height - d - 4.dp.toPx()), Size(1.dp.toPx(), 8.dp.toPx() + d))
             return@Canvas
@@ -151,38 +148,6 @@ fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: 
     }
 }
 
-
-/**
- * The song's beat as a swell (2026-12-09): 1 on a beat, easing to 0 before the next, read when the line is drawn (a frame a
- * beat, no recomposing). 0 where the song's beat isn't known (automix hasn't measured it), when MOTION is less, or paused.
- */
-@Composable
-fun rememberBeat(n: Now, mix: Mix?): () -> Float {
-    val less by Moves.less.collectAsState()
-    var t by remember { mutableLongStateOf(n.positionNow()) }
-    val on = mix != null && !less && n.moving && (mix.headPeriod > 0 || mix.tailPeriod > 0)
-    LaunchedEffect(n, on) {
-        if (!on) return@LaunchedEffect
-        while (true) androidx.compose.runtime.withFrameMillis { t = n.positionNow() }
-    }
-    return {
-        if (!on || mix == null) 0f else {
-            val late = mix.tailPeriod > 0 && t >= mix.tailFrom - 20_000
-            val period = if (late) mix.tailPeriod else mix.headPeriod
-            val down = if (late) mix.tailDown else mix.headDown
-            if (period <= 0) 0f else {
-                val beats = (t - down) / period
-                val within = (beats - Math.floor(beats)).toFloat()
-                val k = 1f - within
-                k * k * k
-            }
-        }
-    }
-}
-
-/** How much bigger a dot at `x` swells with the beat: most at the playhead, none eight dots away. */
-internal fun swell(x: Float, head: Float, step: Float, beat: Float) =
-    beat * (1f - Math.abs(x - head) / (step * 8f)).coerceAtLeast(0f)
 
 /**
  * The song's beat over the line (2026-11-08, Bronson: "an animation on the now playing screen above the progress
