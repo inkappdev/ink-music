@@ -55,7 +55,9 @@ private val Mono = DotMatrix.Mono
  * Its two hands (2026-11-25, Bronson: an ink FREQUENCY too): in DOT MATRIX, Nothing's (Doto, Space Grotesk, Space Mono,
  * round dots, a pill, a red live); else ink's own (Archivo Black, Silkscreen, square pixels, a big word).
  */
-private fun label(color: Color = Ink.mid) = if (Hand.dots) TextStyle(fontFamily = Mono, fontSize = 12.sp, letterSpacing = .08.em, color = color) else pixel(12.sp, color)
+// small words: lowercase in the soft hand (its own small face), uppercase pixels in ink's
+private fun String.small() = if (Hand.dots) lowercase() else this
+private fun label(color: Color = Ink.mid) = pixel(12.sp, color)
 private fun grotesk(size: TextUnit, color: Color = Ink.ink) =
     if (Hand.dots) TextStyle(fontFamily = Grotesk, fontSize = size, color = color, letterSpacing = (-.01).em)
     else if (size.value >= 20f) headline(size, color) else pixel(12.sp, color)
@@ -103,16 +105,16 @@ fun FrequencyCard() {
 
     Column(Modifier.padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 22.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            BasicText("FREQUENCY", style = label())
+            BasicText("Frequency".head(), style = if (Hand.dots) headline(20.sp) else label())
             // live: Nothing's red dot in DOT MATRIX; ink keeps red for the loved heart, so a word
             if (playing && Hand.dots) Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(6.dp).background(LIVE, CircleShape))
-                BasicText("LIVE", style = label(), modifier = Modifier.padding(start = 6.dp))
-            } else if (playing) BasicText("PLAYING", style = label(Ink.ink)) else BasicText(if (starting) "[FINDING]" else if (on) "PAUSED" else "YOUR MUSIC, NEVER ENDS", style = label(Ink.dim))
+                BasicText("LIVE".small(), style = label(), modifier = Modifier.padding(start = 6.dp))
+            } else if (playing) BasicText("PLAYING".small(), style = label(Ink.ink)) else BasicText((if (starting) "[FINDING]" else if (on) "PAUSED" else "YOUR MUSIC, NEVER ENDS").small(), style = label(Ink.dim))
         }
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
             BasicText(hz, style = hero(64.sp))
-            BasicText(unit.uppercase(), style = label(), modifier = Modifier.padding(start = 6.dp, bottom = 10.dp))
+            BasicText(unit.small(), style = label(), modifier = Modifier.padding(start = 6.dp, bottom = 10.dp))
         }
         DotSpectrum(tuned, playing, if (on && cover != null) cover else Ink.ink, newColour, Modifier.fillMaxWidth().padding(top = 12.dp).height(150.dp)
             .onGloballyPositioned { spectrumAt = it.boundsInWindow() }
@@ -127,7 +129,7 @@ fun FrequencyCard() {
                 }
             })
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText("YOURS", style = label(Ink.dim)); BasicText("NEAR", style = label(Ink.dim)); BasicText("NEW", style = label(Ink.dim))
+            BasicText("YOURS".small(), style = label(Ink.dim)); BasicText("NEAR".small(), style = label(Ink.dim)); BasicText("NEW".small(), style = label(Ink.dim))
         }
         BasicText(FrequencyMix.said(t).let { if (Hand.dots) it.replaceFirstChar { c -> c.uppercase() } else it.uppercase() }, style = grotesk(24.sp), modifier = Modifier.padding(top = 18.dp))
         BasicText(FrequencyMix.meaning(t), style = grotesk(14.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
@@ -135,7 +137,7 @@ fun FrequencyCard() {
         val mix = remember(tuned) { FrequencyMix.shares(FrequencyMix.Dials(t)) }
         val y = Math.round(mix.getValue(FrequencyMix.YOURS) * 100).toInt(); val n = Math.round(mix.getValue(FrequencyMix.NEAR) * 100).toInt()
         Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(Triple("YOURS", y, Ink.ink), Triple("NEAR", n, Ink.mid), Triple("NEW", 100 - y - n, if (on && cover != null) cover else Ink.mid)).forEach { (word, pct, colour) ->
+            listOf(Triple("YOURS".small(), y, Ink.ink), Triple("NEAR".small(), n, Ink.mid), Triple("NEW".small(), 100 - y - n, if (on && cover != null) cover else Ink.mid)).forEach { (word, pct, colour) ->
                 Column(Modifier.weight(1f)) {
                     BasicText(word, style = label())
                     Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
@@ -153,14 +155,14 @@ fun FrequencyCard() {
         val stuck by androidx.compose.runtime.produceState<List<String>>(emptyList(), first) {
             value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { YourFrequency.stuck(ctx).first }.getOrDefault(emptyList()) }
         }
-        if (stuck.isNotEmpty()) BasicText((if (Hand.dots) "FOUND HERE, NOW YOURS: " else "found here, now yours: ") +
-            stuck.take(3).joinToString(", ").let { if (Hand.dots) it.uppercase() else it.lowercase() } + if (stuck.size > 3) " and ${stuck.size - 3} more" else "",
+        if (stuck.isNotEmpty()) BasicText("found here, now yours: " +
+            stuck.take(3).joinToString(", ").lowercase() + if (stuck.size > 3) " and ${stuck.size - 3} more" else "",
             style = label(Ink.ink), modifier = Modifier.padding(top = 18.dp))
         // a mood's picked on the moods page (ink's twelve, each playing this in it): here only said, and put away in a tap
         InkMoods.ALL.firstOrNull { it.key == d.mood }?.let { m ->
             Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                BasicText("IN ${m.name.uppercase()}", style = label())
-                BasicText("OFF", style = label(Ink.ink), modifier = Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
+                BasicText("IN ${m.name.uppercase()}".small(), style = label())
+                BasicText("OFF".small(), style = label(Ink.ink), modifier = Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                     onClick = felt { YourFrequency.turn(ctx, d.copy(mood = "")) }))
             }
         }
@@ -193,7 +195,7 @@ fun FrequencyBackdrop(modifier: Modifier = Modifier) {
         DotSpectrum(d.tuned.toFloat(), playing || starting, Ink.ink, Ink.dim, Modifier.fillMaxSize(), always = true)
         Row(Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), verticalAlignment = Alignment.Bottom) {
             BasicText(hz, style = hero(120.sp))
-            BasicText(unit.uppercase(), style = label(), modifier = Modifier.padding(start = 8.dp, bottom = 18.dp))
+            BasicText(unit.small(), style = label(), modifier = Modifier.padding(start = 8.dp, bottom = 18.dp))
         }
     }
 }
