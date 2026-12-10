@@ -1,5 +1,5 @@
-"""ink music's icon: INK in Archivo Black with MUSIC in Silkscreen under it, warm white on black,
-as ink tv's is INK with TV (one family: ink's word, the product's name in the pixel face). From the
+"""ink music's icon: INK in Archivo Black with MUSIC in Doto's round dots under it (the soft look's dotted hand, 3.0),
+warm white on black, as ink tv's is INK with TV (one family: ink's word, the product's name under it). From the
 bundled fonts' own outlines. Adapted from ink's tools/make-icon.py.
 
 Writes the adaptive icon's foreground (also its monochrome layer, for themed icons), the store's
@@ -16,7 +16,17 @@ from PIL import Image, ImageDraw, ImageChops, ImageFont
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 FONT = os.path.join(ROOT, "app/src/main/res/font/archivo_black.ttf")
-PIXEL = os.path.join(ROOT, "app/src/main/res/font/silkscreen.ttf")
+PIXEL = os.path.join(ROOT, "app/src/main/res/font/silkscreen.ttf")   # the feature graphic's big word
+DOTO = os.path.join(ROOT, "app/src/main/res/font/doto.ttf")
+
+
+def round_doto():
+    """Doto is variable: its heaviest weight with fully round dots, as a static font."""
+    import tempfile
+    from fontTools.varLib import instancer
+    f = instancer.instantiateVariableFont(TTFont(DOTO), {"wght": 900, "ROND": 100})
+    path = os.path.join(tempfile.gettempdir(), "ink-doto-round.ttf"); f.save(path)
+    return path
 INK = "#F1F0EC"
 TRACK = -0.02      # headline()'s letter spacing
 CAP = 0.17         # the word's height as a share of the adaptive icon's 108 dp (inside the 66 dp safe circle)
@@ -111,11 +121,12 @@ def vector(path, pens, what):
 def stacked(size, cap):
     """INK with MUSIC under it, as wide as INK, its left on INK's, the two centred as one."""
     _, w = placed(cap, 0, 0)
-    _, mw = placed(100, 0, 0, "MUSIC", PIXEL, 0)
+    dots = round_doto()
+    _, mw = placed(100, 0, 0, "MUSIC", dots, 0.06)
     music = 100 * w / mw          # MUSIC as wide as INK: big enough to read on a 48 dp icon
     gap = cap * .3
     left, top = (size - w) / 2, (size - (cap + gap + music)) / 2
-    return placed(cap, left, top + cap)[0] + placed(music, left, top + cap + gap + music, "MUSIC", PIXEL, 0)[0]
+    return placed(cap, left, top + cap)[0] + placed(music, left, top + cap + gap + music, "MUSIC", dots, 0.06)[0]
 
 
 def feature(path, big_words="free", small_words="your music in ink's look. no ads, ever", cells=34):
@@ -176,7 +187,7 @@ def mac(path):
 
 
 def main():
-    vector(os.path.join(ROOT, "app/src/main/res/drawable/icon_word.xml"), stacked(108, CAP * 108), "INK in Archivo Black, MUSIC in Silkscreen under it")
+    vector(os.path.join(ROOT, "app/src/main/res/drawable/icon_word.xml"), stacked(108, CAP * 108), "INK in Archivo Black, MUSIC in Doto under it")
     images = os.path.join(ROOT, "fastlane/metadata/android/en-US/images")
     os.makedirs(images, exist_ok=True)
     # the store's icon is the whole square (stores round it): as large as in the 72 dp a launcher shows
