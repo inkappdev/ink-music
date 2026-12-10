@@ -3337,6 +3337,10 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
     LaunchedEffect(songs?.firstOrNull()?.id) { Playback.warm(songs?.firstOrNull()) }
     // a song found in it (ListFind)
     var find by remember { mutableStateOf("") }
+    // yours there: a song can be taken out (those taken out are hidden at once)
+    val yours by androidx.compose.runtime.produceState(false, pl.id) { value = YouTubeAccount.mine(pl.id) }
+    var gone by remember { mutableStateOf(setOf<String>()) }
+    val scope = rememberCoroutineScope()
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> ListPageBody(frost, top, list, head = { Column(Modifier.cascade(0)) {
             ListTitle(pl.name, pl.art?.let { art -> remember(pl.id) { tubeFace(TubeAlbum("https://music.youtube.com/playlist?list=${pl.id}", pl.name, "", art)) } })
@@ -3371,11 +3375,14 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
             if (mine) InStepLine("youtube", pl.id, pl.name)
             Spacer(Modifier.height(14.dp))
         }}) {
-        val all = songs.orEmpty()
+        val all = songs.orEmpty().filter { it.id !in gone }
         val shown = matching(all, find)
         if (all.size > 8) item(key = "find") { Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, all.size, find) } }
         // no keys: a playlist can hold one song twice
-        itemsIndexed(shown) { i, s -> Box(Modifier.cascade(i + 1)) { SongRow(s, pages = pages, cover = covers) { Playback.play(shown, i, from = "tube:${pl.id}" to pl.name) } }}
+        itemsIndexed(shown) { i, s -> Box(Modifier.cascade(i + 1)) { SongRow(s, pages = pages, cover = covers, onRemove = if (yours) ({
+            gone = gone + s.id    // gone at once, back if YouTube refuses
+            scope.launch { if (!YouTubeAccount.removeFrom(pl, s)) gone = gone - s.id }
+        }) else null) { Playback.play(shown, i, from = "tube:${pl.id}" to pl.name) } }}
     } }
 }
 

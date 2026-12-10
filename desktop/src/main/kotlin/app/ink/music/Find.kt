@@ -1,5 +1,6 @@
 package app.ink.music
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
@@ -445,6 +446,10 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
     // a song found in a playlist (ListFind)
     var find by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(ListSort.ADDED) }
+    // songs taken out of a playlist of yours on YouTube Music: gone at once, back if it refuses
+    var gone by remember(a.url) { mutableStateOf(setOf<String>()) }
+    val removing = androidx.compose.runtime.rememberCoroutineScope()
+    val ownedLists by TubeAccount.playlists.collectAsState()
     val covers by ListCovers.on.collectAsState()
     // as last read, at once, if it was ever read here; else the songs as each page comes. Read fresh every time, and
     // the fresh list put in once whole (a list grown or changed since). Its play words wait for it whole
@@ -548,7 +553,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
             // the songs in their own box, never past what critics said under them (a record's, not a playlist's)
             androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
                 LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().feather(list, topSize = if (playlist) 0.dp else TOP_FADE).wrapContentWidth(Alignment.Start).widthIn(max = 1100.dp), list, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = PLAYER_ROOM)) {
-                    val shown = if (playlist) matching(s, find).inOrder(sort) else s
+                    val shown = if (playlist) matching(s.filter { it.id !in gone }, find).inOrder(sort) else s
                     val at = if (playlist) s.withIndex().associate { (i, x) -> x.id to i + 1 } else emptyMap()
                     // the find bar and the table's head pinned together, one header (apart, the head slid under the bar as the list loaded)
                     if (playlist) stickyHeader(key = "head") {
@@ -558,7 +563,11 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                         }
                     }
                     itemsIndexed(shown, key = { _, x -> x.id }) { i, x ->
-                        SongRow(x, number = if (find.isBlank() && sort == ListSort.ADDED) "${i + 1}" else "${at[x.id] ?: 0}", said = x.artist.takeIf { it != a.artist }?.lowercase(), cover = playlist && covers, table = playlist, open = open, order = shown) { Player.play(shown, i) }
+                        SongRow(x, number = if (find.isBlank() && sort == ListSort.ADDED) "${i + 1}" else "${at[x.id] ?: 0}", said = x.artist.takeIf { it != a.artist }?.lowercase(), cover = playlist && covers, table = playlist, open = open, order = shown,
+                            onRemove = if (playlist && ownedLists.any { TubeAccount.listId(it) == TubeAccount.listId(a) }) ({
+                                gone = gone + x.id
+                                removing.launch { if (!TubeAccount.removeFrom(a, x)) gone = gone - x.id }
+                            }) else null) { Player.play(shown, i) }
                     }
                     // a record's own shelves (2026-12-07, as the library record's): more by them, records like it or fans also like
                     if (!playlist) item(key = "around") { AroundOf(a.url, a.title, a.artist, Library.albums.collectAsState().value, open) }

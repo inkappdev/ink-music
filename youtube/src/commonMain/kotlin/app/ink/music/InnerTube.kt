@@ -367,6 +367,22 @@ class InnerTube(
         r.optString("status").let { it.isEmpty() || it == "STATUS_SUCCEEDED" }
     }.getOrDefault(false)
 
+    /** A song taken out of one of your playlists: its place in the list (the entry's own id there) read first. */
+    fun removeFrom(playlistId: String, videoId: String): Boolean = runCatching {
+        var entry: String? = null
+        pages("VL$playlistId", 2_000) { page ->
+            entry = entry ?: all(page, "musicResponsiveListItemRenderer").firstNotNullOfOrNull { r ->
+                if (track(r)?.videoId != videoId) null
+                else all(r, "playlistItemData").firstNotNullOfOrNull { it.optString("playlistSetVideoId").ifEmpty { null } }
+            }
+            if (entry != null) 2_000 else 0
+        }
+        val set = entry ?: return@runCatching false
+        val r = post("browse/edit_playlist", JSONObject().put("playlistId", playlistId).put("actions", JSONArray().put(
+            JSONObject().put("action", "ACTION_REMOVE_VIDEO").put("removedVideoId", videoId).put("setVideoId", set))))
+        r.optString("status").let { it.isEmpty() || it == "STATUS_SUCCEEDED" }
+    }.getOrDefault(false)
+
     /** A new playlist of yours (private), with these songs: its id. */
     fun makePlaylist(title: String, videoIds: List<String>): String? = runCatching {
         post("playlist/create", JSONObject().put("title", title).put("privacyStatus", "PRIVATE").put("videoIds", JSONArray(videoIds)))

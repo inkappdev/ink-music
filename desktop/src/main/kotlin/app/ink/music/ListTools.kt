@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -54,12 +56,20 @@ fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort
     val wide by androidx.compose.animation.core.animateDpAsState(if (open) 320.dp else 84.dp, androidx.compose.animation.core.tween(Motion.ENTER, easing = Motion.expo), label = "find")
     androidx.compose.runtime.LaunchedEffect(open) { if (open) runCatching { focus.requestFocus() } }
     Row(if (bare) modifier else modifier.widthIn(max = 1100.dp).fillMaxWidth().background(Ink.black).padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(wide).clip(pill).border(1.dp, if (open) Ink.mid else Ink.line, pill)
+        // bare (in the library bar, among the filters): the pill opens over its neighbours, black, taking only its resting room
+        // in the row till something's typed, so they don't reflow every frame of the opening (the glitch)
+        val rest = 84.dp
+        Box(Modifier.then(if (!bare) Modifier else Modifier.zIndex(1f).layout { m, c ->
+            val p = m.measure(androidx.compose.ui.unit.Constraints())
+            val w = (if (find.isNotEmpty()) p.width else minOf(p.width, rest.roundToPx()))
+            layout(w, p.height) { p.place(0, 0) }
+        }).width(wide).clip(pill).background(Ink.black).border(1.dp, if (open) Ink.mid else Ink.line, pill)
             .then(if (!open) Modifier.clickable(androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { open = true } else Modifier)
             .padding(horizontal = 18.dp, vertical = 9.dp)) {
-            if (!open) BasicText("find", style = pixel(13.sp, Ink.mid))
+            if (!open) BasicText("find", style = pixel(13.sp, Ink.mid), maxLines = 1, softWrap = false)
             else {
-                if (find.isEmpty()) BasicText("find in this list", style = pixel(13.sp, Ink.dim))
+                // one line however narrow the pill still is: wrapping in its first frames made the opening jump
+                if (find.isEmpty()) BasicText("find in this list", style = pixel(13.sp, Ink.dim), maxLines = 1, softWrap = false)
                 BasicTextField(find, onFind, singleLine = true, textStyle = pixel(13.sp, Ink.ink), cursorBrush = SolidColor(Ink.ink),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) gotFocus = true else if (gotFocus && find.isEmpty()) { open = false; gotFocus = false } })
             }

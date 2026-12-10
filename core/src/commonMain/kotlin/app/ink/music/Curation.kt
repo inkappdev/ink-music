@@ -417,24 +417,24 @@ object Curation {
     const val INK = "ink curated"
 
     /**
-     * The record of the day: one picked by people, from the last fortnight, the same all day; one more than one critic
+     * The record of the day: one picked by people, from the last four weeks, the same all day; one more than one critic
      * named first. Null with none.
      */
     fun recordOfTheDay(picks: List<Pick>, day: LocalDate = today()): Pick? = recordsOfTheDay(picks, day).firstOrNull()
 
     /**
-     * The day's record and the ones to fall back on, in turn: a turn a day through the fortnight's most named (every one
-     * more than one critic named, and seven at the least: with one far ahead it stayed two weeks, 2026-10-30:
+     * The day's record and the ones to fall back on, in turn: a turn a day through the month's most named (every one
+     * more than one critic named, and twenty-one at the least, widened from seven 2026-12-10, "always feels stale": with one far ahead it stayed two weeks, 2026-10-30:
      * "it feels stale"), then the rest by how many named them, the newest first. The apps show the first
      * that YouTube Music has (a record's often reviewed before it's on streaming, or sold only on Bandcamp: Josh
      * Johnson's Animative, 2026-10-29).
      */
     fun recordsOfTheDay(picks: List<Pick>, day: LocalDate = today()): List<Pick> {
-        val since = nowMs() - 14L * 86_400_000
+        val since = nowMs() - 28L * 86_400_000
         val records = picks.filter { it.record && it.at >= since }.ifEmpty { picks.filter { it.record } }
         if (records.isEmpty()) return emptyList()
         val named = records.groupBy { key(it) }.values.sortedWith(compareByDescending<List<Pick>> { it.size }.thenByDescending { g -> g.maxOf { it.at } })
-        val best = named.take(maxOf(7, named.count { it.size > 1 }))
+        val best = named.take(maxOf(21, named.count { it.size > 1 }))
         val turn = (day.toEpochDays().toLong() % best.size).toInt()
         // the first who picked each, with what was said (the line said, where any did)
         return (best.drop(turn) + best.take(turn) + named.drop(best.size)).map { g -> g.firstOrNull { it.said.isNotBlank() } ?: g.first() }

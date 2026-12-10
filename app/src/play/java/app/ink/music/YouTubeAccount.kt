@@ -23,6 +23,7 @@ object YouTubeAccount {
     suspend fun saveList(listId: String, on: Boolean) = false
     suspend fun follow(a: TubeArtist, on: Boolean) = false
     suspend fun addTo(list: TubeList, s: Song) = false
+    suspend fun removeFrom(list: TubeList, s: Song) = false
     suspend fun makePlaylist(name: String, s: Song?) = false
     suspend fun mine(id: String) = false
     suspend fun deletePlaylist(id: String) = false

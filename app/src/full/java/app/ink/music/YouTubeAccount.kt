@@ -292,6 +292,12 @@ object YouTubeAccount {
         t.addTo(list.id, vid).also { if (it) { lists.remove(list.id); dir?.let { d -> java.io.File(d, "${list.id}.json").delete() } } }
     }
 
+    /** A song taken out of one of your playlists there; its saved page is dropped so it's read again. */
+    suspend fun removeFrom(list: TubeList, s: Song): Boolean = withContext(Dispatchers.IO) {
+        val t = tube ?: return@withContext false
+        t.removeFrom(list.id, s.id.removePrefix("y")).also { if (it) { lists.remove(list.id); dir?.let { d -> java.io.File(d, "${list.id}.json").delete() } } }
+    }
+
     /** A new playlist of yours there (private), these songs in it, in order (each from elsewhere found there first): it, and how many went in; null if refused. */
     suspend fun makePlaylistOf(name: String, songs: List<Song>): Pair<TubeList, Int>? = withContext(Dispatchers.IO) {
         val t = tube ?: return@withContext null

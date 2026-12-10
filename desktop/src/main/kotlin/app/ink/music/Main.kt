@@ -1,5 +1,7 @@
 package app.ink.music
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.isCtrlPressed as pointerCtrl
@@ -2041,6 +2043,7 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
     val tint = cover?.accent
     val card by androidx.compose.animation.animateColorAsState(if (tint != null) androidx.compose.ui.graphics.lerp(Ink.high, tint, .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
     Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 10.dp)
+        .onGloballyPositioned { QuickAddAt.bar = it.boundsInWindow() }
         .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).rightClick { menuAt = it }
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)) {
@@ -2103,7 +2106,15 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
             if (airedSong != null) {
                 Heart(airedSong, 3.dp)
                 Word("add", pixel(14.sp, Ink.mid), Modifier.padding(start = 10.dp), touch = 10.dp) { Nav.open(Page.AddTo(airedSong)) }
-            } else Heart(n.song, 3.dp)
+            } else {
+                Heart(n.song, 3.dp)
+                // a quick add to a playlist
+                if (canAddToList(n.song)) {
+                    var quick by remember { mutableStateOf(false) }
+                    Glyph("plus", "add to a playlist", if (quick) Ink.ink else Ink.mid, Modifier.padding(start = 4.dp), 18.dp) { quick = !quick }
+                    QuickAdd(n.song, quick) { quick = false }
+                }
+            }
             // preview on changes what's heard: said in the bar while it's on
             val previewing by Preview.secs.collectAsState()
             if (previewing > 0) PreviewWord(Modifier.padding(start = 14.dp))

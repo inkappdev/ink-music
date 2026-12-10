@@ -233,6 +233,13 @@ object TubeAccount {
         runCatching { t.addTo(listId(list), vid) }.getOrDefault(false)
     }
 
+    /** A song taken out of one of your playlists there; false if it isn't there or YouTube said no. */
+    suspend fun removeFrom(list: TubeAlbum, s: Song): Boolean = withContext(Dispatchers.IO) {
+        val t = tube() ?: return@withContext false
+        val vid = videoOf(s) ?: return@withContext false
+        runCatching { t.removeFrom(listId(list), vid) }.getOrDefault(false)
+    }
+
     /** A new playlist of yours there (private), with this song in it. */
     suspend fun makePlaylist(name: String, s: Song): Boolean = makePlaylist(name, listOf(s))
 

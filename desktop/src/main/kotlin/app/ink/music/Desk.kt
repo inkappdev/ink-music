@@ -369,6 +369,8 @@ private fun MiniSleeve(n: Player.Now) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Controls(n, small = true)
                         Heart(airedSong ?: n.song, 2.dp, Modifier.padding(start = 12.dp))
+                        // a quick add to a playlist: the window, on its add-to page
+                        (airedSong ?: n.song).takeIf { canAddToList(it) }?.let { s -> Glyph("plus", "add to a playlist", Ink.mid, Modifier.padding(start = 6.dp), 16.dp) { Mini.close(); Nav.open(Page.AddTo(s)) } }
                         Spacer(Modifier.weight(1f))
                         if (!n.song.station && n.duration > 0) BeatCounter(n.song.id, n.playing, Modifier.padding(end = 6.dp), key = false)
                     }

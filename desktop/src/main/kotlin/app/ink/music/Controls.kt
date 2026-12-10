@@ -162,6 +162,7 @@ fun Glyph(kind: String, name: String, colour: Color, modifier: Modifier = Modifi
                     else { drawRoundRect(k, androidx.compose.ui.geometry.Offset(w * .35f, h * .3f), androidx.compose.ui.geometry.Size(w * .1f, h * .4f), androidx.compose.ui.geometry.CornerRadius(w * .04f))
                         drawRoundRect(k, androidx.compose.ui.geometry.Offset(w * .55f, h * .3f), androidx.compose.ui.geometry.Size(w * .1f, h * .4f), androidx.compose.ui.geometry.CornerRadius(w * .04f)) }
                 }
+                "plus" -> { line(w * .5f, h * .15f, w * .5f, h * .85f); line(w * .15f, h * .5f, w * .85f, h * .5f) }
                 "stop" -> drawRoundRect(c, androidx.compose.ui.geometry.Offset(w * .22f, h * .22f), androidx.compose.ui.geometry.Size(w * .56f, h * .56f), androidx.compose.ui.geometry.CornerRadius(w * .1f))
                 "prev" -> { tri(w * .9f, w * .3f, c); line(w * .12f, h * .22f, w * .12f, h * .78f) }
                 "next" -> { tri(w * .1f, w * .7f, c); line(w * .88f, h * .22f, w * .88f, h * .78f) }

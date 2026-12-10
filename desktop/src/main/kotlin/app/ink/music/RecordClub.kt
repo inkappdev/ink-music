@@ -51,14 +51,16 @@ object RecordClub {
         val o = kept()
         val w = week()
         val held = o.optString("w$w").ifEmpty { null }
-        records.firstOrNull { Curation.key(it.pick) == held }?.let { return it }
+        // never the day's own: when the day's turn reaches the held record, the club moves on
+        val todayKey = today?.let { Curation.key(it.pick) }
+        records.firstOrNull { Curation.key(it.pick) == held && held != todayKey }?.let { return it }
         if (held != null && records.isEmpty()) return null
         val taste = Fresh.taste.value
         val mine = Library.songs.value.map { Curation.folded(it.artist) }.toSet()
         val before = (0..8).mapNotNull { o.optString("w${w - it}").ifEmpty { null } }.toSet()
         val pick = records.filter { it.pick.record && Curation.key(it.pick) != today?.let { t -> Curation.key(t.pick) } && Curation.key(it.pick) !in before }
             .filter { Curation.folded(it.pick.artist) !in mine }
-            .maxByOrNull { it.by.size * 1.0 + taste.of(it.pick.artist) * 2 + (if (taste.of(it.pick.artist) > .7) -1.5 else 0.0) } ?: return null
+            .maxByOrNull { it.by.size * 1.0 + taste.of(it.pick.artist) * 2 + (if (taste.of(it.pick.artist) > .7) -1.5 else 0.0) + (Curation.key(it.pick) + w).hashCode().mod(100) / 60.0 } ?: return null
         runCatching { file.writeText(o.put("w$w", Curation.key(pick.pick)).put("since$w", System.currentTimeMillis()).toString()) }
         return pick
     }
