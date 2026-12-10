@@ -117,7 +117,7 @@ fun Welcome(onAllowed: () -> Unit, onDone: () -> Unit) {
                 1 -> Sources(onAllowed) { step = if (YouTubeMusic.available && LastFm.available) 2 else 3 }
                 // your listening elsewhere, so ink music knows you from the first day (2026-11-11)
                 2 -> KnowMe { step = 3 }
-                3 -> if (YouTubeMusic.available) ArtistPicker("PICK A FEW ARTISTS YOU LOVE", skip = true,
+                3 -> if (YouTubeMusic.available) ArtistPicker("Pick a few artists you love", skip = true,
                         onDone = { if (Seeds.artists.value.isEmpty()) { ask(); finish() } else step = 4 })
                     else GenrePicker { ask(); finish() }
                 else -> FirstMix(onPlay = { ask(); finish() }, onDone = ::finish)
@@ -146,7 +146,7 @@ private fun TvWelcome(onDone: () -> Unit) {
             when (s) {
                 0 -> TvHello { step = 1 }
                 1 -> TvPair { step = 2 }
-                else -> ArtistPicker("A FEW ARTISTS YOU LOVE", skip = true, onDone = onDone)
+                else -> ArtistPicker("A few artists you love", skip = true, onDone = onDone)
             }
         }
     }
@@ -171,7 +171,7 @@ private fun TvPair(onNext: () -> Unit) {
     val phones by SyncPhone.peers.collectAsState()
     val paired = phones.firstOrNull { !it.hub }
     Column(Modifier.fillMaxSize().padding(horizontal = 72.dp), verticalArrangement = Arrangement.Center) {
-        BasicText("YOUR PHONE", style = headline(48.sp))
+        BasicText("Your phone".head(), style = headline(48.sp))
         Spacer(Modifier.height(18.dp))
         if (paired != null) BasicText("paired with ${paired.name.lowercase()}. everything it's signed in to is here too", style = pixel(14.sp))
         else PairPhone()
@@ -256,7 +256,7 @@ private fun FirstMix(onPlay: () -> Unit, onDone: () -> Unit) {
     var starting by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().windowInsetsPadding(bars).navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp)) {
         Spacer(Modifier.height(20.dp))
-        BasicText("YOUR FIRST MIX", style = headline(40.sp))
+        BasicText("Your first mix".head(), style = headline(40.sp))
         Spacer(Modifier.height(8.dp))
         BasicText("from ${picks.size} ${if (picks.size == 1) "artist" else "artists"} you picked. play it when you're ready; listen is waiting behind it",
             style = pixel(12.sp, Ink.mid))
@@ -406,7 +406,7 @@ private fun Sources(onAllowed: () -> Unit, onNext: () -> Unit) {
         contentPadding = PaddingValues(horizontal = 28.dp, vertical = 24.dp),
     ) {
         item {
-            BasicText("WHERE'S YOUR MUSIC?", style = headline(40.sp))
+            BasicText("Where's your music?".head(), style = headline(40.sp))
             Spacer(Modifier.height(8.dp))
             BasicText("all of these, or any. you can change it later in settings", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(26.dp))
@@ -463,7 +463,7 @@ private fun KnowMe(onNext: () -> Unit) {
         }
     }
     Column(Modifier.fillMaxSize().windowInsetsPadding(bars).navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp)) {
-        BasicText("DO YOU SCROBBLE?", style = headline(40.sp))
+        BasicText("Do you scrobble?".head(), style = headline(40.sp))
         Spacer(Modifier.height(8.dp))
         BasicText("your listening on last.fm or listenbrainz, brought in by your name, so ink music knows you from today. " +
             "nothing's sent there, and no password", style = pixel(12.sp, Ink.mid))
@@ -557,7 +557,7 @@ fun ArtistPicker(title: String, skip: Boolean, onDone: () -> Unit) {
         ) {
             item(span = { GridItemSpan(across) }) {
                 Column {
-                    BasicText(title, style = headline(36.sp))
+                    BasicText(title.head(), style = headline(36.sp))
                     Spacer(Modifier.height(8.dp))
                     BasicText(if (yours.isNotEmpty() && skip) "yours from youtube music, picked. your listen page grows from them: their mixes, their records"
                         else "your listen page grows from them: their mixes, their records", style = pixel(12.sp, Ink.mid))
@@ -620,7 +620,7 @@ private fun Face(name: String, on: Boolean, onClick: () -> Unit) {
 private fun GenrePicker(onDone: () -> Unit) {
     val picked = remember { mutableStateListOf<String>().apply { addAll(Seeds.genres.value) } }
     Column(Modifier.fillMaxSize().windowInsetsPadding(bars).navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp)) {
-        BasicText("WHAT DO YOU LIKE?", style = headline(40.sp))
+        BasicText("What do you like?".head(), style = headline(40.sp))
         Spacer(Modifier.height(8.dp))
         BasicText("radio for these comes first", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(24.dp))

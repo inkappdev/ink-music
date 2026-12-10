@@ -544,7 +544,7 @@ private fun App() {
                         is Page.Chart -> ChartPage(p.chart, pages)
                         Page.NewReleases -> NewReleasesPage(pages)
                         Page.AllMoods -> AllMoodsPage(pages)
-                        Page.Pick -> ArtistPicker("YOUR ARTISTS", skip = false) { pages.back() }
+                        Page.Pick -> ArtistPicker("Your artists", skip = false) { pages.back() }
                         Page.InkRadio -> InkRadioPage(pages)
                         Page.Ink -> InkPage(pages)
                         is Page.TubeList -> TubeListPage(p.list, pages)
