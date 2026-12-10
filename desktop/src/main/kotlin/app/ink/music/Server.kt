@@ -369,6 +369,11 @@ object Server {
         return if (change { a -> call(a, "updatePlaylist", "playlistId" to playlist, *ids.map { id -> "songIdToAdd" to id }.toTypedArray()) }) ids.size else null
     }
 
+    /** The song at `index` (from 0) out of a playlist; false when the server said no. */
+    suspend fun removeFrom(playlist: String, index: Int): Boolean = change { a ->
+        call(a, "updatePlaylist", "playlistId" to playlist, "songIndexToRemove" to index)
+    }
+
     /** A playlist of yours there given a new name (2026-11-24, a tester: lists couldn't be renamed from a right click). */
     suspend fun renamePlaylist(playlist: String, name: String): Boolean = change { a ->
         call(a, "updatePlaylist", "playlistId" to playlist, "name" to name.trim().ifEmpty { return@change null })

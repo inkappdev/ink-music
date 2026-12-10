@@ -892,7 +892,11 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
     val loved = lovedSongs()
     val keptNow by Offline.kept.collectAsState()
     val here by HereLists.all.collectAsState()
-    val songs by produceState<List<Song>?>(null, id, loved, keptNow, here) {
+    // bumped when a song is taken out of a server list: read again
+    var reread by remember { mutableStateOf(0) }
+    val served = Server.playlists.collectAsState().value.any { it.id == id && it.mine }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val songs by produceState<List<Song>?>(null, id, loved, keptNow, here, reread) {
         value = when {
             id == LOVED -> loved
             id == KEPT -> Offline.songs()
@@ -994,11 +998,14 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
                     onRemove = when {
                         id == KEPT -> ({ Offline.remove(listOf(x.id)) })
                         id.startsWith(HereLists.PREFIX) -> ({ HereLists.remove(id, i) })
+                        served -> ({ scope.launch { Server.removeFrom(id, i); reread++ } })
                         else -> null
                     }, order = order,
                     onRemoveMany = when {
                         id == KEPT -> ({ many -> Offline.remove(many.map { it.id }) })
                         id.startsWith(HereLists.PREFIX) -> ({ many -> HereLists.removeAll(id, many.map { it.id }) })
+                        // from the end, so each place is still where it was counted
+                        served -> ({ many -> scope.launch { val ids = many.map { it.id }.toSet(); s.withIndex().filter { it.value.id in ids }.map { it.index }.sortedDescending().forEach { Server.removeFrom(id, it) }; reread++ } })
                         else -> null
                     }) { Player.play(order, k) }
             }
