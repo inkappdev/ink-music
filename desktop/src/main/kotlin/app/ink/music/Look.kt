@@ -37,7 +37,7 @@ object Looks {
 /** Moving covers (Apple Music's motion artwork, [MotionCover]) and the cover's effect. */
 object Moving {
     /** The effects a cover takes (every look but black, as the phone's since 2026-11-25); null is as it is. */
-    val coverLooks = listOf(Look.DITHER, Look.PIXELS, Look.DOTS, Look.SOFTDOTS, Look.BLUR, Look.XRAY)
+    val coverLooks = listOf(Look.DITHER, Look.DOTS, Look.BLUR, Look.XRAY)
     private val _on = MutableStateFlow(true)
     val on: StateFlow<Boolean> = _on
     private val _cover = MutableStateFlow<Look?>(null)
@@ -61,9 +61,10 @@ object Moving {
     /** An artist's photo in tiles, dots or soft dots (the phone's ArtistLook), whatever the three above say; "" none. */
     val artistExtra: StateFlow<String> = _artistExtra
     fun artistExtra(word: String) { _artistExtra.value = word; LookFile.save() }
-    internal fun putArtistExtra(word: String) { _artistExtra.value = word }
+    // tiles and soft dots went 2026-12-09: an old choice of them becomes as it is, or dots
+    internal fun putArtistExtra(word: String) { _artistExtra.value = if (word == "soft dots") "dots" else if (word == "tiles") "" else word }
     /** The look an artist's photo is drawn in, or null as it is (the dither, the grain and x-ray drawn their own ways). */
-    fun artistLook(): Look? = when (_artistExtra.value) { "tiles" -> Look.PIXELS; "dots" -> Look.DOTS; "soft dots" -> Look.SOFTDOTS; else -> null }
+    fun artistLook(): Look? = when (_artistExtra.value) { "dots" -> Look.DOTS; else -> null }
     fun set(on: Boolean = _on.value, cover: Look? = _cover.value, canvasOn: Boolean = _canvasOn.value,
             artistVideo: Boolean = _artistVideo.value, artistDither: Boolean = _artistDither.value, artistGrain: Boolean = _artistGrain.value,
             artistXray: Boolean = _artistXray.value) {
@@ -76,12 +77,9 @@ object Moving {
 }
 
 /** How mixes and lists are drawn from their covers (settings, the look, COVERS): the dither, tiles or grain. */
-// tiles unless chosen otherwise (2026-11-15, Bronson: tiles the default)
+// the dither, always (2026-12-09, Bronson, as the phone: one look for mixes and lists, no choosing)
 object CoverPrint {
-    private val _on = MutableStateFlow(Print.TILES)
-    val on: StateFlow<Print> = _on
-    fun set(print: Print) { _on.value = print; LookFile.save() }
-    internal fun put(print: Print) { _on.value = print }
+    val on: StateFlow<Print> = MutableStateFlow(Print.DITHER)
 }
 
 /** Whether the big names (the player's artist along the foot, ink weekly's, a long one on an artist's page) move. */
@@ -121,11 +119,11 @@ internal object LookFile {
         // copies of Spotify playlists brought up to date, once a day each, when the phone's passes come (InStep)
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { SpotifyHanded.pass.collect { if (it != null) runCatching { InStep.catchUp() } } }
         val o = runCatching { JSONObject(file.readText()) }.getOrNull() ?: return
-        Looks.put(Look.entries.firstOrNull { it.name == o.optString("behind") } ?: Look.PLAIN)
-        Moving.put(o.optBoolean("moving", true), Moving.coverLooks.firstOrNull { it.name == o.optString("cover") }, o.optBoolean("canvas", true),
+        Looks.put(Look.entries.firstOrNull { it.name == o.optString("behind") && it != Look.PIXELS && it != Look.SOFTDOTS } ?: Look.PLAIN)
+        // the cover is as it is, always (2026-12-09, as the phone): an old choice is let go
+        Moving.put(o.optBoolean("moving", true), null, o.optBoolean("canvas", true),
             o.optBoolean("artistVideo", true), o.optBoolean("artistDither", true), o.optBoolean("artistGrain", false), o.optBoolean("artistXray", false))
         Marquees.put(o.optBoolean("marquee", true))
-        CoverPrint.put(Print.entries.firstOrNull { it.name == o.optString("print") } ?: Print.TILES)
         Moving.putArtistExtra(o.optString("artistExtra"))
         ListCovers.put(o.optBoolean("listCovers", false))
         ListsGrid.put(o.optBoolean("listsGrid", false))

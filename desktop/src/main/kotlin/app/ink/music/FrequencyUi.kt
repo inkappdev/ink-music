@@ -85,8 +85,7 @@ fun FrequencyCard() {
     var tuned by remember(d.tuned) { mutableFloatStateOf(d.tuned.toFloat()) }
     val cover = if (on) now?.song?.let { Covers.accentOf(it) } else null
     fun let(t: Float) {
-        // let go at concert A: DOT MATRIX turns (the phone's easter egg), the needle left where it is
-        if (DotMatrix.isA(FrequencyMix.hzOf(t.toDouble()))) DotMatrix.set(!DotMatrix.on.value)
+        // (concert A used to turn DOT MATRIX on and off: it's always on since 2026-12-09; the readout still settles on 440)
         YourFrequency.turn(d.copy(tuned = t.toDouble().coerceIn(0.0, 1.0)))
     }
     // the mouse over the dial (2026-11-27, Bronson): the needle, the readout, the words and the shares follow it, a click

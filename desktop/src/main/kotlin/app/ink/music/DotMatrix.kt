@@ -37,16 +37,8 @@ object DotMatrix {
     val InstrumentSans = FontFamily(androidx.compose.ui.text.platform.Font("instrument-sans-450", bytes("instrument_sans"), FontWeight.Normal, FontStyle.Normal,
         FontVariation.Settings(FontVariation.weight(450))))
 
-    private val file = File(Home.dir, "dot-matrix")
-    private val foundFile = File(Home.dir, "dot-matrix-found")
-    // the soft look (2026-12-05, the phone's of 2026-12-04 brought over): DOT MATRIX the hand unless turned off; once, for
-    // everyone, on (those who'd found it and left it off too: the redesign is drawn in it), then as chosen
-    private val softFile = File(Home.dir, "soft-look").also { f ->
-        if (!f.exists()) runCatching { file.createNewFile(); f.createNewFile() }
-    }
-    /** On, and found (shown in settings once it's been found). */
-    val on = MutableStateFlow(file.exists())
-    val found = MutableStateFlow(file.exists() || foundFile.exists())
+    // always on (2026-12-09, Bronson, as the phone: ink's own type no longer looked good; the choice is gone)
+    val on = MutableStateFlow(true)
 
     init { apply() }
 
@@ -59,15 +51,6 @@ object DotMatrix {
         Hand.headlineScale = 1.08f; Hand.headlineTracking = -0.01f
         Hand.display = if (on.value) Doto else null
         Hand.dots = on.value
-    }
-
-    /** Turned on or off: kept, and the window drawn again in the new hand (the app's root is keyed on [on]). */
-    fun set(value: Boolean) {
-        runCatching { if (value) file.createNewFile() else file.delete() }
-        runCatching { foundFile.createNewFile() }
-        found.value = true
-        apply()
-        on.value = value
     }
 
     /** Concert A's notch: about a fingertip of the dial either side of 440 (3% of it), the needle snapping to it. */

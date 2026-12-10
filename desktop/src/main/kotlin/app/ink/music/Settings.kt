@@ -1061,16 +1061,9 @@ private fun LookSetting(opened: Opened) {
     LookPreview()
     // beside the player: mixes and lists, and the playing artist's photo, each in the look chosen for it (the phone's previews)
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        MixesPreview(Modifier.weight(1f))
         ArtistLookPreview(Modifier.weight(1f))
     }
     Spacer(Modifier.height(20.dp))
-    // DOT MATRIX, once found (FREQUENCY at 440 Hz): the whole app in a dot-matrix hand, or ink's (the phone's)
-    val dotFound by DotMatrix.found.collectAsState()
-    val dotOn by DotMatrix.on.collectAsState()
-    if (dotFound) SettingRow("TYPE", if (dotOn) "dot matrix" else "ink", opened, "you found it: the whole app in a dot-matrix hand, or ink's own") {
-        Pick(listOf("ink" to !dotOn, "dot matrix" to dotOn)) { if ((it == 1) != dotOn) DotMatrix.set(it == 1) }
-    }
     // PICTURES (the phone's since 2026-11-25): one grid for the four places a picture is drawn, the looks down its side
     BasicText("PICTURES", style = headline(22.sp), modifier = Modifier.padding(top = 6.dp))
     BasicText("one look for each place a picture is drawn", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
@@ -1176,28 +1169,23 @@ private fun TourSetting() {
 @Composable
 private fun LooksGrid() {
     val behind by Looks.on.collectAsState()
-    val cover by Moving.cover.collectAsState()
-    val print by CoverPrint.on.collectAsState()
     val dithered by Moving.artistDither.collectAsState()
     val grain by Moving.artistGrain.collectAsState()
     val xray by Moving.artistXray.collectAsState()
     val extra by Moving.artistExtra.collectAsState()
-    val looks = listOf("as it is", "dither", "tiles", "dots", "soft dots", "blur", "x-ray", "black")
+    val looks = listOf("as it is", "dither", "dots", "blur", "x-ray", "black")
     class Place(val head: String, val on: String, val can: Map<String, () -> Unit>)
-    fun lookWord(l: Look?) = when (l) { null, Look.AS_IS -> "as it is"; Look.DITHER -> "dither"; Look.PIXELS -> "tiles"; Look.DOTS -> "dots"; Look.SOFTDOTS -> "soft dots"; Look.BLUR -> "blur"; Look.XRAY -> "x-ray"; Look.PLAIN -> "black" }
-    val asLook = mapOf("dither" to Look.DITHER, "tiles" to Look.PIXELS, "dots" to Look.DOTS, "soft dots" to Look.SOFTDOTS, "blur" to Look.BLUR, "x-ray" to Look.XRAY)
-    val asPrint = mapOf("as it is" to Print.CLEAR, "dither" to Print.DITHER, "tiles" to Print.TILES, "dots" to Print.DOTS, "soft dots" to Print.SOFTDOTS, "blur" to Print.GRAIN, "x-ray" to Print.XRAY)
+    fun lookWord(l: Look?) = when (l) { null, Look.AS_IS -> "as it is"; Look.DITHER -> "dither"; Look.DOTS -> "dots"; Look.BLUR -> "blur"; Look.XRAY -> "x-ray"; Look.PLAIN -> "black"; else -> "as it is" }
+    val asLook = mapOf("dither" to Look.DITHER, "dots" to Look.DOTS, "blur" to Look.BLUR, "x-ray" to Look.XRAY)
     fun artist(word: String) {
-        Moving.artistExtra(if (word == "tiles" || word == "dots" || word == "soft dots") word else "")
+        Moving.artistExtra(if (word == "dots") word else "")
         Moving.set(artistDither = word == "dither", artistGrain = word == "blur", artistXray = word == "x-ray")
     }
     val places = listOf(
-        Place("the cover", lookWord(cover), (listOf("as it is" to { Moving.set(cover = null) }) + asLook.map { (w, l) -> w to { Moving.set(cover = l) } }).toMap()),
         Place("behind it", lookWord(behind),
             (listOf("as it is" to { Looks.set(Look.AS_IS) }) + asLook.map { (w, l) -> w to { Looks.set(l) } } + listOf("black" to { Looks.set(Look.PLAIN) })).toMap()),
-        Place("mixes, lists", asPrint.entries.firstOrNull { it.value == print }?.key ?: "tiles", asPrint.mapValues { (_, p) -> { CoverPrint.set(p) } }),
         Place("artist pages", extra.ifEmpty { if (xray) "x-ray" else if (grain) "blur" else if (dithered) "dither" else "as it is" },
-            listOf("as it is", "dither", "tiles", "dots", "soft dots", "blur", "x-ray").associateWith { w -> { artist(w) } }),
+            listOf("as it is", "dither", "dots", "blur", "x-ray").associateWith { w -> { artist(w) } }),
     )
     val shape = if (Hand.dots) androidx.compose.foundation.shape.CircleShape else androidx.compose.ui.graphics.RectangleShape
     Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().padding(top = 12.dp)) {
@@ -1234,29 +1222,6 @@ private fun LooksGrid() {
  * then a mostly dark cover in the dither read as a smaller picture, its black parts lost on the black).
  */
 private val PREVIEW_TILE = 72.dp
-
-/** Mixes and lists in small: four songs you played lately, each a mix's tile in the look chosen for mixes and lists. */
-@Composable
-private fun MixesPreview(modifier: Modifier) {
-    val print by CoverPrint.on.collectAsState()
-    val recent by androidx.compose.runtime.produceState(emptyList<Song>()) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            History.read().asReversed().distinctBy { it.artist.substringBefore(", ").lowercase() }.mapNotNull { Library.song(it.id) ?: YouTube.known(it.id) }.take(4)
-        }
-    }
-    Column(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(12.dp)) {
-        BasicText("mixes, lists", style = pixel(12.sp, Ink.mid))
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            recent.forEach { s ->
-                Column(Modifier.width(PREVIEW_TILE)) {
-                    androidx.compose.runtime.key(s.id, print) { Dithered(s, Modifier.size(PREVIEW_TILE).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)), px = 300, print = print) }
-                    BasicText("${s.artist.substringBefore(", ").uppercase()} MIX", style = headline(11.sp), maxLines = 1, modifier = Modifier.padding(top = 6.dp))
-                }
-            }
-        }
-    }
-}
 
 /** An artist page's photo in small: the playing (or last played) song's artist, in the look chosen for artist pages. */
 @Composable
