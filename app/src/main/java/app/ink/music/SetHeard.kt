@@ -90,9 +90,8 @@ object SetListening {
                 due.forEachIndexed { k, p ->
                     val found = runCatching { Recognize.at(app, song, p) }.getOrNull()
                     android.util.Log.d("ink-recognize", "set ${n.id} at ${p / 1000} s: ${found?.let { it.artist + " - " + it.title } ?: "nothing"}")
-                    val new = tracks.found(n.id, p, found?.title, found?.artist, System.currentTimeMillis(), live = k == due.lastIndex)
-                    // every track found, kept in from dj sets
-                    if (new != null) runCatching { YouTubeMusic.find(new.title, new.artist) }.getOrNull()?.let { FromSets.add(app, it) }
+                    tracks.found(n.id, p, found?.title, found?.artist, System.currentTimeMillis(), live = k == due.lastIndex)
+                    // (no longer all kept in "from dj sets", 2026-12-10: the plus on a track adds the ones you want)
                     if (k < due.lastIndex) delay(2_000)
                 }
             }

@@ -1,5 +1,6 @@
 package app.ink.music
 
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -1400,14 +1401,37 @@ private fun sent(quality: String, id: String): Heard? {
  */
 @Composable
 private fun SetSleeve(channel: String, name: String, onOpen: (Page) -> Unit) {
+    val ctx = LocalContext.current
     val heard by SetHeard.heard.collectAsState()
     val added by SetHeard.added.collectAsState()
+    val loved by Loved.ids.collectAsState()
     val scope = rememberCoroutineScope()
     var said by remember { mutableStateOf<Pair<Int, String>?>(null) }
     LaunchedEffect(said) { if (said != null) { delay(1_600); said = null } }
     val scroll = androidx.compose.foundation.rememberScrollState()
     LaunchedEffect(heard.size) { scroll.animateScrollTo(scroll.maxValue) }
+    // each track found on YouTube Music as it's heard: its cover, and a song to love, add or play next (null: not there)
+    val found = remember { androidx.compose.runtime.mutableStateMapOf<String, Song?>() }
+    fun keyOf(t: SetTracks.Track) = t.title + "\u0000" + t.artist
+    LaunchedEffect(heard.size) {
+        heard.forEach { t -> if (!found.containsKey(keyOf(t))) found[keyOf(t)] = withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { YouTubeMusic.find(t.title, t.artist) }.getOrNull() } }
+    }
+    // what each is to you: loved, in your library, or not near anything you play
+    val mine = remember { Library.songs.value.map { Curation.folded(it.artist) }.toSet() }
+    val taste = Fresh.taste.value
+    fun tag(t: SetTracks.Track, s: Song?): String? = when {
+        s != null && s.id in loved -> "you love this"
+        Curation.folded(t.artist.substringBefore(", ")) in mine -> "in your library"
+        taste.of(t.artist) == 0.0 -> "new to you"
+        else -> null
+    }
+    val known = heard.count { t -> tag(t, found[keyOf(t)]).let { it == "you love this" || it == "in your library" } }
+    val newest = heard.lastOrNull()?.let { found[keyOf(it)] }
     Box(Modifier.fillMaxSize().soft().background(Ink.black.copy(alpha = .38f))) {
+        // the blur turns to the newest track's cover as it's found, easing back from the last
+        androidx.compose.animation.Crossfade(newest, animationSpec = tween(Motion.ENTER * 3, easing = Motion.expo), label = "set-colour") { song ->
+            if (song != null) CoverOf(song, "", Modifier.fillMaxSize().graphicsLayer { alpha = .6f }.blur(48.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded), px = 300)
+        }
         Column(Modifier.fillMaxSize().padding(18.dp)) {
             BasicText("live dj set  ·  ${channel.lowercase()}", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(6.dp))
@@ -1416,24 +1440,52 @@ private fun SetSleeve(channel: String, name: String, onOpen: (Page) -> Unit) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
             Spacer(Modifier.height(10.dp))
             if (heard.isEmpty()) BasicText("listening for the first track", style = pixel(12.sp, Ink.mid))
+            else {
+                BasicText("${heard.size} ${if (heard.size == 1) "track" else "tracks"}" + if (known > 0) "  ·  $known you know" else "", style = pixel(12.sp, Ink.mid))
+                // the lot, as text (to share), or kept as a list of yours (where it's made is chosen there)
+                Row(Modifier.padding(top = 2.dp)) {
+                    Word("copy tracklist", pixel(12.sp, Ink.mid), touch = 6.dp) {
+                        val text = heard.mapIndexed { i, t -> "%02d  %s - %s".format(i + 1, t.artist, t.title) }.joinToString("\n")
+                        ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("tracklist", text))
+                    }
+                    if (heard.size > 1) Word("save as a playlist", pixel(12.sp, Ink.mid), Modifier.padding(start = 12.dp), touch = 6.dp) {
+                        scope.launch {
+                            val songs = withContext(kotlinx.coroutines.Dispatchers.IO) { heard.mapNotNull { found[keyOf(it)] ?: runCatching { YouTubeMusic.find(it.title, it.artist) }.getOrNull() } }
+                            if (songs.isNotEmpty()) onOpen(Page.AddToMany(songs))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
                 heard.forEachIndexed { i, t ->
+                    val song = found[keyOf(t)]
+                    val latest = i == heard.lastIndex
                     // a tap, their page (their songs, records, more like them); held, the track put next
                     Row(Modifier.fillMaxWidth().combinedClickable(remember { MutableInteractionSource() }, indication = null,
                         onClick = { onOpen(Page.Artist(t.artist.substringBefore(", ").substringBefore(" & ").trim())) },
                         onLongClick = {
                             scope.launch {
-                                val song = withContext(kotlinx.coroutines.Dispatchers.IO) { YouTubeMusic.find(t.title, t.artist) }
-                                if (song != null) { Playback.playNext(song); said = i to "next" } else said = i to "not found"
+                                val s = song ?: withContext(kotlinx.coroutines.Dispatchers.IO) { YouTubeMusic.find(t.title, t.artist) }
+                                if (s != null) { Playback.playNext(s); said = i to "next" } else said = i to "not found"
                             }
-                        }).padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
-                        BasicText("%02d".format(i + 1), style = pixel(12.sp, Ink.mid), modifier = Modifier.width(32.dp).padding(top = 3.dp))
-                        Column(Modifier.weight(1f)) {
-                            if (t == added) TypedLine(t.title.head(), headline(15.sp))
-                            else BasicText(t.title.head(), style = headline(15.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText("%02d".format(i + 1), style = pixel(12.sp, Ink.mid), modifier = Modifier.width(26.dp))
+                        // its cover, the newest the biggest; a blank tile till it's found
+                        val side by androidx.compose.animation.core.animateDpAsState(if (latest) 64.dp else 40.dp, tween(Motion.ENTER, easing = Motion.expo), label = "track-cover")
+                        Box(Modifier.size(side).soft().background(Ink.raised)) { if (song != null) CoverOf(song, t.title, Modifier.fillMaxSize(), px = 160) }
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            if (t == added) TypedLine(t.title.head(), headline(if (latest) 17.sp else 15.sp))
+                            else BasicText(t.title.head(), style = headline(if (latest) 17.sp else 15.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             BasicText(t.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            // when in the set it came, and what it is to you
+                            BasicText(listOfNotNull(if (latest) "now" else clock(t.at), tag(t, song)).joinToString("  ·  "), style = pixel(12.sp, if (latest) Ink.ink else Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
-                        said?.takeIf { it.first == i }?.let { BasicText(it.second, style = pixel(12.sp), modifier = Modifier.padding(start = 8.dp, top = 3.dp)) }
+                        said?.takeIf { it.first == i }?.let { BasicText(it.second, style = pixel(12.sp), modifier = Modifier.padding(start = 6.dp)) }
+                        if (song != null) {
+                            Heart(song, 2.dp, Modifier.padding(start = 8.dp))
+                            BasicText("+", style = headline(22.sp, Ink.mid), modifier = Modifier.padding(start = 6.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { onOpen(Page.AddTo(song)) }).padding(horizontal = 8.dp, vertical = 4.dp))
+                        }
                     }
                 }
             }

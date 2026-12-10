@@ -51,15 +51,6 @@ object HereLists {
         return of(m.id) ?: m
     }
 
-    /** The list every track heard in a DJ set goes into (SetHeard), made the first time there's one. */
-    const val DJ_SETS = PREFIX + "djsets"
-
-    /** A song heard in a DJ set, onto the end of "from dj sets" (made if it isn't there; each song once). */
-    fun fromSet(s: Song) {
-        if (all.value.none { it.id == DJ_SETS }) set(all.value + Mine(DJ_SETS, "from dj sets", emptyList()))
-        add(DJ_SETS, listOf(s))
-    }
-
     /** These songs onto the end of a list (each once). */
     fun add(id: String, songs: List<Song>) =
         set(all.value.map { m -> if (m.id != id) m else m.copy(songs = (m.songs + songs.filter(::fits)).distinctBy { it.id }) })

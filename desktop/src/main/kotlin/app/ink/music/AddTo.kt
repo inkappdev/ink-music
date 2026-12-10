@@ -210,13 +210,15 @@ fun QuickAdd(s: Song, open: Boolean, onClose: () -> Unit) {
     val above = object : androidx.compose.ui.window.PopupPositionProvider {
         override fun calculatePosition(anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
                                        layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize) =
-            androidx.compose.ui.unit.IntOffset(bar.left.toInt(), (bar.top - popupContentSize.height - 8).toInt().coerceAtLeast(8))
+            // no bar on screen (the player's page, a DJ set's plus): the card in the window's middle, a little down
+            if (bar.width <= 0f) androidx.compose.ui.unit.IntOffset((windowSize.width - popupContentSize.width) / 2, windowSize.height / 6)
+            else androidx.compose.ui.unit.IntOffset(bar.left.toInt(), (bar.top - popupContentSize.height - 8).toInt().coerceAtLeast(8))
     }
     androidx.compose.ui.window.Popup(above, onDismissRequest = onClose, properties = androidx.compose.ui.window.PopupProperties(focusable = true)) {
         androidx.compose.animation.AnimatedVisibility(seen,
             enter = androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)) + androidx.compose.animation.slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it / 4 },
             exit = androidx.compose.animation.fadeOut(tween(150, easing = Motion.expo)) + androidx.compose.animation.slideOutVertically(tween(150, easing = Motion.expo)) { it / 4 }) {
-            Column(Modifier.width(with(density) { bar.width.toDp() }).heightIn(max = 480.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+            Column(Modifier.width(if (bar.width > 0f) with(density) { bar.width.toDp() } else 640.dp).heightIn(max = 480.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
                 .background(Ink.high).border(1.dp, (tint ?: Ink.line).copy(alpha = if (tint != null) .45f else .22f), androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).padding(horizontal = 28.dp, vertical = 20.dp)) {
                 // the song first and big, with its cover; what this is (and what just happened) a small line over it
                 Row(verticalAlignment = Alignment.CenterVertically) {
