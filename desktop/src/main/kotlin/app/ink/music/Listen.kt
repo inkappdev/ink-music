@@ -988,7 +988,7 @@ fun ListPage(id: String, name: String, open: (Page) -> Unit, onClose: () -> Unit
             val shown = s.withIndex().filter { matches(it.value, find) }.let { w -> if (sort == ListSort.ADDED) w else when (sort) { ListSort.TITLE -> w.sortedBy { it.value.title.lowercase() }; ListSort.ARTIST -> w.sortedBy { it.value.artist.lowercase() }; ListSort.TIME -> w.sortedByDescending { it.value.duration }; else -> w } }
             val order = shown.map { it.value }
             if (shown.isNotEmpty() || s.size > 8) stickyHeader(key = "head") {
-                androidx.compose.foundation.layout.Column(Modifier.background(Ink.black)) {
+                androidx.compose.foundation.layout.Column(Modifier.blackBleed()) {
                     if (s.size > 8) ListBar(find, { find = it }, shown.size, s.size, sort, { sort = it })
                     if (shown.isNotEmpty()) TableHead()
                 }

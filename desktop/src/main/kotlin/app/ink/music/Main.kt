@@ -1225,7 +1225,7 @@ private fun Songs(all: List<Song>, sort: Sort, open: (Page) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().feather(list, topSize = 0.dp), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 6.dp, bottom = PLAYER_ROOM)) { cascading {
         @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
         stickyHeader(key = "head") {
-            Column(Modifier.background(Ink.black)) {
+            Column(Modifier.blackBleed()) {
                 if (songs.isNotEmpty()) TableHead()
             }
         }

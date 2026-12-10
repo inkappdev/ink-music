@@ -554,7 +554,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
                     val at = if (playlist) s.withIndex().associate { (i, x) -> x.id to i + 1 } else emptyMap()
                     // the find bar and the table's head pinned together, one header (apart, the head slid under the bar as the list loaded)
                     if (playlist) stickyHeader(key = "head") {
-                        androidx.compose.foundation.layout.Column(Modifier.background(Ink.black)) {
+                        androidx.compose.foundation.layout.Column(Modifier.blackBleed()) {
                             if (s.size > 8) ListBar(find, { find = it }, shown.size, s.size, sort, { sort = it })
                             TableHead(numbered = true)
                         }

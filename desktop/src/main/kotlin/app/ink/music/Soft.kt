@@ -187,3 +187,9 @@ fun DotEmpty(title: String, line: String = "", moving: Boolean = false, modifier
         if (line.isNotEmpty()) BasicText(line, style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
     }
 }
+
+/** A black backing wider than its box by [by] each side: a pinned header over rows whose highlight reaches past the list's text (its hairline showed beside it). */
+fun Modifier.blackBleed(by: androidx.compose.ui.unit.Dp = 20.dp): Modifier = drawBehind {
+    val b = by.toPx()
+    drawRect(Ink.black, topLeft = androidx.compose.ui.geometry.Offset(-b, 0f), size = androidx.compose.ui.geometry.Size(size.width + 2 * b, size.height))
+}
