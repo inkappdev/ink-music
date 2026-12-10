@@ -581,6 +581,9 @@ private fun App() {
         val barMode = MenuStyle.bottom.collectAsState().value && !onTv() && TabBarState.tabs.isNotEmpty() && pages.stack.isEmpty() && !picking
         SideEffect { TabBarState.mode = barMode }
         // a TV: the mini player tucks into the rail's empty foot at the left, so the pages keep the whole height (no foot)
+        // above that black, the page goes from sharp to a little out of focus over its last 28 dp, as it does under the top bars,
+        // so it ends in a soft edge and not a cut (2026-12-09)
+        if (!onTv()) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = foot).fillMaxWidth().height(28.dp).softEdge(frost, towardBottom = true))
         // (2026-12-09) a phone: black behind the whole foot, so the page no longer shows through the gap between the mini player and the bar
         Column((if (onTv()) Modifier.align(Alignment.BottomStart).width(TV_RAIL) else Modifier.align(Alignment.BottomCenter).background(Ink.black))
             .onSizeChanged { if (!Device.tv) { foot = with(density) { it.height.toDp() }; TvKeys.footPx = it.height.toFloat() } }) {
