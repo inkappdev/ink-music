@@ -2043,7 +2043,7 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
     Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 10.dp)
         .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).rightClick { menuAt = it }
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
-        .padding(start = 12.dp, end = 12.dp, top = 5.dp, bottom = 8.dp)) {
+        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)) {
         menuAt?.let { SongMenu(n.song, null, null, it, playing = true) { menuAt = null } }
         // the bar's top edge over the line's reach: dragged up, the bar taller and its cover bigger (BarEdge)
         Box(Modifier.fillMaxWidth()) {
