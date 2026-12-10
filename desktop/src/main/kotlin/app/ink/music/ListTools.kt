@@ -49,6 +49,8 @@ fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort
     // empty and let go; the bar is pinned over the table (stickyHeader), so it's there however far the list is scrolled
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(find.isNotEmpty()) }
     val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    // the first report of a field not yet focused must not fold it again before its focus has come
+    var gotFocus by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val wide by androidx.compose.animation.core.animateDpAsState(if (open) 320.dp else 84.dp, androidx.compose.animation.core.tween(Motion.ENTER, easing = Motion.expo), label = "find")
     androidx.compose.runtime.LaunchedEffect(open) { if (open) runCatching { focus.requestFocus() } }
     Row(if (bare) modifier else modifier.widthIn(max = 1100.dp).fillMaxWidth().background(Ink.black).padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -59,7 +61,7 @@ fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort
             else {
                 if (find.isEmpty()) BasicText("find in this list", style = pixel(13.sp, Ink.dim))
                 BasicTextField(find, onFind, singleLine = true, textStyle = pixel(13.sp, Ink.ink), cursorBrush = SolidColor(Ink.ink),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (!it.isFocused && find.isEmpty()) open = false })
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) gotFocus = true else if (gotFocus && find.isEmpty()) { open = false; gotFocus = false } })
             }
         }
         if (find.isNotEmpty()) {
