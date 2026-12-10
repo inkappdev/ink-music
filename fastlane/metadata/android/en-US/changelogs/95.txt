@@ -1,8 +1,9 @@
-- A softer look: rounded covers, pills, cards, dotted progress line in your cover's color
-- DOT MATRIX is the new default hand
-- The computer apps follow: a sidebar, songs as a table, a player pill
-- Listen shelves are carousels; playlist pages open with play, shuffle and mix
-- First open ends in a first mix, never started for you
-- ink weekly's cover is its issue number, in dots
-- Your phone is now rounder than most of us. It regrets nothing
-- Tell a friend about a song in person, not by link
+- A new look: rounded covers, pill buttons, raised cards, dotted progress lines
+- The computer apps follow: sidebar, songs as a table, a floating player
+- Your year in ten pages
+- Listen's shelves glide as carousels
+- Search finds artists by sort name (#33) and no longer lags (#31)
+- Adding to a playlist skips songs already in it (#30)
+- Remove songs from server playlists on the computer
+- We rounded every corner. Our deadlines are still sharp.
+- Text someone you haven't spoken to in a while

@@ -5,7 +5,7 @@
 <h1 align="center">ink music</h1>
 
 <p align="center">
-  A music player that looks like nothing else. Free and open source, for Android, Mac, Windows and Linux.<br />
+  A free, open-source music player for Android, Mac, Windows and Linux.<br />
   Your files, your server, YouTube Music and independent radio; new music picked by people, not a feed.<br />
   Made by the makers of <a href="https://inkhome.app">ink</a>. Free, always; if it makes your day, <a href="https://ko-fi.com/b0nez93">buy us a coffee</a>.
 </p>
@@ -35,64 +35,18 @@
 </p>
 
 <p align="center">
-  <img src=".github/hero.png" width="100%" alt="ink music: a black hand holding a phone playing Stevie Bill's Pieces, beside the name ink music, on ink's dotted paper" />
+  <img src=".github/hero.png" width="100%" alt="ink music 3.0: the computer app on an artist's page, and the phone's listen page and player" />
 </p>
 
 ---
 
-## Artist pages that move
+## A player that gets out of the way of the music
 
-<p align="center">
-  <img src=".github/shots/artist.gif" width="34%" alt="The Marías' page on the phone: their own moving photo in x-ray, their name across it, their songs under it" />
-</p>
+Covers first. Everything else is soft, quiet and easy to find: rounded covers, one filled pill for the thing a page
+is for, raised cards, and a dotted progress line in the color of the cover. The same look on your phone, your
+computer and your TV.
 
-An artist's page opens on their own moving photo where Apple Music has one: as it is, in the dither or in x-ray, in
-their own color. New in 2.1.11, with songs you share getting a page of their own and pull down to find anything.
-
-## New in 2.1
-
-<p align="center">
-  <img src=".github/shots/frequency.gif" width="32%" alt="FREQUENCY: the endless station, its dial between yours, near and new, the bars moving" />
-  <img src=".github/shots/onair.jpg" width="32%" alt="INK: what's on the air now on KEXP, KCRW and more, then live sessions and live DJ sets" />
-  <img src=".github/shots/lyrics.gif" width="32%" alt="Lyrics big over the cover, each word lit as it's sung" />
-</p>
-
-- **FREQUENCY.** An endless station made from you. Drag the dial from yours to new; it learns who you skip,
-  what you keep, and how one song flows into the next. Moods are ink's own now, each one played as FREQUENCY.
-- **Automix.** Songs run into each other, measured from each one. Where both beats are clear, the tempos and
-  beats are matched and the bass handed across halfway; the progress line turns into a crossfader. The gentle
-  one is the default, the other is a tap away.
-- **Bit-perfect to your USB DAC, on any phone.** ink music drives the DAC itself, past Android's mixer: every
-  sample as in the file, at its own rate, the DAC's own volume. 24 bit kept 24 bit.
-- **Hold anything**: a song, record, artist, list or station, and its options come up. Your own playlists too:
-  add to a playlist from any song, kept in step between phone and computer.
-- **Only what you love**: a *loved* word on albums, artists and songs shows just those. Find inside any playlist.
-- **On tour**: your artists' shows in your city, and what they're playing live, one tap to play the set.
-- **Live sessions, NTS mixtapes and a record club**: KEXP, Tiny Desk, COLORS and more; sixteen endless NTS
-  stations; one record a week, start to finish.
-- **Extensions**: your own addresses that a song's stream is asked of first, lossless ones too. Each is off until
-  you turn it on.
-- **Back up everything in one file**: settings, sign-ins, loves and lists.
-- **Podcasts** on phone and computer, your place kept on both; offline and skip silence on the phone.
-- **Lyrics word by word**: drag to read them all, tap a line to play from there.
-- **The right YouTube version** of a song, and **an equalizer in two layers**: your headphones, a shape on top.
-
-Every version's changes are in [the releases](https://github.com/inkappdev/ink-music/releases).
-Want something? [Ask for it](https://github.com/inkappdev/ink-music/issues), or come say hi at
-[r/inkmusic](https://www.reddit.com/r/inkmusic/).
-
-## What you hear
-
-Tap the format over any cover and ink music shows the sound's whole way to your ears: the file, the decoder,
-even volume and the equalizer, what Android does to it, and where it plays. Casting, it asks the receiver itself:
-a Denon in Direct says so, and the page says **exact: yes**. On the computer, the same path as mpv plays it
-(Core Audio, WASAPI, PipeWire), exclusive if you like.
-
-<p align="center">
-  <img src=".github/shots/lossless.gif" width="30%" alt="B77's Cycle: LOSSLESS types across the cover with 16 bit, then settles to FLAC 16/44.1 above it" />
-</p>
-
-## Your music, from wherever it lives
+### Your music, from wherever it lives
 
 | | |
 |---|---|
@@ -100,23 +54,33 @@ a Denon in Direct says so, and the page says **exact: yes**. On the computer, th
 | **Your own server** | Navidrome or any Subsonic server, streamed or **kept on the phone**. Loves are its stars, playlists its playlists. |
 | **YouTube Music** | Search and play without an account, through [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor). Signed in: your library both ways, uploads, and **Premium's 256 kbps**. `full` build only. |
 | **Spotify playlists** | Brought in from a file ([Exportify](https://exportify.app)), each song found in your music or on YouTube Music. |
-| **ink radio** | Sixty-two independent, listener-powered stations chosen by hand (KEXP, NTS, dublab, WFMU, Radio alHara...), each saying what it's playing. Thousands more from [radio-browser.info](https://www.radio-browser.info), in the radio tab: look one up by name, genre or place, browse by genre and country (most played, trending, most liked), keep any as yours, or paste a stream's own link. |
+| **ink radio** | Sixty-two independent, listener-powered stations chosen by hand (KEXP, NTS, dublab, WFMU, Radio alHara...), each saying what it's playing. Thousands more from [radio-browser.info](https://www.radio-browser.info). |
 | **Podcasts** | Any show from Apple's podcast directory, or any feed you paste. |
 
-Pick a few artists you love and **listen** fills with their mixes and records, what indie radio played most this
-week, and every Friday **ink weekly**, picked by real people. **INK** gathers what critics and DJs are picking.
+### New music, picked by people
 
-## Features
+Pick a few artists you love and **listen** fills with their mixes and records. **INK** gathers what critics and DJs
+are picking, and every Friday **ink weekly** arrives, chosen by hand. **FREQUENCY** is an endless station made from
+you: drag the dial from yours to new, and it learns what you skip and what you keep.
 
-- **The player** whole-screen over the cover, in five looks; moving covers and a song's Spotify Canvas behind.
-- **Circle a thumb round the cover** to scrub, as on an iPod; flick it for the next song.
-- **An equalizer** with corrections for thousands of **headphones** ([AutoEq](https://github.com/jaakkopasanen/AutoEq)), **even volume** (ReplayGain), **soft pause**.
+### Sound
+
+- **Automix**: songs run into each other, beats matched, measured from each one.
+- **Bit-perfect to a USB DAC**, on any phone: ink music drives the DAC itself, every sample as in the file.
+- **An equalizer** with corrections for thousands of headphones ([AutoEq](https://github.com/jaakkopasanen/AutoEq)), **even volume** (ReplayGain), **soft pause**.
+- **What you hear**: tap the format over any cover and see the sound's whole way to your ears, file to speaker.
+- **Lyrics word by word**, big over the cover.
+
+### Everywhere
+
 - **Play on** Chromecast, Google Nest and DLNA (Denon HEOS and others), the original hi-res file where the speaker takes it. No Google Play services needed.
 - **Your phone and computer in step** over your wifi: what you've heard, loves, sign-ins, and **continue here**.
-- **Radio** when the queue runs out; **a path** from one song to another with [AudioMuse-AI](https://github.com/NeptuneHub/AudioMuse-AI).
-- **Made for you**, from your listening only; **your year**, any day of it, shared as a poster.
-- **Android Auto** (shuffle on every record, artist and list, and a Spotify tab), a **widget**, a **mini player** on the computer, Now Playing and media keys on a Mac.
-- **Scrobbling** to [ListenBrainz](https://listenbrainz.org) and Last.fm; **private listening** when you'd rather not.
+- **Android Auto**, a widget, Android TV, a mini player on the computer, Now Playing and media keys on a Mac.
+- **Made for you**, from your listening only; **your year**, shared as a poster; scrobbling to [ListenBrainz](https://listenbrainz.org) and Last.fm; **private listening** when you'd rather not.
+
+Every version's changes are in [the releases](https://github.com/inkappdev/ink-music/releases).
+Want something? [Ask for it](https://github.com/inkappdev/ink-music/issues), or come say hi at
+[r/inkmusic](https://www.reddit.com/r/inkmusic/).
 
 ## Download
 
@@ -130,7 +94,6 @@ source needs its own key.
 | Build | Sources | Where |
 |---|---|---|
 | `ink-music-<version>.apk` (`full`) | Files, your server, YouTube Music, radio | GitHub releases, Obtainium |
-| `ink-music-<version>-play.apk` (`play`) | Files, your server, radio. No NewPipe code at all | The only build that may go to Google Play |
 
 The release certificate's SHA-256:
 `92eb2c4ea8d70b897db7cf000356f72cc2f3e698c39bb31f4b62ba717747e663`
@@ -185,12 +148,8 @@ them except to your own server, your other devices on your own wifi, and the ser
 
 ## From the makers of ink
 
-<p align="center">
-  <img src=".github/ink/endless.png" width="32%" alt="ink's home screen: the time, your apps as words, and Deep Cuts playing" />
-</p>
-
-ink music comes from **[ink](https://inkhome.app)**, a typographic home screen for Android phones and TVs in the
-same look: your apps as big words, five seconds before instagram opens, your games as a console, your house as
+ink music comes from **[ink](https://inkhome.app)**, a typographic home screen for Android phones and TVs:
+your apps as big words, five seconds before instagram opens, your games as a console, your house as
 words. In a free test on Google Play now: **[join the test](https://inkhome.app/test/)**.
 
 ## How it's made
