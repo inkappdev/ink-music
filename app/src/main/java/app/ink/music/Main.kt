@@ -581,7 +581,8 @@ private fun App() {
         val barMode = MenuStyle.bottom.collectAsState().value && !onTv() && TabBarState.tabs.isNotEmpty() && pages.stack.isEmpty() && !picking
         SideEffect { TabBarState.mode = barMode }
         // a TV: the mini player tucks into the rail's empty foot at the left, so the pages keep the whole height (no foot)
-        Column((if (onTv()) Modifier.align(Alignment.BottomStart).width(TV_RAIL) else Modifier.align(Alignment.BottomCenter))
+        // (2026-12-09) a phone: black behind the whole foot, so the page no longer shows through the gap between the mini player and the bar
+        Column((if (onTv()) Modifier.align(Alignment.BottomStart).width(TV_RAIL) else Modifier.align(Alignment.BottomCenter).background(Ink.black))
             .onSizeChanged { if (!Device.tv) { foot = with(density) { it.height.toDp() }; TvKeys.footPx = it.height.toFloat() } }) {
         Box {
             // a TV: only while something plays; paused or stopped it was in the way (2026-11-03), and "now
