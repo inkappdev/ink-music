@@ -676,7 +676,7 @@ fun linuxWindow() {
         if (dpi != null && dpi >= 144) System.setProperty("sun.java2d.uiScale", Math.round(dpi / 96).toString())
     }
     // the desktops whose window managers frame their windows; anything else is taken as one that doesn't
-    val framed = listOf("GNOME", "KDE", "XFCE", "CINNAMON", "MATE", "UNITY", "BUDGIE", "LXQT", "LXDE", "PANTHEON", "DEEPIN")
+    val framed = Frameless.stacking
     val desktop = (System.getenv("XDG_CURRENT_DESKTOP") ?: "").uppercase()
     runCatching {
         val toolkit = java.awt.Toolkit.getDefaultToolkit()

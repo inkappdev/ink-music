@@ -195,6 +195,7 @@ fun SettingsPage(onClose: () -> Unit) {
                             if (!Home.mac) { CloseSetting(); Spacer(Modifier.height(36.dp)) }
                             LocalSetting(); Spacer(Modifier.height(36.dp))
                             if (Home.windows) { TitleBarSetting(); Spacer(Modifier.height(36.dp)) }
+                            if (Home.linux) { LinuxWindowSetting(); Spacer(Modifier.height(36.dp)) }
                             AboutSetting()
                         }
                     }
@@ -257,6 +258,23 @@ private fun TitleBarSetting() {
     Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
         Word("ink's", pixel(14.sp, if (chosen == "ink") Ink.ink else Ink.dim), touch = 8.dp) { InkTitle.choose("ink"); chosen = "ink" }
         Word("windows' own", pixel(14.sp, if (chosen == "windows") Ink.ink else Ink.dim), touch = 8.dp) { InkTitle.choose("windows"); chosen = "windows" }
+    }
+}
+
+/**
+ * Linux: ink's island (minimize, maximize, close on black) or the system's own frame, as the desktop does it ([Frameless]):
+ * by the desktop till chosen here. Set as the window opens, so it changes the next time.
+ */
+@Composable
+private fun LinuxWindowSetting() {
+    var chosen by remember { mutableStateOf(Frameless.wanted ?: if (Frameless.framing) "ink" else "system") }
+    SettingHead("THE WINDOW'S TOP")
+    BasicText((if (chosen == "ink") "ink's own, black to the top, its buttons on it" else "your desktop's own, as every app has it") +
+        (if (chosen != (if (Frameless.on) "ink" else "system")) ". from the next time ink music opens" else ""), style = pixel(12.sp, Ink.mid))
+    Spacer(Modifier.height(12.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+        Word("ink's", pixel(14.sp, if (chosen == "ink") Ink.ink else Ink.dim), touch = 8.dp) { Frameless.choose("ink"); chosen = "ink" }
+        Word("the desktop's", pixel(14.sp, if (chosen == "system") Ink.ink else Ink.dim), touch = 8.dp) { Frameless.choose("system"); chosen = "system" }
     }
 }
 

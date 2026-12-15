@@ -34,11 +34,28 @@ import androidx.compose.ui.window.WindowScope
 /**
  * The window without its system frame, on Linux (2026-12-07, Bronson, after Mochy: "no top bar, minimize and close on an
  * island"): black to the very top, a small capsule at the right with minimize, maximize and close, the strip beside it
- * dragging the window (a double click maximizes) (the window isn't sized by dragging its edges: 2026-12-07, Bronson; maximize and restore are the island's). `framed` in the data
- * folder (or INK_FRAMED set) keeps the system's frame as it was.
+ * dragging the window (a double click maximizes) (the window isn't sized by dragging its edges: 2026-12-07, Bronson; maximize and restore are the island's).
+ * Only where it's known to be wanted (2026-12-15, Bronson, on Omarchy: two bars, its hyprbars' and the island under it):
+ * a desktop that frames its windows and leaves one alone that asks for none (GNOME, KDE, XFCE...), where without the
+ * island there'd be no buttons at all. Anywhere else, a tiling one above all (Hyprland, sway, niri, i3) or one not
+ * known, the system's: its own bar where it draws one (Omarchy's), none where none is the way (plain Hyprland, sway),
+ * a stacking manager's frame where it's one of those (Openbox). At worst one bar, never two, never none. Chosen in
+ * settings either way (`framed` or `frameless` in the data folder); INK_FRAMED set keeps the system's.
  */
 object Frameless {
-    val on: Boolean = !Home.mac && !Home.windows && System.getenv("INK_FRAMED") == null && !java.io.File(Home.dir, "framed").exists()
+    /** The desktops whose window managers frame their windows, and take a window's asking for no frame. */
+    val stacking = listOf("GNOME", "KDE", "XFCE", "CINNAMON", "MATE", "UNITY", "BUDGIE", "LXQT", "LXDE", "PANTHEON", "DEEPIN")
+    private val desktop = (System.getenv("XDG_CURRENT_DESKTOP") ?: "").uppercase()
+    /** This desktop frames its windows (so ink's island, unless chosen otherwise). */
+    val framing: Boolean = stacking.any { it in desktop }
+    private val system = java.io.File(Home.dir, "framed")
+    private val ink = java.io.File(Home.dir, "frameless")
+    /** "ink" or "system" when chosen in settings; null: as the desktop is. */
+    val wanted: String? = if (system.exists()) "system" else if (ink.exists()) "ink" else null
+    fun choose(to: String) = runCatching {
+        if (to == "ink") { ink.writeText(""); system.delete() } else { system.writeText(""); ink.delete() }
+    }
+    val on: Boolean = !Home.mac && !Home.windows && System.getenv("INK_FRAMED") == null && (wanted ?: if (framing) "ink" else "system") == "ink"
     /** The strip along the top the island and the dragging take (the pages begin under it). */
     val HEIGHT = 40.dp
 }
