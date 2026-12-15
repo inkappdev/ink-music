@@ -249,7 +249,7 @@ fun QueuePage(onClose: () -> Unit, sheet: Boolean = false) {
                         Chip("remove", false, act = true) { options = null; Playback.remove(i) }
                     } else if (i == playing) {
                         Spacer(Modifier.width(12.dp))
-                        BasicText("playing", style = pixel(12.sp, Ink.mid))
+                        BasicText(if (now?.playing == true) "playing" else "paused", style = pixel(12.sp, Ink.mid))
                     }
                     Spacer(Modifier.width(12.dp))
                 }
@@ -319,7 +319,7 @@ private fun TvQueue(queue: List<Queued>, now: Now?, playing: Int, list: androidx
                         BasicText(q.title.head(), style = headline(18.sp, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         BasicText(q.artist.lowercase(), style = pixel(12.sp, if (i < playing) Ink.dim else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (i == playing) BasicText("playing", style = pixel(12.sp, Ink.mid))
+                    if (i == playing) BasicText(if (now?.playing == true) "playing" else "paused", style = pixel(12.sp, Ink.mid))
                     else song?.duration?.takeIf { it > 0 }?.let { ms -> BasicText("${ms / 60_000}:${"%02d".format((ms / 1000) % 60)}", style = pixel(12.sp, Ink.mid)) }
                     Spacer(Modifier.width(8.dp))
                 }
