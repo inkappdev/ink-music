@@ -4479,12 +4479,18 @@ private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, drops: List<
         // one row of pills: how it's ordered, then what it's narrowed to
         // a TV: wrapping, never sliding (2026-12-05: the remote along a sliding row scrolled it, and the tabs' pager under it
         // with it, the page jumping sideways)
-        val pills: @Composable () -> Unit = {
-            DropTrigger(if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word, true, which == 1) { which = if (which == 1) 0 else 1 }
+        val sortWord = if (c.sort == Sort.AZ && c.turned) "z-a" else c.sort.word
+        if (Device.tv) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DropTrigger(sortWord, true, which == 1) { which = if (which == 1) 0 else 1 }
             drops.forEachIndexed { i, d -> DropTrigger(d.word, d.lit, which == i + 2) { which = if (which == i + 2) 0 else i + 2 } }
         }
-        if (Device.tv) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { pills() }
-        else Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { pills() }
+        // a phone: all of them across the page's width, never sliding (2026-12-15, Bronson), each a share as long as its
+        // words (and room for its arrow), so "shuffle" gives "every genre" the room it needs
+        else Row(Modifier.padding(top = 6.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            fun share(w: String) = w.length + 4f
+            DropTrigger(sortWord, true, which == 1, Modifier.weight(share(sortWord))) { which = if (which == 1) 0 else 1 }
+            drops.forEachIndexed { i, d -> DropTrigger(d.word, d.lit, which == i + 2, Modifier.weight(share(d.word))) { which = if (which == i + 2) 0 else i + 2 } }
+        }
         below()
         DropCard(which == 1, sorts.map { o -> Triple(if (o == Sort.AZ && o == c.sort && c.turned) "z-a" else o.word, null, o == c.sort) }) { i ->
             Sorts.tap(tab, sorts[i]); Hints.did(Hints.ORDER); which = 0
@@ -4580,13 +4586,18 @@ internal fun DropWord(word: String, lit: Boolean, rows: List<Triple<String, Int?
 
 /** The word of a drop-down: a pill with an arrow that turns over while its card is open. */
 @Composable
-internal fun DropTrigger(word: String, lit: Boolean, down: Boolean, onClick: () -> Unit) {
+internal fun DropTrigger(word: String, lit: Boolean, down: Boolean, modifier: Modifier? = null, onClick: () -> Unit) {
     val pill = Ink.shape(50)
     val turn by androidx.compose.animation.core.animateFloatAsState(if (down) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
-    Row(Modifier.clip(pill).background(if (down) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
+    // `modifier`: a share of a row's width (the library's pills, 2026-12-15, Bronson: all fitting, none sliding), the
+    // word and its arrow in the middle, a little closer in, the word cut short with "..." before the row would slide
+    val shared = modifier != null
+    Row((modifier ?: Modifier).clip(pill).background(if (down) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))
-        .padding(start = 16.dp, end = 14.dp, top = 11.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(word, style = pixel(14.sp, if (lit || down) Ink.ink else Ink.mid))
+        .padding(start = if (shared) 10.dp else 16.dp, end = if (shared) 8.dp else 14.dp, top = 11.dp, bottom = 11.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (shared) Arrangement.Center else Arrangement.Start) {
+        BasicText(word, style = pixel(if (shared) 13.sp else 14.sp, if (lit || down) Ink.ink else Ink.mid), maxLines = 1, softWrap = false,
+            overflow = TextOverflow.Ellipsis, modifier = if (shared) Modifier.weight(1f, fill = false) else Modifier)
         Sprite(GENRES_DOWN, if (lit || down) Ink.ink else Ink.mid, 2.dp, Modifier.padding(start = 6.dp).graphicsLayer { rotationZ = turn })
     }
 }
