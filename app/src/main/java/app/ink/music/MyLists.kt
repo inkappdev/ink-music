@@ -288,16 +288,15 @@ fun MinePage(id: String, pages: Pages) {
                 }
             } else {
                 // what to do to the list, as pills; delete asks once more (lit for a moment)
-                val pill = Ink.shape(50)
-                @Composable fun Small(text: String, lit: Boolean = false, go: () -> Unit) = BasicText(text, style = pixel(13.sp, if (lit) Ink.ink else Ink.mid),
-                    modifier = Modifier.clip(pill).background(if (lit) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
-                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = go)).padding(horizontal = 16.dp, vertical = 10.dp))
-                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Small("rename") { renaming = true }
-                    if (songs.size > 1) Small(if (ordering) "done ordering" else "order", ordering) { ordering = !ordering }
-                    Small(if (sure) "delete it" else "delete", sure) { if (!sure) sure = true else { pages.back(); MyLists.delete(id) } }
+                // sharing the width, one size each (2026-12-15, every list as loved's)
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("rename", false, Modifier.weight(1f), act = true, centred = true) { renaming = true }
+                    if (songs.size > 1) Chip(if (ordering) "done" else "order", ordering, Modifier.weight(1f), act = true, centred = true) { ordering = !ordering }
+                    Chip(if (sure) "delete it" else "delete", sure, Modifier.weight(1f), act = true, centred = true) { if (!sure) sure = true else { pages.back(); MyLists.delete(id) } }
                 }
-                if (songs.isNotEmpty()) MoreWords { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("radio", false, act = true) { Playback.startRadio(songs.first()) }; CoversWord(size = 12.sp); KeepOffline(songs, 12.sp) } }
+                // finding in it, covers, and radio and keep offline folded under "more", one row over the songs (2026-12-15)
+                if (!ordering) FindRow(find, { find = it }, songs.count { matches(it, find) }, songs.size, Modifier.padding(top = 10.dp),
+                    more = if (songs.isEmpty()) null else ({ FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("radio", false, act = true) { Playback.startRadio(songs.first()) }; KeepOffline(songs, 12.sp) } }))
             }
             if (songs.isEmpty()) BasicText("hold any song, then add to playlist, and it's in here", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp))
             if (ordering) BasicText("hold a song and carry it to its place", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp))
@@ -309,7 +308,8 @@ fun MinePage(id: String, pages: Pages) {
         } else {
             // found in it: each song keeps its own place in the list (taking one out is by its place)
             val shown = songs.withIndex().filter { matches(it.value, find) }
-            if (songs.size > 8) item(key = "find") { Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, songs.size, find) } }
+            // on a TV, finding in it over the songs, as before (the phone has it in the top)
+            if (Device.tv) item(key = "find") { FindRow(find, { find = it }, shown.size, songs.size) }
             itemsIndexed(shown, key = { _, (_, s) -> s.id }) { k, (i, s) -> Box(Modifier.cascade(k + 1)) {
                 SongRow(s, pages = pages, cover = covers, onRemove = { MyLists.remove(id, i) }) { Playback.play(shown.map { it.value }, k, from = "mine:$id" to m.name) }
             }}

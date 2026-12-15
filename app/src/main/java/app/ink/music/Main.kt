@@ -1703,21 +1703,13 @@ private fun LovedPage(pages: Pages) {
             // play, shuffle and mix, one size each across the page; the choices, each a segmented pill the page's width (as
             // playlists' list, covers, grid); then finding in it, with covers beside
             if (theirs.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Play", Modifier.weight(1f), filled = true) { Playback.play(theirs, 0) }
-                    Pill("Shuffle", Modifier.weight(1f)) { Playback.play(theirs.shuffled(), 0) }
-                    if (theirs.size >= 3 && !Device.tv) MixWord(mixKey, theirs, Modifier.weight(1f), pill = true)
-                }
+                ListActions(theirs, mixKey, null)
                 MixProgress(mixKey)
                 Spacer(Modifier.height(10.dp))
                 // the order; with a YouTube sign-in, narrowed to just your youtube likes (they live in loved: one list, not two)
                 Segments(listOf("latest", "a to z"), if (recent) 0 else 1) { Loved.order(it == 0) }
                 if (who != null && liked.isNotEmpty()) Segments(listOf("everything", "youtube likes"), if (only) 1 else 0) { onlyLiked = it == 1 }
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                    if (theirs.size > 8) ListFind(find, { find = it }, Modifier.weight(1f), wide = true) else Spacer(Modifier.weight(1f))
-                    CoversWord()
-                }
-                Narrowed(shown.size, theirs.size, find)
+                FindRow(find, { find = it }, shown.size, theirs.size, Modifier.padding(top = 10.dp))
             }
             Spacer(Modifier.height(14.dp))
         }}
@@ -1842,21 +1834,22 @@ private fun PlaylistPage(id: String, name: String, pages: Pages) {
             Spacer(Modifier.height(12.dp))
             if (!all.isNullOrEmpty()) ListActions(all, name, "server:$id" to name)
             MixProgress(name)
-            if (!all.isNullOrEmpty() || mine) MoreWords {
-                if (!all.isNullOrEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("radio", false, act = true) { Playback.startRadio(all.first()) }; CoversWord(size = 12.sp); KeepOffline(all, 12.sp) }
-                // a copy of a Spotify playlist: kept in step with it (InStep)
-                if (mine) InStepLine("server", id, name)
-                // deleting asks once more: the word says so, lit, for a moment
-                if (mine) Chip(if (sure) "delete it" else "delete", sure, Modifier.padding(top = 10.dp), act = true) {
-                    if (!sure) sure = true else scope.launch { if (Server.deletePlaylist(id)) pages.back() }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
+            // finding in it, covers, and the rest folded under "more", one row over the songs (2026-12-15)
+            FindRow(find, { find = it }, all.orEmpty().count { matches(it, find) }, all.orEmpty().size, Modifier.padding(top = 10.dp),
+                more = if (!all.isNullOrEmpty() || mine) ({
+                    if (!all.isNullOrEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("radio", false, act = true) { Playback.startRadio(all.first()) }; KeepOffline(all, 12.sp) }
+                    // a copy of a Spotify playlist: kept in step with it (InStep)
+                    if (mine) InStepLine("server", id, name)
+                    // deleting asks once more: the word says so, lit, for a moment
+                    if (mine) Chip(if (sure) "delete it" else "delete", sure, Modifier.padding(top = 10.dp), act = true) {
+                        if (!sure) sure = true else scope.launch { if (Server.deletePlaylist(id)) pages.back() }
+                    }
+                }) else null)
+            Spacer(Modifier.height(4.dp))
         }}) {
         val all = songs.orEmpty()
         // found in it: each song keeps its own place in the list (taking one out is by its place)
         val shown = all.withIndex().filter { matches(it.value, find) }
-        if (all.size > 8) item(key = "find") { Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, all.size, find) } }
         // no keys: a playlist can hold one song twice
         itemsIndexed(shown) { k, (i, s) -> Box(Modifier.cascade(k + 1)) {
             SongRow(s, pages = pages, cover = covers, onRemove = if (mine) ({
@@ -2254,7 +2247,7 @@ internal fun ListFacts(count: Int?, ms: Long, source: String = "") {
 
 /** A list's three things to do: play (the one filled pill), shuffle (a hairline) and mix; words on a TV, where the remote focuses them. */
 @Composable
-internal fun ListActions(all: List<Song>, name: String, from: Pair<String, String>) {
+internal fun ListActions(all: List<Song>, name: String, from: Pair<String, String>?, mix: Boolean = true) {
     if (onTv()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Act("Play", filled = true, first = true) { Playback.play(all, 0, from = from) }
@@ -2263,10 +2256,11 @@ internal fun ListActions(all: List<Song>, name: String, from: Pair<String, Strin
         }
         return
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Act("Play", filled = true) { Playback.play(all, 0, from = from) }
-        Act("Shuffle") { Playback.play(all.shuffled(), 0, from = from) }
-        MixWord(name, all)
+    // one size each across the page (2026-12-15, Bronson: loved's buttons looked messy; every list the same since)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Pill("Play", Modifier.weight(1f), filled = true) { Playback.play(all, 0, from = from) }
+        Pill("Shuffle", Modifier.weight(1f)) { Playback.play(all.shuffled(), 0, from = from) }
+        if (mix && all.size >= 3) MixWord(name, all, Modifier.weight(1f), pill = true)
     }
 }
 
@@ -2354,16 +2348,12 @@ private fun FromSetsPage(pages: Pages) {
                 Spacer(Modifier.height(6.dp))
                 BasicText("${songs.size} songs heard in the sets you played, the newest first", style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(14.dp))
-                if (songs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Act("Play", filled = true, first = true) { Playback.play(songs, 0) }
-                    Act("Shuffle") { Playback.play(songs.shuffled(), 0) }
-                    MixWord("from dj sets", songs)
-                    CoversWord()
-                }
+                if (songs.isNotEmpty()) ListActions(songs, "from dj sets", null)
                 MixProgress("from dj sets")
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(14.dp))
             }
         }) {
+        item(key = "find") { FindRow("", {}, songs.size, songs.size.coerceAtMost(8)) }
         itemsIndexed(songs, key = { _, s -> s.id }) { i, s -> Box { SongRow(s, pages = pages, cover = covers) { Playback.play(songs, i) } } }
     } }
 }
@@ -2386,17 +2376,12 @@ private fun KeptPage(pages: Pages) {
                 Spacer(Modifier.height(6.dp))
                 BasicText("${songs.size} songs, to play with no signal · %.1f gb".format(java.util.Locale.ROOT, Offline.bytes(ctx) / 1e9), style = pixel(12.sp, Ink.mid))
                 Spacer(Modifier.height(14.dp))
-                if (songs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Act("Play", filled = true, first = true) { Playback.play(songs, 0) }
-                    Act("Shuffle") { Playback.play(songs.shuffled(), 0) }
-                    MixWord("kept", songs)
-                    CoversWord()
-                }
+                if (songs.isNotEmpty()) ListActions(songs, "kept", null)
                 MixProgress("kept")
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(14.dp))
             }
         }) {
-        if (songs.size > 8) item(key = "find") { Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, songs.size, find) } }
+        item(key = "find") { FindRow(find, { find = it }, shown.size, songs.size) }
         itemsIndexed(shown, key = { _, s -> s.id }) { i, s -> Box { SongRow(s, pages = pages, cover = covers) { Playback.play(shown, i) } } }
     } }
 }
@@ -3258,11 +3243,15 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
             val all = songs
             BasicText(if (all == null) "reading it from youtube music" else "${all.size} songs   youtube music", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(16.dp))
-            if (!all.isNullOrEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Act("Play", filled = true, first = true) { Playback.play(all, 0) }
-                Act("Shuffle") { Playback.play(all.shuffled(), 0) }
-                // a playlist or mix played as a DJ's arc, each into the next on the beat (a record keeps its own order)
-                if (a.playlist) MixWord(a.title, all)
+            // a playlist or mix played as a DJ's arc, each into the next on the beat (a record keeps its own order)
+            if (!all.isNullOrEmpty() && !onTv()) ListActions(all, a.title, null, mix = a.playlist)
+            // follow or save under, the width shared (2026-12-15, as every list's)
+            if (!all.isNullOrEmpty()) Row(Modifier.then(if (onTv()) Modifier else Modifier.fillMaxWidth().padding(top = 10.dp)), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onTv()) {
+                    Act("Play", filled = true, first = true) { Playback.play(all, 0) }
+                    Act("Shuffle") { Playback.play(all.shuffled(), 0) }
+                }
+                val share = if (onTv()) Modifier else Modifier.weight(1f)
                 // a playlist followed: on your lists, itself, fresh each time (2026-11-16, Bronson: "how do you add the
                 // entire thing to be saved and viewable on the lists grid"; save had put a playlist among your records,
                 // off the lists); not one of yours on YouTube Music, on your lists already
@@ -3270,14 +3259,14 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
                 val followed by FollowedLists.lists.collectAsState()
                 val on = followed.any { FollowedLists.idOf(it) == FollowedLists.idOf(a) }
                 if (a.playlist && !Curation.tubeBranded(a.url, a.artist) && (on || tubeLists.none { it.id == FollowedLists.idOf(a) }))
-                    Act(if (on) "Following" else "Follow", off = !on) { FollowedLists.set(a, !on) }
+                    Pill(if (on) "Following" else "Follow", share, off = !on) { FollowedLists.set(a, !on) }
                 // a record, signed in: saved to your library there (lit), or not
                 val who by YouTubeAccount.who.collectAsState()
                 val records by YouTubeAccount.records.collectAsState()
                 if (who != null && !a.playlist) {
                     val saved = remember(records, a.url) { YouTubeAccount.saved(a) }
                     val scope = rememberCoroutineScope()
-                    Chip(if (saved) "saved" else "save", saved, act = true) { scope.launch { YouTubeAccount.save(a, !saved) } }
+                    Pill(if (saved) "Saved" else "Save", share, off = !saved) { scope.launch { YouTubeAccount.save(a, !saved) } }
                 }
             }
             // kept on the phone: its own line under the row (as the computer's: beside the rest it was cut short)
@@ -3343,9 +3332,11 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
             // wrapped, and delete on a line of its own, as a server playlist's (#44: in one row the last word, delete
             // from youtube, was squeezed to an empty sliver on a narrow phone; tapped twice, it deleted the playlist
             // from YouTube with its name never seen)
-            MoreWords {
+            // finding in it, covers, and the rest folded under "more", one row over the songs (2026-12-15)
+            val now = songs.orEmpty().filter { it.id !in gone }
+            FindRow(find, { find = it }, now.count { matches(it, find) }, now.size, Modifier.padding(top = 10.dp), more = {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!all.isNullOrEmpty()) { Chip("radio", false, act = true) { Playback.startRadio(all.first()) }; KeepOffline(all, 12.sp); CoversWord(size = 12.sp) }
+                    if (!all.isNullOrEmpty()) { Chip("radio", false, act = true) { Playback.startRadio(all.first()) }; KeepOffline(all, 12.sp) }
                     val off = pl.id in hidden
                     Chip(if (off) "show in ink music" else "hide", false, act = true) {
                         HiddenLists.set(pl.id, !off); if (!off) pages.back()
@@ -3354,14 +3345,13 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
                 if (mine) Chip(if (sure) "delete it from youtube" else "delete from youtube", sure, Modifier.padding(top = 10.dp), act = true) {
                     if (!sure) sure = true else scope.launch { if (YouTubeAccount.deletePlaylist(pl.id)) pages.back() }
                 }
-            }
-            // a copy of a Spotify playlist: kept in step with it (InStep)
-            if (mine) InStepLine("youtube", pl.id, pl.name)
-            Spacer(Modifier.height(14.dp))
+                // a copy of a Spotify playlist: kept in step with it (InStep)
+                if (mine) Box(Modifier.padding(top = 10.dp)) { InStepLine("youtube", pl.id, pl.name) }
+            })
+            Spacer(Modifier.height(4.dp))
         }}) {
         val all = songs.orEmpty().filter { it.id !in gone }
         val shown = matching(all, find)
-        if (all.size > 8) item(key = "find") { Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, all.size, find) } }
         // no keys: a playlist can hold one song twice
         itemsIndexed(shown) { i, s -> Box(Modifier.cascade(i + 1)) { SongRow(s, pages = pages, cover = covers, onRemove = if (yours) ({
             gone = gone + s.id    // gone at once, back if YouTube refuses
@@ -4777,23 +4767,15 @@ private fun SmartPage(id: String, pages: Pages) {
                     songs.sumOf { it.duration }.takeIf { it > 0 }?.let { ms -> BasicText("  ·  ${ms / 3_600_000} h ${ms / 60_000 % 60} min", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 8.dp)) }
                 }
                 Spacer(Modifier.height(12.dp))
-                if (songs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText("play", style = pixel(14.sp, Ink.black), modifier = Modifier.weight(1f).clip(pill).background(Ink.ink).tvFirst()
-                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Playback.play(songs, 0, from = "smart:$id" to l.name) })
-                        .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
-                    BasicText("shuffle", style = pixel(14.sp, Ink.mid), modifier = Modifier.weight(1f).clip(pill).border(1.dp, Ink.line, pill)
-                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Playback.play(songs.shuffled(), 0, from = "smart:$id" to l.name) })
-                        .padding(vertical = 13.dp).wrapContentWidth(Alignment.CenterHorizontally))
-                    MixWord(l.name, songs)
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BasicText("change it", style = pixel(13.sp, Ink.mid), modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill)
-                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SmartEdit(l.id)) }).padding(horizontal = 16.dp, vertical = 10.dp))
+                if (songs.isNotEmpty()) ListActions(songs, l.name, "smart:$id" to l.name)
+                Spacer(Modifier.height(10.dp))
+                // what's done to the list itself, the two sharing the width (as every list's, 2026-12-15)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("change it", false, Modifier.weight(1f), act = true, centred = true) { pages.open(Page.SmartEdit(l.id)) }
                     // as it is now, kept as an ordinary playlist (the smart one goes on filling itself)
-                    if (songs.isNotEmpty()) BasicText(if (saved) "saved as a playlist" else "save as a playlist", style = pixel(13.sp, if (saved) Ink.ink else Ink.mid),
-                        modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill)
-                            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { if (!saved) { saved = true; scope.launch { MyLists.make(l.name, songs) } } }).padding(horizontal = 16.dp, vertical = 10.dp))
+                    if (songs.isNotEmpty()) Chip(if (saved) "saved as a playlist" else "save as a playlist", saved, Modifier.weight(1f), act = true, centred = true) {
+                        if (!saved) { saved = true; scope.launch { MyLists.make(l.name, songs) } }
+                    }
                 }
                 MixProgress(l.name)
                 if (songs.isEmpty()) BasicText("nothing meets all of these yet" + if (SmartLists.Kind.TEMPO in l.rules) ": a tempo is known once a song's been mixed or played" else "",
@@ -4801,7 +4783,7 @@ private fun SmartPage(id: String, pages: Pages) {
                 Spacer(Modifier.height(10.dp))
             }
         }
-        if (songs.size > 8) item(key = "find") { Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, songs.size, find) } }
+        item(key = "find") { FindRow(find, { find = it }, shown.size, songs.size, Modifier.padding(horizontal = 20.dp).padding(top = 4.dp)) }
         itemsIndexed(shown, key = { _, s -> s.id }) { i, s -> Box(Modifier.padding(horizontal = 20.dp)) { SongRow(s, pages = pages, cover = covers) { Playback.play(shown, i, from = "smart:$id" to l.name) } } }
     } }
 }

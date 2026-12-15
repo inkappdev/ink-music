@@ -333,9 +333,11 @@ fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, o
 
 /** A choice as a small hairline pill, the chosen one lit (brighter word and border); `act`, a thing to do rather than a choice, at 70% when not lit. */
 @Composable
-fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean = false, onClick: () -> Unit) {
+fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean = false, centred: Boolean = false, onClick: () -> Unit) {
     val shape = Ink.shape(50)
-    BasicText(text, maxLines = 1, style = pixel(14.sp, if (lit) Ink.ink else if (act) Ink.mid else Ink.dim),
+    // `centred`: its word in the middle of the width it's given (a row of them sharing it)
+    BasicText(text, maxLines = 1, style = pixel(14.sp, if (lit) Ink.ink else if (act) Ink.mid else Ink.dim)
+        .let { if (centred) it.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center) else it },
         modifier = modifier.pressScale().clip(shape).border(1.dp, if (lit) Ink.mid else Ink.line, shape)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 11.dp))
 }
