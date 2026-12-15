@@ -63,6 +63,12 @@ object Places {
         put(now)
     }
 
+    // the place it opens on (#39, the phone's): listen unless chosen; one hidden since, the first shown
+    private val firstFile = java.io.File(Home.dir, "places-first")
+    val first = kotlinx.coroutines.flow.MutableStateFlow(runCatching { firstFile.readText().trim() }.getOrDefault("").takeIf { it in PLACES } ?: "listen")
+    fun opensOn(p: String) { first.value = p; runCatching { firstFile.writeText(p) } }
+    fun opening(): String = first.value.takeIf { it !in hidden.value } ?: PLACES.firstOrNull { it !in hidden.value } ?: "listen"
+
     private val ONLINE = setOf("ink", "radio", "podcasts")
     // once hidden for just your music (a run with it on from before 2026-11-24 had them left out of the rail outright)
     private val hiddenOnce = java.io.File(Home.dir, "places-online-hidden")

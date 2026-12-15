@@ -144,7 +144,11 @@ fun ListenPage(open: (Page) -> Unit) {
     val taste by Fresh.taste.collectAsState()
     val visit by Fresh.visit.collectAsState()
     val sinceAt by Fresh.since.collectAsState()
-    val order = remember(visit) { Fresh.order(LISTEN_SHELVES) }
+    // the moment's order, held for the visit; the ones you've pinned first and the ones you've hidden gone (#38, the phone's)
+    val moment = remember(visit) { Fresh.order(LISTEN_SHELVES) }
+    val shelfPins by ShelfChoices.pinned.collectAsState()
+    val shelfGone by ShelfChoices.hidden.collectAsState()
+    val order = remember(moment, shelfPins, shelfGone) { ShelfChoices.arrange(moment, shelfPins, shelfGone) }
     val pickedForYou = remember(pickedRecords, pickedSongs, fromYours, taste) {
         val above = fromYours.map { Curation.key(it.pick) }.toSet()
         Fresh.rank((pickedRecords + pickedSongs).filter { Curation.key(it.pick) !in above }, taste).take(16)
@@ -203,7 +207,7 @@ fun ListenPage(open: (Page) -> Unit) {
         item(key = "doors") { Doors(open) }
         // the shelves in the moment's order (Fresh.order: the time of day, the kind of day, what you open and what you
         // pass over; held for the visit), as the phone's listen (2026-11-11)
-        val shelf = LinkedHashMap<String, () -> Unit>()
+        val shelf = LinkedHashMap<String, androidx.compose.foundation.lazy.LazyListScope.() -> Unit>()
         // dialed in: the nine you go back to at this hour, a shelf the moment moves like the rest (the phone's since
         // 2026-11-25: pinned on top, it was a second "tap to play yours" under FREQUENCY)
         shelf["dialedIn"] = { item(key = "dialedIn") { DialedInSheet(open) } }
@@ -397,7 +401,8 @@ fun ListenPage(open: (Page) -> Unit) {
                 }
             }
         }
-        for (k in order) shelf[k]?.invoke()
+        // each shelf's right click (where what's in it has none of its own): pin it to the top, hide it
+        for (k in order) shelf[k]?.invoke(ShelfMenus(this, k))
     }}
 }
 
@@ -458,6 +463,58 @@ private fun SinceYouWereHere(since: Long, lines: List<NewLine>) {
             }
         }
     }
+}
+
+/** Listen's shelves by name, for their right click and settings (the phone's, where shared). */
+val SHELF_NAMES = mapOf(
+    "fromYours" to "new from your artists", "monday" to "monday finds", "friday" to "friday drops", "forYou" to "picked for you",
+    "videos" to "new videos", "yourMix" to "mix your music", "dialedIn" to "dialed in", "yours" to "from your shelves",
+    "madeForYou" to "made for you", "kept" to "kept on this computer", "tubeMixes" to "your mixes on youtube music",
+    "spotify" to "spotify", "spotifyMine" to "your spotify playlists", "episodes" to "new episodes", "mixes" to "your artists' mixes",
+    "nts" to "nts mixtapes", "because" to "because you loved", "newToYou" to "new to you", "onRepeat" to "on repeat",
+    "fresh" to "new from your artists on youtube music", "jumpBack" to "lately", "forgotten" to "forgotten favorites",
+    "uploads" to "your uploads on youtube music", "tubeLists" to "your playlists on youtube music",
+    "tubeArtists" to "your artists on youtube music", "tubeRecords" to "your records on youtube music",
+    "newest" to "new on your server", "lists" to "your lists",
+)
+
+/**
+ * Listen's shelves as you'd have them (#38, the phone's): the pinned first, in the order pinned, the hidden gone; the
+ * rest in the moment's order (Fresh.order), as before. Kept by [Arranged] (core) and carried by sync, so the phone's
+ * listen has the same; only this computer's own shelves shown here (the phone's own are kept for it).
+ */
+object ShelfChoices {
+    val pinned = kotlinx.coroutines.flow.MutableStateFlow(emptyList<String>())
+    val hidden = kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>())
+    init { read(); Arranged.onChange { read() } }
+
+    private fun read() {
+        pinned.value = Arranged.shelvesPinned().filter { it in SHELF_NAMES }
+        hidden.value = Arranged.shelvesHidden().filter { it in SHELF_NAMES }.toSet()
+    }
+
+    fun pin(k: String, on: Boolean) = Arranged.pinShelf(k, on)
+    fun hide(k: String, on: Boolean) = Arranged.hideShelf(k, on)
+
+    fun arrange(order: List<String>, pins: List<String>, gone: Set<String>) =
+        pins.filter { it in order } + order.filter { it !in pins && it !in gone }
+}
+
+/** A shelf's rows, each with the shelf's right click: pin it to the top (or unpin), hide it, your shelves in settings. */
+private class ShelfMenus(private val scope: androidx.compose.foundation.lazy.LazyListScope, private val key: String) : androidx.compose.foundation.lazy.LazyListScope by scope {
+    private fun groups(): List<List<Pair<String, () -> Unit>>> {
+        val name = SHELF_NAMES[key] ?: key
+        val pinned = key in ShelfChoices.pinned.value
+        return listOf(
+            listOf((if (pinned) "unpin $name" else "pin $name to the top") to { ShelfChoices.pin(key, !pinned) }, "hide $name" to { ShelfChoices.hide(key, true) }),
+            listOf("your shelves…" to { Nav.open(Page.Settings) }),
+        )
+    }
+    override fun item(key: Any?, contentType: Any?, content: @Composable androidx.compose.foundation.lazy.LazyItemScope.() -> Unit) =
+        scope.item(key, contentType) { val row = this; val g = this@ShelfMenus::groups; WithMenu(g) { row.content() } }
+    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?,
+                       itemContent: @Composable androidx.compose.foundation.lazy.LazyItemScope.(index: Int) -> Unit) =
+        scope.items(count, key, contentType) { at -> val row = this; val g = this@ShelfMenus::groups; WithMenu(g) { row.itemContent(at) } }
 }
 
 /** Listen's shelves in their usual order (Fresh.order moves them for the moment); the phone's keys, where shared. */
@@ -574,7 +631,8 @@ private fun duplicateAsYours(p: Server.Playlist) = kotlinx.coroutines.CoroutineS
  * deleted; anyone's copied as yours. `order` given, ctrl or shift and a click picks it among them (ListPicking).
  */
 @Composable
-fun ListRow(p: Server.Playlist, said: String? = null, order: List<String>? = null, onClick: () -> Unit) {
+fun ListRow(p: Server.Playlist, said: String? = null, order: List<String>? = null, pin: String? = null, pinned: Boolean = false,
+            art: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val here = p.id.startsWith(HereLists.PREFIX)
     // a playlist of yours on your server: renamed there too (2026-11-24, a tester)
     val served = !here && p.mine && Server.playlists.collectAsState().value.any { it.id == p.id }
@@ -589,7 +647,12 @@ fun ListRow(p: Server.Playlist, said: String? = null, order: List<String>? = nul
             "save as .inkmusic" to { HereLists.of(p.id)?.let { ListOut.save(it.name, "inkmusic", ListOut.inkmusic(it.name, it.songs)) }; Unit },
         ) else listOfNotNull(("rename" to { renaming = true }).takeIf { served }, "duplicate as your list" to { duplicateAsYours(p); Unit }),
         if (here) listOf("delete list" to { HereLists.delete(p.id); ListPicking.picked.value -= p.id }) else emptyList(),
+        // pinned to the top of lists (#40; the phone's too, Arranged)
+        pin?.let(::pinOption) ?: emptyList(),
     ) }) {
+    Row(Modifier.fillMaxWidth().padding(vertical = if (art != null) 4.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+    // its cover beside it, covers chosen (#41)
+    art?.let { Box(Modifier.size(56.dp).clip(Ink.shape(6.dp)).background(Ink.black)) { it() }; Spacer(Modifier.width(16.dp)) }
     Column(Modifier.fillMaxWidth()
         .then(if (here && order != null) Modifier.pointerInput(p.id, order) {
             awaitPointerEventScope {
@@ -611,8 +674,9 @@ fun ListRow(p: Server.Playlist, said: String? = null, order: List<String>? = nul
         }).padding(vertical = 8.dp)) {
         if (renaming) RenameField(p.name, { renameList(p.id, it); renaming = false }) { renaming = false }
         else BasicText(p.name.uppercase(), style = headline(20.sp, if (picked.isEmpty() || p.id in picked) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        BasicText(said ?: ("${p.count} ${if (p.count == 1) "song" else "songs"}" + (if (p.mine) "" else "   shared with you") + (if (p.id in picked) "   picked" else "")),
+        BasicText(said ?: ("${p.count} ${if (p.count == 1) "song" else "songs"}" + (if (p.mine) "" else "   shared with you") + (if (p.id in picked) "   picked" else "")) + if (pinned) "  ·  pinned" else "",
             style = pixel(12.sp, Ink.mid))
+    }
     }
     }
 }
@@ -665,20 +729,113 @@ private fun PickedLists() {
     }
 }
 
+/**
+ * A list on the lists page, any kind, as the phone's (2026-12-15): its key the same on the phone ([Arranged], pinned
+ * ones kept in step), its name, what it holds, its art (covers and grid), its own right-click options; `playlist`, one
+ * of yours or your server's, drawn by [ListRow] (renamed in place, picked with ctrl and shift); `part`, the words over
+ * where its kind begins, in the list.
+ */
+class ListEntry(val key: String, val name: String, val said: String, val open: () -> Unit,
+                val more: List<List<Pair<String, () -> Unit>>> = emptyList(), val rename: ((String) -> Unit)? = null,
+                val playlist: Server.Playlist? = null, val part: String = "", val art: @Composable () -> Unit)
+
+/** Every list there is, in the page's order (loved, your year, kept, smart, yours, your server's, followed, youtube's). */
+@Composable
+private fun listEntries(open: (Page) -> Unit): List<ListEntry> {
+    val lists by Server.playlists.collectAsState()
+    val loved = lovedSongs()
+    val keptIds by Offline.kept.collectAsState()
+    val kept by produceState(emptyList<Song>(), keptIds) { value = Offline.songs() }
+    val tubeLists by TubeAccount.playlists.collectAsState()
+    val hiddenIds by HiddenLists.ids.collectAsState()
+    val followed by FollowedLists.lists.collectAsState()
+    val here by HereLists.all.collectAsState()
+    val smart by Smart.lists.collectAsState()
+    val minutes by produceState(0L) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Year.of(History.read()).minutes.toLong() } }
+    fun n(k: Int) = "$k ${if (k == 1) "song" else "songs"}"
+    val out = ArrayList<ListEntry>()
+    if (loved.isNotEmpty()) out += ListEntry("loved", "loved", n(loved.size), { open(Page.List(LOVED, "loved")) },
+        playlist = Server.Playlist(LOVED, "loved", loved.size, true)) { Mosaic(loved, "loved") }
+    out += ListEntry("year", "your year", if (minutes > 0) "%,d minutes so far".format(minutes) else "starts now", { open(Page.Year) }) { YearArt(minutes) }
+    // what's on the computer to play with no signal (your server's, YouTube's)
+    if (keptIds.isNotEmpty()) out += ListEntry("kept", "kept on this computer", n(keptIds.size), { open(Page.List(KEPT, "kept on this computer")) },
+        playlist = Server.Playlist(KEPT, "kept on this computer", keptIds.size, true)) { Mosaic(kept, "kept") }
+    // lists that fill themselves from rules (SmartLists)
+    smart.forEach { l ->
+        out += ListEntry("smart:" + l.id, l.name, "smart · ${SmartLists.said(l)}", { open(Page.Smart(l.id)) },
+            listOf(listOf("change it" to { open(Page.SmartEdit(l.id)) })), part = "smart") { Lettered(l.name) }
+    }
+    // lists kept here, on this computer (HereLists): no account needed; the phone's "mine:", the same ids (ListsSync)
+    here.forEach { m ->
+        val p = Server.Playlist(m.id, m.name, m.songs.size, true)
+        out += ListEntry("mine:" + m.id, m.name, n(m.songs.size), { open(Page.List(m.id, m.name)) }, listOf(
+            listOf("play" to { playList(m.id); Unit }, "shuffle" to { playList(m.id, shuffle = true); Unit }),
+            listOf("duplicate" to { duplicateAsYours(p); Unit }, "save as .inkmusic" to { ListOut.save(m.name, "inkmusic", ListOut.inkmusic(m.name, m.songs)) }),
+            listOf("delete list" to { HereLists.delete(m.id) }),
+        ), rename = { renameList(m.id, it) }, playlist = p, part = "here") { if (m.songs.isEmpty()) Lettered(m.name) else Mosaic(m.songs, m.id) }
+    }
+    lists.forEach { p ->
+        out += ListEntry("server:" + p.id, p.name, n(p.count) + if (p.mine) "" else "   shared with you", { open(Page.List(p.id, p.name)) },
+            rename = if (p.mine) ({ renameList(p.id, it) }) else null, playlist = p, part = "server") {
+            // the server's own art for it (Navidrome's mosaic of its songs), by a song-shaped stand-in
+            val face = remember(p.id, p.art) { p.art?.let { Song("npl" + p.id, "", p.name, "", p.name, "npl" + p.id, "", 0, 1, 0, 0, art = it) } }
+            if (face != null) CoverOf(face, p.name, Modifier.fillMaxSize(), px = 480) else Lettered(p.name)
+        }
+    }
+    @Composable fun tubeArt(t: TubeAlbum) {
+        if (t.art == null) Lettered(t.title)
+        else if (t.branded) Covered(face(t), Modifier.fillMaxSize().soft(), px = 400)
+        else CoverOf(face(t), t.title, Modifier.fillMaxSize(), px = 480)
+    }
+    // YouTube Music playlists you follow (FollowedLists), but those already among yours there
+    followed.filter { f -> tubeLists.none { TubeAccount.listId(it) == TubeAccount.listId(f) } }.forEach { t ->
+        out += ListEntry("follow:" + t.url, t.title, listOf("following", t.artist.lowercase()).filter { it.isNotEmpty() }.joinToString("  ·  "),
+            { open(Page.Tube(t)) }, part = "following") { tubeArt(t) }
+    }
+    // yours on YouTube Music (signed in from the phone), but the ones you've hidden; the phone's "tube:" its id
+    tubeLists.filter { TubeAccount.listId(it) !in hiddenIds }.forEach { t ->
+        out += ListEntry("tube:" + TubeAccount.listId(t), t.title, listOf("youtube music", t.artist.lowercase()).filter { it.isNotEmpty() }.joinToString("  ·  "),
+            { open(Page.Tube(t)) }, listOf(listOf("hide" to { HiddenLists.set(TubeAccount.listId(t), true) })), part = "youtube") { tubeArt(t) }
+    }
+    return out
+}
+
+/** The pinned first, in the order pinned (Arranged: the phone's too), then the rest as they come. */
+@Composable
+private fun pinnedFirst(all: List<ListEntry>): Pair<List<ListEntry>, List<ListEntry>> {
+    val pins by PinnedLists.keys.collectAsState()
+    val pinned = pins.mapNotNull { k -> all.firstOrNull { it.key == k } }
+    return pinned to all.filter { it.key !in pins }
+}
+
+/** A list's right click, pin or unpin: one more kind under its own. */
+private fun pinOption(key: String) = listOf((if (key in PinnedLists.keys.value) "unpin" else "pin to the top") to { PinnedLists.flip(key) })
+
+/**
+ * Playlists pinned to the top of lists (#40), the first pinned first: their keys ([ListEntry]), kept by [Arranged]
+ * (core) and carried by sync, so the phone's are the same.
+ */
+object PinnedLists {
+    val keys = kotlinx.coroutines.flow.MutableStateFlow(Arranged.lists())
+    init { Arranged.onChange { keys.value = Arranged.lists() } }
+    fun flip(key: String) = Arranged.pinList(key, key !in keys.value)
+}
+
+private val PART_WORDS = mapOf("here" to "here, on this computer", "following" to "following", "youtube" to "on youtube music")
+
 /** Lists: the songs you love, then your server's playlists. */
 @Composable
 fun ListsPage(open: (Page) -> Unit) {
-    val lists by Server.playlists.collectAsState()
     val account by Server.account.collectAsState()
-    val loved = lovedSongs()
-    val keptIds by Offline.kept.collectAsState()
     val tubeListsNow by TubeAccount.playlists.collectAsState()
     val hiddenIds by HiddenLists.ids.collectAsState()
     val shownHidden by HiddenLists.shown.collectAsState()
-    val followedNow by FollowedLists.lists.collectAsState()
     val hereLists by HereLists.all.collectAsState()
+    val serverLists by Server.playlists.collectAsState()
     LaunchedEffect(account) { Server.readPlaylists() }
     val gridded by ListsGrid.on.collectAsState()
+    val covers by ListsGrid.covers.collectAsState()
+    val (pinned, rest) = pinnedFirst(listEntries(open))
     val list = pageList()
     // a right click anywhere: a new list, empty or from files (2026-11-12, a tester: the way it's done everywhere)
     var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
@@ -697,50 +854,37 @@ fun ListsPage(open: (Page) -> Unit) {
         ))) { menuAt = null }
     }
     // as a grid, the same right click over it (2026-11-12: the grid had none)
-    if (gridded) { ListsTiles(open); return@Box }
+    if (gridded) { ListsTiles(open, pinned, rest); return@Box }
+    val order = hereLists.map { it.id }
+    @Composable fun Row1(e: ListEntry, isPinned: Boolean) {
+        val art: (@Composable () -> Unit)? = if (covers) e.art else null
+        val p = e.playlist
+        if (p != null) ListRow(p, e.said, order = if (e.key.startsWith("mine:")) order else null, pin = e.key, pinned = isPinned, art = art, onClick = e.open)
+        else WithMenu({ listOf(listOf("open" to e.open)) + e.more + listOf(pinOption(e.key)) }) {
+            EntryRow(e.name, e.said + if (isPinned) "  ·  pinned" else "", art, e.open)
+        }
+    }
     LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = PLAYER_ROOM)) { cascading {
         item { ListsView(open) }
-        if (loved.isNotEmpty()) item { ListRow(Server.Playlist(LOVED, "loved", loved.size, true)) { open(Page.List(LOVED, "loved")) } }
-        // what's on the computer to play with no signal (your server's, YouTube's)
-        if (keptIds.isNotEmpty()) item { ListRow(Server.Playlist(KEPT, "kept on this computer", keptIds.size, true)) { open(Page.List(KEPT, "kept on this computer")) } }
-        // lists that fill themselves from rules (SmartLists), and a new one
-        item { SmartRows(open) }
-        // lists kept here, on this computer (HereLists): no account needed
-        item { Label("here, on this computer") }
         item { PickedLists() }
-        val order = hereLists.map { it.id }
-        items(hereLists, key = { it.id }) { m -> ListRow(Server.Playlist(m.id, m.name, m.songs.size, true), order = order) { open(Page.List(m.id, m.name)) } }
-        item { NewList { name -> val m = HereLists.make(name, emptyList()); open(Page.List(m.id, m.name)) } }
-        if (lists.isEmpty()) item {
-            BasicText(if (account == null) "your server's playlists show here once you're signed in to it" else "no playlists on your server yet",
-                style = pixel(12.sp, Ink.mid))
-        }
-        items(lists, key = { it.id }) { p -> ListRow(p) { open(Page.List(p.id, p.name)) } }
-        // YouTube Music playlists you follow (FollowedLists), but those already among yours there
-        val following = followedNow.filter { f -> tubeListsNow.none { TubeAccount.listId(it) == TubeAccount.listId(f) } }
-        if (following.isNotEmpty()) {
-            item { Label("following") }
-            items(following, key = { "f" + it.url }) { t ->
-                androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { open(Page.Tube(t)) }).padding(vertical = 8.dp)) {
-                    BasicText(t.title.uppercase(), style = headline(20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BasicText(listOf("following", t.artist.lowercase()).filter { it.isNotEmpty() }.joinToString("  ·  "), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        items(pinned, key = { "pin:" + it.key }) { e -> Row1(e, true) }
+        // each kind under its own words, as it was: new smart playlist after the smart ones, a new list of yours after yours
+        val parts = listOf("", "smart", "here", "server", "following", "youtube")
+        for (part in parts) {
+            val these = rest.filter { it.part == part }
+            PART_WORDS[part]?.let { w -> if (these.isNotEmpty() || part == "here") item(key = "label:$part") { Label(w) } }
+            items(these, key = { it.key }) { e -> Row1(e, false) }
+            when (part) {
+                "smart" -> item(key = "new-smart") { Word("new smart playlist", pixel(13.sp, Ink.mid), Modifier.padding(vertical = 8.dp), touch = 8.dp) { open(Page.SmartEdit(null)) } }
+                "here" -> item(key = "new-list") { NewList { name -> val m = HereLists.make(name, emptyList()); open(Page.List(m.id, m.name)) } }
+                "server" -> if (serverLists.isEmpty()) item(key = "no-server") {
+                    BasicText(if (account == null) "your server's playlists show here once you're signed in to it" else "no playlists on your server yet",
+                        style = pixel(12.sp, Ink.mid))
                 }
             }
         }
-        // yours on YouTube Music (signed in from the phone); the ones you've hidden after the rest, dim, once asked for
-        val tubeLists = tubeListsNow.filter { TubeAccount.listId(it) !in hiddenIds }
+        // the YouTube ones you've hidden after the rest, dim, once asked for
         val hiddenLists = tubeListsNow.filter { TubeAccount.listId(it) in hiddenIds }
-        if (tubeLists.isNotEmpty()) {
-            item { Label("on youtube music") }
-            items(tubeLists, key = { it.url }) { t ->
-                WithMenu({ listOf(listOf("open" to { open(Page.Tube(t)) }), listOf("hide" to { HiddenLists.set(TubeAccount.listId(t), true) })) }) {
-                androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { open(Page.Tube(t)) }).padding(vertical = 8.dp)) {
-                    BasicText(t.title.uppercase(), style = headline(20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BasicText(t.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                }
-            }
-        }
         if (hiddenLists.isNotEmpty()) item {
             Word(if (shownHidden) "hide them again" else "${hiddenLists.size} hidden", pixel(12.sp, Ink.dim), Modifier.padding(vertical = 12.dp), touch = 8.dp) { HiddenLists.shown.value = !shownHidden }
         }
@@ -756,13 +900,28 @@ fun ListsPage(open: (Page) -> Unit) {
     }
 }
 
-/** Lists as a list or a grid: two words, the one chosen lit. */
+/** A list as words (its art beside them, covers chosen): a smart one, a followed one, YouTube's, your year. */
+@Composable
+private fun EntryRow(name: String, said: String, art: (@Composable () -> Unit)?, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(vertical = if (art != null) 12.dp else 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        art?.let { Box(Modifier.size(56.dp).clip(Ink.shape(6.dp)).background(Ink.black)) { it() }; Spacer(Modifier.width(16.dp)) }
+        Column {
+            BasicText(name.uppercase(), style = headline(20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(said, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Lists as a list, the list with each one's cover beside it (#41, the phone's), or a grid: three words, the one chosen lit. */
 @Composable
 private fun ListsView(open: (Page) -> Unit) {
     val grid by ListsGrid.on.collectAsState()
+    val covers by ListsGrid.covers.collectAsState()
     Row(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip("list", !grid) { ListsGrid.set(false) }
-        Chip("grid", grid) { ListsGrid.set(true) }
+        Chip("list", !grid && !covers) { ListsGrid.choose(0) }
+        Chip("covers", !grid && covers) { ListsGrid.choose(1) }
+        Chip("grid", grid) { ListsGrid.choose(2) }
         // a playlist brought in from spotify (Import)
         Chip("from spotify", false, act = true) { open(Page.Import) }
     }
@@ -801,75 +960,30 @@ private fun Mosaic(songs: List<Song>, name: String) {
 
 /**
  * Lists as a grid (the phone's, 2026-10-30): loved and kept as mosaics of their records; your server's playlists
- * their own art (Navidrome's mosaic); YouTube's lists theirs (YouTube's own made ink's, dithered).
+ * their own art (Navidrome's mosaic); YouTube's lists theirs (YouTube's own made ink's, dithered). The pinned first.
  */
 @Composable
-private fun ListsTiles(open: (Page) -> Unit) {
-    val lists by Server.playlists.collectAsState()
-    val loved = lovedSongs()
-    val keptIds by Offline.kept.collectAsState()
-    val kept by produceState(emptyList<Song>(), keptIds) { value = Offline.songs() }
+private fun ListsTiles(open: (Page) -> Unit, pinned: List<ListEntry>, rest: List<ListEntry>) {
     val tubeLists by TubeAccount.playlists.collectAsState()
     val hiddenIds by HiddenLists.ids.collectAsState()
     val shownHidden by HiddenLists.shown.collectAsState()
-    val followed by FollowedLists.lists.collectAsState()
-    val here by HereLists.all.collectAsState()
     val grid = pageGrid()
+    @Composable fun Tile(e: ListEntry, isPinned: Boolean) =
+        ListTile(e.name, e.said + if (isPinned) "  ·  pinned" else "", e.open, e.more + listOf(pinOption(e.key)), rename = e.rename) { e.art() }
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
         androidx.compose.foundation.lazy.grid.GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
         contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = PLAYER_ROOM),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "view") { ListsView(open) }
-        if (loved.isNotEmpty()) item(key = "loved") {
-            ListTile("loved", "${loved.size} ${if (loved.size == 1) "song" else "songs"}", { open(Page.List(LOVED, "loved")) }) { Mosaic(loved, "loved") }
-        }
-        item(key = "year") {
-            val minutes by produceState(0L) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Year.of(History.read()).minutes.toLong() } }
-            ListTile("your year", if (minutes > 0) "%,d minutes so far".format(minutes) else "starts now", { open(Page.Year) }) { YearArt(minutes) }
-        }
-        if (keptIds.isNotEmpty()) item(key = "kept") {
-            ListTile("kept on this computer", "${keptIds.size} ${if (keptIds.size == 1) "song" else "songs"}", { open(Page.List(KEPT, "kept on this computer")) }) { Mosaic(kept, "kept") }
-        }
-        // lists kept here, on this computer (HereLists; 2026-11-12, a tester: the grid left out the ones made since 2.1.16)
-        gridItems(here, key = { it.id }) { m ->
-            val p = Server.Playlist(m.id, m.name, m.songs.size, true)
-            ListTile(m.name, "${m.songs.size} ${if (m.songs.size == 1) "song" else "songs"}", { open(Page.List(m.id, m.name)) }, listOf(
-                listOf("play" to { playList(m.id); Unit }, "shuffle" to { playList(m.id, shuffle = true); Unit }),
-                listOf("duplicate" to { duplicateAsYours(p); Unit }, "save as .inkmusic" to { ListOut.save(m.name, "inkmusic", ListOut.inkmusic(m.name, m.songs)) }),
-                listOf("delete list" to { HereLists.delete(m.id) }),
-            ), rename = { renameList(m.id, it) }) {
-                if (m.songs.isEmpty()) Lettered(m.name) else Mosaic(m.songs, m.id)
-            }
-        }
-        // a new one by name, as the list view has it (2026-11-24, a tester: only the list view had it)
+        gridItems(pinned, key = { "pin:" + it.key }) { e -> Tile(e, true) }
+        // a new one by name after yours, as the list view has it (2026-11-24, a tester: only the list view had it)
+        val upToYours = rest.indexOfLast { it.part == "here" || it.part == "smart" || it.part == "" } + 1
+        gridItems(rest.take(upToYours), key = { it.key }) { e -> Tile(e, false) }
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "new") {
             NewList { name -> val m = HereLists.make(name, emptyList()); open(Page.List(m.id, m.name)) }
         }
-        gridItems(lists, key = { it.id }) { p ->
-            ListTile(p.name, "${p.count} ${if (p.count == 1) "song" else "songs"}", { open(Page.List(p.id, p.name)) },
-                rename = if (p.mine) ({ renameList(p.id, it) }) else null) {
-                // the server's own art for it (Navidrome's mosaic of its songs), by a song-shaped stand-in
-                val face = remember(p.id, p.art) { p.art?.let { Song("npl" + p.id, "", p.name, "", p.name, "npl" + p.id, "", 0, 1, 0, 0, art = it) } }
-                if (face != null) CoverOf(face, p.name, Modifier.fillMaxSize(), px = 480) else Lettered(p.name)
-            }
-        }
-        // followed ones (FollowedLists), then yours on YouTube Music
-        gridItems(followed.filter { f -> tubeLists.none { TubeAccount.listId(it) == TubeAccount.listId(f) } }, key = { "f" + it.url }) { t ->
-            ListTile(t.title, listOf("following", t.artist.lowercase()).filter { it.isNotEmpty() }.joinToString("  ·  "), { open(Page.Tube(t)) }) {
-                if (t.art == null) Lettered(t.title)
-                else if (t.branded) Covered(face(t), Modifier.fillMaxSize().soft(), px = 400)
-                else CoverOf(face(t), t.title, Modifier.fillMaxSize(), px = 480)
-            }
-        }
-        gridItems(tubeLists.filter { TubeAccount.listId(it) !in hiddenIds }, key = { it.url }) { t ->
-            ListTile(t.title, listOf("youtube music", t.artist.lowercase()).filter { it.isNotEmpty() }.joinToString("  ·  "), { open(Page.Tube(t)) },
-                listOf(listOf("hide" to { HiddenLists.set(TubeAccount.listId(t), true) }))) {
-                if (t.art == null) Lettered(t.title)
-                else if (t.branded) Covered(face(t), Modifier.fillMaxSize().soft(), px = 400)
-                else CoverOf(face(t), t.title, Modifier.fillMaxSize(), px = 480)
-            }
-        }
+        gridItems(rest.drop(upToYours), key = { it.key }) { e -> Tile(e, false) }
         // the ones you've hidden, as the list view has them: a dim word at the foot, then them, dim, once asked for
         val hiddenLists = tubeLists.filter { TubeAccount.listId(it) in hiddenIds }
         if (hiddenLists.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "hidden") {
@@ -1147,9 +1261,11 @@ private fun YearArt(minutes: Long) {
     val gone = (now.dayOfYear - 1f) / now.lengthOfYear()
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().clip(Ink.shape(18.dp)).background(Ink.raised).border(1.dp, Ink.line, Ink.shape(18.dp))) {
         Box(Modifier.fillMaxWidth().height(2.dp).background(Ink.line)) { Box(Modifier.fillMaxWidth(gone).fillMaxSize().background(Ink.ink)) }
-        val size = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * .3f).toSp() }
-        Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-            BasicText("${now.year}", style = headline(size).copy(lineHeight = size), maxLines = 1)
+        // small (a list's row, covers chosen, #41): its margin and figure in step with it, or the year was cut to "20"
+        val small = maxWidth < 120.dp
+        val size = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * if (small) .22f else .3f).toSp() }
+        Column(Modifier.align(Alignment.BottomStart).padding(if (small) maxWidth * .08f else 12.dp)) {
+            BasicText("${now.year}", style = headline(size).copy(lineHeight = size), maxLines = 1, softWrap = false)
         }
     }
 }

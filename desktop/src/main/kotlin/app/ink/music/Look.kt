@@ -102,8 +102,13 @@ object ListCovers {
 object ListsGrid {
     private val _on = MutableStateFlow(false)
     val on: StateFlow<Boolean> = _on
+    /** As a list, each one's cover beside it (#41, the phone's). */
+    private val _covers = MutableStateFlow(false)
+    val covers: StateFlow<Boolean> = _covers
     fun set(on: Boolean) { _on.value = on; LookFile.save() }
-    internal fun put(on: Boolean) { _on.value = on }
+    /** 0 the list, 1 the list with covers, 2 the grid. */
+    fun choose(i: Int) { _on.value = i == 2; if (i != 2) _covers.value = i == 1; LookFile.save() }
+    internal fun put(on: Boolean, covers: Boolean) { _on.value = on; _covers.value = covers }
 }
 
 /** The three kept together (look.json). */
@@ -126,7 +131,7 @@ internal object LookFile {
         Marquees.put(o.optBoolean("marquee", true))
         Moving.putArtistExtra(o.optString("artistExtra"))
         ListCovers.put(o.optBoolean("listCovers", false))
-        ListsGrid.put(o.optBoolean("listsGrid", false))
+        ListsGrid.put(o.optBoolean("listsGrid", false), o.optBoolean("listsCovers", false))
         Ink.paper = o.optBoolean("paper", false)
         Ink.square = o.optBoolean("square", false)
         DotMatrix.on.value = o.optBoolean("dots", true); DotMatrix.apply()
@@ -136,7 +141,7 @@ internal object LookFile {
         runCatching {
             file.writeText(JSONObject().put("behind", Looks.on.value.name).put("moving", Moving.on.value)
                 .put("cover", Moving.cover.value?.name ?: "AS_IS").put("canvas", Moving.canvasOn.value)
-                .put("artistVideo", Moving.artistVideo.value).put("artistDither", Moving.artistDither.value).put("artistGrain", Moving.artistGrain.value).put("artistXray", Moving.artistXray.value).put("artistExtra", Moving.artistExtra.value).put("marquee", Marquees.on.value).put("listCovers", ListCovers.on.value).put("listsGrid", ListsGrid.on.value).put("print", CoverPrint.on.value.name).put("paper", Ink.paper).put("square", Ink.square).put("dots", DotMatrix.on.value).toString())
+                .put("artistVideo", Moving.artistVideo.value).put("artistDither", Moving.artistDither.value).put("artistGrain", Moving.artistGrain.value).put("artistXray", Moving.artistXray.value).put("artistExtra", Moving.artistExtra.value).put("marquee", Marquees.on.value).put("listCovers", ListCovers.on.value).put("listsGrid", ListsGrid.on.value).put("listsCovers", ListsGrid.covers.value).put("print", CoverPrint.on.value.name).put("paper", Ink.paper).put("square", Ink.square).put("dots", DotMatrix.on.value).toString())
         }
     }
 }

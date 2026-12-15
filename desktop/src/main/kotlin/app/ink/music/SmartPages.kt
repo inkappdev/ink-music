@@ -88,21 +88,6 @@ private fun smartSongs(l: SmartLists.SmartList?): List<Song> {
     }.value
 }
 
-/** In lists: each smart playlist (its name, what its rules say) and a new one. */
-@Composable
-fun SmartRows(open: (Page) -> Unit) {
-    val all by Smart.lists.collectAsState()
-    Column {
-        all.forEach { l ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Word(l.name.uppercase(), headline(20.sp), touch = 4.dp) { open(Page.Smart(l.id)) }
-                BasicText("smart · ${SmartLists.said(l)}", style = pixel(12.sp, Ink.mid))
-            }
-        }
-        Word("new smart playlist", pixel(13.sp, Ink.mid), Modifier.padding(vertical = 8.dp), touch = 8.dp) { open(Page.SmartEdit(null)) }
-    }
-}
-
 /** A smart playlist's page: its name, what its rules say, play, shuffle, mix, change it; its songs, picked as it opens. */
 @Composable
 fun SmartPage(id: String, open: (Page) -> Unit, onClose: () -> Unit) {

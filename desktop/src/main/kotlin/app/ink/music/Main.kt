@@ -125,6 +125,8 @@ import androidx.compose.ui.window.rememberWindowState
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main() {
     System.setProperty("apple.laf.useScreenMenuBar", "true")
+    // playlists pinned, listen's shelves pinned or hidden (Arranged), kept with the phone's by sync: where, before anything reads them
+    Arranged.dir = Home.dir
     // Windows: drawn through ANGLE (bundled beside skiko), not Direct3D's own, whose resizing shook (2026-11-09). Where
     // ANGLE won't load skiko falls back by itself; -Dskiko.renderApi still chooses
     if (Home.windows && System.getProperty("skiko.renderApi") == null) System.setProperty("skiko.renderApi", "ANGLE")
@@ -394,7 +396,7 @@ sealed interface Page {
 /** Where you are: the place on the rail, and the pages over it (the menus and keys move them too). */
 object Nav {
     val pages = androidx.compose.runtime.mutableStateListOf<Page>()
-    var place by mutableStateOf("listen")
+    var place by mutableStateOf(Places.opening())
 
     /** A page on top (not twice over itself). */
     fun open(p: Page) { if (pages.lastOrNull() != p) pages += p }

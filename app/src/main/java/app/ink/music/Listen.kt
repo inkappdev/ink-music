@@ -98,38 +98,33 @@ val SHELF_NAMES = mapOf(
 
 /**
  * Listen's shelves as you'd have them (#38): the pinned first, in the order pinned, the hidden gone; the rest in the
- * moment's order (Fresh.order), as before. Kept in the screens' prefs.
+ * moment's order (Fresh.order), as before. Kept by [Arranged] (core), so the computer's listen has the same; only
+ * this phone's own shelves shown here (a computer's own are kept for it).
  */
 object ShelfChoices {
     val pinned = MutableStateFlow<List<String>>(emptyList())
     val hidden = MutableStateFlow<Set<String>>(emptySet())
-    private var prefs: android.content.SharedPreferences? = null
+    private var started = false
 
     fun start(c: Context) {
-        prefs = c.getSharedPreferences("settings", Context.MODE_PRIVATE).also { p ->
-            pinned.value = p.getString("shelves-pinned", "").orEmpty().lines().filter { it in SHELF_NAMES }
-            hidden.value = p.getString("shelves-hidden", "").orEmpty().lines().filter { it in SHELF_NAMES }.toSet()
-        }
+        if (started) return
+        started = true
+        if (Arranged.dir == null) Arranged.dir = c.filesDir
+        read()
+        Arranged.onChange { read() }
     }
 
-    fun pin(k: String, on: Boolean) {
-        pinned.value = if (on) pinned.value.filter { it != k } + k else pinned.value - k
-        if (on) hidden.value = hidden.value - k
-        save()
+    private fun read() {
+        pinned.value = Arranged.shelvesPinned().filter { it in SHELF_NAMES }
+        hidden.value = Arranged.shelvesHidden().filter { it in SHELF_NAMES }.toSet()
     }
 
-    fun hide(k: String, on: Boolean) {
-        hidden.value = if (on) hidden.value + k else hidden.value - k
-        if (on) pinned.value = pinned.value - k
-        save()
-    }
+    // the computer told soon (SyncPhone)
+    fun pin(k: String, on: Boolean) { Arranged.pinShelf(k, on); SyncPhone.soon(2_000) }
+    fun hide(k: String, on: Boolean) { Arranged.hideShelf(k, on); SyncPhone.soon(2_000) }
 
     fun arrange(order: List<String>, pins: List<String>, gone: Set<String>) =
         pins.filter { it in order } + order.filter { it !in pins && it !in gone }
-
-    private fun save() {
-        prefs?.edit()?.putString("shelves-pinned", pinned.value.joinToString("\n"))?.putString("shelves-hidden", hidden.value.joinToString("\n"))?.apply()
-    }
 }
 
 /** The shelves made of yours alone: all listen shows with just your music (JustYours). */

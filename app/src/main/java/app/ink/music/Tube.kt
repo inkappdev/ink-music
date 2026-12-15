@@ -54,23 +54,22 @@ data class ArtistInfo(
 )
 
 /**
- * Lists pinned to the top of the lists tab (#40), the first pinned first: their keys ([ListEntry]), kept in
- * files/pinned-lists.json. Any list can be, yours, your server's, YouTube's, loved.
+ * Lists pinned to the top of the lists tab (#40), the first pinned first: their keys ([ListEntry]). Any list can be,
+ * yours, your server's, YouTube's, loved. Kept by [Arranged] (core), so the computer has the same ones.
  */
 object PinnedLists {
     val keys = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
-    private var file: java.io.File? = null
+    private var started = false
 
     fun load(c: android.content.Context) {
-        if (file != null) return
-        val f = java.io.File(c.filesDir, "pinned-lists.json").also { file = it }
-        keys.value = runCatching { org.json.JSONArray(f.readText()).let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrDefault(emptyList())
+        if (started) return
+        started = true
+        if (Arranged.dir == null) Arranged.dir = c.filesDir
+        keys.value = Arranged.lists()
+        Arranged.onChange { keys.value = Arranged.lists() }
     }
 
-    fun flip(key: String) {
-        keys.value = if (key in keys.value) keys.value - key else keys.value + key
-        runCatching { file?.writeText(org.json.JSONArray(keys.value).toString()) }
-    }
+    fun flip(key: String) { Arranged.pinList(key, key !in keys.value); SyncPhone.soon(2_000) }
 }
 
 /**

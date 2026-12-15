@@ -12,7 +12,8 @@ import kotlin.concurrent.Volatile
  *  - your own playlists, each list the one changed last ([ListsSync]);
  *  - loves, recent searches, and the sign-ins (your server, ListenBrainz, Last.fm; YouTube Music's, the phone's to the
  *    computer): the latest change wins;
- *  - what each was playing, and where in it, to carry on with on the other ("continue here").
+ *  - what each was playing, and where in it, to carry on with on the other ("continue here");
+ *  - how you've arranged things: playlists pinned, listen's shelves pinned or hidden ([Arranged]).
  * Shared (the iPhone's too); each app reads and writes its own parts of it.
  */
 object Sync {
@@ -250,6 +251,7 @@ object Sync {
             .put("wants", JSONArray(side.wants()))
             .put("intros", side.intros(peer))
             .put("podcasts", Podcasts.syncPart() ?: JSON_NULL)
+            .put("arranged", Arranged.syncPart() ?: JSON_NULL)
             .put("lists", runCatching { side.lists() }.getOrNull() ?: JSON_NULL)
             .put("now", side.now() ?: JSON_NULL).put("handed", kept.handedAt(peer.id))
     }
@@ -283,6 +285,8 @@ object Sync {
         }
         // podcasts: the shows followed and each episode's place, the latest change wins
         m.optJSONObject("podcasts")?.let { if (runCatching { Podcasts.takeSync(it) }.getOrDefault(false)) runCatching { side.podcastsChanged() } }
+        // playlists pinned, shelves pinned and hidden: each part the one changed last (Arranged; an older device sends none)
+        m.optJSONObject("arranged")?.let { runCatching { Arranged.takeSync(it) } }
         // your own playlists: each the one changed last (an older device sends none, and none are taken)
         m.optJSONObject("lists")?.let { runCatching { side.takeLists(it) } }
         m.optString("youtube").takeIf { it.isNotEmpty() }?.let { runCatching { side.takeYoutube(it) } }

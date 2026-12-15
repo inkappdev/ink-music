@@ -140,6 +140,27 @@ fun SettingsPage(onClose: () -> Unit) {
                                 "the places along the side; a click hides or shows one" + if (Local.wanted.collectAsState().value) ". just your music put ink, radio and podcasts away" else "") {
                                 Pick(PLACES.map { it to (it !in hidden) }) { i -> Places.show(PLACES[i], PLACES[i] in hidden) }
                             }
+                            // the place it opens on (#39, the phone's)
+                            val first by Places.first.collectAsState()
+                            SettingRow("OPENS ON", first, opened, "the place ink music opens to") {
+                                Pick(PLACES.filter { it !in hidden }.map { it to (it == first) }) { i -> Places.opensOn(PLACES.filter { it !in hidden }[i]) }
+                            }
+                            // listen's shelves pinned or hidden (#38): the phone's the same, by sync
+                            val pins by ShelfChoices.pinned.collectAsState()
+                            val gone by ShelfChoices.hidden.collectAsState()
+                            SettingRow("SHELVES", listOfNotNull(pins.size.takeIf { it > 0 }?.let { "$it pinned" }, gone.size.takeIf { it > 0 }?.let { "$it hidden" })
+                                .joinToString(", ").ifEmpty { "as they come" }, opened,
+                                "listen's shelves move with the hour and what you open. right-click one there to pin it to the top or hide it. your phone has the same") {
+                                if (pins.isNotEmpty()) {
+                                    BasicText("pinned, a click unpins", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 6.dp))
+                                    Pick(pins.map { (SHELF_NAMES[it] ?: it) to true }) { i -> ShelfChoices.pin(pins[i], false) }
+                                }
+                                if (gone.isNotEmpty()) {
+                                    val g = gone.toList()
+                                    BasicText("hidden, a click shows it again", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = if (pins.isNotEmpty()) 12.dp else 0.dp, bottom = 6.dp))
+                                    Pick(g.map { (SHELF_NAMES[it] ?: it) to false }) { i -> ShelfChoices.hide(g[i], false) }
+                                }
+                            }
                             LookSetting(opened)
                             // under each sung line: its English, or how it sounds (Better Lyrics', a song in another language)
                             val under by Lyrics.under.collectAsState()
