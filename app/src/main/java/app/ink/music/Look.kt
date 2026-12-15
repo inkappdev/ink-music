@@ -270,13 +270,23 @@ object PlayerRoom {
  * Covers beside a list's songs (playlists, loved, kept, YouTube's lists): a word on each list's page, one choice for
  * them all (a Reddit tester's ask, 2026-10-30). Off at first: a list is words.
  */
-/** The lists tab as words in a list, or as a grid of tiles with each list's art (2026-10-30). */
+/**
+ * The lists tab as words in a list, or as a grid of tiles with each list's art (2026-10-30); or the list with each
+ * one's art small at its left, `covers` (#41: a list found at a glance, by its picture, as a song's row has its cover).
+ */
 object ListsGrid {
     private val _on = MutableStateFlow(false)
     val on: StateFlow<Boolean> = _on
+    private val _covers = MutableStateFlow(false)
+    val covers: StateFlow<Boolean> = _covers
     private fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
-    fun start(c: Context) { _on.value = prefs(c).getBoolean("lists-grid", false) }
+    fun start(c: Context) { prefs(c).let { _on.value = it.getBoolean("lists-grid", false); _covers.value = it.getBoolean("lists-covers", false) } }
     fun set(c: Context, on: Boolean) { _on.value = on; prefs(c).edit().putBoolean("lists-grid", on).apply() }
+    /** 0 words, 1 words with covers, 2 the grid. */
+    fun choose(c: Context, i: Int) {
+        _on.value = i == 2; if (i != 2) _covers.value = i == 1
+        prefs(c).edit().putBoolean("lists-grid", i == 2).putBoolean("lists-covers", _covers.value).apply()
+    }
 }
 
 /** The artists tab as names in a list, or a grid of their faces (2026-11-16, Bronson: "on mobile in the artists tab can we have a grid view"). */

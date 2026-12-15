@@ -70,7 +70,8 @@ object Held {
     data class OfList(val name: String, val said: String, val face: Song?, val open: () -> Unit,
                       val songs: (suspend () -> List<Song>)? = null, val hide: (() -> Unit)? = null,
                       /** Offers keeping its songs as a list of yours. */ val keep: Boolean = false,
-                      /** Offers bringing it in and making it on YouTube Music (a Spotify playlist). */ val import: (() -> Unit)? = null) : What
+                      /** Offers bringing it in and making it on YouTube Music (a Spotify playlist). */ val import: (() -> Unit)? = null,
+                      /** Its key among the lists ([PinnedLists]): offers pinning it to the top of them. */ val pin: String? = null) : What
 
     val what = MutableStateFlow<What?>(null)
     /** A YouTube record's songs read after the sheet's gone (its own scope goes with it). */
@@ -343,6 +344,10 @@ private fun ListHeld(h: Held.OfList) {
     }
     if (!Device.tv) h.import?.let { Option("import") { it() } }
     Option("open", dim = true) { h.open() }
+    h.pin?.let { k ->
+        val pinned = k in PinnedLists.keys.collectAsState().value
+        Option(if (pinned) "unpin" else "pin to the top", dim = true) { PinnedLists.flip(k) }
+    }
     h.hide?.let { Option("hide", dim = true) { it() } }
 }
 

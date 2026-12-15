@@ -72,12 +72,20 @@ object Places {
     private val YOURS = setOf("listen", "albums", "artists", "songs")
     private val ONLINE = setOf("ink", "radio", "podcasts")
     val hidden = MutableStateFlow<Set<String>>(emptySet())
+    /** The place ink music opens on (#39: library first, for those who play their own music first): listen at first. */
+    val first = MutableStateFlow("listen")
     private var prefs: android.content.SharedPreferences? = null
 
     fun start(c: Context) {
         prefs = c.getSharedPreferences("settings", Context.MODE_PRIVATE).also { p ->
             hidden.value = p.getString("places-hidden", "").orEmpty().lines().map { it.trim() }.filter { it in ALL }.toSet()
+            first.value = p.getString("places-first", null)?.takeIf { it in ALL } ?: "listen"
         }
+    }
+
+    fun opensOn(p: String) {
+        first.value = p
+        prefs?.edit()?.putString("places-first", p)?.apply()
     }
 
     /** A place shown or hidden; never the last of listen, albums, artists and songs. */
@@ -119,6 +127,11 @@ fun JustYoursRows(opened: Opened) {
         "the places along the top and in the places' menu; lit is shown, a tap hides or shows one" +
             if (wanted) ". just your music put ink, radio and podcasts away" else "") {
         Pick(Places.ALL.map { it to (it !in hidden) }) { i -> Places.show(Places.ALL[i], Places.ALL[i] in hidden) }
+    }
+    val first by Places.first.collectAsState()
+    val shown = Places.ALL.filter { it !in hidden || it == first }
+    SettingRow("OPENS ON", first.place(), opened, "the place ink music opens on, and back goes to") {
+        Pick(shown.map { it.place() to (it == first) }) { i -> Places.opensOn(shown[i]) }
     }
     val atBottom by MenuStyle.bottom.collectAsState()
     val dotted by MenuStyle.glyphs.collectAsState()

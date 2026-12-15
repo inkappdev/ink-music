@@ -54,6 +54,26 @@ data class ArtistInfo(
 )
 
 /**
+ * Lists pinned to the top of the lists tab (#40), the first pinned first: their keys ([ListEntry]), kept in
+ * files/pinned-lists.json. Any list can be, yours, your server's, YouTube's, loved.
+ */
+object PinnedLists {
+    val keys = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
+    private var file: java.io.File? = null
+
+    fun load(c: android.content.Context) {
+        if (file != null) return
+        val f = java.io.File(c.filesDir, "pinned-lists.json").also { file = it }
+        keys.value = runCatching { org.json.JSONArray(f.readText()).let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrDefault(emptyList())
+    }
+
+    fun flip(key: String) {
+        keys.value = if (key in keys.value) keys.value - key else keys.value + key
+        runCatching { file?.writeText(org.json.JSONArray(keys.value).toString()) }
+    }
+}
+
+/**
  * YouTube Music playlists hidden from ink music (#1, 2026-10-30: a signed-in library brings every playlist, music or
  * not): out of lists and find, your YouTube untouched. Their ids, kept in files/youtube-hidden.json.
  */

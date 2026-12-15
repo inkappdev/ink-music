@@ -204,6 +204,7 @@ open class Main : ComponentActivity() {
         Server.start(this)
         YouTubeAccount.start(this)
         HiddenLists.load(this)
+        PinnedLists.load(this)
         FollowedLists.load(this)
         Moving.start(this)
         Receiver.log = { android.util.Log.d("ink-receiver", it) }
@@ -669,6 +670,10 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     val songs by Library.songs.collectAsState()
     val read by Library.read.collectAsState()
     var tab by rememberSaveable { mutableStateOf("listen") }
+    // the place it opens on (Places.first, #39), gone to once it's among the places: albums, artists and songs only
+    // once the library's been read. Waited for till then, or till another place is chosen
+    val first by Places.first.collectAsState()
+    var opening by rememberSaveable { mutableStateOf(Places.first.value.takeIf { it != "listen" }) }
     // nothing on the phone or a server: no records, artists or songs to show; but your uploads to YouTube Music are your
     // own music too, so they have songs (2026-11-17)
     // INK: ink weekly, ink radio and everything people picked, one place (explore till 2026-10-29)
@@ -704,8 +709,13 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     // the places' menu, dropped down from the place's word
     var menu by remember { mutableStateOf(false) }
     // the tab row follows a swipe; a tab tapped goes there on ink's curve
-    LaunchedEffect(pager, tabs) { snapshotFlow { pager.currentPage }.collect { tab = tabs.getOrElse(it) { "listen" } } }
-    LaunchedEffect(tabs) { pager.scrollToPage(tabs.indexOf(tab).coerceAtLeast(0)) }
+    LaunchedEffect(pager, tabs) { snapshotFlow { pager.currentPage }.collect { tab = tabs.getOrElse(it) { "listen" }; if (it != 0) opening = null } }
+    LaunchedEffect(tabs, read) {
+        opening?.let { o -> if (o in tabs) { tab = o; opening = null } else if (read) opening = null }
+        pager.scrollToPage(tabs.indexOf(tab).coerceAtLeast(0))
+    }
+    // where back goes, as home: the place it opens on
+    val home = tabs.indexOf(first).coerceAtLeast(0)
     // find's "more stations": radio, its words looked for there
     val toRadio by RadioAsk.go.collectAsState()
     LaunchedEffect(toRadio) {
@@ -745,10 +755,10 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     }
     if (tv) androidx.compose.runtime.DisposableEffect(placeIn) { TvKeys.placeIn = placeIn; onDispose { if (TvKeys.placeIn === placeIn) TvKeys.placeIn = null } }
     // a TV: back from deep in a place goes to the rail, on the place's own word (2026-11-10); from the rail, to listen
-    BackHandler(backHome && (if (tv) TvKeys.railAt < 0 || tab != tabs[0] else pager.currentPage != 0)) {
+    BackHandler(backHome && (if (tv) TvKeys.railAt < 0 || tab != tabs[home] else pager.currentPage != home)) {
         if (tv && TvKeys.railAt < 0 && TvKeys.railHome != null) { runCatching { TvKeys.railHome?.requestFocus() } }
-        else if (tv) tab = tabs[0]
-        else scope.launch { pager.animateScrollToPage(0, animationSpec = tween(Motion.ENTER, easing = Motion.expo)) }
+        else if (tv) tab = tabs[home]
+        else scope.launch { pager.animateScrollToPage(home, animationSpec = tween(Motion.ENTER, easing = Motion.expo)) }
     }
     // a TV: two covers of the next shelf made ready as it comes near, so it scrolls in drawn (NuvioTV's nested prefetch)
     @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -908,8 +918,8 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
             "albums" -> {
               // a letter (or year) heading where each group begins, found once per order: the rail's way to them
               val byLetter = rc.sort == Sort.AZ || rc.sort == Sort.ARTIST
-              // (the records come ordered by their artist's name, as the library sorts it: "the" and "a" left off)
-              val letterOf = { a: Album -> Library.sortName(a.artist).firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() }?.toString() ?: "#" }
+              // a to z by the record's own name, by artist by the artist's (#43), as the library sorts them: "the" and "a" left off
+              val letterOf = { a: Album -> Library.sortName(if (rc.sort == Sort.AZ) a.title else a.artist).firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() }?.toString() ?: "#" }
               val heads = remember(records, rc.sort) {
                   if (!byLetter) emptyList() else {
                       val out = ArrayList<Pair<String, Int>>(); var at = 1; var last = ""
@@ -941,9 +951,10 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                     }
                 } else if (byLetter) {
                     var last = ""
-                    records.forEach { a ->
+                    records.forEachIndexed { i, a ->
                         val l = letterOf(a)
-                        if (l != last) { last = l; item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "letter$l") { DotHead(l) } }
+                        // keyed by where its run starts: a letter met twice (the records in another order) crashed the grid (#36)
+                        if (l != last) { last = l; item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "heading:$i") { DotHead(l) } }
                         item(key = a.id) { RecordTile(a, Modifier.fillMaxWidth(), card = true) { pages.open(Page.Record(a.id)) } }
                     }
                 } else items(records, key = { it.id }) { a -> RecordTile(a, Modifier.fillMaxWidth(), card = true) { pages.open(Page.Record(a.id)) } }
@@ -988,72 +999,27 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 item(key = "sort") { ArtistsHead(artists.size) }
                 items(artists, key = { it.name }) { a -> ArtistRow(a) { pages.open(Page.Artist(a.name)) } }
             }
-            // lists: the songs you love, your year, then your playlists (and "new >" for one more)
+            // lists: the songs you love, your year, then your playlists; the pinned ones first (#40)
             "lists" -> {
-                val lists by Server.playlists.collectAsState()
-                val tubeLists by YouTubeAccount.playlists.collectAsState()
-                val hidden by HiddenLists.ids.collectAsState()
-                var showHidden by remember { mutableStateOf(false) }
-                val lovedIds by Loved.ids.collectAsState()
-                val account by Server.account.collectAsState()
                 val ctx = LocalContext.current
                 val minutes by androidx.compose.runtime.produceState<Long?>(null) {
                     value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Year.of(History.read(ctx)).minutes }
                 }
                 val gridded by ListsGrid.on.collectAsState()
-                val onlyLoved = "lists" in LovedOnly.tabs.collectAsState().value
-                val withLoved = lovedLists(lists, lovedIds, onlyLoved)
-                if (gridded) ListsTiles(pages, pad, minutes) else
+                val covers by ListsGrid.covers.collectAsState()
+                val (entries, hiddenLists) = listEntries(pages, minutes)
+                var showHidden by remember { mutableStateOf(false) }
+                if (gridded) ListsTiles(pages, pad, entries, hiddenLists) else
                 LazyColumn(state = listsList, contentPadding = pad) {
-                    item { ListsView(pages) }
-                    item {
-                        if (lovedIds.isNotEmpty()) ListRow("loved", "${lovedIds.size} ${if (lovedIds.size == 1) "song" else "songs"}", heart = true,
-                            held = Held.OfList("loved", "${lovedIds.size} songs", null, { pages.open(Page.Loved) }, {
-                                (Library.songs.value.filter { it.id in Loved.ids.value } + Loved.tube.value + YouTubeAccount.liked.value).distinctBy { it.id }
-                            })) { pages.open(Page.Loved) }
-                        if (!tv) ListRow("your year", minutes?.let { if (it > 0) "%,d minutes so far".format(it) else "starts now" } ?: "") { pages.open(Page.Year) }
-                        // what's on the phone to play with no signal (your server's, YouTube's)
-                        val keptIds by Offline.kept.collectAsState()
-                        if (keptIds.isNotEmpty()) ListRow("kept on this phone", "${keptIds.size} ${if (keptIds.size == 1) "song" else "songs"}, offline",
-                            held = Held.OfList("kept on this phone", "${keptIds.size} songs", null, { pages.open(Page.Kept) }, {
-                                (keptIds.mapNotNull { Library.song(it) } + Offline.tubeSongs(ctx).filter { it.id in keptIds }).distinctBy { it.id }
-                            })) { pages.open(Page.Kept) }
-                        val fromSets by FromSets.songs.collectAsState()
-                        if (fromSets.isNotEmpty()) ListRow("from dj sets", "${fromSets.size} ${if (fromSets.size == 1) "song" else "songs"}, heard in the sets you played",
-                            held = Held.OfList("from dj sets", "${fromSets.size} songs", fromSets.firstOrNull(), { pages.open(Page.FromSets) }, { fromSets })) { pages.open(Page.FromSets) }
-                        // your own playlists, kept on the phone (MyLists), and a new one
-                        MineRows(pages, if (onlyLoved) lovedIds else null)
-                        // lists that fill themselves from rules (SmartLists), and a new one
-                        if (!onlyLoved) SmartRows(pages)
-                        Spacer(Modifier.height(10.dp))
+                    item(key = "view") { ListsView(pages) }
+                    items(entries, key = { it.key }) { e ->
+                        ListRow(e.name, e.said, heart = e.heart, held = e.held, pinned = e.pinned, art = if (covers) e.art else null, onClick = e.open)
                     }
-                    items(if (onlyLoved) lists.filter { it.id in withLoved } else lists, key = { it.id }) { pl ->
-                        ListRow(pl.name, "${pl.count} ${if (pl.count == 1) "song" else "songs"}",
-                            held = Held.OfList(pl.name, "${pl.count} songs", null, { pages.open(Page.Playlist(pl.id, pl.name)) }, { Server.playlist(pl.id) })) {
-                            pages.open(Page.Playlist(pl.id, pl.name))
-                        }
-                    }
-                    // YouTube Music playlists you follow (FollowedLists), but those already among yours there
-                    item {
-                        val followed by FollowedLists.lists.collectAsState()
-                        if (!onlyLoved) followed.filter { f -> tubeLists.none { it.id == FollowedLists.idOf(f) } }.forEach { t ->
-                            ListRow(t.title, "following   youtube music",
-                                held = Held.OfList(t.title, "following", tubeFace(t), { pages.open(Page.Tube(t)) }, if (YouTubeMusic.available) ({ YouTubeMusic.album(t) }) else null)) { pages.open(Page.Tube(t)) }
-                        }
-                    }
-                    // your youtube music: its playlists, liked music first as YouTube lists them (read only); the ones
-                    // you've hidden after the rest, dim, only once asked for (#1)
-                    items(if (onlyLoved) emptyList() else tubeLists.filter { it.id !in hidden }, key = { "y" + it.id }) { pl ->
-                        ListRow(pl.name, listOf("youtube music", pl.said.lowercase()).filter { it.isNotEmpty() }.joinToString("   "), held = tubeListHeld(pl, pages)) {
-                            pages.open(Page.TubeList(pl))
-                        }
-                    }
-                    val hiddenLists = if (onlyLoved) emptyList() else tubeLists.filter { it.id in hidden }
-                    if (hiddenLists.isNotEmpty()) item {
+                    if (hiddenLists.isNotEmpty()) item(key = "hidden") {
                         Do(if (showHidden) "hide them again" else "${hiddenLists.size} hidden", Modifier.padding(vertical = 12.dp)) { showHidden = !showHidden }
                     }
                     if (showHidden) items(hiddenLists, key = { "yh" + it.id }) { pl ->
-                        Box(Modifier.alpha(0.5f)) { ListRow(pl.name, "hidden   youtube music") { pages.open(Page.TubeList(pl)) } }
+                        Box(Modifier.alpha(0.5f)) { ListRow(pl.name, "hidden   youtube music", art = if (covers) ({ TubeListArt(pl) }) else null) { pages.open(Page.TubeList(pl)) } }
                     }
                 }
             }
@@ -1639,19 +1605,28 @@ private fun Heartbeat(content: @Composable () -> Unit) {
 
 /** A row in "lists": its name big, a word on it small; `heart` sets ink's red pixel heart before the name (loved). */
 @Composable
-internal fun ListRow(name: String, said: String, heart: Boolean = false, held: Held.OfList? = null, onClick: () -> Unit) {
+internal fun ListRow(name: String, said: String, heart: Boolean = false, held: Held.OfList? = null, pinned: Boolean = false,
+                     art: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val tv = onTv()
     val haptic = LocalHapticFeedback.current
-    Column(Modifier.fillMaxWidth().then(if (tv) Modifier.tvCard(16.dp) else Modifier).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
+    Row(Modifier.fillMaxWidth().then(if (tv) Modifier.tvCard(16.dp) else Modifier).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = if (held != null && !tv) ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.list(held) }) else null,
-        onClick = felt(then = onClick)).padding(vertical = 9.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (heart) { Sprite(HEART, HeartRed, 3.dp); Spacer(Modifier.width(10.dp)) }
-            BasicText(name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        onClick = felt(then = onClick)).padding(vertical = if (art != null) 6.dp else 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        // its art at its left, as a song's row has its cover (#41)
+        if (art != null) { Box(Modifier.size(56.dp).soft().background(Ink.black)) { art() }; Spacer(Modifier.width(14.dp)) }
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (pinned) { Sprite(PIN, Ink.mid, 2.dp); Spacer(Modifier.width(10.dp)) }
+                if (heart) { Sprite(HEART, HeartRed, 3.dp); Spacer(Modifier.width(10.dp)) }
+                BasicText(name.head(), style = headline(if (art != null) 19.sp else 22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (said.isNotEmpty()) BasicText(said, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (said.isNotEmpty()) BasicText(said, style = pixel(12.sp, Ink.mid))
     }
 }
+
+/** A pinned list's mark, beside its name (#40). */
+internal val PIN = listOf("..#..", ".###.", ".###.", "#####", "..#..", "..#..", "..#..")
 
 /**
  * The songs you love: play and shuffle; the latest loved first (a tester's ask, 2026-10-26), or a to z.
@@ -4112,7 +4087,8 @@ private fun ListsView(pages: Pages) {
                 modifier = Modifier.padding(bottom = 6.dp).clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip("lists") }).padding(horizontal = 16.dp, vertical = 11.dp))
         }
-        Segments(listOf("list", "grid"), if (grid) 1 else 0) { ListsGrid.set(ctx, it == 1) }
+        val covers by ListsGrid.covers.collectAsState()
+        Segments(listOf("list", "covers", "grid"), if (grid) 2 else if (covers) 1 else 0) { ListsGrid.choose(ctx, it) }
         NewPlaylistBar(pages)
     }
 }
@@ -4177,7 +4153,7 @@ private fun NewPlaylistBar(pages: Pages) {
 
 /** A list as a tile: its art square, its name and what it holds under it. */
 @Composable
-internal fun ListTile(name: String, said: String, onClick: () -> Unit, heart: Boolean = false, held: Held.OfList? = null, art: @Composable () -> Unit) {
+internal fun ListTile(name: String, said: String, onClick: () -> Unit, heart: Boolean = false, held: Held.OfList? = null, pinned: Boolean = false, art: @Composable () -> Unit) {
     // held: its options from the foot (Held), where it has them
     val tv = onTv()
     val haptic = LocalHapticFeedback.current
@@ -4190,6 +4166,7 @@ internal fun ListTile(name: String, said: String, onClick: () -> Unit, heart: Bo
             art()
             // loved: ink's red heart in the corner (the one colour that isn't the art)
             if (heart) Box(Modifier.align(Alignment.TopStart).background(Ink.black).padding(7.dp)) { Sprite(HEART, HeartRed, 3.dp) }
+            if (pinned) Box(Modifier.align(Alignment.TopEnd).background(Ink.black).padding(7.dp)) { Sprite(PIN, Ink.ink, 2.dp) }
         }
         Spacer(Modifier.height(8.dp))
         Box(Modifier.padding(horizontal = 4.dp).padding(bottom = 4.dp)) { UnderCover(name, said, pixel(12.sp, Ink.mid), gap = 3.dp) }
@@ -4219,108 +4196,122 @@ internal fun Mosaic(songs: List<Song>, name: String) {
 }
 
 /**
- * The lists tab as a grid: loved, liked on YouTube Music and kept as mosaics of their records; your year its name; your
- * server's playlists their own art (Navidrome's mosaic); YouTube's lists theirs (YouTube's own made ink's, dithered).
+ * One list in the lists tab, the same as a row (words, or words and its art) and as a tile: its key (for pinning, #40:
+ * a kind and its id), its name, what it holds, where a tap goes, what holding it offers, its art.
+ */
+internal class ListEntry(val key: String, val name: String, val said: String, val open: () -> Unit, held: Held.OfList?,
+                         val heart: Boolean = false, val pinned: Boolean = false, val art: @Composable () -> Unit) {
+    val held = held?.copy(pin = key)
+}
+
+/** A YouTube list's art: YouTube's own made ink's (dithered), its name where it has none. */
+@Composable
+internal fun TubeListArt(pl: TubeList) {
+    val a = remember(pl.id) { TubeAlbum("https://music.youtube.com/playlist?list=${pl.id}", pl.name, "", pl.art) }
+    val face = remember(pl.id) { tubeFace(a) }
+    if (pl.art == null) Lettered(pl.name)
+    else if (Curation.tubeBranded(a.url, pl.said)) Covered(face, Modifier.fillMaxSize(), px = 400)
+    else CoverOf(face, pl.name, Modifier.fillMaxSize(), px = 480)
+}
+
+/**
+ * Every list the lists tab shows, in its order: loved, your year, kept, from dj sets, yours on the phone, smart ones,
+ * your server's, YouTube's you follow, then yours there; the pinned ones first, in the order pinned. And the YouTube
+ * ones you've hidden, shown dim at the foot once asked for.
  */
 @Composable
-private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
+private fun listEntries(pages: Pages, minutes: Long?): Pair<List<ListEntry>, List<TubeList>> {
     val ctx = LocalContext.current
     val songs by Library.songs.collectAsState()
     val lovedIds by Loved.ids.collectAsState()
     val lovedTube by Loved.tube.collectAsState()
     val liked by YouTubeAccount.liked.collectAsState()
-    val tubeWho by YouTubeAccount.who.collectAsState()
     val keptIds by Offline.kept.collectAsState()
+    val fromSets by FromSets.songs.collectAsState()
     val lists by Server.playlists.collectAsState()
     val mine by MyLists.all.collectAsState()
-    // smart playlists too (the grid never showed them: one made here seemed not to exist)
-    val smartAll by Smart.lists.collectAsState()
     LaunchedEffect(Unit) { Smart.start(ctx) }
+    val smartAll by Smart.lists.collectAsState()
     val tubeLists by YouTubeAccount.playlists.collectAsState()
     val followed by FollowedLists.lists.collectAsState()
     val hidden by HiddenLists.ids.collectAsState()
-    var showHidden by remember { mutableStateOf(false) }
-    val account by Server.account.collectAsState()
+    val pins by PinnedLists.keys.collectAsState()
     val onlyLoved = "lists" in LovedOnly.tabs.collectAsState().value
     val withLoved = lovedLists(lists, lovedIds, onlyLoved)
     val loved = remember(songs, lovedIds, lovedTube, liked) {
         (songs.filter { it.id in lovedIds } + lovedTube + liked).distinctBy { it.id }.sortedByDescending { Loved.lovedAt(it) ?: Long.MIN_VALUE }
     }
     val kept = remember(keptIds) { (keptIds.mapNotNull { Library.song(it) } + Offline.tubeSongs(ctx).filter { it.id in keptIds }).distinctBy { it.id } }
+    fun n(k: Int) = "$k ${if (k == 1) "song" else "songs"}"
+    val out = ArrayList<ListEntry>()
+    fun add(key: String, name: String, said: String, held: Held.OfList?, heart: Boolean = false, open: () -> Unit, art: @Composable () -> Unit) {
+        out += ListEntry(key, name, said, open, held, heart, key in pins, art)
+    }
+    if (lovedIds.isNotEmpty()) add("loved", "loved", n(lovedIds.size),
+        Held.OfList("loved", "${lovedIds.size} songs", loved.firstOrNull(), { pages.open(Page.Loved) }, { loved }), heart = true, { pages.open(Page.Loved) }) { Mosaic(loved, "loved") }
+    // (not on a TV: your year's a phone's thing, 2026-11-10)
+    if (!Device.tv) {
+        val said = minutes?.let { if (it > 0) "%,d minutes so far".format(it) else "starts now" } ?: ""
+        add("year", "your year", said, Held.OfList("your year", said, null, { pages.open(Page.Year) }), open = { pages.open(Page.Year) }) { YearArt(minutes ?: 0) }
+    }
+    // what's on the phone to play with no signal (your server's, YouTube's)
+    if (kept.isNotEmpty()) add("kept", "kept on this phone", "${n(kept.size)}, offline",
+        Held.OfList("kept on this phone", "${kept.size} songs", kept.firstOrNull(), { pages.open(Page.Kept) }, { kept }), open = { pages.open(Page.Kept) }) { Mosaic(kept, "kept") }
+    if (fromSets.isNotEmpty()) add("fromSets", "from dj sets", "${n(fromSets.size)}, heard in the sets you played",
+        Held.OfList("from dj sets", "${fromSets.size} songs", fromSets.firstOrNull(), { pages.open(Page.FromSets) }, { fromSets }), open = { pages.open(Page.FromSets) }) { Mosaic(fromSets, "from dj sets") }
+    // your own playlists, kept on the phone (MyLists)
+    (if (onlyLoved) mine.filter { m -> m.songs.any { it.id in lovedIds } } else mine).forEach { m ->
+        add("mine:" + m.id, m.name, n(m.songs.size), Held.OfList(m.name, "${m.songs.size} songs", m.songs.firstOrNull(), { pages.open(Page.Mine(m.id)) }, { m.songs }),
+            open = { pages.open(Page.Mine(m.id)) }) { Mosaic(m.songs, m.name) }
+    }
+    // lists that fill themselves from rules (SmartLists)
+    if (!onlyLoved) smartAll.forEach { l ->
+        val picked = androidx.compose.runtime.key(l.id) { smartSongs(l) }
+        add("smart:" + l.id, l.name, "smart · ${SmartLists.said(l)}", Held.OfList(l.name, "smart", picked.firstOrNull(), { pages.open(Page.Smart(l.id)) }, { picked }),
+            open = { pages.open(Page.Smart(l.id)) }) { Mosaic(picked, l.name) }
+    }
+    (if (onlyLoved) lists.filter { it.id in withLoved } else lists).forEach { pl ->
+        // the server's own art for it (Navidrome's mosaic of its songs), by a song-shaped stand-in
+        val face = pl.art?.let { Song("npl" + pl.id, android.net.Uri.EMPTY, pl.name, "", pl.name, "npl" + pl.id, "", 0, 1, 0, 0, art = it) }
+        add("server:" + pl.id, pl.name, n(pl.count), Held.OfList(pl.name, "${pl.count} songs", face, { pages.open(Page.Playlist(pl.id, pl.name)) }, { Server.playlist(pl.id) }),
+            open = { pages.open(Page.Playlist(pl.id, pl.name)) }) { if (face != null) CoverOf(face, pl.name, Modifier.fillMaxSize(), px = 480) else Lettered(pl.name) }
+    }
+    // YouTube Music playlists you follow (FollowedLists), but those already among yours there
+    if (!onlyLoved) followed.filter { f -> tubeLists.none { it.id == FollowedLists.idOf(f) } }.forEach { t ->
+        val face = tubeFace(t)
+        add("follow:" + t.url, t.title, "following   youtube music",
+            Held.OfList(t.title, "following", face, { pages.open(Page.Tube(t)) }, if (YouTubeMusic.available) ({ YouTubeMusic.album(t) }) else null), open = { pages.open(Page.Tube(t)) }) {
+            if (t.art == null) Lettered(t.title)
+            else if (Curation.tubeBranded(t.url, t.artist)) Covered(face, Modifier.fillMaxSize(), px = 400)
+            else CoverOf(face, t.title, Modifier.fillMaxSize(), px = 480)
+        }
+    }
+    // your youtube music: its playlists, liked music first as YouTube lists them (read only); the hidden ones apart (#1)
+    if (!onlyLoved) tubeLists.filter { it.id !in hidden }.forEach { pl ->
+        add("tube:" + pl.id, pl.name, listOf("youtube music", pl.said.lowercase()).filter { it.isNotEmpty() }.joinToString("   "), tubeListHeld(pl, pages),
+            open = { pages.open(Page.TubeList(pl)) }) { TubeListArt(pl) }
+    }
+    val pinned = pins.mapNotNull { k -> out.firstOrNull { it.key == k } }
+    return (pinned + out.filter { !it.pinned }) to (if (onlyLoved) emptyList() else tubeLists.filter { it.id in hidden })
+}
+
+/** The lists tab as a grid of tiles: each list's art over its name, as [listEntries] has them. */
+@Composable
+private fun ListsTiles(pages: Pages, pad: PaddingValues, entries: List<ListEntry>, hiddenLists: List<TubeList>) {
+    var showHidden by remember { mutableStateOf(false) }
     LazyVerticalGrid(
         GridCells.Adaptive(150.dp), contentPadding = pad,
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "view") { ListsView(pages) }
-        if (FromSets.songs.value.isNotEmpty()) item(key = "fromSets") {
-            val fromSets by FromSets.songs.collectAsState()
-            ListTile("from dj sets", "${fromSets.size} ${if (fromSets.size == 1) "song" else "songs"}", { pages.open(Page.FromSets) },
-                held = Held.OfList("from dj sets", "${fromSets.size} songs", fromSets.firstOrNull(), { pages.open(Page.FromSets) }, { fromSets })) { Mosaic(fromSets, "from dj sets") }
-        }
-        if (lovedIds.isNotEmpty()) item(key = "loved") {
-            ListTile("loved", "${lovedIds.size} ${if (lovedIds.size == 1) "song" else "songs"}", { pages.open(Page.Loved) }, heart = true,
-                held = Held.OfList("loved", "${lovedIds.size} songs", loved.firstOrNull(), { pages.open(Page.Loved) }, { loved })) { Mosaic(loved, "loved") }
-        }
-        // (not on a TV: your year's a phone's thing, 2026-11-10)
-        if (!Device.tv) item(key = "year") {
-            ListTile("your year", minutes?.let { if (it > 0) "%,d minutes so far".format(it) else "starts now" } ?: "", { pages.open(Page.Year) }) {
-                YearArt(minutes ?: 0)
-            }
-        }
-        if (kept.isNotEmpty()) item(key = "kept") {
-            ListTile("kept on this phone", "${kept.size} ${if (kept.size == 1) "song" else "songs"}, offline", { pages.open(Page.Kept) },
-                held = Held.OfList("kept on this phone", "${kept.size} songs", kept.firstOrNull(), { pages.open(Page.Kept) }, { kept })) { Mosaic(kept, "kept") }
-        }
-        // your own playlists, kept on the phone (MyLists): mosaics of their records, and a new one
-        items(if (onlyLoved) mine.filter { m -> m.songs.any { it.id in lovedIds } } else mine, key = { it.id }) { m ->
-            ListTile(m.name, "${m.songs.size} ${if (m.songs.size == 1) "song" else "songs"}", { pages.open(Page.Mine(m.id)) },
-                held = Held.OfList(m.name, "${m.songs.size} songs", m.songs.firstOrNull(), { pages.open(Page.Mine(m.id)) }, { m.songs })) { Mosaic(m.songs, m.name) }
-        }
-        if (!onlyLoved) items(smartAll, key = { "smart" + it.id }) { l ->
-            val picked = smartSongs(l)
-            ListTile(l.name, "smart · ${SmartLists.said(l)}", { pages.open(Page.Smart(l.id)) }) { Mosaic(picked, l.name) }
-        }
-        items(if (onlyLoved) lists.filter { it.id in withLoved } else lists, key = { it.id }) { pl ->
-            ListTile(pl.name, "${pl.count} ${if (pl.count == 1) "song" else "songs"}", { pages.open(Page.Playlist(pl.id, pl.name)) },
-                held = Held.OfList(pl.name, "${pl.count} songs", pl.art?.let { Song("npl" + pl.id, android.net.Uri.EMPTY, pl.name, "", pl.name, "npl" + pl.id, "", 0, 1, 0, 0, art = it) },
-                    { pages.open(Page.Playlist(pl.id, pl.name)) }, { Server.playlist(pl.id) })) {
-                // the server's own art for it (Navidrome's mosaic of its songs), by a song-shaped stand-in
-                val face = remember(pl.id, pl.art) { pl.art?.let { Song("npl" + pl.id, android.net.Uri.EMPTY, pl.name, "", pl.name, "npl" + pl.id, "", 0, 1, 0, 0, art = it) } }
-                if (face != null) CoverOf(face, pl.name, Modifier.fillMaxSize(), px = 480) else Lettered(pl.name)
-            }
-        }
-        // followed ones (FollowedLists), then yours on YouTube Music
-        items(if (onlyLoved) emptyList() else followed.filter { f -> tubeLists.none { it.id == FollowedLists.idOf(f) } }, key = { "f" + it.url }) { t ->
-            ListTile(t.title, "following   youtube music", { pages.open(Page.Tube(t)) },
-                held = Held.OfList(t.title, "following", remember(t.url) { tubeFace(t) }, { pages.open(Page.Tube(t)) }, if (YouTubeMusic.available) ({ YouTubeMusic.album(t) }) else null)) {
-                val face = remember(t.url) { tubeFace(t) }
-                if (t.art == null) Lettered(t.title)
-                else if (Curation.tubeBranded(t.url, t.artist)) Covered(face, Modifier.fillMaxSize(), px = 400)
-                else CoverOf(face, t.title, Modifier.fillMaxSize(), px = 480)
-            }
-        }
-        items(if (onlyLoved) emptyList() else tubeLists.filter { it.id !in hidden }, key = { "y" + it.id }) { pl ->
-            ListTile(pl.name, listOf("youtube music", pl.said.lowercase()).filter { it.isNotEmpty() }.joinToString("   "), { pages.open(Page.TubeList(pl)) },
-                held = tubeListHeld(pl, pages)) {
-                val a = remember(pl.id) { TubeAlbum("https://music.youtube.com/playlist?list=${pl.id}", pl.name, "", pl.art) }
-                val face = remember(pl.id) { tubeFace(a) }
-                if (pl.art == null) Lettered(pl.name)
-                else if (Curation.tubeBranded(a.url, pl.said)) Covered(face, Modifier.fillMaxSize(), px = 400)
-                else CoverOf(face, pl.name, Modifier.fillMaxSize(), px = 480)
-            }
-        }
+        items(entries, key = { it.key }) { e -> ListTile(e.name, e.said, e.open, heart = e.heart, held = e.held, pinned = e.pinned, art = e.art) }
         // the ones you've hidden, as the list view has them (2026-11-23: in the grid there was no way back to one): a dim
         // word at the foot, then them, dim, once asked for
-        val hiddenLists = if (onlyLoved) emptyList() else tubeLists.filter { it.id in hidden }
         if (hiddenLists.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "hidden") {
             Do(if (showHidden) "hide them again" else "${hiddenLists.size} hidden", Modifier.padding(vertical = 12.dp)) { showHidden = !showHidden }
         }
         if (showHidden) items(hiddenLists, key = { "yh" + it.id }) { pl ->
-            Box(Modifier.alpha(0.5f)) {
-                ListTile(pl.name, "hidden   youtube music", { pages.open(Page.TubeList(pl)) }) {
-                    if (pl.art == null) Lettered(pl.name) else CoverOf(remember(pl.id) { tubeFace(TubeAlbum("https://music.youtube.com/playlist?list=${pl.id}", pl.name, "", pl.art)) }, pl.name, Modifier.fillMaxSize(), px = 480)
-                }
-            }
+            Box(Modifier.alpha(0.5f)) { ListTile(pl.name, "hidden   youtube music", { pages.open(Page.TubeList(pl)) }) { TubeListArt(pl) } }
         }
     }
 }
@@ -4353,9 +4344,11 @@ private fun YearArt(minutes: Long) {
             val r = size.height / 2; var x = r
             while (x < size.width) { drawCircle(if (x / size.width <= gone) Ink.ink else Ink.line, r, androidx.compose.ui.geometry.Offset(x, r)); x += r * 4.4f }
         } else Box(Modifier.fillMaxWidth().height(2.dp).background(Ink.line)) { Box(Modifier.fillMaxWidth(gone).fillMaxSize().background(Ink.ink)) }
-        val size = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * .3f).toSp() }
-        Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-            BasicText("${now.year}", style = numeral(headline(size).copy(lineHeight = size)), maxLines = 1)
+        // small (a list's row, #41): its margin and figure in step with it, or the year was cut to "20"
+        val small = maxWidth < 120.dp
+        val size = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * if (small) .22f else .3f).toSp() }
+        Column(Modifier.align(Alignment.BottomStart).padding(if (small) maxWidth * .08f else 12.dp)) {
+            BasicText("${now.year}", style = numeral(headline(size).copy(lineHeight = size)), maxLines = 1, softWrap = false)
         }
     }
 }
@@ -4738,15 +4731,6 @@ private fun smartSongs(l: SmartLists.SmartList?): List<Song> {
             SmartLists.pick(pool, l, Smart.facts(ctx, heard, loved, kept), System.currentTimeMillis())
         }
     }.value
-}
-
-/** In lists: each smart playlist (its name, what its rules say) and a new one. */
-@Composable
-private fun SmartRows(pages: Pages) {
-    val ctx = LocalContext.current
-    LaunchedEffect(Unit) { Smart.start(ctx) }
-    val all by Smart.lists.collectAsState()
-    all.forEach { l -> ListRow(l.name, "smart · ${SmartLists.said(l)}") { pages.open(Page.Smart(l.id)) } }
 }
 
 /** A smart playlist's page: its name, what its rules say, play, shuffle, mix, change it; its songs, picked as it opens. */
