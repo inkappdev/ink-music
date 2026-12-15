@@ -1826,7 +1826,9 @@ fun BackButton() {
 @Composable
 fun Close(onClose: () -> Unit) {
     val under = Nav.pages.count { it != Page.Playing } > 1
-    Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = TOP).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+    // with no strip of ink's own along the top (a system's bar over the window, or none), a little room above it: it
+    // sat right against the system's bar (2026-12-15, Bronson, on Omarchy)
+    Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = if (TOP == 0.dp) 12.dp else TOP).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
         // the traditional layout: a round back button at the page's top left, always (the trail's last page goes to its place)
         // (where the window has a strip along its top, the back button is there for every page: BackButton)
         if (TOP == 0.dp) Box(Modifier.size(34.dp).border(1.dp, Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
