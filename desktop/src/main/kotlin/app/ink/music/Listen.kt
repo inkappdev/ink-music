@@ -507,7 +507,7 @@ private class ShelfMenus(private val scope: androidx.compose.foundation.lazy.Laz
         val pinned = key in ShelfChoices.pinned.value
         return listOf(
             listOf((if (pinned) "unpin $name" else "pin $name to the top") to { ShelfChoices.pin(key, !pinned) }, "hide $name" to { ShelfChoices.hide(key, true) }),
-            listOf("your shelves…" to { Nav.open(Page.Settings) }),
+            listOf("your shelves…" to { Nav.open(Page.Shelves) }),
         )
     }
     override fun item(key: Any?, contentType: Any?, content: @Composable androidx.compose.foundation.lazy.LazyItemScope.() -> Unit) =

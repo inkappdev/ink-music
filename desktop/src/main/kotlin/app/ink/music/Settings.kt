@@ -59,8 +59,8 @@ import kotlinx.coroutines.launch
  * about); the one chosen beside them.
  */
 @Composable
-fun SettingsPage(onClose: () -> Unit) {
-    var part by remember { mutableStateOf(Settings.last) }
+fun SettingsPage(showShelves: Boolean, onClose: () -> Unit) {
+    var part by remember { mutableStateOf(if (showShelves) "the look" else Settings.last) }
     LaunchedEffect(part) { Settings.last = part }
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
@@ -100,7 +100,8 @@ fun SettingsPage(onClose: () -> Unit) {
             Column(m.feather(down as androidx.compose.foundation.gestures.ScrollableState, TOP_FADE).verticalScroll(down).padding(top = if (narrow) 0.dp else 12.dp, bottom = PLAYER_ROOM)) {
                 Column(Modifier.widthIn(max = 640.dp)) {
                     // each setting a row: its name and what it's set to; a click opens its words (SettingRows)
-                    val opened = remember(part) { Opened() }
+                    val shelves = remember { Opened().apply { if (showShelves) name = "SHELVES" } }
+                    val opened = remember(part) { if (showShelves && part == "the look") shelves else Opened() }
                     when (part) {
                         "your phone" -> {
                             val peers by SyncHub.peers.collectAsState()

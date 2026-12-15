@@ -355,6 +355,7 @@ sealed interface Page {
     data object Find : Page
     data object Playing : Page
     data object Settings : Page
+    data object Shelves : Page
     data object Year : Page
     /** The charts (ChartsPage), and one of them. */
     data object ChartsAll : Page
@@ -614,7 +615,7 @@ private fun App() {
                 if (fold.value < 1f) Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { alpha = 1f - fold.value }) {
                     // a playlist's page open: its row in the sidebar is the lit one, not the place it was opened from
                     Rail(if (pages.lastOrNull().let { it is Page.List || (it is Page.Tube && it.album.playlist) }) "" else place, { place = it; pages.clear() }, { if (pages.lastOrNull() != Page.Find) pages += Page.Find; Finding.asked.value++ },
-                        { if (pages.lastOrNull() != Page.Settings) pages += Page.Settings })
+                        { if (pages.lastOrNull() != Page.Settings && pages.lastOrNull() != Page.Shelves) pages += Page.Settings })
                 }
                 if (TOP == 0.dp && fold.value > 0f) Box(Modifier.graphicsLayer { alpha = fold.value }) { FoldedRail { place = PLACES.filter { it !in Places.hidden.value }.let { s -> if (!Local.on && "ink" in s) "ink" else s.firstOrNull() ?: "listen" }; pages.clear() } }
             }
@@ -653,7 +654,7 @@ private fun App() {
                         is Page.Watch -> WatchPage(page.clip, page.list, { pages += it }) { Nav.close() }
                         Page.Find -> Column(Modifier.fillMaxSize()) { Close { Nav.close() }; FindTab { pages += it } }
                         Page.Playing -> {}
-                        Page.Settings -> SettingsPage { Nav.close() }
+                        Page.Settings, Page.Shelves -> SettingsPage(showShelves = page == Page.Shelves) { Nav.close() }
                         Page.Year -> YearPage({ pages += it }) { Nav.close() }
                         Page.ChartsAll -> ChartsPage({ pages += it }) { Nav.close() }
                         is Page.Chart -> ChartPage(page.chart, { pages += it }) { Nav.close() }
