@@ -10,7 +10,7 @@ screen is touched or captured, and nothing signed in can reach its service.
   ONLY=listen,playing python3 tools/shots.py ...   only those pages
   WHITE=1 python3 tools/shots.py ...               in the white look
 """
-import json, os, shutil, signal, subprocess, sys, time
+import json, os, shutil, signal, subprocess, sys, tempfile, time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -25,7 +25,7 @@ PAGES = [
     ("songs", ["go songs"]), ("radio", ["go radio"]), ("radiozoom", ["go radio", "mapzoom 5 49 8"]), ("radiozoomfar", ["go radio", "mapzoom 11 40 -90"]), ("podcasts", ["go podcasts"]), ("playlists", ["go lists"]),
     ("loved", ["go lists", "list loved"]), ("tube0", ["go lists", "tube 0"]), ("tube1", ["go lists", "tube 1"]),
     ("record", ["go albums", "record 0"]), ("artist", ["go artists", "artist 0"]),
-    ("settings", ["go listen", "open settings"]), ("year", ["go listen", "open year"]), ("find", ["go listen", "open find"]),
+    ("settings", ["go listen", "open settings"]), ("shelves", ["go listen", "open shelves"]), ("year", ["go listen", "open year"]), ("find", ["go listen", "open find"]),
     ("charts", ["go ink", "open charts"]), ("new", ["go ink", "open new"]), ("moods", ["go ink", "open moods"]),
     ("queue", ["go listen", "open queue"]), ("playon", ["go listen", "open playon"]),
     ("empty", ["go listen", "find qqzxwvjk"]), ("mix", ["go listen", "scroll 5"]), ("mix2", ["go listen", "scroll 7"]), ("mix3", ["go listen", "scroll 10"]), ("mix4", ["go listen", "scroll 13"]), ("mix5", ["go listen", "scroll 17"]), ("mix6", ["go listen", "scroll 22"]), ("folder", ["go albums", "folder weekly"]), ("playlist", ["list loved"]), ("playlist2", ["list loved", "scroll 4"]), ("panel", ["go listen", "play 0", "panel up next"]), ("panellyrics", ["go listen", "play 0", "panel lyrics"]),
@@ -36,7 +36,7 @@ PAGES = [
 
 
 def sanitized(size):
-    root = Path("/tmp") / f"ink-shots-home-{os.getpid()}"
+    root = Path(tempfile.mkdtemp(prefix="ink-shots-home-"))
     data = root / "data/ink-music"
     data.mkdir(parents=True)
     for f in REAL.iterdir():
@@ -71,6 +71,8 @@ def wait(cond, secs, what):
 
 def run(size, n):
     w, h = size.split("x")
+    if not shutil.which("Xvfb"):
+        raise SystemExit("Install xorg-server-xvfb or put Xvfb on PATH before taking screenshots.")
     root = sanitized(size)
     fb = root / "fb"
     fb.mkdir()
@@ -80,6 +82,7 @@ def run(size, n):
     cmd.write_text("")
     env = {k: v for k, v in os.environ.items() if k not in ("DBUS_SESSION_BUS_ADDRESS", "WAYLAND_DISPLAY", "XDG_SESSION_TYPE")}
     env.update(DISPLAY=disp, XDG_DATA_HOME=str(root / "data"), XDG_CACHE_HOME=str(root / "cache"), JAVA_HOME=str(Path.home() / ".local/share/jdk-21"),
+               ANDROID_HOME=os.environ.get("ANDROID_HOME", str(Path.home() / "Android/Sdk")),
                JAVA_TOOL_OPTIONS=f"-Dink.cmd={cmd} -Dink.ao=null")
     app = subprocess.Popen(["./gradlew", "-q", "-PdesktopOnly", ":desktop:run"], cwd=REPO, env=env, start_new_session=True,
                            stdout=open(root / "app.log", "w"), stderr=subprocess.STDOUT)
@@ -96,7 +99,7 @@ def run(size, n):
     def shot(name):
         out = OUT / size
         out.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["convert", f"xwd:{fb / 'Xvfb_screen0'}", str(out / f"{name}.png")], check=True)
+        subprocess.run(["magick" if shutil.which("magick") else "convert", f"xwd:{fb / 'Xvfb_screen0'}", str(out / f"{name}.png")], check=True)
 
     try:
         wait(lambda: (fb / "Xvfb_screen0").exists(), 20, "Xvfb")
@@ -122,12 +125,20 @@ def run(size, n):
             if name.startswith("playing"):
                 send(["close"])
     finally:
-        for p in (app,):
+        # Keep the display and data alive while the app closes its player and window.
+        if app.poll() is None:
+            with cmd.open("a") as f:
+                f.write("quit\n")
             try:
-                os.killpg(p.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
+                app.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                print("app did not quit, stopping the test process group", file=sys.stderr)
+                try:
+                    os.killpg(app.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
         xvfb.terminate()
+        xvfb.wait()
         if not os.environ.get("KEEP"): shutil.rmtree(root, ignore_errors=True)
         else: print("kept:", root)
 

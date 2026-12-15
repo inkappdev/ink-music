@@ -35,11 +35,12 @@ object Harness {
         val arg = w.getOrNull(1).orEmpty()
         val n = arg.toIntOrNull() ?: 0
         when (w[0]) {
-            "go" -> Nav.go(arg)
+            "go" -> { scroll.value = 0; Nav.go(arg) }
             "back" -> Nav.back()
+            "quit" -> quit()
             "close" -> Nav.close()
             "open" -> Nav.open(when (arg) {
-                "settings" -> Page.Settings; "year" -> Page.Year; "find" -> Page.Find; "charts" -> Page.ChartsAll
+                "shelves" -> Page.Shelves; "settings" -> Page.Settings; "year" -> Page.Year; "find" -> Page.Find; "charts" -> Page.ChartsAll
                 "new" -> Page.NewReleases; "moods" -> Page.AllMoods; "queue" -> Page.Queue; "playon" -> Page.PlayOn
                 else -> Page.Playing
             })
