@@ -997,6 +997,8 @@ object Player {
         if (casting) { castPos = ms; castAt = SystemClock.elapsedRealtime(); return Casting.seek(ms) }
         mpv?.command("seek", "%.3f".format(java.util.Locale.ROOT, ms / 1000.0), "absolute")
         NowPlaying.moved()
+        // A phone taking over before the next clock update needs the new position, even while paused.
+        SyncHub.publish()
     }
 
     /** An episode's speed (1 to 2, or .8), kept for every episode after. */

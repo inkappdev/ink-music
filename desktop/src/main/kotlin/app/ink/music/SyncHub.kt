@@ -1,6 +1,8 @@
 package app.ink.music
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +35,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -106,14 +110,15 @@ object SyncHub {
 
     /** Woken when this computer carries on with a phone's playing, or steers it, so its player's waiting call answers at once. */
     val handing = Object()
-    /** A press made here for a phone's player ("play", "pause", "next", "previous"), handed over on its waiting call. */
-    private val asked = java.util.concurrent.ConcurrentHashMap<String, String>()
+    /** A press made here for a phone's player ("play", "pause", "next", "previous", "seek"), handed over on its waiting call. */
+    private val asked = java.util.concurrent.ConcurrentHashMap<String, JSONObject>()
 
     /** The phone's playing, steered from here (the bottom bar): told it on its waiting call, at once; a TV directly. */
-    fun steer(peer: String, what: String) {
+    fun steer(peer: String, what: String, ms: Long = 0L) {
+        val action = JSONObject().put("do", what).put("ms", ms)
         val p = kept.peers().firstOrNull { it.id == peer }
-        if (p != null && p.hub) { scope.launch { post(p.at, "/do", Sync.sealed(kept, p, JSONObject().put("do", what))) }; return }
-        asked[peer] = what
+        if (p != null && p.hub) { scope.launch { post(p.at, "/do", Sync.sealed(kept, p, action)) }; return }
+        asked[peer] = action
         synchronized(handing) { handing.notifyAll() }
     }
 
@@ -248,7 +253,7 @@ object SyncHub {
                     synchronized(handing) {
                         while (kept.handedAt(peer.id) <= since && asked[peer.id] == null && System.currentTimeMillis() < until) handing.wait(maxOf(1L, until - System.currentTimeMillis()))
                     }
-                    200 to Sync.reply(peer, JSONObject().put("handed", kept.handedAt(peer.id)).put("do", asked.remove(peer.id) ?: ""))
+                    200 to Sync.reply(peer, (asked.remove(peer.id) ?: JSONObject()).put("handed", kept.handedAt(peer.id)))
                 } ?: (403 to "{}")
             }.getOrElse { 400 to "{}" }
             // a phone waiting for the next change anywhere: answered the moment one comes (or in 25 s, unchanged)
@@ -431,10 +436,12 @@ object Continue {
             o.optString("device"), o.optLong("positionAt"), told = o.optLong("length"))
     }
 
-    /** Carried on with here, where it was; the phone told to stop (at its next call, or its player's next ask). */
+    private var taking: kotlinx.coroutines.Job? = null
+
+    /** A playing phone sends its final position after it hears the pause request. */
     fun take(o: Offer) {
-        val p = o.positionNow()
-        val at = if (p > 5_000 && !o.song.station) p else 0L
+        if (taking?.isActive == true) return
+        val fallback = o.positionNow()
         // the phone (or its speaker) told to stop first, so the two don't play over each other
         if (o.peer.isNotEmpty()) {
             if (SyncHub.kept.peers().firstOrNull { it.id == o.peer }?.hub == true) SyncHub.steer(o.peer, "pause")
@@ -443,8 +450,18 @@ object Continue {
                 synchronized(SyncHub.handing) { SyncHub.handing.notifyAll() }
             }
         }
-        Casting.on.value?.let { to -> Casting.play(to, o.songs, o.index, at) } ?: Player.takeBack(o.songs, o.index, at, go = true)
-        dismissed.value = o.at
+        fun resume(position: Long) {
+            val at = if (position > 5_000 && !o.song.station) position else 0L
+            Casting.on.value?.let { to -> Casting.play(to, o.songs, o.index, at) } ?: Player.takeBack(o.songs, o.index, at, go = true)
+            dismissed.value = o.at
+        }
+        if (o.peer.isEmpty() || !o.live) return resume(fallback)
+        taking = CoroutineScope(Dispatchers.Main).launch {
+            val stopped = withTimeoutOrNull(1_500) {
+                SyncHub.theirs.first { it != null && it.peer == o.peer && !it.playing && it.song.id == o.song.id }
+            }
+            if (Player.now.value?.playing != true) resume(stopped?.position ?: fallback)
+        }
     }
 
     /** The offer last put aside ("not now"), by when it was. */
@@ -500,6 +517,17 @@ fun remoteNow(): Continue.Offer? {
     return o.takeIf { it.live || it.at > SyncHub.playedAt }?.let { if (it.playing && !it.live) it.copy(playing = false) else it }
 }
 
+/** The same line on the remote player and its bar. A station has no position to choose. */
+fun Modifier.remoteSeek(o: Continue.Offer): Modifier {
+    if (o.song.station || o.length <= 0 || o.peer.isEmpty()) return this
+    return pointerInput(o.peer, o.song.id, o.length) {
+        detectTapGestures { tap ->
+            val ms = (o.length * (tap.x / size.width).coerceIn(0f, 1f)).toLong()
+            SyncHub.steer(o.peer, "seek", ms.coerceAtMost((o.length - 500).coerceAtLeast(0)))
+        }
+    }
+}
+
 /**
  * The bottom bar for a phone's playing: the line moving with it, its cover and song, where ("on <phone> · on <speaker>"),
  * back, play or pause, next steering it there; continue here taking it over at the second it's at.
@@ -518,7 +546,7 @@ fun RemoteBar(o: Continue.Offer, onArtist: (String) -> Unit, onOpen: () -> Unit 
         .clip(shape).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), shape)
         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)) {
         // its place there, in dots, filling as it plays
-        DotLine(if (length > 0 && !o.song.station) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f, cover?.accent ?: Ink.ink, 1.dp, Modifier.padding(bottom = 6.dp), dot = 3.dp)
+        DotLine(if (length > 0 && !o.song.station) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f, cover?.accent ?: Ink.ink, 1.dp, Modifier.remoteSeek(o).padding(bottom = 6.dp), dot = 3.dp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Opens(Modifier.size(56.dp).soft(), onOpen) { CoverOf(o.song, o.song.album.ifEmpty { o.song.title }, Modifier.fillMaxSize()) }
             Spacer(Modifier.width(16.dp))

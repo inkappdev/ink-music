@@ -968,12 +968,12 @@ fun RemotePlayerPage(o: Continue.Offer, open: (Page) -> Unit, onClose: () -> Uni
                     Column(Modifier.width(side + off)) {
                         // the times, the line in the cover's colour, filling as it plays there
                         val length = o.length
-                        Row(Modifier.width(side).padding(bottom = 6.dp)) {
+                        Row(Modifier.width(side)) {
                             BasicText(if (o.song.station) "live" else clock(pos), style = pixel(12.sp, Ink.mid))
                             Spacer(Modifier.weight(1f))
                             if (length > 0 && !o.song.station) BasicText("-" + clock((length - pos).coerceAtLeast(0L)), style = pixel(12.sp, Ink.mid))
                         }
-                        DotLine(if (length > 0 && !o.song.station) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f, accent, 1.dp, Modifier.width(side))
+                        DotLine(if (length > 0 && !o.song.station) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f, accent, 1.dp, Modifier.width(side).remoteSeek(o).padding(top = 6.dp))
                         Box(Modifier.size(side + off)) {
                             CoverOf(o.song, o.song.album.ifEmpty { o.song.title }, Modifier.size(side), px = 1200, moving = o.playing)
                         }

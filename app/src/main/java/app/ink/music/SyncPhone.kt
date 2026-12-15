@@ -392,7 +392,8 @@ class Live(private val c: Context, private val player: () -> androidx.media3.com
         wasPlaying = playing
         val now = runCatching { now(p) }.getOrNull()
         telling?.cancel()
-        telling = scope.launch { delay(400); tell(now) }
+        // A computer taking over is waiting for the paused position.
+        telling = scope.launch { delay(if (playing) 400L else 100L); tell(now) }
         // waiting on the computer while it plays, and a while after a pause (play pressed there brings it back)
         if (!playing) pausedAt = System.currentTimeMillis()
         if (waiting?.isActive != true && (playing || p.mediaItemCount > 0)) waiting = scope.launch { waitAll() }
@@ -416,12 +417,17 @@ class Live(private val c: Context, private val player: () -> androidx.media3.com
 
     private fun peers() = kept.peers().filter { ':' in it.at }
 
-    private fun tell(now: JSONObject?) {
-        // when it's sent, by this clock: the one hearing it works out where it is from that, not from our clock
+    // As with /wait, a sleeping computer mustn't hold up the one taking over.
+    private suspend fun tell(now: JSONObject?) = kotlinx.coroutines.coroutineScope {
         now?.put("sent", System.currentTimeMillis())
-        for (p in peers()) runCatching {
-            val r = post(p.at, "/now", Sync.sealed(kept, p, JSONObject().put("now", now ?: JSONObject.NULL)), 4_000) ?: return@runCatching
-            stopIfHanded(Sync.replied(p, r).optLong("handed"))
+        for (p in peers()) {
+            val body = runCatching { Sync.sealed(kept, p, JSONObject().put("now", now ?: JSONObject.NULL)) }.getOrNull() ?: continue
+            launch {
+                runCatching {
+                    val r = post(p.at, "/now", body, 4_000) ?: return@runCatching
+                    stopIfHanded(Sync.replied(p, r).optLong("handed"))
+                }
+            }
         }
     }
 

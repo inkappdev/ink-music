@@ -2,6 +2,8 @@ package app.ink.music
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -41,6 +43,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -236,15 +240,28 @@ object Everywhere {
         }
     }
 
-    /** Carried on with here at its very second; the other stops (told to, or at its waiting call, a phone). */
+    private var taking: Job? = null
+
+    /** Let the other player finish its fade and tell us where it stopped. */
     fun take(r: Remote) {
         val c = app ?: return
-        val at = r.positionNow().let { if (it > 5_000 && !r.song.station) it else 0L }
-        Playback.play(r.songs, r.index, at)
-        val p = SyncPhone.kept.peers().firstOrNull { it.id == r.peer } ?: return
-        if (!isTv(c) || p.hub) steer(r, "pause")
-        else { SyncPhone.kept.handed(p.id, System.currentTimeMillis()); TvHub.nudge() }
-        remote.value = null
+        if (taking?.isActive == true) return
+        val p = SyncPhone.kept.peers().firstOrNull { it.id == r.peer }
+        val fallback = r.positionNow()
+        val here = Playback.now.value
+        taking = scope.launch(Dispatchers.Main.immediate) {
+            if (p != null && r.playing) {
+                if (!isTv(c) || p.hub) steer(r, "pause")
+                else { SyncPhone.kept.handed(p.id, System.currentTimeMillis()); TvHub.nudge() }
+            }
+            val stopped = if (p != null && r.playing) withTimeoutOrNull(1_500) {
+                remote.first { it != null && it.peer == r.peer && !it.playing && it.song.id == r.song.id }
+            } else null
+            if (Playback.now.value?.playing == true && here?.playing != true) return@launch
+            val at = stopped?.position ?: fallback
+            Playback.play(r.songs, r.index, if (at > 5_000 && !r.song.station) at else 0L)
+            if (remote.value?.peer == r.peer) remote.value = null
+        }
     }
 
     /** A sealed ask of another ink device: its status, and its answer (null: none). */
@@ -358,9 +375,16 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
                     BasicText(clock(pos), style = pixel(12.sp, Ink.mid), modifier = Modifier.weight(1f))
                     if (live) BasicText("-" + clock((length - pos).coerceAtLeast(0)), style = pixel(12.sp, Ink.mid))
                 }
-                Spacer(Modifier.height(8.dp))
-                RemoteDots(if (live) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f, accent, 3.dp, Modifier.padding(horizontal = 20.dp))
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                // The space above and below the dots belongs to the line, too.
+                val seek = if (live && r.steerable) Modifier.pointerInput(r.peer, r.song.id, length) {
+                    detectTapGestures { tap ->
+                        val ms = (length * (tap.x / size.width).coerceIn(0f, 1f)).toLong()
+                        Everywhere.steer(r, "seek", ms.coerceAtMost((length - 500).coerceAtLeast(0)))
+                    }
+                } else Modifier
+                RemoteDots(if (live) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f, accent, 3.dp,
+                    Modifier.padding(horizontal = 20.dp).then(seek).padding(top = 8.dp, bottom = 14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     if (r.steerable) {
                         Pixel(BACK, "back, there", Ink.ink, cell = 3.dp) { Everywhere.steer(r, "previous") }
                         Pixel(if (r.playing) PAUSE else PLAY, if (r.playing) "pause, there" else "play, there", Ink.ink, cell = 3.dp) { Everywhere.steer(r, if (r.playing) "pause" else "play") }
