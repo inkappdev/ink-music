@@ -94,6 +94,9 @@ fun SettingsPage(onClose: () -> Unit) {
         }
         val chosen = @Composable { m: Modifier ->
             val down = rememberScrollState()
+            // the harness's `scroll N`: N hundred pixels down (for a screenshot of a lower row)
+            val asked by Harness.scroll
+            LaunchedEffect(asked) { if (asked > 0) down.scrollTo(asked * 100) }
             Column(m.feather(down as androidx.compose.foundation.gestures.ScrollableState, TOP_FADE).verticalScroll(down).padding(top = if (narrow) 0.dp else 12.dp, bottom = PLAYER_ROOM)) {
                 Column(Modifier.widthIn(max = 640.dp)) {
                     // each setting a row: its name and what it's set to; a click opens its words (SettingRows)
@@ -1150,6 +1153,11 @@ private fun LookSetting(opened: Opened) {
             BasicText("type", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
             Pick(listOf("dot matrix" to handOn, "original" to !handOn)) { DotMatrix.set(it == 0) }
         }
+    }
+    val words by RailStyle.words.collectAsState()
+    SettingRow("MENU", if (words) "words" else "sidebar", opened,
+        "the sidebar, your playlists in it, or ink's first menu: the places as big words down the side, nothing else") {
+        Pick(listOf("sidebar" to !words, "words" to words)) { RailStyle.set(it == 1) }
     }
     SettingRow("BACKGROUND", if (Ink.paper) "white" else "black", opened, "white behind, black words, the covers as they are") {
         Pick(listOf("black" to !Ink.paper, "white" to Ink.paper)) { Ink.paper = it == 1; LookFile.save() }

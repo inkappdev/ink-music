@@ -109,6 +109,7 @@ fun frameOf(width: Dp) = when {
  */
 @Composable
 fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSettings: () -> Unit) {
+    if (RailStyle.words.collectAsState().value) { WordsRail(place, onPlace, onFind, onSettings); return }
     val lists by Server.playlists.collectAsState()
     val here by HereLists.all.collectAsState()
     val at = Nav.pages.lastOrNull()
@@ -220,6 +221,51 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
 }
 
 val RAIL = 256.dp
+
+/**
+ * The menu as it was before the sidebar (2026-12-15, Bronson: for the people who liked the old one): the places as big
+ * words down the side, find's lens, your year and settings under them, nothing else. A choice in the look's MENU.
+ */
+object RailStyle {
+    private val file = java.io.File(Home.dir, "rail-words")
+    val words = kotlinx.coroutines.flow.MutableStateFlow(file.exists())
+    fun set(on: Boolean) { words.value = on; runCatching { if (on) file.writeText("") else file.delete() } }
+}
+
+/** The places as words (the rail till 2026-12-07): the one you're on in ink, the rest dim, each rising in as it opens. */
+@Composable
+private fun WordsRail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSettings: () -> Unit) {
+    val shown = Places.shown()
+    Column(Modifier.fillMaxHeight().width(RAIL - 20.dp).padding(start = 20.dp, end = 6.dp, top = 22.dp + 40.dp, bottom = 16.dp)) {
+        shown.forEachIndexed { i, p ->
+            Row(Modifier.rising(i), verticalAlignment = Alignment.CenterVertically) {
+                Word(p.place().uppercase(), headline(22.sp, if (p == place) Ink.ink else Ink.dim), Modifier.padding(vertical = 2.dp), touch = 6.dp) { onPlace(p) }
+                Spacer(Modifier.weight(1f))
+                // fold it in (⌘⇧\), where the window has no top strip to hold the button
+                if (i == 0 && TOP == 0.dp) Glyph("sidebar", "hide the places", Ink.dim, size = 18.dp) { RailFold.set(true) }
+            }
+        }
+        Spacer(Modifier.height(28.dp))
+        Pixel(SEARCH, "find", Ink.mid, Modifier.rising(shown.size).offset(x = (-8).dp), cell = 3.dp, onClick = onFind)
+        Word("your year", pixel(13.sp, Ink.mid), Modifier.rising(shown.size + 1), touch = 6.dp) { Nav.open(Page.Year) }
+        Word("settings", pixel(13.sp, Ink.mid), Modifier.rising(shown.size + 2), touch = 6.dp, onClick = onSettings)
+        Spacer(Modifier.weight(1f))
+        RailPairing()
+        val offer by Updates.offer.collectAsState()
+        offer?.let { u ->
+            Column(Modifier.padding(bottom = 18.dp, end = 18.dp)) {
+                BasicText("new ink music", style = pixel(12.sp, Ink.mid))
+                Word(u.version, headline(22.sp), touch = 6.dp) { Nav.go("listen") }
+            }
+        }
+        Row(Modifier.rising(shown.size + 3), verticalAlignment = Alignment.CenterVertically) {
+            BasicText("made by ", style = pixel(12.sp, Ink.dim))
+            Word("ink", pixel(12.sp, Ink.mid)) { browse("https://play.google.com/store/apps/details?id=app.ink.launcher") }
+            Spacer(Modifier.width(6.dp))
+            InkHeart(Ink.dim)
+        }
+    }
+}
 /**
  * Rising in as it first shows (the rail's words as it opens), all at once: 40 ms a word one after another till 2026-11-11
  * (a tester: "remove or shorten the animation delay when opening the side panel"; the last word came a third of a second late).
