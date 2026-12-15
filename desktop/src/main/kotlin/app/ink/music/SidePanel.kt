@@ -39,7 +39,7 @@ fun SidePanelView(open: (Page) -> Unit) {
     val which by SidePanel.which.collectAsState()
     val now by Player.now.collectAsState()
     // above the bar along the foot, under the window's top; a solid card, as the bar is
-    Column(Modifier.padding(top = TOP + 12.dp, bottom = 116.dp, end = 12.dp).width(360.dp).fillMaxHeight()
+    Column(Modifier.padding(top = TOP + 12.dp, bottom = PLAYER_ROOM, end = 12.dp).width(360.dp).fillMaxHeight()
         .clip(Ink.shape(28.dp)).background(Ink.high).padding(top = 12.dp)) {
         // what's playing as a sleeve (the radio sleeves' language): the cover's middle band across the top, a solid banner over its
         // foot with the name big and the artist under it, the panel's close at the banner's end

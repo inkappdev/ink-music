@@ -1,6 +1,9 @@
 package app.ink.music
 
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
@@ -464,7 +467,7 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
     androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
         Close(onClose)
         Row(Modifier.fillMaxSize().padding(start = SIDE, end = SIDE, top = 16.dp)) {
-            androidx.compose.foundation.layout.Column(Modifier.width(320.dp)) {
+            androidx.compose.foundation.layout.Column(Modifier.width(320.dp).verticalScroll(rememberScrollState()).padding(bottom = PLAYER_ROOM)) {
                 if (a.branded && a.art != null) Covered(face(a), Modifier.size(320.dp).soft(), px = 640)
                 else CoverOf(face(a), a.title, Modifier.size(320.dp))
                 Spacer(Modifier.height(16.dp))
@@ -552,25 +555,29 @@ fun TubeRecordPage(a: TubeAlbum, open: (Page) -> Unit, onClose: () -> Unit) {
             val s = songs.orEmpty()
             // the songs in their own box, never past what critics said under them (a record's, not a playlist's)
             androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
-                LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().feather(list, topSize = if (playlist) 0.dp else TOP_FADE).wrapContentWidth(Alignment.Start).widthIn(max = 1100.dp), list, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = PLAYER_ROOM)) {
-                    val shown = if (playlist) matching(s.filter { it.id !in gone }, find).inOrder(sort) else s
-                    val at = if (playlist) s.withIndex().associate { (i, x) -> x.id to i + 1 } else emptyMap()
-                    // the find bar and the table's head pinned together, one header (apart, the head slid under the bar as the list loaded)
-                    if (playlist) stickyHeader(key = "head") {
-                        androidx.compose.foundation.layout.Column(Modifier.blackBleed()) {
-                            if (s.size > 8) ListBar(find, { find = it }, shown.size, s.size, sort, { sort = it })
-                            TableHead(numbered = true)
+                BoxWithConstraints(Modifier.weight(1f, fill = false).fillMaxWidth()) {
+                    // Beside the cover in a small window, put the artist under the song.
+                    val table = playlist && maxWidth >= 540.dp
+                    LazyColumn(Modifier.fillMaxWidth().feather(list, topSize = if (playlist) 0.dp else TOP_FADE).wrapContentWidth(Alignment.Start).widthIn(max = 1100.dp), list, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = PLAYER_ROOM)) {
+                        val shown = if (playlist) matching(s.filter { it.id !in gone }, find).inOrder(sort) else s
+                        val at = if (playlist) s.withIndex().associate { (i, x) -> x.id to i + 1 } else emptyMap()
+                        // the find bar and the table's head pinned together, one header (apart, the head slid under the bar as the list loaded)
+                        if (playlist) stickyHeader(key = "head") {
+                            androidx.compose.foundation.layout.Column(Modifier.blackBleed()) {
+                                if (s.size > 8) ListBar(find, { find = it }, shown.size, s.size, sort, { sort = it })
+                                if (table) TableHead(numbered = true)
+                            }
                         }
+                        itemsIndexed(shown, key = { _, x -> x.id }) { i, x ->
+                            SongRow(x, number = if (find.isBlank() && sort == ListSort.ADDED) "${i + 1}" else "${at[x.id] ?: 0}", said = x.artist.takeIf { it != a.artist }?.lowercase(), cover = playlist && covers, table = table, open = open, order = shown,
+                                onRemove = if (playlist && ownedLists.any { TubeAccount.listId(it) == TubeAccount.listId(a) }) ({
+                                    gone = gone + x.id
+                                    removing.launch { if (!TubeAccount.removeFrom(a, x)) gone = gone - x.id }
+                                }) else null) { Player.play(shown, i) }
+                        }
+                        // a record's own shelves (2026-12-07, as the library record's): more by them, records like it or fans also like
+                        if (!playlist) item(key = "around") { AroundOf(a.url, a.title, a.artist, Library.albums.collectAsState().value, open) }
                     }
-                    itemsIndexed(shown, key = { _, x -> x.id }) { i, x ->
-                        SongRow(x, number = if (find.isBlank() && sort == ListSort.ADDED) "${i + 1}" else "${at[x.id] ?: 0}", said = x.artist.takeIf { it != a.artist }?.lowercase(), cover = playlist && covers, table = playlist, open = open, order = shown,
-                            onRemove = if (playlist && ownedLists.any { TubeAccount.listId(it) == TubeAccount.listId(a) }) ({
-                                gone = gone + x.id
-                                removing.launch { if (!TubeAccount.removeFrom(a, x)) gone = gone - x.id }
-                            }) else null) { Player.play(shown, i) }
-                    }
-                    // a record's own shelves (2026-12-07, as the library record's): more by them, records like it or fans also like
-                    if (!playlist) item(key = "around") { AroundOf(a.url, a.title, a.artist, Library.albums.collectAsState().value, open) }
                 }
                 if (!playlist) Critics(a.title, a.artist, across = true)
             }

@@ -591,7 +591,9 @@ private fun App() {
         // the first open: the welcome over the whole window, till it's through (Welcome)
         val welcoming by Welcome.showing.collectAsState()
         if (welcoming) { WelcomePage(); return@BoxWithConstraints }
-        val frame = frameOf(maxWidth)
+        // The page and rail share what the panel leaves. The player spans both below it.
+        val panelWidth = if (SidePanel.which.collectAsState().value != null && pages.lastOrNull() != Page.Playing) 372.dp else 0.dp
+        val frame = frameOf(maxWidth - panelWidth)
                 // nothing playing: no now column, the page has its room (it came with the first thing played)
         val playing by Player.now.collectAsState()
         val trouble by Player.trouble.collectAsState()
@@ -622,10 +624,10 @@ private fun App() {
         }
         // the side panel takes its room from the page (not over it): 360 dp and a gap
         val panelRoom by androidx.compose.animation.core.animateDpAsState(
-            if (SidePanel.which.collectAsState().value != null && pages.lastOrNull() != Page.Playing) 372.dp else 0.dp, tween(Motion.ENTER, easing = Motion.expo))
-        Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationX = if (railed) (seen - laid).toPx() else 0f }.padding(end = panelRoom), contentAlignment = Alignment.BottomCenter) {
+            panelWidth, tween(Motion.ENTER, easing = Motion.expo))
+        Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationX = if (railed) (seen - laid).toPx() else 0f }, contentAlignment = Alignment.BottomCenter) {
             // the pages run to the window's foot and the player floats over them (2026-12-07, Bronson: no black bar under it, no fade): lists leave PLAYER_ROOM at their end
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().padding(end = panelRoom)) {
                 // the player's over the whole window: under it, the page it was opened from
                 val top = pages.lastOrNull().let { if (it == Page.Playing) pages.dropLast(1).lastOrNull() else it }
                 LaunchedEffect(pages.toList()) { PageScroll.stack(pages.toList()) }

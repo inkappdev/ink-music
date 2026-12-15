@@ -312,7 +312,10 @@ private fun InkPicksHero(open: (Page) -> Unit) {
         Column(Modifier.weight(1f).padding(end = 28.dp)) {
             BasicText("ink recommends", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(8.dp))
-            BasicText(show.title, style = headline(40.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val size = (maxWidth.value / 6.5f).coerceIn(24f, 40f).sp
+                BasicText(show.title, style = headline(size), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
             if (show.author.isNotBlank()) BasicText(show.author.lowercase(), style = pixel(13.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
             if (note.isNotBlank()) BasicText(note, style = pixel(15.sp), modifier = Modifier.padding(top = 14.dp))
             Spacer(Modifier.height(18.dp))
