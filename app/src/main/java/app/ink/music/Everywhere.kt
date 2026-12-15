@@ -69,6 +69,12 @@ object Everywhere {
         val peer: String, val name: String, val device: String, val steerable: Boolean,
         val songs: List<Song>, val index: Int, val position: Long, val heard: Long, val playing: Boolean, val told: Long = 0L,
     ) {
+        fun showsInBar(here: Now?, landscape: Boolean) =
+            !landscape && here?.playing != true && (playing || here == null || here.stopped)
+
+        fun replacesOffer(from: String, here: Now?, landscape: Boolean) =
+            from.isNotEmpty() && from == peer && showsInBar(here, landscape)
+
         val song: Song get() = songs[index]
         /** The song's length: its own, else what the player playing it says (a YouTube record's songs come without). */
         val length: Long get() = song.duration.takeIf { it > 0 } ?: told

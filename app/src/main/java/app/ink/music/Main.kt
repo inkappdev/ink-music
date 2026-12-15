@@ -593,19 +593,20 @@ private fun App() {
         Box {
             // a TV: only while something plays; paused or stopped it was in the way (2026-11-03), and "now
             // playing" at the top is the way back to the player
-            val playingNow = Playback.now.collectAsState().value?.playing == true
+            val here = Playback.now.collectAsState().value
+            val playingNow = here?.playing == true
             // nothing playing here, something on another ink device: that, live, steered from here ([Everywhere])
             // (paused there: only while nothing waits here either, the mini player's own song, as it shows one)
-            val here = Playback.now.collectAsState().value
-            val elsewhere = Everywhere.remote.collectAsState().value?.takeIf { it.playing || here == null || here.stopped }
+            val landscape = sideways()
+            val elsewhere = Everywhere.remote.collectAsState().value?.takeIf { it.showsInBar(here, landscape) }
             // songs picked: what to do with them all, in the mini player's place
             // a TV: a page opened over the library takes the whole screen, the rail and its foot too (2026-12-05: the
             // card sat over a record's buttons and songs); back on the library, it's there again
             val paged = onTv() && pages.stack.isNotEmpty()
             if (picking && !playerUp) PickBar(pages)
             else if (paged) Unit
-            else if (!stopping && !sideways() && !playingNow && elsewhere != null) Box(if (onTv()) Modifier.covered(playerUp) else Modifier) { RemoteMini(frost, elsewhere, onOpen = { remoteUp = true }) }
-            else if (!stopping && !sideways() && (!onTv() || playingNow)) Box(if (onTv()) Modifier.covered(playerUp) else Modifier) { MiniPlayer(frost, onOpen = { playerUp = true }) }
+            else if (!stopping && elsewhere != null) Box(if (onTv()) Modifier.covered(playerUp) else Modifier) { RemoteMini(frost, elsewhere, onOpen = { remoteUp = true }) }
+            else if (!stopping && !landscape && (!onTv() || playingNow)) Box(if (onTv()) Modifier.covered(playerUp) else Modifier) { MiniPlayer(frost, onOpen = { playerUp = true }) }
         }
         if (barMode) {
             AnimatedVisibility(!TabBarState.away,

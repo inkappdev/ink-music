@@ -235,7 +235,13 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     val nowHere by Playback.now.collectAsState()
     val putAside by SyncPhone.dismissed.collectAsState()
     val firstHeard by EggsNow.first.collectAsState()
-    val continued = offer?.takeUnless { it.at <= SyncPhone.playedAt || it.at <= putAside || nowHere?.playing == true }
+    // The live bar already offers play here. The last sync can still be a song behind.
+    val remote by Everywhere.remote.collectAsState()
+    val landscape = sideways()
+    val continued = offer?.takeUnless {
+        it.at <= SyncPhone.playedAt || it.at <= putAside || nowHere?.playing == true ||
+            remote?.replacesOffer(it.peer, nowHere, landscape) == true
+    }
     val pickedRecordsAll by Picks.records.collectAsState()
     val pickedRecords = pickedRecordsAll.unblocked { it.pick.title to it.pick.artist }
     val pickedSongsAll by Picks.songs.collectAsState()
