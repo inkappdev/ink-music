@@ -1131,15 +1131,25 @@ private fun LookSetting(opened: Opened) {
         Pick(listOf("video" to artistVideo, "photo" to !artistVideo)) { Moving.set(artistVideo = it == 0) }
     }
     // the original look (2026-12-11, as the phone): square corners, flat surfaces, a solid line, ink's own two faces; each alone, or all at once
+    // one row (2026-12-15, as the phone: style, corners and type read as three settings for two things): soft or
+    // original ink, the two at once; or your own, which shows the two under it, each alone
     val handOn by DotMatrix.on.collectAsState()
-    SettingRow("STYLE", if (Ink.square && !handOn) "original ink" else if (!Ink.square && handOn) "soft" else "mixed", opened, "soft: round corners and dots; original ink: square, flat, ink's own type") {
-        Pick(listOf("soft" to (!Ink.square && handOn), "original ink" to (Ink.square && !handOn))) { Ink.square = it == 1; DotMatrix.set(it == 0) }
-    }
-    SettingRow("CORNERS", if (Ink.square) "square" else "round", opened, "round and raised, or square and flat with hairlines") {
-        Pick(listOf("round" to !Ink.square, "square" to Ink.square)) { Ink.square = it == 1; LookFile.save() }
-    }
-    SettingRow("TYPE", if (handOn) "dot matrix" else "ink's own", opened, "dotted faces and round dots, or Archivo Black and Silkscreen") {
-        Pick(listOf("dot matrix" to handOn, "ink's own" to !handOn)) { DotMatrix.set(it == 0) }
+    val square = Ink.square
+    val preset = when { !square && handOn -> 0; square && !handOn -> 1; else -> 2 }
+    var own by remember { mutableStateOf(preset == 2) }
+    val chosen = if (own) 2 else preset
+    SettingRow("STYLE", listOf("soft", "original ink", "your own")[chosen], opened,
+        "soft: round and raised, in dot matrix. original ink: square and flat, in ink's original type. or your own of each") {
+        Pick(listOf("soft" to (chosen == 0), "original ink" to (chosen == 1), "your own" to (chosen == 2))) {
+            if (it == 2) own = true
+            else { own = false; Ink.square = it == 1; DotMatrix.set(it == 0); LookFile.save() }
+        }
+        if (chosen == 2) {
+            BasicText("surfaces", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+            Pick(listOf("round and raised" to !square, "square and flat" to square)) { Ink.square = it == 1; LookFile.save() }
+            BasicText("type", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+            Pick(listOf("dot matrix" to handOn, "original" to !handOn)) { DotMatrix.set(it == 0) }
+        }
     }
     SettingRow("BACKGROUND", if (Ink.paper) "white" else "black", opened, "white behind, black words, the covers as they are") {
         Pick(listOf("black" to !Ink.paper, "white" to Ink.paper)) { Ink.paper = it == 1; LookFile.save() }

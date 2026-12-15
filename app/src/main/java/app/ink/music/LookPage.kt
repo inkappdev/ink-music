@@ -124,17 +124,25 @@ fun LookPage(pages: Pages) {
                 Pick(listOf("cover" to !low, "bottom" to low)) { PlayerRoom.setLow(ctx, it == 1) }
             }
             // the original look (2026-12-11): its square corners, flat surfaces and solid line, and ink's own two faces; each alone, or all at once
+            // one row (2026-12-15, Bronson: style, corners and type read as three settings for two things, and style could
+            // say "mixed", which it couldn't be set to): soft or original ink, the two at once; or your own, which shows
+            // the two under it, each alone. Your own stays shown while you're here, whichever two you pick
             val square = Ink.square; val handOn by DotMatrix.on.collectAsState()
-            SettingRow("STYLE", if (square && !handOn) "original ink" else if (!square && handOn) "soft" else "mixed", opened, "soft: round corners and dots; original ink: square, flat, ink's own type") {
-                Pick(listOf("soft" to (!square && handOn), "original ink" to (square && !handOn))) {
-                    Corners.set(ctx, it == 1); if (handOn != (it == 0)) DotMatrix.set(ctx, it == 0)
+            val preset = when { !square && handOn -> 0; square && !handOn -> 1; else -> 2 }
+            var ownStyle by remember { mutableStateOf(preset == 2) }
+            val styleNow = if (ownStyle) 2 else preset
+            SettingRow("STYLE", listOf("soft", "original ink", "your own")[styleNow], opened,
+                "soft: round and raised, in dot matrix. original ink: square and flat, in ink's original type. or your own of each") {
+                Pick(listOf("soft" to (styleNow == 0), "original ink" to (styleNow == 1), "your own" to (styleNow == 2))) {
+                    if (it == 2) ownStyle = true
+                    else { ownStyle = false; Corners.set(ctx, it == 1); if (handOn != (it == 0)) DotMatrix.set(ctx, it == 0) }
                 }
-            }
-            SettingRow("CORNERS", if (square) "square" else "round", opened, "round and raised, or square and flat with hairlines") {
-                Pick(listOf("round" to !square, "square" to square)) { Corners.set(ctx, it == 1) }
-            }
-            SettingRow("TYPE", if (handOn) "dot matrix" else "ink's own", opened, "dotted faces and round dots, or Archivo Black and Silkscreen") {
-                Pick(listOf("dot matrix" to handOn, "ink's own" to !handOn)) { DotMatrix.set(ctx, it == 0) }
+                if (styleNow == 2) {
+                    BasicText("surfaces", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+                    Pick(listOf("round and raised" to !square, "square and flat" to square)) { Corners.set(ctx, it == 1) }
+                    BasicText("type", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+                    Pick(listOf("dot matrix" to handOn, "original" to !handOn)) { DotMatrix.set(ctx, it == 0) }
+                }
             }
             SettingRow("BACKGROUND", if (Ink.paper) "white" else "black", opened, "white behind, black words, the covers as they are; ink music starts over") {
                 Pick(listOf("black" to !Ink.paper, "white" to Ink.paper)) { Paper.set(ctx, it == 1) }
