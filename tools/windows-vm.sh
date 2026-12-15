@@ -1,45 +1,56 @@
 #!/usr/bin/env bash
-# Windows' msi, built on the Windows machine kept on the Umbrel (umbrelOS's own Windows 11, "ink-windows-build"),
-# for as long as GitHub's Actions can't (ink's account suspended 2026-11-01), and for whenever a build's wanted
-# without them. Reached by SSH through the Umbrel (the machine is on its own network there): this PC's key only.
+# Windows' msi, built on a Windows 11 kept on this PC (Omarchy, since 2026-12-15; the Umbrel's "ink-windows-build"
+# before it, too slow: ~10 min a build, and it starved the Umbrel): dockur/windows in rootless podman, the container
+# "ink-windows", its disk in ~/.local/share/ink-windows/storage (copy-on-write off: btrfs). No sudo anywhere.
 #
 #     tools/windows-vm.sh build    the code at HEAD built there: build/release/ink-music-<version>-windows.msi
-#     tools/windows-vm.sh shell    a PowerShell on it
+#     tools/windows-vm.sh shell    a PowerShell on it (started if it isn't)
+#     tools/windows-vm.sh start | stop
 #
-# The machine is started from umbrelOS (its Machines page); a build shuts it down when it ends, pass or fail. Set up once (2026-11-04): OpenSSH with
-# this PC's key, portable Git and Temurin 21 in C:\b (git, jdk), Gradle's cache in C:\b\gradle. Last.fm's key
-# (keystore.properties) goes over for each build and is deleted after it. Slimmed for building (no automatic updates,
-# indexing, telemetry or Store apps; Defender skips C:\b): a build takes about 8 minutes.
-# The app carries JetBrains' Java (JBR 21, for ink's own title bar, 2026-11-09): unzipped to C:\b\jbr once (INK_RUNTIME);
-# without it the build still works, on Temurin, with Windows' own title bar.
+# A build starts the machine and stops it when it ends, pass or fail: it's never left on. Reached by SSH on
+# 127.0.0.1:2222 (this PC's key only); its screen at http://127.0.0.1:8007, its password in
+# ~/.config/ink-music/windows-local.txt. Set up by itself at first boot from ~/.local/share/ink-windows/oem (setup.ps1:
+# OpenSSH, portable Git, Temurin 21 and JBR 21 in C:\b\{git,jdk,jbr}, Gradle's cache in C:\b\gradle; no automatic
+# updates, indexing or sleep; Defender skips C:\b). Last.fm's key (keystore.properties) goes over for each build and
+# is deleted after it. The app carries JBR (INK_RUNTIME) for ink's own title bar; without it, Windows' own.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-UMBREL=${UMBREL:-umbrel@umbrel.local}
-VM=${VM:-$(cat ~/.config/ink-music/windows-vm.ip 2>/dev/null || true)}
-[ -n "$VM" ] || { echo "no address for the Windows machine: ~/.config/ink-music/windows-vm.ip"; exit 1; }
-opts=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$HOME/.config/ink-music/windows-vm.known_hosts"
-      -o LogLevel=ERROR -o ConnectTimeout=10 -J "$UMBREL")
-win() { ssh "${opts[@]}" "ink@$VM" "$@"; }
-put() { scp -q "${opts[@]}" "$1" "ink@$VM:$2"; }
-get() { scp -q "${opts[@]}" "ink@$VM:$1" "$2"; }
+CT=ink-windows
+opts=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$HOME/.config/ink-music/windows-local.known_hosts"
+      -o LogLevel=ERROR -o ConnectTimeout=10 -o Port=2222)
+win() { ssh "${opts[@]}" ink@127.0.0.1 "$@"; }
+put() { scp -q "${opts[@]}" "$1" "ink@127.0.0.1:$2"; }
+get() { scp -q "${opts[@]}" "ink@127.0.0.1:$1" "$2"; }
+# started if it isn't, then waited on till SSH answers (a cold boot: about a minute)
+up() {
+  podman container exists "$CT" || { echo "no container $CT: see the top of this file"; exit 1; }
+  [ "$(podman inspect -f '{{.State.Running}}' "$CT")" = true ] || { echo "starting Windows"; podman start "$CT" >/dev/null; }
+  for _ in $(seq 60); do win 'echo ok' >/dev/null 2>&1 && return; sleep 5; done
+  echo "Windows doesn't answer on 2222 after 5 minutes: look at http://127.0.0.1:8007"; exit 1
+}
+# Windows shut down properly (dockur passes the stop on as the power button), never pulled
+down() { podman stop -t 120 "$CT" >/dev/null 2>&1 || true; }
 
 case "${1:-}" in
-  shell) exec ssh -t "${opts[@]}" "ink@$VM" ;;
+  shell) up; exec ssh -t "${opts[@]}" ink@127.0.0.1 ;;
+  start) up; echo "Windows is up"; exit ;;
+  stop) down; echo "Windows is off"; exit ;;
   build) ;;
-  *) echo "tools/windows-vm.sh build | shell"; exit 1 ;;
+  *) echo "tools/windows-vm.sh build | shell | start | stop"; exit 1 ;;
 esac
 
 version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
 sha=$(git rev-parse --short HEAD)
 [ -f keystore.properties ] || { echo "no keystore.properties: without it, no Last.fm"; exit 1; }
-win 'echo ok' >/dev/null || { echo "the Windows machine doesn't answer: is it started (umbrelOS, Machines)?"; exit 1; }
+up
+trap down EXIT
 
 zip=$(mktemp --suffix=.zip)
 git archive --format=zip -o "$zip" HEAD
 put "$zip" C:/b/src.zip
 put keystore.properties C:/b/keystore.properties
 rm -f "$zip"
-trap 'win "Remove-Item -Force C:\b\keystore.properties, C:\b\src\keystore.properties -ErrorAction SilentlyContinue; shutdown /s /t 5" || true' EXIT   # also powers the machine off: it never stays on after a build (2026-12-04, it starved the Umbrel)
+trap 'win "Remove-Item -Force C:\b\keystore.properties, C:\b\src\keystore.properties -ErrorAction SilentlyContinue" || true; down' EXIT   # also powers the machine off: it never stays on after a build
 
 echo "building $sha on Windows"
 win '$ProgressPreference="SilentlyContinue"; $ErrorActionPreference="Stop"
