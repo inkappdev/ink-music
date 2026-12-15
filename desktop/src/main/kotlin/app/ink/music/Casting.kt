@@ -58,6 +58,8 @@ object Casting {
         fun extend(songs: List<Song>) {}
         /** A song right after the one playing (play next). */
         fun playNext(s: Song) {}
+        /** Another queue (another song picked) played on the connection already open; false: it can't, open another. */
+        fun replace(songs: List<Song>, at: Long): Boolean = false
     }
 
     // ---- what a speaker can play ----
@@ -121,7 +123,14 @@ object Casting {
                 finding = j
                 j.addServiceListener("_googlecast._tcp.local.", object : javax.jmdns.ServiceListener {
                     override fun serviceAdded(e: javax.jmdns.ServiceEvent) { j.requestServiceInfo(e.type, e.name, 3_000) }
-                    override fun serviceRemoved(e: javax.jmdns.ServiceEvent) { main.post { found.remove(e.name); publish() } }
+                    // said gone: asked again first (a Cast speaker says so for a moment as an app starts on it; the
+                    // one taken off the list then was never put back, #28), and the one playing never taken off
+                    override fun serviceRemoved(e: javax.jmdns.ServiceEvent) {
+                        Thread({
+                            val back = runCatching { j.getServiceInfo(e.type, e.name, 3_000) }.getOrNull()?.inet4Addresses?.isNotEmpty() == true
+                            if (!back) main.post { if (_on.value?.key != e.name) { found.remove(e.name); publish() } }
+                        }, "cast gone?").apply { isDaemon = true }.start()
+                    }
                     override fun serviceResolved(e: javax.jmdns.ServiceEvent) {
                         val info = e.info
                         val host = info.inet4Addresses.firstOrNull() ?: return
@@ -203,8 +212,17 @@ object Casting {
      */
     fun play(to: Speaker, queue: List<Song>, index: Int, at: Long) {
         if (queue.isEmpty()) return
+        val next = queue.drop(index.coerceIn(queue.indices)).take(100)
+        // the same speaker, another song picked: its new queue sent on the open connection (#28: the speaker had been
+        // let go and our receiver launched again; a Chromecast Audio stopped, and went missing from the list till
+        // ink music started again)
+        if (_on.value == to && link?.replace(next, at) == true) {
+            handed = next
+            Player.pauseHere(handed)
+            return
+        }
         link?.close()
-        handed = queue.drop(index.coerceIn(queue.indices)).take(100)
+        handed = next
         Serve.start(to.address.address)
         _on.value = to
         connecting.value = true
@@ -473,6 +491,19 @@ object Casting {
                 pending = pending + songs
                 io.execute { runCatching { nearEnd() } }
             }
+        }
+
+        /** Another queue on this connection: loaded again, from `at` ms into its first song. */
+        @Synchronized override fun replace(songs: List<Song>, at: Long): Boolean {
+            val t = transport ?: return false
+            if (!open || over || !loaded || songs.isEmpty()) return false
+            queue = songs
+            current = songs.first()
+            finished = false
+            waiting = emptyList()
+            Log.d("${to.name}: another queue, on the same connection")
+            io.execute { runCatching { load(t, songs, at) } }
+            return true
         }
 
         /** Songs not yet handed over, and how many have been. */
