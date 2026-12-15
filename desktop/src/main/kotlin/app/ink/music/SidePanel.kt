@@ -57,7 +57,7 @@ fun SidePanelView(open: (Page) -> Unit) {
                         BasicText(song.title, style = headline(20.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         BasicText(song.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                     }
-                    Box(Modifier.padding(start = 8.dp).size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.high)
+                    Box(Modifier.padding(start = 8.dp).size(32.dp).clip(Ink.shape(50)).background(Ink.high)
                         .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = felt { SidePanel.which.value = null }),
                         contentAlignment = androidx.compose.ui.Alignment.Center) { Chevron('r', Ink.mid, size = 18.dp) }
                 }

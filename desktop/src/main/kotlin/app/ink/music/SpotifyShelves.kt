@@ -14,6 +14,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -181,6 +185,27 @@ private fun SpotifyTile(item: SpotifyHome.Item, open: (Page) -> Unit) {
     }
 }
 
+/**
+ * One of Spotify's songs as a row of the song table ([TableHead]'s columns, as [SongRow] lays them): its record's cover,
+ * looked up by its artist and record, its name, artist, record and time; brighter under the mouse, a click plays it.
+ */
+@Composable
+private fun SpotifyRow(x: SpotifyLibrary.Said, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val over by src.collectIsHoveredAsState()
+    val face = remember(x) { Song(id = "spot:${x.artist}:${x.title}", path = "", title = x.title, artist = x.artist, album = x.album,
+        albumId = "spot:${x.artist}:${x.album}", albumArtist = x.artist, duration = x.ms, disc = 1, track = 0, year = 0) }
+    Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().hoverable(src)
+        .clickable(src, indication = null, onClick = felt(then = onClick)).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        CoverOf(face, x.album.ifEmpty { x.title }, Modifier.size(38.dp).soft(), px = 160)
+        Spacer(Modifier.width(14.dp))
+        BasicText(x.title, style = pixel(15.sp, if (over) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        BasicText(x.artist, style = pixel(13.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(.7f).padding(end = 12.dp))
+        BasicText(x.album, style = pixel(13.sp, Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(.6f).padding(end = 12.dp))
+        BasicText(if (x.ms > 0) clock(x.ms) else "", style = pixel(12.sp, Ink.dim), maxLines = 1, modifier = Modifier.padding(start = 16.dp).width(32.dp))
+    }
+}
+
 /** Its picture as a face (a link, never looked up in the catalogs by its name). */
 fun SpotifyHome.Item.face(): Song? = art?.let {
     Song(id = "yface:$uri", path = "", title = name, artist = said, album = name, albumId = "face:$uri",
@@ -199,9 +224,11 @@ fun SpotifyListPage(item: SpotifyHome.Item, onClose: () -> Unit) {
     val finding by SpotifyShelves.finding.collectAsState()
     val face = remember(item) { item.face() }
     val list = pageList()
+    var find by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var sort by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(ListSort.ADDED) }
     Column(Modifier.fillMaxSize()) {
         Close(onClose)
-        LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = PLAYER_ROOM)) { cascading {
+        LazyColumn(Modifier.fillMaxSize().feather(list, topSize = 0.dp), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = PLAYER_ROOM)) { cascading {
             item {
                 Row(verticalAlignment = Alignment.Bottom) {
                     if (face != null) {
@@ -227,13 +254,20 @@ fun SpotifyListPage(item: SpotifyHome.Item, onClose: () -> Unit) {
                 }
                 Spacer(Modifier.height(14.dp))
             }
-            itemsIndexed(songs.orEmpty()) { i, s ->
-                Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = { SpotifyShelves.play(item, startAt = i) }))
-                    .padding(vertical = 8.dp)) {
-                    BasicText(s.title, style = pixel(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BasicText(s.artist.lowercase(), style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // the same table as every other playlist's (2026-12-15, Bronson: "all playlist pages should have same view
+            // options"): the find bar and the order pinned over it, then each song's cover, name, artist, record and time.
+            // Spotify's songs aren't found on YouTube Music till played, so the rows are drawn here, not as SongRows (whose
+            // menus would act on songs that don't exist yet); a click plays from that one
+            val all = songs.orEmpty()
+            val shown = all.withIndex().filter { (_, x) -> find.isBlank() || listOf(x.title, x.artist, x.album).any { it.contains(find.trim(), ignoreCase = true) } }
+                .let { w -> when (sort) { ListSort.TITLE -> w.sortedBy { it.value.title.lowercase() }; ListSort.ARTIST -> w.sortedBy { it.value.artist.lowercase() }; ListSort.TIME -> w.sortedByDescending { it.value.ms }; else -> w } }
+            if (shown.isNotEmpty() || all.size > 8) stickyHeader(key = "head") {
+                Column(Modifier.blackBleed()) {
+                    if (all.size > 8) ListBar(find, { find = it }, shown.size, all.size, sort, { sort = it })
+                    if (shown.isNotEmpty()) TableHead()
                 }
             }
+            items(shown, key = { (i, x) -> "$i" + x.title }) { (i, x) -> SpotifyRow(x) { SpotifyShelves.play(item, startAt = i) } }
         }}
     }
 }

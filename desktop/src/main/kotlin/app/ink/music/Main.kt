@@ -1136,7 +1136,7 @@ private fun ArtistTile(a: ArtistEntry, records: List<Song>, onPlay: () -> Unit, 
             // hovered: a round play pill on the cover starts their songs without opening them
             androidx.compose.animation.AnimatedVisibility(over, Modifier.align(Alignment.BottomEnd).padding(10.dp),
                 enter = androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)), exit = androidx.compose.animation.fadeOut(tween(Motion.EXIT))) {
-                Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.ink)
+                Box(Modifier.size(40.dp).clip(Ink.shape(50)).background(Ink.ink)
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onPlay)), contentAlignment = Alignment.Center) {
                     Sprite(PLAY, Ink.black, 1.5.dp)
                 }
@@ -1325,7 +1325,8 @@ fun SongRow(
                 .drawBehind {
                     val at = androidx.compose.ui.geometry.Offset(-10.dp.toPx(), 0f)
                     val to = androidx.compose.ui.geometry.Size(size.width + 20.dp.toPx(), size.height)
-                    val r = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx())
+                    // square in the original look (2026-12-15, Bronson: the player's page in original ink)
+                    val r = androidx.compose.ui.geometry.CornerRadius(if (Ink.square) 0f else 18.dp.toPx())
                     // no fill (a grey cover's wash read as a slab over the player's blurred backdrop): a faint tint and a hairline
                     if (now?.song?.id == s.id) {
                         drawRoundRect(Ink.ink.copy(alpha = .05f), at, to, r)
@@ -1725,7 +1726,7 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, onClick: (
             // hovered: a round play pill on the cover starts the record without opening it
             androidx.compose.animation.AnimatedVisibility(over, Modifier.align(Alignment.BottomEnd).padding(10.dp),
                 enter = androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)), exit = androidx.compose.animation.fadeOut(tween(Motion.EXIT))) {
-                Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.ink)
+                Box(Modifier.size(40.dp).clip(Ink.shape(50)).background(Ink.ink)
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.play(a.songs) }), contentAlignment = Alignment.Center) {
                     Sprite(PLAY, Ink.black, 1.5.dp)
                 }
@@ -1778,8 +1779,15 @@ private val BAYER = intArrayOf(0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 
 /** How long a cover takes to develop in from black, the phone's own. */
 private const val DEVELOP = 600
 
-/** What a page leaves under its end for the floating player (the pill's height and the gap round it). */
-val PLAYER_ROOM = 92.dp
+/**
+ * What a page leaves under its end for the floating player: the pill as tall as it's drawn now (a second line of words, a
+ * bigger size, dragged taller), the gap under it and some air over it, so the last row of a page always comes clear of
+ * it (2026-12-15, Bronson: "never covers important information"; a fixed 92 dp was shorter than the pill).
+ */
+val PLAYER_ROOM: androidx.compose.ui.unit.Dp get() = maxOf(92.dp, PlayerHeight.now + 24.dp)
+
+/** The floating player's height as last laid out, the gap under it counted (0 till it's first drawn). */
+object PlayerHeight { var now by mutableStateOf(0.dp) }
 
 /** A song's words as shown: a station's, what it says it's playing (its own name and city with nothing said). */
 @Composable
@@ -1805,7 +1813,7 @@ fun BackButton() {
     val over by src.collectIsHoveredAsState()
     val start = if (!Home.mac) 16.dp else if (InkTitle.mac) InkTitle.lights.dp - 4.dp else 84.dp
     Box(Modifier.padding(start = start, top = ((TOP - 24.dp) / 2).coerceAtLeast(0.dp)).size(24.dp)
-        .border(1.dp, if (can && over) Ink.mid else Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape)
+        .border(1.dp, if (can && over) Ink.mid else Ink.line, Ink.shape(50)).clip(Ink.shape(50))
         .hoverable(src).then(if (can) Modifier.clickable(src, indication = null, onClick = felt { Nav.back() }) else Modifier),
         contentAlignment = Alignment.Center) {
         Chevron('l', if (can) (if (over) Ink.ink else Ink.mid) else Ink.dim.copy(alpha = .4f), size = 16.dp)
@@ -1831,7 +1839,7 @@ fun Close(onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = if (TOP == 0.dp) 12.dp else TOP).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
         // the traditional layout: a round back button at the page's top left, always (the trail's last page goes to its place)
         // (where the window has a strip along its top, the back button is there for every page: BackButton)
-        if (TOP == 0.dp) Box(Modifier.size(34.dp).border(1.dp, Ink.line, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+        if (TOP == 0.dp) Box(Modifier.size(34.dp).border(1.dp, Ink.line, Ink.shape(50)).clip(Ink.shape(50)), contentAlignment = Alignment.Center) {
             Chevron('l', Ink.mid, size = 22.dp) { if (under) Nav.back() else onClose() }
         }
         Spacer(Modifier.weight(1f))
@@ -2052,7 +2060,9 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
     // the card takes the cover's color, as the phone's (a quarter of it over the raised black), easing as the song changes
     val tint = cover?.accent
     val card by androidx.compose.animation.animateColorAsState(if (tint != null) androidx.compose.ui.graphics.lerp(Ink.high, tint, .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
-    Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 10.dp)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().onGloballyPositioned { PlayerHeight.now = with(density) { it.size.height.toDp() } }
+        .padding(start = 24.dp, end = 24.dp, bottom = 10.dp)
         .onGloballyPositioned { QuickAddAt.bar = it.boundsInWindow() }
         .clip(Ink.shape(28.dp)).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), Ink.shape(30.dp)).rightClick { menuAt = it }
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
@@ -2234,6 +2244,8 @@ private fun QueuePage(open: (Page) -> Unit, onClose: () -> Unit) {
 @Composable
 fun RadioWord(modifier: Modifier = Modifier) {
     val on by Player.radio.collectAsState()
+    // the original look: a word, lit while on, as the phone's original player says its things
+    if (Ink.square) { SimilarWord(pixel(13.sp), modifier, "keep playing similar"); return }
     Chip("keep playing similar", on, modifier, act = true) { Player.radio(!on) }
 }
 

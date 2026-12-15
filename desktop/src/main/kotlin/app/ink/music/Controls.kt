@@ -110,6 +110,7 @@ val SPEAKER = listOf(
     "#.#.##.#.#", "#.#.##.#.#", "#.#....#.#", "#..####..#", "#........#", "##########",
 )
 /** Volume's: a small speaker, sounding (or muted, a cross where its sound would be). */
+private val STOP_PX = listOf("#####", "#####", "#####", "#####", "#####")
 private val LOUD = listOf("...#.....", "..##..#..", "####...#.", "####.#.#.", "####...#.", "..##..#..", "...#.....")
 private val MUTED = listOf("...#.....", "..##.....", "####.#.#.", "####..#..", "####.#.#.", "..##.....", "...#.....")
 /** Find: a lens and its handle. */
@@ -138,6 +139,26 @@ fun Glyph(kind: String, name: String, colour: Color, modifier: Modifier = Modifi
     val over by src.collectIsHoveredAsState()
     val c by animateColorAsState(if (over) brighter(colour) else colour, tween(Motion.FADE), label = name)
     val disc = kind == "play" || kind == "pause"
+    // the original look (square and flat): the pixel sprites, as ink's first controls were and the phone's original player is
+    // (2026-12-15, Bronson: the player's page in original ink); the rest, no sprite of their own, drawn smooth as ever
+    val sprite = if (!Ink.square) null else when (kind) {
+        "play" -> PLAY; "pause" -> PAUSE; "prev" -> BACK; "next" -> NEXT; "shuffle" -> SHUFFLE; "repeat" -> REPEAT
+        "repeat1" -> REPEAT_ONE; "loud" -> LOUD; "muted" -> MUTED; "stop" -> STOP_PX; "full" -> FULL; "unfull" -> UNFULL
+        else -> null
+    }
+    if (sprite != null) {
+        val most = maxOf(sprite.size, sprite.maxOf { it.length })
+        val cell = maxOf(1, kotlin.math.round(size.value * .8f / most).toInt()).dp
+        androidx.compose.foundation.TooltipArea(
+            tooltip = { Said(name) }, modifier = modifier, delayMillis = 500,
+            tooltipPlacement = androidx.compose.foundation.TooltipPlacement.CursorPoint(offset = androidx.compose.ui.unit.DpOffset(0.dp, 20.dp)),
+        ) {
+            Box(Modifier.semantics { contentDescription = name; role = androidx.compose.ui.semantics.Role.Button }
+                .pressScale(src).hoverable(src).clickable(src, indication = null, onClick = felt(then = onClick)).padding(6.dp).size(size),
+                contentAlignment = Alignment.Center) { Sprite(sprite, c, cell) }
+        }
+        return
+    }
     androidx.compose.foundation.TooltipArea(
         tooltip = { Said(name) }, modifier = modifier, delayMillis = 500,
         tooltipPlacement = androidx.compose.foundation.TooltipPlacement.CursorPoint(offset = androidx.compose.ui.unit.DpOffset(0.dp, 20.dp)),
@@ -311,7 +332,7 @@ fun Volume(modifier: Modifier = Modifier, line: Dp = 120.dp, shrinks: Boolean = 
             // controls: a pixel pill at the line's end, a step brighter under the mouse, ink while dragged
             val at = if (quiet) 0f else shown / 100f
             val knob = if (dragging != null) Ink.ink else if (over) brighter(Ink.mid) else Ink.mid
-            androidx.compose.foundation.Canvas(Modifier.offset(x = maxWidth * at - 6.dp).size(12.dp)) { drawCircle(knob) }
+            androidx.compose.foundation.Canvas(Modifier.offset(x = maxWidth * at - 6.dp).size(12.dp)) { if (Ink.square) drawRect(knob) else drawCircle(knob) }
         }
         Spacer(Modifier.width(10.dp))
         // on one line whatever the room (2026-11-17, Bronson: at half the screen "100" stood as 1, 0, 0 down the knob)

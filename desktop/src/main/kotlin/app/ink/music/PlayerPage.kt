@@ -337,29 +337,29 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                         androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row {
                             for (w in words)
-                                Chip(w, w == panel, Modifier.padding(end = 8.dp)) { shows = w }
+                                Option(w, w == panel, Modifier.padding(end = 8.dp)) { shows = w }
                         }
                         Row {
                             // how one song turns into the next, and preview: each click the next
                             val mode by Crossfade.mode.collectAsState()
-                            Chip(if (mode == Crossfade.OFF) "no fades" else mode, mode != Crossfade.OFF, Modifier.padding(end = 8.dp), act = true) {
+                            Option(if (mode == Crossfade.OFF) "no fades" else mode, mode != Crossfade.OFF, Modifier.padding(end = 8.dp), act = true) {
                                 val modes = TRANSITIONS.map { it.first }
                                 Crossfade.set(modes[(modes.indexOf(mode) + 1) % modes.size])
                             }
                             val taste by Preview.secs.collectAsState()
-                            Chip(if (taste == 0) "preview off" else "preview $taste s", taste > 0, Modifier.padding(end = 8.dp), act = true) { Preview.next() }
+                            Option(if (taste == 0) "preview off" else "preview $taste s", taste > 0, Modifier.padding(end = 8.dp), act = true) { Preview.next() }
                             // into one of your playlists (the phone's player's word), its page over the player
                             // a station's: the song it's playing, found
                             val listed = if (n.song.station) airedSong else n.song.takeIf { canAddToList(it) }
-                            if (listed != null) Chip("playlist", false, Modifier.padding(end = 8.dp), act = true) { open(Page.AddTo(listed)) }
+                            if (listed != null) Option("playlist", false, Modifier.padding(end = 8.dp), act = true) { open(Page.AddTo(listed)) }
                             // sleep, here too (#7, 2026-11-24: it was the bar's more and the now column's, both gone under the
                             // player): each click the next (15, 30, 60 minutes, the song's end, off), lit while set, the time left
                             val sleep by Sleep.at.collectAsState()
                             val tick by androidx.compose.runtime.produceState(0L, sleep) { while (sleep > 0) { value = System.currentTimeMillis(); kotlinx.coroutines.delay(20_000) } }
-                            Chip(remember(sleep, tick) { if (sleep == 0L) "sleep" else Sleep.said().removePrefix("sleep · ").let { "sleep $it" } },
+                            Option(remember(sleep, tick) { if (sleep == 0L) "sleep" else Sleep.said().removePrefix("sleep · ").let { "sleep $it" } },
                                 sleep != 0L, Modifier.padding(end = 8.dp), act = true) { Sleep.next() }
                             // an episode's controls have no stop of their own
-                            if (n.song.episode) Chip("stop", false, act = n.playing) { Player.stop() }
+                            if (n.song.episode) Option("stop", false, act = n.playing) { Player.stop() }
                         }
                         }
                         Spacer(Modifier.height(14.dp))
@@ -597,6 +597,17 @@ fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: 
                 .size(side).background(accent))
         }
     }
+}
+
+/**
+ * One of the player's words (its panels, and what's done with the song): a chip in the soft look; in the original, a word
+ * alone, lit in ink while chosen or on, dim while not, no box round it, as the phone's original player says its things
+ * (2026-12-15, Bronson: this page in original ink, its rows of boxes).
+ */
+@Composable
+private fun Option(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean = false, onClick: () -> Unit) {
+    if (!Ink.square) { Chip(text, lit, modifier, act, onClick); return }
+    Word(text, pixel(13.sp, if (lit) Ink.ink else if (act) Ink.mid else Ink.dim), modifier.padding(end = 10.dp, top = 8.dp, bottom = 8.dp), touch = 4.dp, onClick = onClick)
 }
 
 /**
