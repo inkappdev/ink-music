@@ -187,7 +187,7 @@ fun QueuePage(onClose: () -> Unit, sheet: Boolean = false) {
                 Row(
                     Modifier.fillMaxWidth().height(ROW)
                         .graphicsLayer { translationX = slid.value }
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(if (i == playing && l == null) Ink.raised else Ink.black)
+                        .clip(Ink.shape(16.dp)).background(if (i == playing && l == null) Ink.raised else Ink.black)
                         .pointerInput(i, queue.size) {
                             var pulled = 0f
                             fun letGo(act: Boolean) {
@@ -304,7 +304,7 @@ private fun TvQueue(queue: List<Queued>, now: Now?, playing: Int, list: androidx
             itemsIndexed(queue) { i, q ->
                 val tone = when { i == playing -> Ink.ink; i < playing -> Ink.dim; else -> Ink.mid }
                 val song = q.song
-                val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                val shape = Ink.shape(16.dp)
                 Row(
                     Modifier.fillMaxWidth().then(if (i == playing.coerceAtLeast(0)) Modifier.focusRequester(first) else Modifier)
                         .then(if (song != null) Modifier.tvHold { Held.song(song) { Playback.remove(i) } } else Modifier)

@@ -54,8 +54,8 @@ fun WindowScope.FramelessChrome() {
         // the strip: drags the window; a double click maximizes
         WindowDraggableArea(Modifier.fillMaxWidth().height(Frameless.HEIGHT).pointerInput(Unit) { detectTapGestures(onDoubleTap = { toggle() }) }) { Box(Modifier.fillMaxSize()) }
         // the island
-        Row(Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 12.dp).height(28.dp).clip(RoundedCornerShape(50)).background(Ink.high)
-            .border(1.dp, Ink.line, RoundedCornerShape(50)).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 12.dp).height(28.dp).clip(Ink.shape(50)).background(Ink.high)
+            .border(1.dp, Ink.line, Ink.shape(50)).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
             IslandButton(0) { state.isMinimized = true }
             IslandButton(if (maxed) 3 else 1) { toggle() }
             IslandButton(2) { Tucked.close() }
@@ -68,7 +68,7 @@ fun WindowScope.FramelessChrome() {
 private fun IslandButton(kind: Int, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
-    Box(Modifier.size(24.dp).clip(RoundedCornerShape(50)).background(if (over) Ink.ink.copy(alpha = .14f) else androidx.compose.ui.graphics.Color.Transparent)
+    Box(Modifier.size(24.dp).clip(Ink.shape(50)).background(if (over) Ink.ink.copy(alpha = .14f) else androidx.compose.ui.graphics.Color.Transparent)
         .hoverable(src).clickable(src, indication = null, onClick = felt(then = onClick)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(10.dp)) {
             val c = if (over) Ink.ink else Ink.mid

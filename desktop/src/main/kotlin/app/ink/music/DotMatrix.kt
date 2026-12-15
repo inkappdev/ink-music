@@ -37,15 +37,16 @@ object DotMatrix {
     val InstrumentSans = FontFamily(androidx.compose.ui.text.platform.Font("instrument-sans-450", bytes("instrument_sans"), FontWeight.Normal, FontStyle.Normal,
         FontVariation.Settings(FontVariation.weight(450))))
 
-    // always on (2026-12-09, Bronson, as the phone: ink's own type no longer looked good; the choice is gone)
+    // on at first; the original look turns it off (2026-12-11, as the phone), kept in look.json
     val on = MutableStateFlow(true)
+    fun set(value: Boolean) { on.value = value; apply(); LookFile.save() }
 
     init { apply() }
 
     /** Read before anything's drawn: the hand set to match. */
     fun start() = apply()
 
-    private fun apply() {
+    fun apply() {
         Hand.headline = if (on.value) Bricolage else null
         Hand.small = if (on.value) InstrumentSans else null
         Hand.headlineScale = 1.08f; Hand.headlineTracking = -0.01f
@@ -92,6 +93,12 @@ fun withDots(text: String, size: androidx.compose.ui.unit.TextUnit): androidx.co
 fun DotLine(frac: Float, accent: androidx.compose.ui.graphics.Color, thick: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier, dot: androidx.compose.ui.unit.Dp = 3.dp) {
     val d = maxOf(thick, dot)
     androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(d)) {
+        if (Ink.square) {   // the original look's solid line
+            val h = thick.toPx(); val y = (size.height - h) / 2
+            drawRect(Ink.ink.copy(alpha = .12f), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, h))
+            drawRect(accent, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Size(size.width * frac.coerceIn(0f, 1f), h))
+            return@Canvas
+        }
         val r = d.toPx() / 2; val step = d.toPx() * 1.8f
         val n = (size.width / step).toInt().coerceAtLeast(1)
         for (i in 0..n) {

@@ -123,6 +123,19 @@ fun LookPage(pages: Pages) {
             SettingRow("PROGRESS LINE", if (low) "bottom" else "cover", opened, "on the cover's top edge, or at the bottom with the controls") {
                 Pick(listOf("cover" to !low, "bottom" to low)) { PlayerRoom.setLow(ctx, it == 1) }
             }
+            // the original look (2026-12-11): its square corners, flat surfaces and solid line, and ink's own two faces; each alone, or all at once
+            val square = Ink.square; val handOn by DotMatrix.on.collectAsState()
+            SettingRow("STYLE", if (square && !handOn) "original ink" else if (!square && handOn) "soft" else "mixed", opened, "soft: round corners and dots; original ink: square, flat, ink's own type") {
+                Pick(listOf("soft" to (!square && handOn), "original ink" to (square && !handOn))) {
+                    Corners.set(ctx, it == 1); if (handOn != (it == 0)) DotMatrix.set(ctx, it == 0)
+                }
+            }
+            SettingRow("CORNERS", if (square) "square" else "round", opened, "round and raised, or square and flat with hairlines") {
+                Pick(listOf("round" to !square, "square" to square)) { Corners.set(ctx, it == 1) }
+            }
+            SettingRow("TYPE", if (handOn) "dot matrix" else "ink's own", opened, "dotted faces and round dots, or Archivo Black and Silkscreen") {
+                Pick(listOf("dot matrix" to handOn, "ink's own" to !handOn)) { DotMatrix.set(ctx, it == 0) }
+            }
             SettingRow("BACKGROUND", if (Ink.paper) "white" else "black", opened, "white behind, black words, the covers as they are; ink music starts over") {
                 Pick(listOf("black" to !Ink.paper, "white" to Ink.paper)) { Paper.set(ctx, it == 1) }
             }
@@ -311,7 +324,7 @@ private fun Shrunk(modifier: Modifier, content: @Composable () -> Unit) {
         val full = ctx.resources.displayMetrics.let { (it.widthPixels / it.density).dp to (it.heightPixels / it.density).dp }
         val k = minOf(maxWidth / full.first, maxHeight / full.second, 1f)
         val d = androidx.compose.ui.platform.LocalDensity.current
-        Box(Modifier.size(full.first * k, full.second * k).soft().border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape((full.first * k * Soft.COVER / 100).coerceAtLeast(6.dp)))) {
+        Box(Modifier.size(full.first * k, full.second * k).soft().border(1.dp, Ink.line, Ink.shape((full.first * k * Soft.COVER / 100).coerceAtLeast(6.dp)))) {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * k, d.fontScale), LocalPreview provides true) {
                 Box(Modifier.wrapContentSize(androidx.compose.ui.Alignment.TopStart, unbounded = true).requiredSize(full.first, full.second).background(Ink.black)
                     .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } } }) {

@@ -63,6 +63,8 @@ object Harness {
             "speakers" -> PlayerPanel.speakers = true
             // the white look, for a screenshot (not kept: the run's copy of the data is thrown away)
             "paper" -> Ink.paper = true
+            // the original look, for a screenshot (not kept either)
+            "square" -> { Ink.square = true; DotMatrix.on.value = false; DotMatrix.apply() }
         }
     }
 }

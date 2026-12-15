@@ -40,14 +40,14 @@ fun SidePanelView(open: (Page) -> Unit) {
     val now by Player.now.collectAsState()
     // above the bar along the foot, under the window's top; a solid card, as the bar is
     Column(Modifier.padding(top = TOP + 12.dp, bottom = 116.dp, end = 12.dp).width(360.dp).fillMaxHeight()
-        .clip(RoundedCornerShape(28.dp)).background(Ink.high).padding(top = 12.dp)) {
+        .clip(Ink.shape(28.dp)).background(Ink.high).padding(top = 12.dp)) {
         // what's playing as a sleeve (the radio sleeves' language): the cover's middle band across the top, a solid banner over its
         // foot with the name big and the artist under it, the panel's close at the banner's end
         now?.song?.let { song ->
             // the cover's middle band in a rounded window of its own with a margin round it, the name and the artist under it, the close a
             // round button at the end (2026-12-07: the cover and the banner were cut square against each other)
-            Column(Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Ink.black).padding(8.dp)) {
-                Box(Modifier.fillMaxWidth().height(116.dp).clip(RoundedCornerShape(15.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Column(Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(Ink.shape(22.dp)).background(Ink.black).padding(8.dp)) {
+                Box(Modifier.fillMaxWidth().height(116.dp).clip(Ink.shape(15.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
                     Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                         CoverOf(song, song.album.ifEmpty { song.title }, Modifier.requiredSize(320.dp), px = 640)
                     }
@@ -65,10 +65,10 @@ fun SidePanelView(open: (Page) -> Unit) {
         }
         androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
         // up next / lyrics as a segmented pill, the chosen one raised
-        Row(Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(RoundedCornerShape(50)).background(Ink.raised).padding(3.dp)) {
+        Row(Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(Ink.shape(50)).background(Ink.raised).padding(3.dp)) {
             listOf("up next", "lyrics").forEach { w ->
                 val on = which == w
-                BasicText(w, style = pixel(13.sp, if (on) Ink.ink else Ink.mid).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), modifier = Modifier.weight(1f).clip(RoundedCornerShape(50))
+                BasicText(w, style = pixel(13.sp, if (on) Ink.ink else Ink.mid).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), modifier = Modifier.weight(1f).clip(Ink.shape(50))
                     .background(if (on) Ink.high else androidx.compose.ui.graphics.Color.Transparent)
                     .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = felt { SidePanel.which.value = w })
                     .padding(vertical = 7.dp))

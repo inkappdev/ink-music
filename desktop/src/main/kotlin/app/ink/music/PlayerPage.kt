@@ -230,7 +230,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                                         // it over the page and the name along the foot (a DJ set's, 2026-11-12; the cover's
                                         // blur and soft dots, 2026-11-27, Bronson: "bigger")
                                         // (in the cover's own rounded corners: a square clip showed the blur's corners past them, 2026-12-10)
-                                        shape = androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)
+                                        shape = Ink.shape(Soft.COVER)
                                         clip = true
                                         renderEffect = (if (SetHeard.isSet(s)) Look.BLUR else coverLook)?.takeIf { !sleeved(s) }?.let { Effects.of(it, accent, density, 1f, size.width) }
                                     }, px = 1200, moving = n.playing && s.id == n.song.id)
@@ -420,7 +420,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
         ) {
             // as tall as its speakers; scrolled only where they'd run past half the window and a bit
             Column(
-                Modifier.width(300.dp).heightIn(max = maxHeight * .6f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                Modifier.width(300.dp).heightIn(max = maxHeight * .6f).clip(Ink.shape(18.dp)).background(Ink.high).border(1.dp, Ink.line, Ink.shape(18.dp))
                     .clickable(remember { MutableInteractionSource() }, indication = null) {}
                     .scrollFaded(bottom = 28.dp).padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
             ) {
@@ -1026,14 +1026,14 @@ object PathAsk { val up = mutableStateOf(false) }
  */
 @Composable
 fun GlowWord(word: String, lossless: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     val less by Moves.less.collectAsState()
     val t by (if (!less) androidx.compose.animation.core.rememberInfiniteTransition(label = "heard").animateFloat(0f, 1f,
         androidx.compose.animation.core.infiniteRepeatable(tween(4200, easing = androidx.compose.animation.core.LinearEasing)), label = "t") else remember { mutableStateOf(0f) })
     Word(word, pixel(12.sp, if (lossless) Ink.ink else Ink.mid).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), modifier.clip(pill).border(1.dp, Ink.line, pill).drawWithContent {
         drawContent()
         if (less) return@drawWithContent
-        val w = 1.dp.toPx(); val h = size.height - w; val perim = 2 * (size.width - w - h) + Math.PI.toFloat() * h
+        val w = 1.dp.toPx(); val h = size.height - w; val sq = Ink.square; val perim = if (sq) 2 * (size.width - w + h) else 2 * (size.width - w - h) + Math.PI.toFloat() * h
         val head = t * perim
         val n = 30; val seg = perim * .24f / n
         for (k in 0 until n) {
@@ -1041,7 +1041,7 @@ fun GlowWord(word: String, lossless: Boolean, onClick: () -> Unit, modifier: Mod
             val phase = k * seg + seg * 1.6f - head
             for ((width, f) in listOf(5.dp.toPx() to .12f, 3.dp.toPx() to .22f, w to 1f))
                 drawRoundRect(Ink.ink.copy(alpha = a * f), androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, h),
-                    androidx.compose.ui.geometry.CornerRadius(h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(width, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    androidx.compose.ui.geometry.CornerRadius(if (sq) 0f else h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(width, cap = androidx.compose.ui.graphics.StrokeCap.Round,
                         pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(seg * 1.6f, perim), phase)))
         }
     }.padding(horizontal = 10.dp, vertical = 2.dp), onClick = onClick)

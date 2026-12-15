@@ -101,7 +101,7 @@ fun SignalPath(h: Heard?, onClose: () -> Unit) {
     LaunchedEffect(steps.size) {
         travel.animateTo(steps.size.toFloat(), tween((per * (steps.size - travel.value)).toInt().coerceAtLeast(per * 2), easing = FastOutSlowInEasing))
     }
-    val box = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    val box = Ink.shape(28.dp)
     Column(Modifier.fillMaxSize().background(Ink.black).clickable(remember { MutableInteractionSource() }, indication = null) {}) {
         Close(onClose)
         Row(Modifier.fillMaxSize().padding(start = SIDE, end = SIDE, top = 8.dp)) {
@@ -124,7 +124,7 @@ fun SignalPath(h: Heard?, onClose: () -> Unit) {
                     val kind = if (sg.lossless) "lossless" else if (h != null) "lossy" else ""
                     val badge = listOf(kind, exactWord).filter { it.isNotEmpty() }.joinToString(" · ")
                     if (badge.isNotEmpty()) {
-                        val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                        val pill = Ink.shape(50)
                         Spacer(Modifier.height(12.dp))
                         BasicText(badge, style = pixel(12.sp, if (sg.lossless) Ink.black else Ink.ink),
                             modifier = Modifier.clip(pill).then(if (sg.lossless) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill)).padding(horizontal = 14.dp, vertical = 6.dp))
@@ -134,7 +134,7 @@ fun SignalPath(h: Heard?, onClose: () -> Unit) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             steps.forEachIndexed { i, (label, _) ->
                                 val reached = (travel.value - i).coerceIn(0f, 1f)
-                                Box(Modifier.weight(1f).height(10.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                Box(Modifier.weight(1f).height(10.dp).clip(Ink.shape(50))
                                     .background(androidx.compose.ui.graphics.lerp(Ink.line, if (label in touching) amber else Ink.ink, reached)))
                             }
                         }
@@ -155,7 +155,7 @@ fun SignalPath(h: Heard?, onClose: () -> Unit) {
                             val reached = (travel.value - i).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
                             val appear = remember { Animatable(0f) }
                             LaunchedEffect(Unit) { appear.animateTo(1f, tween(Motion.ENTER * 2, easing = Motion.expo)) }
-                            val pill = androidx.compose.foundation.shape.RoundedCornerShape(if (value.contains('\n') || acts[label] != null) 24.dp else 50.dp)
+                            val pill = Ink.shape(if (value.contains('\n') || acts[label] != null) 24.dp else 50.dp)
                             Row(Modifier.fillMaxWidth().graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 6.dp.toPx() }
                                 .clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 18.dp, vertical = 11.dp)) {
                                 Box(Modifier.padding(top = 6.dp).size(8.dp).clip(androidx.compose.foundation.shape.CircleShape)

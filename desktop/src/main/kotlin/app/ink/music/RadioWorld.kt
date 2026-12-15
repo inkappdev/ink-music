@@ -177,7 +177,7 @@ fun RadioWorld(stations: List<Stations.Curated>, tuned: String?, playing: Boolea
             val q = at(b, zoom, pan)
             BasicText(b.song.title + (if (b.city.isNotEmpty()) "  ·  " + b.city.lowercase() else ""), style = pixel(12.sp, Ink.ink), maxLines = 1,
                 modifier = Modifier.offset { androidx.compose.ui.unit.IntOffset((q.x + 12 * density).toInt(), (q.y - 30 * density).toInt()) }
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.high).padding(horizontal = 10.dp, vertical = 5.dp))
+                    .clip(Ink.shape(50)).background(Ink.high).padding(horizontal = 10.dp, vertical = 5.dp))
         }
         if (zoom > 1.01f) Word("reset the map", pixel(12.sp, Ink.mid), Modifier.align(Alignment.TopStart).padding(8.dp), touch = 8.dp) { zoom = 1f; pan = Offset.Zero }
     }

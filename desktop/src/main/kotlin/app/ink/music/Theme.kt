@@ -58,8 +58,16 @@ object Ink {
     val line get() = ink.copy(alpha = .12f)  // hairlines
     val plate get() = if (paper) Color(0xFFE4E3DE) else Color(0xFF141414)
     /** Depth by surface (the soft look, the phone's 2026-12-04): the page black, a card or tile one step up, a sheet, menu or the bar two. */
-    val raised get() = if (paper) Color(0xFFEAE9E4) else Color(0xFF0E0E0E)
-    val high get() = if (paper) Color(0xFFE0DFDA) else Color(0xFF1A1A1A)
+    val raised get() = if (square) black else if (paper) Color(0xFFEAE9E4) else Color(0xFF0E0E0E)
+    val high get() = if (square) black else if (paper) Color(0xFFE0DFDA) else Color(0xFF1A1A1A)
+
+    /** The original look's square corners and flat surfaces (the phone's, 2026-12-11): every rounded shape asks here. Live. */
+    var square by androidx.compose.runtime.mutableStateOf(false)
+    private val none = androidx.compose.foundation.shape.RoundedCornerShape(0)
+    fun shape(percent: Int) = if (square) none else androidx.compose.foundation.shape.RoundedCornerShape(percent)
+    fun shape(r: androidx.compose.ui.unit.Dp) = if (square) none else androidx.compose.foundation.shape.RoundedCornerShape(r)
+    fun shape(topStart: androidx.compose.ui.unit.Dp = 0.dp, topEnd: androidx.compose.ui.unit.Dp = 0.dp, bottomEnd: androidx.compose.ui.unit.Dp = 0.dp, bottomStart: androidx.compose.ui.unit.Dp = 0.dp) =
+        if (square) none else androidx.compose.foundation.shape.RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
 }
 
 // Two fonts, never a third: Archivo Black UPPERCASE, Silkscreen lowercase.
@@ -78,11 +86,12 @@ private val tight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeight
  * (DOT MATRIX: Space Grotesk, Space Mono, round dots), set before anything's drawn (the phone's).
  */
 object Hand {
-    @Volatile var headline: FontFamily? = null
-    @Volatile var small: FontFamily? = null
+    // snapshot state: the hand turned in settings redraws the words at once
+    var headline: FontFamily? by androidx.compose.runtime.mutableStateOf(null)
+    var small: FontFamily? by androidx.compose.runtime.mutableStateOf(null)
     /** For the few huge words (the player's giant name): null, the headline's. */
-    @Volatile var display: FontFamily? = null
-    @Volatile var dots = false
+    var display: FontFamily? by androidx.compose.runtime.mutableStateOf(null)
+    var dots by androidx.compose.runtime.mutableStateOf(false)
     /** Another headline face's size (a wide one smaller, a narrow one larger) and tracking (em). */
     @Volatile var headlineScale = 1.14f
     @Volatile var headlineTracking = 0f

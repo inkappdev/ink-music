@@ -998,7 +998,7 @@ private fun BlockedBox(name: String, count: Int, text: String, hint: String, kee
         if (value != text) Word("keep", pixel(12.sp), Modifier.padding(start = 20.dp), touch = 8.dp) { keep(value) }
     }
     Spacer(Modifier.height(6.dp))
-    Box(Modifier.fillMaxWidth().height(160.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(10.dp)) {
+    Box(Modifier.fillMaxWidth().height(160.dp).clip(Ink.shape(18.dp)).border(1.dp, Ink.line, Ink.shape(18.dp)).padding(10.dp)) {
         if (value.isEmpty()) BasicText(hint, style = pixel(13.sp, Ink.dim))
         androidx.compose.foundation.text.BasicTextField(
             value, { value = it }, textStyle = pixel(13.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink.ink),
@@ -1093,7 +1093,7 @@ private fun LookSetting(opened: Opened) {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             DeskIcon.CHOICES.forEachIndexed { i, (word, _) ->
                 Column(Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = felt { DeskIcon.choose(i) })) {
-                    androidx.compose.foundation.Image(DeskIcon.painter(i), word, Modifier.size(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).border(1.dp, if (icon == i) Ink.ink else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
+                    androidx.compose.foundation.Image(DeskIcon.painter(i), word, Modifier.size(64.dp).clip(Ink.shape(12.dp)).border(1.dp, if (icon == i) Ink.ink else Ink.line, Ink.shape(12.dp)))
                     BasicText(word, style = pixel(12.sp, if (icon == i) Ink.ink else Ink.mid), modifier = Modifier.padding(top = 6.dp))
                 }
             }
@@ -1105,6 +1105,17 @@ private fun LookSetting(opened: Opened) {
     val artistXray by Moving.artistXray.collectAsState()
     SettingRow("ARTIST PAGES", if (artistVideo) "video" else "photo", opened, "their photo, or their moving one where apple music has one") {
         Pick(listOf("video" to artistVideo, "photo" to !artistVideo)) { Moving.set(artistVideo = it == 0) }
+    }
+    // the original look (2026-12-11, as the phone): square corners, flat surfaces, a solid line, ink's own two faces; each alone, or all at once
+    val handOn by DotMatrix.on.collectAsState()
+    SettingRow("STYLE", if (Ink.square && !handOn) "original ink" else if (!Ink.square && handOn) "soft" else "mixed", opened, "soft: round corners and dots; original ink: square, flat, ink's own type") {
+        Pick(listOf("soft" to (!Ink.square && handOn), "original ink" to (Ink.square && !handOn))) { Ink.square = it == 1; DotMatrix.set(it == 0) }
+    }
+    SettingRow("CORNERS", if (Ink.square) "square" else "round", opened, "round and raised, or square and flat with hairlines") {
+        Pick(listOf("round" to !Ink.square, "square" to Ink.square)) { Ink.square = it == 1; LookFile.save() }
+    }
+    SettingRow("TYPE", if (handOn) "dot matrix" else "ink's own", opened, "dotted faces and round dots, or Archivo Black and Silkscreen") {
+        Pick(listOf("dot matrix" to handOn, "ink's own" to !handOn)) { DotMatrix.set(it == 0) }
     }
     SettingRow("BACKGROUND", if (Ink.paper) "white" else "black", opened, "white behind, black words, the covers as they are") {
         Pick(listOf("black" to !Ink.paper, "white" to Ink.paper)) { Ink.paper = it == 1; LookFile.save() }
@@ -1128,7 +1139,7 @@ private fun LookPreview() {
     val names by Marquees.on.collectAsState()
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(16 / 10f)
-        .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).clipToBounds()) {
+        .clip(Ink.shape(18.dp)).border(1.dp, Ink.line, Ink.shape(18.dp)).clipToBounds()) {
         if (behind != Look.PLAIN) Backdrop(c, behind, song, true)
         val side = maxHeight * .58f
         Box(Modifier.padding(start = 28.dp, top = 28.dp)) {
@@ -1231,13 +1242,13 @@ private fun ArtistLookPreview(modifier: Modifier) {
         if (value.isEmpty()) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { History.read().lastOrNull()?.artist?.substringBefore(", ").orEmpty() }
     }
     val info by androidx.compose.runtime.produceState<ArtistInfo?>(null, name) { if (name.isNotEmpty()) Artists.of(name).collect { if (it != null) value = it } }
-    Column(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(12.dp)) {
+    Column(modifier.clip(Ink.shape(18.dp)).border(1.dp, Ink.line, Ink.shape(18.dp)).padding(12.dp)) {
         BasicText("artist pages", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(8.dp))
         val photo = info?.photo
         if (photo == null) BasicText(if (name.isEmpty()) "play something, and see their page here" else name.lowercase(), style = pixel(12.sp, Ink.dim))
         else Row(verticalAlignment = Alignment.Bottom) {
-            ArtistPhoto(remember(photo) { faceSong(name, photo, photo = true) }, Modifier.size(PREVIEW_TILE).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
+            ArtistPhoto(remember(photo) { faceSong(name, photo, photo = true) }, Modifier.size(PREVIEW_TILE).clip(Ink.shape(12.dp)).border(1.dp, Ink.line, Ink.shape(12.dp)))
             BasicText(name.uppercase(), style = headline(18.sp), maxLines = 2, modifier = Modifier.padding(start = 12.dp))
         }
     }

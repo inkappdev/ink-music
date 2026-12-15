@@ -41,16 +41,16 @@ import androidx.compose.ui.unit.sp
  * the bar), never a drop shadow; a halftone of dots under a cover wide enough to float. The mouse brightens what it's over,
  * as every word here does.
  */
-object Soft { const val COVER = 7 }
+object Soft { val COVER get() = if (Ink.square) 0 else 7 }
 
-fun Modifier.soft(): Modifier = this.clip(RoundedCornerShape(Soft.COVER))
+fun Modifier.soft(): Modifier = this.clip(Ink.shape(Soft.COVER))
 
 /**
  * A halftone shadow: two rows of round dots under a cover, fading and thinning down (the dot as depth, no blur). Only under
  * covers wide enough to float (a thumbnail would only be noisy). Drawn before the clip, so outside it.
  */
 fun Modifier.dotShadow(): Modifier = this.drawBehind {
-    if (size.width < 110.dp.toPx()) return@drawBehind
+    if (Ink.square || size.width < 110.dp.toPx()) return@drawBehind
     val pitch = 5.dp.toPx()
     for (row in 0 until 2) {
         val y = size.height + (2.5f + row * 4f).dp.toPx()
@@ -73,7 +73,7 @@ fun Modifier.pressScale(src: MutableInteractionSource): Modifier = composed {
 /** A control as a pill: filled (ink, black word) for the one thing a page wants done, else a hairline round it; `off`, dimmed (a switch that is off). */
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, off: Boolean = false, small: Boolean = false, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = Ink.shape(50)
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
     val edge by animateColorAsState(if (over) Ink.mid else if (off) Ink.line else Ink.line.copy(alpha = .22f), tween(Motion.FADE), label = "edge")
@@ -91,7 +91,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, o
 /** A choice as a small hairline pill, the chosen one lit (brighter word and border); `act`, a thing to do rather than a choice, at 70% when not lit. */
 @Composable
 fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean = false, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = Ink.shape(50)
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
     val word by animateColorAsState(if (lit || over) Ink.ink else if (act) Ink.mid else Ink.dim, tween(Motion.FADE), label = "chip")
@@ -102,7 +102,7 @@ fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean
 
 /** A raised card: one step up from the page, a hairline round it, the soft corner. */
 fun Modifier.card(round: Dp = 28.dp, surface: androidx.compose.ui.graphics.Color? = null): Modifier =
-    composed { clip(RoundedCornerShape(round)).then(if (surface != null) Modifier.background(surface) else Modifier).border(1.dp, Ink.line, RoundedCornerShape(round)) }
+    composed { clip(Ink.shape(round)).then(if (surface != null) Modifier.background(surface) else Modifier).border(1.dp, Ink.line, Ink.shape(round)) }
 
 /** A card with room inside: a hairline round it on black (a fill only where a surface is given); the sidebar, the side panel and the player pill are the filled ones. */
 @Composable
@@ -157,7 +157,7 @@ fun PlayingBars(playing: Boolean, colour: androidx.compose.ui.graphics.Color = I
     val moving = playing && !less
     androidx.compose.foundation.layout.Row(Modifier.height(14.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
         listOf(a to .55f, b to .85f, c to .4f).forEach { (live, still) ->
-            androidx.compose.foundation.layout.Box(Modifier.width(3.dp).height((14 * (if (moving) live else still)).dp).clip(RoundedCornerShape(50)).background(colour))
+            androidx.compose.foundation.layout.Box(Modifier.width(3.dp).height((14 * (if (moving) live else still)).dp).clip(Ink.shape(50)).background(colour))
         }
     }
 }

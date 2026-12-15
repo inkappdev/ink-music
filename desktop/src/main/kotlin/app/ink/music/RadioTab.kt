@@ -233,7 +233,7 @@ private fun LazyGridScope.stations(shown: List<Shown>, part: String) {
 @Composable
 private fun StationField(query: String) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().clip(Ink.shape(50)).background(Ink.raised).padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) BasicText("Find a station: a name, a genre, a place, or a stream's link", style = pixel(14.sp, Ink.dim))
                 BasicTextField(

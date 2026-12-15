@@ -265,7 +265,7 @@ fun RemoteMini(frost: HazeState, r: Everywhere.Remote, onOpen: () -> Unit) {
     val length = r.length
     // a floating card as the mini player's own (the soft look, 2026-12-04): inset, a step up from the page, the cover's colour a little,
     // the song's place in dots along its foot; its own taps, every one (a tap on its cover fell through to the cover under the bar)
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    val shape = Ink.shape(28.dp)
     val accent = cover?.accent
     val card = if (accent != null) androidx.compose.ui.graphics.lerp(Ink.high, accent, if (Ink.paper) .10f else .24f) else Ink.high
     val barBelow = TabBarState.mode
@@ -279,7 +279,7 @@ fun RemoteMini(frost: HazeState, r: Everywhere.Remote, onOpen: () -> Unit) {
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
                 .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 0.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    CoverOf(r.song, r.song.album.ifEmpty { r.song.title }, Modifier.size(if (Device.tv) 48.dp else 64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(if (Device.tv) 14.dp else 18.dp)))
+                    CoverOf(r.song, r.song.album.ifEmpty { r.song.title }, Modifier.size(if (Device.tv) 48.dp else 64.dp).clip(Ink.shape(if (Device.tv) 14.dp else 18.dp)))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         BasicText(r.song.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -346,7 +346,7 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
             // it there, what plays after, its volume either side (#18), play here, and the artist giant along the foot
             val accent = cover?.accent ?: Ink.ink
             Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.lerp(Ink.raised, accent, .16f),
-                androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).navigationBarsPadding().padding(top = 16.dp)) {
+                Ink.shape(22.dp, 22.dp)).navigationBarsPadding().padding(top = 16.dp)) {
                 val live = length > 0 && !r.song.station
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                     BasicText(clock(pos), style = pixel(12.sp, Ink.mid), modifier = Modifier.weight(1f))
@@ -371,7 +371,7 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
                     BasicText("Play here", style = headline(16.sp, Ink.black).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
-                        modifier = Modifier.fillMaxWidth().pressScale().clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.ink)
+                        modifier = Modifier.fillMaxWidth().pressScale().clip(Ink.shape(50)).background(Ink.ink)
                             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Everywhere.take(r); onClose() })
                             .padding(vertical = 14.dp))
                 }
@@ -403,7 +403,7 @@ private fun RemoteDots(frac: Float, accent: androidx.compose.ui.graphics.Color, 
 /** One of the page's choices as a hairline pill, lit (ink) for the one that opens something. */
 @Composable
 private fun RemoteMode(text: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     BasicText(text, style = pixel(14.sp, color).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
         modifier = modifier.pressScale().clip(pill).background(Ink.ink.copy(alpha = .07f)).border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(vertical = 12.dp))

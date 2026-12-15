@@ -109,7 +109,7 @@ fun HeldSheet(pages: Pages) {
                 // back where the remote was once it's put away (the shelf it was on)
                 androidx.compose.runtime.DisposableEffect(Unit) { onDispose { TvKeys.lastShelf?.let { sh -> runCatching { sh.restoreFocusedChild() || sh.requestFocus() } } } }
                 Column(Modifier.width(440.dp).fillMaxHeight().padding(vertical = 24.dp).padding(end = 24.dp)
-                    .background(Ink.high, androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
+                    .background(Ink.high, Ink.shape(26.dp))
                     .focusRequester(into).focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
                     .verticalScroll(rememberScrollState()).padding(24.dp)) {
                     when (w) {
@@ -131,7 +131,7 @@ fun HeldSheet(pages: Pages) {
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it } + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
             exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it } + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
             val w = shown[0] ?: return@AnimatedVisibility
-            Column(Modifier.fillMaxWidth().background(Ink.high, androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+            Column(Modifier.fillMaxWidth().background(Ink.high, Ink.shape(22.dp, 22.dp))
                 // the hairline follows the rounded top: the outline, drawn over the curve only
                 .drawWithContent {
                     drawContent()
@@ -196,7 +196,7 @@ private fun HeldHead(face: Song?, name: String, said: String) {
 @Composable
 private fun TvOption(word: String, dim: Boolean, act: () -> Unit) {
     var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val shape = Ink.shape(50)
     // lit as everything is: the one ring (tvRing), the word full
     Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().drawWithContent { drawContent(); if (on) tvRing(1f, androidx.compose.ui.geometry.Offset.Zero, size, size.height / 2) }
         .onFocusChanged { on = it.isFocused }
@@ -209,7 +209,7 @@ private fun TvOption(word: String, dim: Boolean, act: () -> Unit) {
 /** One option: a big word, the sheet put away as it's done. */
 @Composable
 private fun Option(word: String, dim: Boolean = false, act: () -> Unit) = if (Device.tv) TvOption(word, dim, act) else
-    Box(Modifier.padding(vertical = 2.dp).fillMaxWidth().background(Ink.raised, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(horizontal = 16.dp)) {
+    Box(Modifier.padding(vertical = 2.dp).fillMaxWidth().background(Ink.raised, Ink.shape(14.dp)).padding(horizontal = 16.dp)) {
         Word(word.head(), headline(17.sp, if (dim) Ink.mid else Ink.ink), Modifier.fillMaxWidth().padding(vertical = 5.dp), touch = 6.dp) { Held.close(); act() }
     }
 

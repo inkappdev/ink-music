@@ -52,7 +52,7 @@ fun SignalTile(station: Song, said: String, modifier: Modifier = Modifier, onCli
     // the size given (a shelf's width, a grid's cell) on the outside of the menu's box, where it holds
     Box(modifier) { WithMenu({ listOf(listOf("play" to onClick, "copy stream link" to { copyText(station.path) })) }) {
     Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))) {
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).border(1.dp, if (on) Ink.mid else Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))) {
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).clip(Ink.shape(18.dp)).background(Ink.raised).border(1.dp, if (on) Ink.mid else Ink.line, Ink.shape(18.dp))) {
             val side = maxWidth
             val inset = side / 14
             art?.let { Covered(it, Modifier.padding(start = inset, top = inset).size(side / 3).soft(), px = 200) }

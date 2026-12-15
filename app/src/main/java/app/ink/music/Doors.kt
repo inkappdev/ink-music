@@ -76,7 +76,7 @@ fun Shortcuts(pages: Pages) {
         T("New", null, SPARK) { pages.open(Page.NewReleases) }.takeIf { YouTubeMusic.available },
         T("Moods", null, WAVE) { pages.open(Page.AllMoods) }.takeIf { YouTubeMusic.available },
     )
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -101,7 +101,7 @@ fun Shortcuts(pages: Pages) {
 
 @Composable
 private fun Door(name: String, sprite: List<String>, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.height(72.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised)
+    Box(modifier.height(72.dp).clip(Ink.shape(18.dp)).background(Ink.raised)
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(12.dp)) {
         Sprite(sprite, Ink.mid, 3.dp, Modifier.align(Alignment.TopStart))
         BasicText(name, style = headline(14.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart))
@@ -236,7 +236,7 @@ private fun InkMoodTile(m: InkMoods.Mood, modifier: Modifier, onClick: () -> Uni
         Box(Modifier.fillMaxWidth().aspectRatio(1f).soft(), contentAlignment = Alignment.BottomStart) {
             kept[m.key]?.art?.let { art -> Covered(remember(art) { faceSong("mood " + m.key, art) }, Modifier.fillMaxSize(), px = 400) }
             BasicText(m.name.head(), style = headline(20.sp), maxLines = 2,
-                modifier = Modifier.padding(8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(Ink.black).padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 2.dp))
+                modifier = Modifier.padding(8.dp).clip(Ink.shape(10.dp)).background(Ink.black).padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 2.dp))
         }
         Spacer(Modifier.height(6.dp))
         BasicText(m.line, style = pixel(12.sp, Ink.mid), maxLines = 2)

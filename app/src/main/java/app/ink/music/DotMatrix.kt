@@ -46,8 +46,9 @@ object DotMatrix {
     fun start(c: Context) {
         // always on (2026-12-09, Bronson: ink's own type no longer looked good; the choice is gone): a hand turned off
         // before is put back on
-        runCatching { file(c).createNewFile(); foundFile(c).createNewFile() }
-        on.value = true
+        // back as a choice (2026-12-11, the original look): a first run has it on; once chosen off, it stays off
+        if (!foundFile(c).exists()) runCatching { file(c).createNewFile(); foundFile(c).createNewFile() }
+        on.value = file(c).exists()
         found.value = true
         apply()
         if (on.value) android.util.Log.i("ink-moving", "dot matrix: moving dots ${if (dotsBuild()) "build" else "won't build here"}")

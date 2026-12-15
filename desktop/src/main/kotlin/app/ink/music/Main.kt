@@ -608,7 +608,7 @@ private fun App() {
         if (railed) Box(Modifier.zIndex(1f).width(laid).fillMaxHeight()
             .wrapContentWidth(Alignment.Start, unbounded = true)) {
             Box(Modifier.requiredWidth(seen).then(if (railFolded) Modifier.height(TOP + 12.dp + 48.dp + 12.dp) else Modifier.fillMaxHeight()).background(Ink.black).clipToBounds().padding(start = 12.dp, top = TOP + 12.dp, bottom = 12.dp, end = 8.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(Ink.raised)) {
+                .clip(Ink.shape(28.dp)).background(Ink.raised)) {
                 if (fold.value < 1f) Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { alpha = 1f - fold.value }) {
                     // a playlist's page open: its row in the sidebar is the lit one, not the place it was opened from
                     Rail(if (pages.lastOrNull().let { it is Page.List || (it is Page.Tube && it.album.playlist) }) "" else place, { place = it; pages.clear() }, { if (pages.lastOrNull() != Page.Find) pages += Page.Find; Finding.asked.value++ },
@@ -1513,7 +1513,7 @@ internal fun SongMenu(s: Song, open: ((Page) -> Unit)?, onRemove: (() -> Unit)?,
         ) {
             // as wide as its longest word (a popup's given the whole window to fill), the hairlines across that
             Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(min = 180.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
+                .clip(Ink.shape(18.dp)).background(Ink.high).border(1.dp, Ink.line, Ink.shape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
                 // the song's cover colour (its progress line's), what a word lights in under the mouse
                 val accent = rememberCover(s, 300)?.accent ?: Ink.ink
                 var n = 0
@@ -1613,7 +1613,7 @@ private fun BarMenu(groups: List<List<Pair<String, () -> Unit>>>, accent: Color,
             exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
         ) {
             Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(min = 160.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
+                .clip(Ink.shape(18.dp)).background(Ink.high).border(1.dp, Ink.line, Ink.shape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
                 var n = 0
                 groups.forEachIndexed { g, words ->
                     if (g > 0) Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(1.dp).background(Ink.line))
@@ -2048,7 +2048,7 @@ private fun MiniPlayer(onUntuck: (() -> Unit)?, onQueue: () -> Unit, onPlayOn: (
     val card by androidx.compose.animation.animateColorAsState(if (tint != null) androidx.compose.ui.graphics.lerp(Ink.high, tint, .24f) else Ink.high, tween(Motion.ENTER * 2, easing = Motion.expo), label = "card")
     Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 10.dp)
         .onGloballyPositioned { QuickAddAt.bar = it.boundsInWindow() }
-        .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).rightClick { menuAt = it }
+        .clip(Ink.shape(28.dp)).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), Ink.shape(30.dp)).rightClick { menuAt = it }
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)) {
         menuAt?.let { SongMenu(n.song, null, null, it, playing = true) { menuAt = null } }
@@ -2781,7 +2781,7 @@ fun DropWord(label: String, lit: Boolean, rows: List<DropRow>, size: androidx.co
     val turn by androidx.compose.animation.core.animateFloatAsState(if (down) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
     if (chip) {
         // a hairline pill with its arrow in (2026-12-07): beside the page's other pills, the same height; `big` as play and shuffle
-        val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+        val pill = Ink.shape(50)
         val src = remember { MutableInteractionSource() }
         val over by src.collectIsHoveredAsState()
         Row(Modifier.pressScale(src).clip(pill).border(1.dp, if (down || over) Ink.mid else Ink.line, pill).hoverable(src).clickable(src, indication = null, onClick = felt(then = { flip() }))
@@ -2813,7 +2813,7 @@ fun DropWord(label: String, lit: Boolean, rows: List<DropRow>, size: androidx.co
             enter = androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
             exit = androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo)),
         ) {
-            Column(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).heightIn(max = 440.dp)
+            Column(Modifier.clip(Ink.shape(18.dp)).background(Ink.high).border(1.dp, Ink.line, Ink.shape(18.dp)).heightIn(max = 440.dp)
                 .scrollFaded().padding(horizontal = 18.dp, vertical = 12.dp)) {
                 rows.forEachIndexed { i, r ->
                     // each row rising in 30 ms after the one before (the first dozen; the rest with the last)

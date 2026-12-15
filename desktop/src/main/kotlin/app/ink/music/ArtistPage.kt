@@ -371,7 +371,7 @@ private fun Reading(open: Boolean, name: String, about: String, from: String?, o
             val (said, rest) = remember(about) { Artists.pullQuote(about) }
             val paragraphs = remember(rest) { rest.split(Regex("\\n\\s*\\n|\\n")).map { it.trim() }.filter { it.isNotEmpty() } }
             Column(Modifier.padding(vertical = 40.dp, horizontal = SIDE).widthIn(max = 680.dp).fillMaxHeight()
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                .clip(Ink.shape(18.dp)).background(Ink.high).border(1.dp, Ink.line, Ink.shape(18.dp))
                 // a click on the column itself stays: only outside it closes
                 .clickable(remember { MutableInteractionSource() }, indication = null) {}) {
                 Row(Modifier.fillMaxWidth().padding(start = 36.dp, end = 24.dp, top = 22.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -828,7 +828,7 @@ internal fun genreSize(names: List<String>): androidx.compose.ui.unit.TextUnit {
  */
 @Composable
 internal fun GenreTile(m: TubeMood, yours: Boolean, @Suppress("UNUSED_PARAMETER") word: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     val tone = if (yours) Ink.ink else Ink.mid
     // six by four dots, each lit or not by the name, so every genre has its own little mark
     val bits = remember(m.title) { val r = kotlin.random.Random(m.title.hashCode()); List(24) { r.nextFloat() < .55f } }
@@ -1185,7 +1185,7 @@ fun FestivalsShelf(pages: Pages) {
 /** A festival as its poster: when and where small, its name big, the lineup in type that shrinks down the bill, its dates. */
 @Composable
 private fun FestivalPoster(f: Festivals.Festival, onClick: () -> Unit) {
-    Column(Modifier.width(200.dp).aspectRatio(.78f).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(Ink.raised).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(14.dp)) {
+    Column(Modifier.width(200.dp).aspectRatio(.78f).clip(Ink.shape(22.dp)).background(Ink.raised).border(1.dp, Ink.line, Ink.shape(22.dp)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(14.dp)) {
         BasicText("${f.when_()} · ${f.city}", style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
         BasicText(f.name.head(), style = headline(22.sp).copy(lineHeight = 24.sp), maxLines = 2)

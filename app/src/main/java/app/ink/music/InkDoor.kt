@@ -46,7 +46,7 @@ fun InkDoor(pages: Pages) {
     val weeks by Weekly.weeks.collectAsState()
     val week = weeks.firstOrNull()
     val less by Moves.less.collectAsState()
-    val shape = RoundedCornerShape(30.dp)
+    val shape = Ink.shape(30.dp)
     val faint = Ink.black.copy(alpha = .62f)
     Column(
         Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).fillMaxWidth().pressScale().clip(shape).background(Ink.ink)
@@ -60,7 +60,7 @@ fun InkDoor(pages: Pages) {
                 BasicText(listOfNotNull("ink weekly", week?.let { "vol ${it.week}" }).joinToString("  ·  "), style = pixel(12.sp, faint))
                 BasicText("critics, djs and radio, picked fresh every day", style = pixel(12.sp, faint), modifier = Modifier.padding(top = 4.dp))
             }
-            Box(Modifier.padding(start = 12.dp).clip(RoundedCornerShape(50)).background(Ink.black).padding(horizontal = 20.dp, vertical = 10.dp)) {
+            Box(Modifier.padding(start = 12.dp).clip(Ink.shape(50)).background(Ink.black).padding(horizontal = 20.dp, vertical = 10.dp)) {
                 BasicText("open ink", style = pixel(14.sp, Ink.ink))
             }
         }

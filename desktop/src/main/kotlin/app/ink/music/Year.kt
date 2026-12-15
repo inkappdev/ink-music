@@ -431,7 +431,7 @@ private fun Hours(y: Year, modifier: Modifier) {
                 "mtwtfss".forEachIndexed { k, name ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.height(44.dp), contentAlignment = Alignment.BottomCenter) {
-                            Box(Modifier.width(14.dp).height((44 * w[k].toFloat() / tall * grow.value).dp.coerceAtLeast(4.dp)).clip(RoundedCornerShape(50)).background(if (k == busiest) accent else Ink.dim))
+                            Box(Modifier.width(14.dp).height((44 * w[k].toFloat() / tall * grow.value).dp.coerceAtLeast(4.dp)).clip(Ink.shape(50)).background(if (k == busiest) accent else Ink.dim))
                         }
                         BasicText(name.toString(), style = pixel(12.sp, if (k == busiest) Ink.ink else Ink.mid), modifier = Modifier.padding(top = 4.dp))
                     }
@@ -557,7 +557,7 @@ private fun Marathons(y: Year, modifier: Modifier) {
         // `unit`: said after a number (in the dotted face, as the page's other numbers: the headline face would lift the
         // first letter after it); none: `big` is a title, in the headline face
         @Composable fun stat(label: String, big: String, small: String, unit: String? = null) {
-            Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).coming(i++).clip(RoundedCornerShape(26.dp)).background(Ink.raised).padding(horizontal = 20.dp, vertical = 14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).coming(i++).clip(Ink.shape(26.dp)).background(Ink.raised).padding(horizontal = 20.dp, vertical = 14.dp)) {
                 BasicText(label, style = pixel(12.sp, Ink.dim))
                 if (unit == null) BasicText(big, style = headline(30.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 else Row(verticalAlignment = Alignment.Bottom) {

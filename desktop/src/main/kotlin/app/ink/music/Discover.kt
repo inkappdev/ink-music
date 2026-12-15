@@ -369,7 +369,7 @@ private fun MixRow(m: Discover.Mix, modifier: Modifier) {
     Box(modifier) {
     WithMenu({ listOf(listOf("play" to { Player.play(m.songs) }, "shuffle" to { Player.play(m.songs.shuffled()) }), listOf("keep as a list" to { HereLists.make(m.title.lowercase(), m.songs); Unit })) }) {
     // the soft look (2026-12-08): each a raised card, its four covers one rounded square
-    Row(Modifier.fillMaxWidth().heightIn(min = 144.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(Ink.raised)
+    Row(Modifier.fillMaxWidth().heightIn(min = 144.dp).clip(Ink.shape(22.dp)).background(Ink.raised)
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.play(m.songs) }).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically) {
         // four covers, two by two (what's in it at a look)

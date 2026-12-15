@@ -123,7 +123,7 @@ private fun FindShow(value: String, onValue: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         BasicText("find a show, or paste its feed", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(8.dp))
-        val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+        val pill = Ink.shape(50)
         Box(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 18.dp, vertical = 12.dp)) {
             if (value.isEmpty()) BasicText("SONG EXPLODER", style = headline(20.sp, Ink.dim))
             BasicTextField(

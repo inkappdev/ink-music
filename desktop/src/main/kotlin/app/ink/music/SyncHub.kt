@@ -520,7 +520,7 @@ fun RemoteBar(o: Continue.Offer, onArtist: (String) -> Unit, onOpen: () -> Unit 
     // a quarter over the raised black, rounded, its line in dots
     val tint = cover?.accent
     val card by androidx.compose.animation.animateColorAsState(if (tint != null) androidx.compose.ui.graphics.lerp(Ink.high, tint, .24f) else Ink.high, androidx.compose.animation.core.tween(Motion.ENTER * 2, easing = Motion.expo), label = "remote card")
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    val shape = Ink.shape(28.dp)
     Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 10.dp)
         .clip(shape).background(card).border(1.dp, (tint ?: Ink.ink).copy(alpha = .28f), shape)
         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)) {

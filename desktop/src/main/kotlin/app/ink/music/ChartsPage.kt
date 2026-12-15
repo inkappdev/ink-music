@@ -104,7 +104,7 @@ fun ChartTile(c: Charts.Chart, modifier: Modifier, onClick: () -> Unit) {
 /** A chart's face, `k` its scale (a tile 1, the chart's page bigger). */
 @Composable
 fun ChartFace(c: Charts.Chart, modifier: Modifier, k: Float) {
-    Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.raised).padding((12 * k).dp)) {
+    Box(modifier.clip(Ink.shape(18.dp)).background(Ink.raised).padding((12 * k).dp)) {
         val what = when (c.kind) {
             Charts.Kind.GENRE, Charts.Kind.TOP -> "top"
             Charts.Kind.TODAY -> "today's top"

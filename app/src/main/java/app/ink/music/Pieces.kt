@@ -308,13 +308,13 @@ fun Modifier.feather(state: androidx.compose.foundation.gestures.ScrollableState
  * The soft try (2026-12-04): covers and controls with rounded corners. A cover's corners are a percent of its side, so a
  * thumbnail and a full-width cover are rounded alike.
  */
-object Soft { const val COVER = 7 }
-fun Modifier.soft(): Modifier = this.clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))
+object Soft { val COVER get() = if (Ink.square) 0 else 7 }
+fun Modifier.soft(): Modifier = this.clip(Ink.shape(Soft.COVER))
 
 /** A control as a pill: filled (ink, black word) for the one thing a page wants done, else a hairline round it; `off`, dimmed (a switch that is off). */
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, off: Boolean = false, onClick: () -> Unit) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val shape = Ink.shape(50)
     val src = remember { MutableInteractionSource() }
     // a TV: the pill the remote's on has a ring round it, off its edge (a filled one showed no change)
     var on by remember { mutableStateOf(false) }
@@ -333,7 +333,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, o
 /** A choice as a small hairline pill, the chosen one lit (brighter word and border); `act`, a thing to do rather than a choice, at 70% when not lit. */
 @Composable
 fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean = false, onClick: () -> Unit) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val shape = Ink.shape(50)
     BasicText(text, maxLines = 1, style = pixel(14.sp, if (lit) Ink.ink else if (act) Ink.mid else Ink.dim),
         modifier = modifier.pressScale().clip(shape).border(1.dp, if (lit) Ink.mid else Ink.line, shape)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 11.dp))
@@ -344,7 +344,7 @@ fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean
  * no blur). Only under covers wide enough to float (a thumbnail would only be noisy). Drawn before the clip, so outside it.
  */
 fun Modifier.dotShadow(): Modifier = this.drawBehind {
-    if (size.width < 110.dp.toPx()) return@drawBehind
+    if (Ink.square || size.width < 110.dp.toPx()) return@drawBehind
     val pitch = 5.dp.toPx()
     // two rows, inside the 8 dp a cover leaves above its name
     for (row in 0 until 2) {

@@ -107,6 +107,7 @@ def run(size, n):
             raise SystemExit("the app exited: " + (root / "app.log").read_text()[-600:])
         time.sleep(6)
         if os.environ.get("WHITE"): send(["paper"])  # the white look
+        if os.environ.get("SQUARE"): send(["square"])  # the original look
         for name, lines in PAGES:
             if os.environ.get("ONLY") and name not in os.environ["ONLY"].split(","):
                 continue

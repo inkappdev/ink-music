@@ -114,7 +114,7 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
     @Composable fun Row1(word: String, lit: Boolean, thumb: (@Composable () -> Unit)? = null, indent: androidx.compose.ui.unit.Dp = 0.dp, onClick: () -> Unit) {
         val src = remember { MutableInteractionSource() }
         val over by src.collectIsHoveredAsState()
-        Row(Modifier.padding(start = indent).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+        Row(Modifier.padding(start = indent).fillMaxWidth().clip(Ink.shape(12.dp))
             .background(if (lit) Ink.high else if (over) Ink.high.copy(alpha = .5f) else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(start = if (thumb != null) 6.dp else 12.dp, end = 12.dp, top = if (thumb != null) 4.dp else 8.dp, bottom = if (thumb != null) 4.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically) {

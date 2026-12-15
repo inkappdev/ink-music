@@ -186,7 +186,7 @@ fun FindTab(open: (Page) -> Unit) {
             var value by remember { mutableStateOf(TextFieldValue(Finding.query, TextRange(Finding.query.length))) }
             // a recent search chosen: in the field, the cursor at its end
             LaunchedEffect(Finding.query) { if (value.text != Finding.query) value = TextFieldValue(Finding.query, TextRange(Finding.query.length)) }
-            Box(Modifier.weight(1f).then(if (big) Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(32.dp)).background(Ink.raised).padding(horizontal = 28.dp, vertical = 18.dp) else Modifier)) {
+            Box(Modifier.weight(1f).then(if (big) Modifier.clip(Ink.shape(32.dp)).background(Ink.raised).padding(horizontal = 28.dp, vertical = 18.dp) else Modifier)) {
                 if (big && value.text.isEmpty()) BasicText("Find music, artists, stations", style = headline(30.sp, Ink.dim))
                 BasicTextField(
                     value, { value = it; Finding.query = it.text }, singleLine = true,

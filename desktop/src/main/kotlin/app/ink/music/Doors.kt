@@ -74,7 +74,7 @@ fun Doors(open: (Page) -> Unit) {
 private fun Door(name: String, hint: String, modifier: Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
-    Row(modifier.fillMaxWidth().height(76.dp).pressScale(src).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+    Row(modifier.fillMaxWidth().height(76.dp).pressScale(src).clip(Ink.shape(18.dp))
         .background(if (over) Ink.high else Ink.raised).hoverable(src).clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

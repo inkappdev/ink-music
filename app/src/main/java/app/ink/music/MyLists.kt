@@ -296,7 +296,7 @@ fun MinePage(id: String, pages: Pages) {
                 }
             } else {
                 // what to do to the list, as pills; delete asks once more (lit for a moment)
-                val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                val pill = Ink.shape(50)
                 @Composable fun Small(text: String, lit: Boolean = false, go: () -> Unit) = BasicText(text, style = pixel(13.sp, if (lit) Ink.ink else Ink.mid),
                     modifier = Modifier.clip(pill).background(if (lit) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
                         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = go)).padding(horizontal = 16.dp, vertical = 10.dp))

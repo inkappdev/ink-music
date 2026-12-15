@@ -91,7 +91,7 @@ fun TabBar(frost: HazeState, pages: Pages) {
     val last = listOf("radio", "podcasts").filter { it in tabs }
     val middle = when (group.size) { 0 -> emptyList(); 1 -> group; else -> listOf("library") }
     val words = first + middle + last + "find"
-    val shape = RoundedCornerShape(26.dp)
+    val shape = Ink.shape(26.dp)
     val dotted by MenuStyle.glyphs.collectAsState()
     Column(Modifier.fillMaxWidth()) {
         // what scrolls toward it softens just above (as the mini player's own does), when no mini player stands there
@@ -127,7 +127,7 @@ fun TabBar(frost: HazeState, pages: Pages) {
 @Composable
 private fun BarWord(word: String, lit: Boolean, modifier: Modifier, glyph: List<String>? = null, onClick: () -> Unit) {
     Box(
-        modifier.height(if (glyph != null) 56.dp else 40.dp).clip(RoundedCornerShape(if (glyph != null) 22.dp else 20.dp)).background(if (lit) Ink.high else Ink.raised)
+        modifier.height(if (glyph != null) 56.dp else 40.dp).clip(Ink.shape(if (glyph != null) 22.dp else 20.dp)).background(if (lit) Ink.high else Ink.raised)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)),
         contentAlignment = Alignment.Center,
     ) {

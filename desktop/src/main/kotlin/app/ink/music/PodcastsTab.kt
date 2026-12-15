@@ -127,7 +127,7 @@ fun PodcastsTab(open: (Page) -> Unit) {
 private fun FindShow() {
     // a grid item is handed its width whole: a box lets the row take less of it
     Box(Modifier.fillMaxWidth()) {
-    Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(top = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 24.dp, vertical = 16.dp),
+    Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(top = 4.dp).clip(Ink.shape(50)).background(Ink.raised).padding(horizontal = 24.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (showQuery.isEmpty()) BasicText("Find a show, or paste its feed", style = headline(24.sp, Ink.dim))
@@ -308,7 +308,7 @@ private fun InkPicksHero(open: (Page) -> Unit) {
     val tint by androidx.compose.animation.animateColorAsState(
         rememberCover(remember(show.feed, show.art) { Pods.face(show) }, 300)?.accent?.copy(alpha = .2f) ?: Color.Transparent,
         tween(Motion.ENTER * 2, easing = Motion.expo), label = "pick tint")
-    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 24.dp).card(28.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(tint).padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 24.dp).card(28.dp).clip(Ink.shape(28.dp)).background(tint).padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 28.dp)) {
             BasicText("ink recommends", style = pixel(12.sp, Ink.mid))
             Spacer(Modifier.height(8.dp))

@@ -101,7 +101,7 @@ fun Charts.Chart.album() = TubeAlbum(url + TubeAlbum.CHART, "$name ${place.lower
  */
 @Composable
 fun ChartFace(c: Charts.Chart, modifier: Modifier, k: Float = 1f) {
-    Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape((20 * k).dp)).background(Ink.raised).padding((14 * k).dp)) {
+    Box(modifier.clip(Ink.shape((20 * k).dp)).background(Ink.raised).padding((14 * k).dp)) {
         val what = when (c.kind) {
             Charts.Kind.GENRE, Charts.Kind.TOP -> "top"
             Charts.Kind.TODAY -> "today's top"

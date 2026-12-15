@@ -155,7 +155,7 @@ internal fun NewList(onMake: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
     fun make() { val n = name.trim(); if (n.isNotEmpty()) { onMake(n); name = "" } }
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-        Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().clip(Ink.shape(50)).background(Ink.raised).padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 if (name.isEmpty()) BasicText("New playlist: a name for it", style = pixel(14.sp, Ink.dim))
                 BasicTextField(
@@ -218,8 +218,8 @@ fun QuickAdd(s: Song, open: Boolean, onClose: () -> Unit) {
         androidx.compose.animation.AnimatedVisibility(seen,
             enter = androidx.compose.animation.fadeIn(tween(Motion.ENTER, easing = Motion.expo)) + androidx.compose.animation.slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it / 4 },
             exit = androidx.compose.animation.fadeOut(tween(150, easing = Motion.expo)) + androidx.compose.animation.slideOutVertically(tween(150, easing = Motion.expo)) { it / 4 }) {
-            Column(Modifier.width(if (bar.width > 0f) with(density) { bar.width.toDp() } else 640.dp).heightIn(max = 480.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
-                .background(Ink.high).border(1.dp, (tint ?: Ink.line).copy(alpha = if (tint != null) .45f else .22f), androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).padding(horizontal = 28.dp, vertical = 20.dp)) {
+            Column(Modifier.width(if (bar.width > 0f) with(density) { bar.width.toDp() } else 640.dp).heightIn(max = 480.dp).clip(Ink.shape(28.dp))
+                .background(Ink.high).border(1.dp, (tint ?: Ink.line).copy(alpha = if (tint != null) .45f else .22f), Ink.shape(28.dp)).padding(horizontal = 28.dp, vertical = 20.dp)) {
                 // the song first and big, with its cover; what this is (and what just happened) a small line over it
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CoverOf(s, s.album.ifEmpty { s.title }, Modifier.size(64.dp))
@@ -253,7 +253,7 @@ fun QuickAdd(s: Song, open: Boolean, onClose: () -> Unit) {
                 // a long run of lists gets a box to narrow it
                 var find by remember { mutableStateOf("") }
                 if (rows.size > 12) {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.raised).padding(horizontal = 18.dp, vertical = 9.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(Ink.shape(50)).background(Ink.raised).padding(horizontal = 18.dp, vertical = 9.dp)) {
                         Box(Modifier.weight(1f)) {
                             if (find.isEmpty()) BasicText("find one of your ${rows.size} playlists", style = pixel(13.sp, Ink.dim))
                             BasicTextField(find, { find = it }, singleLine = true, textStyle = pixel(13.sp), cursorBrush = SolidColor(Ink.ink), modifier = Modifier.fillMaxWidth())
@@ -295,7 +295,7 @@ private object QuickRecent {
 private fun QuickRow(name: String, count: String, has: Boolean, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = Ink.shape(16.dp)
     Row(Modifier.fillMaxWidth().clip(shape).background(if (over) Ink.line.copy(alpha = .18f) else Ink.raised).hoverable(src)
         .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicText(name, style = pixel(14.sp, if (has) Ink.mid else Ink.ink), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

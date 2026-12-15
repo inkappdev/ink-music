@@ -46,7 +46,7 @@ fun List<Song>.inOrder(sort: ListSort): List<Song> = when (sort) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort: ListSort?, onSort: (ListSort) -> Unit, modifier: Modifier = Modifier, bare: Boolean = false) {
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     // a small pill at rest that opens into the search box when it's clicked (2026-12-07, Bronson), and folds back when it's
     // empty and let go; the bar is pinned over the table (stickyHeader), so it's there however far the list is scrolled
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(find.isNotEmpty()) }

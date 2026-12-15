@@ -47,7 +47,7 @@ fun rememberOpened() = remember { Opened() }
 @Composable
 fun SettingRow(name: String, said: String, opened: Opened, why: String? = null, content: @Composable () -> Unit) {
     val open = opened.name == name
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Ink.raised).padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(Ink.shape(16.dp)).background(Ink.raised).padding(horizontal = 16.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).tvLit()
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { opened.name = if (open) null else name })

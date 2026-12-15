@@ -311,3 +311,11 @@ object Paper {
         android.os.Process.killProcess(android.os.Process.myPid())
     }
 }
+
+
+/** The original look's square corners and flat surfaces (the look page's CORNERS): kept, read before anything draws, live. */
+object Corners {
+    private fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
+    fun start(c: Context) { Ink.square = prefs(c).getBoolean("square", false) }
+    fun set(c: Context, on: Boolean) { Ink.square = on; prefs(c).edit().putBoolean("square", on).apply() }
+}

@@ -186,7 +186,7 @@ private fun VideoTile(c: MusicVideos.Clip, said: String, onClick: () -> Unit) {
 internal fun ClipFrame(c: MusicVideos.Clip, modifier: Modifier) {
     val f by produceState<VideoFrame?>(frames.get(c.id), c.id) { if (value == null) value = frameOf(c.id) }
     // a TV: the same 12 dp corner as its album covers (7 percent of a wide frame's short side was tighter)
-    BoxWithConstraints(if (Device.tv) modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) else modifier.soft()) {
+    BoxWithConstraints(if (Device.tv) modifier.clip(Ink.shape(12.dp)) else modifier.soft()) {
         f?.let { Image(it.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: NameCover(c.title, maxWidth)
     }
 }

@@ -138,7 +138,7 @@ fun StationCover(station: Song, modifier: Modifier = Modifier, moving: Boolean =
     // its size read as it's placed, not with a layout pass of its own (BoxWithConstraints in each of a grid's sleeves:
     // radio scrolled at 29 ms a frame on the onn, 2026-11-10)
     var sidePx by remember { mutableIntStateOf(0) }
-    Box(modifier.soft().background(androidx.compose.ui.graphics.Color.Black).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER)).onSizeChanged { sidePx = it.width }) {
+    Box(modifier.soft().background(androidx.compose.ui.graphics.Color.Black).border(1.dp, Ink.line, Ink.shape(Soft.COVER)).onSizeChanged { sidePx = it.width }) {
         if (sidePx == 0) return@Box
         val density = LocalDensity.current.density
         val side = (sidePx / density).dp

@@ -126,7 +126,7 @@ private fun Place(name: String, said: String, lit: Boolean, small: Boolean, onCl
     // the row under the mouse a step up, 2 dp apart (2026-12-08, Bronson: it needed a lot of work: rows twice this tall,
     // the playing one the sheet's own color so it looked the odd one out)
     if (small) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(Ink.shape(12.dp))
             .background(if (lit) Ink.raised else if (over) Ink.raised.copy(alpha = .6f) else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
             .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Hand)
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -140,7 +140,7 @@ private fun Place(name: String, said: String, lit: Boolean, small: Boolean, onCl
         return
     }
     // the soft look: each place a raised card (lit or under the mouse, a step up), 8 dp apart
-    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(Ink.shape(16.dp))
         .background(if (lit) Ink.high else if (over) Ink.high.copy(alpha = .6f) else Ink.raised).hoverable(src)
         .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Hand)
         .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 18.dp, vertical = 12.dp)) {

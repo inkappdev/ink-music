@@ -187,6 +187,7 @@ open class Main : ComponentActivity() {
         Device.tv = isTv(this)
         if (isTv(this)) requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         Paper.start(this)
+        Corners.start(this)
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Ink.black.toArgb()))
         if (Ink.paper) enableEdgeToEdge(androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         else enableEdgeToEdge()
@@ -633,7 +634,7 @@ private fun App() {
                 val under = (foot - BAND - 100.dp).coerceAtLeast(0.dp)
                 Box(Modifier
                     .padding(start = (12 * (1 - g)).dp, end = (12 * (1 - g)).dp, top = cardTop * (1 - g), bottom = under * (1 - g))
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape((28 * (1 - g)).dp))
+                    .clip(Ink.shape((28 * (1 - g)).dp))
                     // clear at first, so the card it grows from still shows (a black box over it was a blank frame)
                     .background(Ink.black.copy(alpha = if (morph) (g / .25f).coerceIn(0f, 1f) else 1f))
                 ) {
@@ -1110,7 +1111,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
             if (tv && Playback.now.collectAsState().value != null) Word("now playing", pixel(14.sp, Ink.mid), Modifier.padding(end = 28.dp).topRow(1), touch = 8.dp, onClick = onPlayer)
             // the bar has find; its place for settings, which the menu held, is the top's
             // a hairline pill on the phone (2026-12-04), as the player's top row; a TV keeps the word its remote lights
-            val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            val pillShape = Ink.shape(50)
             val pill = if (tv) Modifier else Modifier.clip(pillShape).border(1.dp, Ink.line, pillShape).padding(horizontal = 14.dp, vertical = 7.dp)
             if (!tv && atBottom) Word("settings", pixel(14.sp, Ink.mid), Modifier.topRow(2).then(pill), touch = if (tv) 8.dp else 0.dp) { pages.open(Page.Settings) }
             else Word("find", pixel(14.sp, Ink.mid), Modifier.topRow(2).then(pill), touch = if (tv) 8.dp else 0.dp) { menu = false; pages.open(Page.Find) }
@@ -1310,7 +1311,7 @@ fun RecordTile(a: Album, modifier: Modifier, said: String = a.artist, card: Bool
     val tap = felt(then = onClick)
     val tv = onTv()
     // card: raised, a hairline round it, the cover and its words inside (the albums page)
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    val shape = Ink.shape(22.dp)
     Column(modifier.pressScale().tvHold { Held.record(a) }.then(if (tv) Modifier.tvArt(1f, if (card) 9.dp else 8.dp) else Modifier).then(if (card) Modifier.clip(shape).background(Ink.raised).border(1.dp, Ink.line, shape).padding(8.dp) else Modifier)
         .combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (tv) held = !held else Held.record(a) },
@@ -2314,8 +2315,8 @@ internal fun MoreWords(content: @Composable () -> Unit) {
         if (more) { Spacer(Modifier.height(6.dp)); content() }
         return
     }
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-    val card = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    val pill = Ink.shape(50)
+    val card = Ink.shape(20.dp)
     Spacer(Modifier.height(8.dp))
     BasicText(if (more) "less" else "more", style = pixel(13.sp, Ink.mid), modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill)
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { more = !more }).padding(horizontal = 16.dp, vertical = 10.dp))
@@ -2468,7 +2469,7 @@ fun Mosaic(songs: List<Song>, modifier: Modifier) {
                 for (c in 0..1) four.getOrNull(r * 2 + c)?.let {
                     if (Device.tv) TvDithered(it, Modifier.size(cell), px)
                     // the albums' own covers, as they are (2026-12-09, Bronson: no effects), each a rounded tile with a small gap
-                    else Box(Modifier.size(cell).padding(2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))) { CoverOf(it, it.album, Modifier.fillMaxSize(), px = px) }
+                    else Box(Modifier.size(cell).padding(2.dp).clip(Ink.shape(Soft.COVER))) { CoverOf(it, it.album, Modifier.fillMaxSize(), px = px) }
                 } ?: Spacer(Modifier.size(cell))
             }
         }
@@ -3075,7 +3076,7 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
     ) {
         item {
             Row(row, verticalAlignment = Alignment.CenterVertically) {
-              val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+              val pill = Ink.shape(50)
               Row(Modifier.weight(1f).clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicText("find > ", style = pixel(14.sp, Ink.dim))
                 // back from a result, what was typed is there, the cursor at its end (it came back at the start)
@@ -3613,7 +3614,7 @@ internal fun NewPlaylist(song: Song?, focused: Boolean = false, make: suspend (S
             onMade(ok)
         }
     }
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     Row(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicText("new > ", style = pixel(14.sp, Ink.dim))
         BasicTextField(
@@ -3630,7 +3631,7 @@ internal fun NewPlaylist(song: Song?, focused: Boolean = false, make: suspend (S
 /** A row of a list as a raised, rounded card (the soft look): the whole of it one press. */
 @Composable
 internal fun Modifier.card(onClick: () -> Unit): Modifier = this.fillMaxWidth().padding(vertical = 4.dp).pressScale()
-    .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Ink.raised)
+    .clip(Ink.shape(16.dp)).background(Ink.raised)
     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 16.dp, vertical = 12.dp)
 
 /** A small heading over a page's cards, flush with them. */
@@ -3782,13 +3783,13 @@ fun Sheet(onClose: () -> Unit, color: androidx.compose.ui.graphics.Color = Ink.h
         // the page beneath, dimmed (a tap on it closes), as light as the sheet is let down
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .55f * (1f - (pull / tall).coerceIn(0f, 1f))))
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose))
-        val round = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        val round = Ink.shape(28.dp, 28.dp)
         Column(Modifier.fillMaxSize().padding(top = bar + 36.dp).graphicsLayer { translationY = pull }.clip(round).background(color).nestedScroll(pulling)) {
             Box(Modifier.fillMaxWidth().height(30.dp).draggable(
                 androidx.compose.foundation.gestures.rememberDraggableState { d -> pull = (pull + d).coerceAtLeast(0f) },
                 androidx.compose.foundation.gestures.Orientation.Vertical, onDragStopped = { v -> settle(v) },
             ), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(40.dp).height(4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.dim))
+                Box(Modifier.width(40.dp).height(4.dp).clip(Ink.shape(50)).background(Ink.dim))
             }
             Box(Modifier.weight(1f).fillMaxWidth()) { content(frost, 4.dp) }
         }
@@ -3913,7 +3914,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     // a floating card (the soft look, 2026-12-04): inset from the sides, a step up from the page, the song's progress along
     // its foot; what's about to go behind it still softens just above it. A swipe either way skips.
     var drag by remember { mutableStateOf(0f) }
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    val shape = Ink.shape(28.dp)
     // the card takes the cover's colour, a little (the art the only colour source), moving to the next song's as it comes
     val accent = cover?.accent
     val card by androidx.compose.animation.animateColorAsState(
@@ -3921,13 +3922,13 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
     if (Device.tv) {
         // a square card in the rail's foot: the cover is the card, a round pause on its corner, the song on a strip under it,
         // its progress along the foot (design D, 2026-12-05)
-        val tall = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+        val tall = Ink.shape(28.dp)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
             .border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), tall)
             .miniExits().tvCard(22.dp).focusRequester(TvKeys.miniReq).onFocusChanged { TvKeys.onMini = it.hasFocus }
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
             .padding(1.dp)) {   // inside the hairline, so the cover doesn't cover it
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp))) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(Ink.shape(21.dp, 21.dp))) {
                 CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.fillMaxSize())
                 // no pause on it (2026-12-05: the remote's play/pause key does that; the circle read as doing nothing)
             }
@@ -3959,7 +3960,7 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // concentric with the card: its 28 dp corner less the 10 dp between them
-                CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(if (Device.tv) 48.dp else 64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(if (Device.tv) 14.dp else 18.dp)))
+                CoverOf(n.song, n.album.ifEmpty { n.title }, Modifier.size(if (Device.tv) 48.dp else 64.dp).clip(Ink.shape(if (Device.tv) 14.dp else 18.dp)))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     BasicText(n.title.head(), style = headline(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -4096,7 +4097,7 @@ private fun ListsView(pages: Pages) {
     val mine by MyLists.all.collectAsState()
     val tubeLists by YouTubeAccount.playlists.collectAsState()
     val only by LovedOnly.tabs.collectAsState()
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     Column(Modifier.padding(bottom = 6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText("${lists.size + mine.size + tubeLists.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
@@ -4123,7 +4124,7 @@ private fun NewPlaylistBar(pages: Pages) {
     val focus = remember { FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val less by Moves.less.collectAsState()
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     LaunchedEffect(naming) { if (naming) runCatching { focus.requestFocus() } }
     fun made() { name = ""; naming = false; keyboard?.hide() }
     Column(Modifier.padding(top = 8.dp)) {
@@ -4143,7 +4144,7 @@ private fun NewPlaylistBar(pages: Pages) {
         androidx.compose.animation.AnimatedVisibility(naming,
             enter = if (less) fadeIn(tween(Motion.FADE)) else androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
             exit = if (less) fadeOut(tween(Motion.FADE)) else androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
-            val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+            val card = Ink.shape(26.dp)
             fun onPhone() { val n = name.trim(); if (n.isNotEmpty()) scope.launch { val m = MyLists.make(n, emptyList()); made(); pages.open(Page.Mine(m.id)) } }
             Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(card).background(Ink.high).border(1.dp, Ink.line, card).padding(14.dp)) {
                 Box(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = 13.dp)) {
@@ -4175,7 +4176,7 @@ internal fun ListTile(name: String, said: String, onClick: () -> Unit, heart: Bo
     val tv = onTv()
     val haptic = LocalHapticFeedback.current
     // a raised card, as the albums': the art soft-cornered inside it, its words under
-    val card = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    val card = Ink.shape(22.dp)
     Column(Modifier.then(if (Device.tv) Modifier.tvArt(1f, 9.dp) else Modifier).clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(8.dp).combinedClickable(remember { MutableInteractionSource() }, indication = null, hapticFeedbackEnabled = false,
         onLongClick = if (held != null && !tv) ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); Held.list(held) }) else null,
         onClick = felt(then = onClick))) {
@@ -4475,7 +4476,7 @@ private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, drops: List<
     val only by LovedOnly.tabs.collectAsState()
     // the card of whichever pill is open (0 none, 1 the order, 2 up the filters), one at a time, the page's width
     var which by remember { mutableStateOf(0) }
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
@@ -4504,7 +4505,7 @@ private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, drops: List<
 /** A row of words as one pill, the one chosen filled (where the records come from, a list or a grid): slides when it's wider than the page. */
 @Composable
 private fun Segments(words: List<String>, now: Int, choose: (Int) -> Unit) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val shape = Ink.shape(50)
     // a few words share the pill's width; more slide
     val few = words.size <= 3
     // a TV: the pill as wide as its words, not the page
@@ -4553,7 +4554,7 @@ private fun LetterRail(letters: List<String>, modifier: Modifier, go: (Int) -> U
     if (onTv()) return
     val haptic = LocalHapticFeedback.current
     var hot by remember { mutableIntStateOf(-1) }
-    Column(modifier.padding(end = 2.dp).width(30.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Ink.black.copy(alpha = .6f))
+    Column(modifier.padding(end = 2.dp).width(30.dp).clip(Ink.shape(50)).background(Ink.black.copy(alpha = .6f))
         .pointerInput(letters) {
             fun at(y: Float) = (y / size.height * letters.size).toInt().coerceIn(0, letters.size - 1)
             awaitEachGesture {
@@ -4589,7 +4590,7 @@ internal fun DropWord(word: String, lit: Boolean, rows: List<Triple<String, Int?
 /** The word of a drop-down: a pill with an arrow that turns over while its card is open. */
 @Composable
 internal fun DropTrigger(word: String, lit: Boolean, down: Boolean, onClick: () -> Unit) {
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     val turn by androidx.compose.animation.core.animateFloatAsState(if (down) 180f else 0f, tween(Motion.ENTER, easing = Motion.expo), label = "arrow")
     Row(Modifier.clip(pill).background(if (down) Ink.raised else Ink.black).border(1.dp, Ink.line, pill)
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))
@@ -4609,8 +4610,8 @@ internal fun DropCard(open: Boolean, rows: List<Triple<String, Int?, Boolean>>, 
     androidx.compose.animation.AnimatedVisibility(open,
         enter = if (less) fadeIn(tween(Motion.FADE)) else androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo), expandFrom = Alignment.Top) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
         exit = if (less) fadeOut(tween(Motion.FADE)) else androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo), shrinkTowards = Alignment.Top) + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
-        val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
-        val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+        val card = Ink.shape(26.dp)
+        val pill = Ink.shape(50)
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp, bottom = 6.dp).fillMaxWidth().clip(card).background(Ink.high).border(1.dp, Ink.line, card)
             .heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(10.dp),
@@ -4763,7 +4764,7 @@ private fun SmartPage(id: String, pages: Pages) {
     ) {
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
-                val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                val pill = Ink.shape(50)
                 val scope = rememberCoroutineScope()
                 var saved by remember(id) { mutableStateOf(false) }
                 BasicText(l.name.head(), style = headline(36.sp), maxLines = 2)
@@ -4847,8 +4848,8 @@ private fun SmartEditPage(id: String?, pages: Pages) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
-            val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
-            val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+            val pill = Ink.shape(50)
+            val card = Ink.shape(26.dp)
             BasicText(if (was == null) "NEW SMART PLAYLIST" else "CHANGE IT", style = headline(36.sp), maxLines = 2)
             Spacer(Modifier.height(14.dp))
             // what it finds, live, big in dots: the page's answer as the rules change

@@ -607,7 +607,7 @@ private fun SettingsIndex(pages: Pages) {
     @Composable
     fun Entry(word: String, said: String, part: String, order: Int) {
         Column(Modifier.fillMaxWidth().cascade(order).then(if (order == 1) Modifier.tvFirst() else Modifier).padding(vertical = 5.dp).pressScale()
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(Ink.raised)
+            .clip(Ink.shape(20.dp)).background(Ink.raised)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SettingsPart(part)) }).padding(horizontal = 18.dp, vertical = 16.dp)) {
             // the word itself carries on into its page, as its title
             BasicText(word, style = headline(40.sp), modifier = Modifier.carried("settings-$part"))
@@ -834,7 +834,7 @@ internal fun Field(name: String, value: String, onValue: (String) -> Unit, hint:
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         BasicText(name, style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(6.dp))
-        Box(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 13.dp)) {
+        Box(Modifier.fillMaxWidth().clip(Ink.shape(16.dp)).border(1.dp, Ink.line, Ink.shape(16.dp)).padding(horizontal = 16.dp, vertical = 13.dp)) {
             if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = headline(18.sp, Ink.dim))
             // in Archivo, as typed: Silkscreen draws lowercase as capitals, and a name or an address
             // is case sensitive, so what's typed must show its case (the one place Archivo isn't UPPERCASE)
@@ -1000,7 +1000,7 @@ fun TvSettingsPage(pages: Pages) {
 /** One part of a TV's settings: a raised card, its corners the soft look's, a hairline round it (the look's page has them too). */
 @Composable
 internal fun TvSettingCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+    val card = Ink.shape(26.dp)
     Column(Modifier.fillMaxWidth().padding(bottom = 20.dp).then(modifier).clip(card).background(Ink.raised).border(1.dp, Ink.line, card).padding(28.dp), content = content)
 }
 

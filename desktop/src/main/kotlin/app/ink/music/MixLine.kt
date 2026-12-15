@@ -47,7 +47,8 @@ fun MixBar(mix: Crossfade.Mixing, k: Float, old: Color, new: Color, line: Dp, mo
         // in round dots, as every music line is (2026-12-07): the new song's behind the knob, the old one's ahead
         val r = maxOf(line, dot).toPx() / 2; val step = r * 3.6f
         var dx = r
-        while (dx <= w - r) { drawCircle(if (dx <= x) new else old, r, Offset(dx, y + line.toPx() / 2)); dx += step }
+        if (Ink.square) { drawRect(new, Offset(0f, y), Size(x, line.toPx())); drawRect(old, Offset(x, y), Size(w - x, line.toPx())) }   // the original look's: solid
+        else while (dx <= w - r) { drawCircle(if (dx <= x) new else old, r, Offset(dx, y + line.toPx() / 2)); dx += step }
         // the beats (automix): a tick at each, lit as the knob passes it and fading after
         if (mix.beatPeriod > 0) {
             val nowMs = k * mix.length
@@ -80,6 +81,12 @@ fun MixPointBar(frac: Float, cutFrac: Float, accent: Color, line: Dp, modifier: 
         // past it, what'll be heard under the next song, smaller and dimmer
         val r = maxOf(line, dot).toPx() / 2; val step = r * 3.6f
         var dx = r
+        if (Ink.square) {   // the original look's: solid, the part past the mix point dim
+            drawRect(Ink.ink.copy(alpha = .12f), Offset(0f, y), Size(cut, line.toPx()))
+            drawRect(accent, Offset(0f, y), Size(w * frac.coerceAtMost(cutFrac), line.toPx()))
+            drawRect(Ink.ink.copy(alpha = .14f), Offset(cut, y), Size(w - cut, line.toPx()))
+            dx = w + 1f
+        }
         while (dx <= w - r) {
             val c = Offset(dx, y + line.toPx() / 2)
             if (dx > cut) drawCircle(Ink.ink.copy(alpha = .14f), r * .6f, c)

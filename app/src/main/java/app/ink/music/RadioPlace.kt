@@ -218,7 +218,7 @@ private fun KeepableStation(s: Song, on: Boolean, moving: Boolean, said: String,
 @Composable
 private fun StationField(query: String) {
     run {
-        val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+        val pill = Ink.shape(50)
         Row(Modifier.fillMaxWidth().clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText("find a station > ", style = pixel(14.sp, Ink.mid))
             androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {

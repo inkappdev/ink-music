@@ -100,7 +100,7 @@ fun TopOfArtist(top: List<Song>) {
             val src = remember { MutableInteractionSource() }
             val over by src.collectIsHoveredAsState()
             androidx.compose.foundation.layout.Row(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(Ink.shape(14.dp))
                     .background(if (over) Ink.raised else androidx.compose.ui.graphics.Color.Transparent).hoverable(src)
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Player.play(top, n) })
                     .padding(6.dp),

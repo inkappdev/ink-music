@@ -125,7 +125,7 @@ fun Welcome(onAllowed: () -> Unit, onDone: () -> Unit) {
         }
         // where you are in it: a dot a step, the one you're on lit (the first screen has none)
         if (step > 0) Row(Modifier.align(Alignment.TopCenter).windowInsetsPadding(bars).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (i in 1..last) Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+            for (i in 1..last) Box(Modifier.size(6.dp).clip(Ink.shape(50))
                 .background(if (i == step) Ink.ink else Ink.line))
         }
     }
@@ -486,7 +486,7 @@ private fun KnowMe(onNext: () -> Unit) {
 /** A source: its name big, lit when it's there (selection is brightness), a line on it under. */
 @Composable
 private fun Source(name: String, said: String, on: Boolean, onClick: () -> Unit) {
-    val card = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    val card = Ink.shape(20.dp)
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).pressScale().clip(card).background(Ink.raised).border(1.dp, if (on) Ink.mid else Ink.line, card)
         .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 18.dp, vertical = 14.dp)) {
         BasicText(name.head(), style = headline(26.sp, if (on) Ink.ink else Ink.mid))
@@ -563,7 +563,7 @@ fun ArtistPicker(title: String, skip: Boolean, onDone: () -> Unit) {
                         else "your listen page grows from them: their mixes, their records", style = pixel(12.sp, Ink.mid))
                     Spacer(Modifier.height(16.dp))
                     // (no find on a TV: typed with a remote)
-                    if (!onTv()) Row(Modifier.fillMaxWidth().border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 18.dp, vertical = 12.dp),
+                    if (!onTv()) Row(Modifier.fillMaxWidth().border(1.dp, Ink.line, Ink.shape(50)).padding(horizontal = 18.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         BasicText("find > ", style = pixel(14.sp, Ink.dim))
                         BasicTextField(query, { query = it }, singleLine = true, textStyle = pixel(14.sp), cursorBrush = SolidColor(Ink.ink),

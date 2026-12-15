@@ -647,7 +647,7 @@ internal fun <T> Carousel(items: List<T>, tile: @Composable (T) -> Unit) {
     val dots = items.size.coerceAtMost(12)
     if (dots > 1) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center) {
         val lit = if (items.size <= 12) state.currentPage else state.currentPage * dots / items.size
-        for (i in 0 until dots) Box(Modifier.padding(horizontal = 4.dp).size(5.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+        for (i in 0 until dots) Box(Modifier.padding(horizontal = 4.dp).size(5.dp).clip(Ink.shape(50))
             .background(if (i == lit) Ink.ink else Ink.line))
     }
     Spacer(Modifier.height(10.dp))
@@ -848,7 +848,7 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
             val playing = now?.playing == true
             val freq by YourFrequency.starting.collectAsState()
             LaunchedEffect(Unit) { YourFrequency.load(ctx) }
-            val card = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+            val card = Ink.shape(26.dp)
             if (n == null) {
                 Column(Modifier.padding(start = 20.dp, bottom = 6.dp)) {
                     BasicText(Listen.greeting(), style = headline(40.sp))

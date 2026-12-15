@@ -437,7 +437,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             ) {
             Column {
             // a little of the cover's colour, as the mini player's card has, its top corners round (the soft look, 2026-12-04)
-            Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.lerp(Ink.raised, accent, .16f), androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).navigationBarsPadding().padding(top = 6.dp)) {
+            Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.lerp(Ink.raised, accent, .16f), Ink.shape(22.dp, 22.dp)).navigationBarsPadding().padding(top = 6.dp)) {
             if (lineLow) Scrubber(line, accent, scrub, line = 3.dp, k = mixK, old = oldAccent, new = newAccent, low = true) { HeardWord(n, typing) { heardUp = true } }
             controls()
             Spacer(Modifier.height(12.dp))
@@ -517,7 +517,7 @@ private val SLEEPS = listOf("15m" to 15 * 60_000L, "30m" to 30 * 60_000L, "45m" 
 /** One of the player's second-row choices: a hairline pill (lit, a brighter one) on the phone, the plain word on a TV. */
 @Composable
 private fun Mode(text: String, color: Color, tv: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = Ink.shape(50)
     // a TV: the same pill, bigger, that the remote lights (the ring then is the pill's own size)
     // a hairline (the card shows through: a dark fill sat heavy on it), the lit one brighter; the words centred in the room they're given
     BasicText(text, style = pixel(if (tv) 16.sp else 14.sp, color).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
@@ -1704,7 +1704,7 @@ private fun SignalPath(n: Now, onClose: () -> Unit, sheet: Boolean = false) {
             }
         }
         val amber = androidx.compose.ui.graphics.Color(0xFFFFB347)
-        val box = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+        val box = Ink.shape(28.dp)
         @Composable
         fun Answer() {
         // the answer first: the song's numbers big in dots, a pill for what it is, a meter with a segment a step
@@ -1724,7 +1724,7 @@ private fun SignalPath(n: Now, onClose: () -> Unit, sheet: Boolean = false) {
             val kind = if (h?.lossless == true) "lossless" else if (h != null) "lossy" else ""
             val badge = listOf(kind, exactWord).filter { it.isNotEmpty() }.joinToString(" · ")
             if (badge.isNotEmpty()) {
-                val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                val pill = Ink.shape(50)
                 Spacer(Modifier.height(12.dp))
                 BasicText(badge, style = pixel(12.sp, if (h?.lossless == true) Ink.black else Ink.ink),
                     modifier = Modifier.clip(pill).then(if (h?.lossless == true) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill)).padding(horizontal = 14.dp, vertical = 6.dp))
@@ -1735,7 +1735,7 @@ private fun SignalPath(n: Now, onClose: () -> Unit, sheet: Boolean = false) {
                     steps.forEachIndexed { i, (label, _) ->
                         val reached = (travel.value - i).coerceIn(0f, 1f)
                         val on = if (label in touching) amber else Ink.ink
-                        Box(Modifier.weight(1f).height(10.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                        Box(Modifier.weight(1f).height(10.dp).clip(Ink.shape(50))
                             .background(androidx.compose.ui.graphics.lerp(Ink.line, on, reached)))
                     }
                 }
@@ -1757,7 +1757,7 @@ private fun SignalPath(n: Now, onClose: () -> Unit, sheet: Boolean = false) {
                     val reached = (travel.value - i).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
                     val appear = remember { Animatable(0f) }
                     LaunchedEffect(Unit) { appear.animateTo(1f, tween(Motion.ENTER * 2, easing = Motion.expo)) }
-                    val pill = androidx.compose.foundation.shape.RoundedCornerShape(if (value.contains('\n') || acts[label] != null) 24.dp else 50.dp)
+                    val pill = Ink.shape(if (value.contains('\n') || acts[label] != null) 24.dp else 50.dp)
                     Row(
                         Modifier.fillMaxWidth().graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 6.dp.toPx() }
                             .clip(pill).border(1.dp, Ink.line, pill).padding(horizontal = 16.dp, vertical = if (tv) 7.dp else 10.dp),
@@ -1802,7 +1802,7 @@ private fun HeardWord(n: Now, typing: Boolean, onOpen: () -> Unit) {
         // a TV too since 2026-12-05 (Bronson: open the path from it), the remote's stop on it
         last?.let {
             // a hairline pill round it (2026-12-04): it opens the signal path, and plain it didn't look like it would
-            run { val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            run { val pill = Ink.shape(50)
                 // and a faint light running round its hairline, a racetrack, a short fading tail behind (still under less motion)
                 val less by Moves.less.collectAsState()
                 val t = if (!less) androidx.compose.animation.core.rememberInfiniteTransition(label = "heard").animateFloat(0f, 1f,
@@ -1811,7 +1811,7 @@ private fun HeardWord(n: Now, typing: Boolean, onOpen: () -> Unit) {
                 Word(it.word, pixel(SMALL, if (it.lossless) Ink.ink else SAID), Modifier.tvLit().clip(pill).border(1.dp, Ink.line, pill).drawWithContent {
                     drawContent()
                     if (less) return@drawWithContent
-                    val w = 1.dp.toPx(); val h = size.height - w; val perim = 2 * (size.width - w - h) + PI.toFloat() * h
+                    val w = 1.dp.toPx(); val h = size.height - w; val sq = Ink.square; val perim = if (sq) 2 * (size.width - w + h) else 2 * (size.width - w - h) + PI.toFloat() * h
                     val head = t * perim
                     // a comet: many short pieces fading smoothly behind the head, each a hairline with a wider, fainter halo under it
                     val n = 30; val seg = perim * .24f / n
@@ -1820,7 +1820,7 @@ private fun HeardWord(n: Now, typing: Boolean, onOpen: () -> Unit) {
                         val phase = k * seg + seg * 1.6f - head
                         for ((width, f) in listOf(5.dp.toPx() to .12f, 3.dp.toPx() to .22f, w to 1f)) {
                             drawRoundRect(glow.copy(alpha = a * f), Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, h),
-                                androidx.compose.ui.geometry.CornerRadius(h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(width,
+                                androidx.compose.ui.geometry.CornerRadius(if (sq) 0f else h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(width,
                                     cap = androidx.compose.ui.graphics.StrokeCap.Round,
                                     pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(seg * 1.6f, perim), phase)))
                         }
@@ -1876,7 +1876,7 @@ fun PlayerPreview(which: Int, modifier: Modifier = Modifier) {
         val top = full.second
         val k = minOf(maxWidth / full.first, maxHeight / top, 1f)
         val d = LocalDensity.current
-        Box(Modifier.size(full.first * k, top * k).soft().border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape((full.first * k * Soft.COVER / 100).coerceAtLeast(6.dp)))) {
+        Box(Modifier.size(full.first * k, top * k).soft().border(1.dp, Ink.line, Ink.shape((full.first * k * Soft.COVER / 100).coerceAtLeast(6.dp)))) {
             if (n == null) BasicText("play something, and see it here", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(12.dp))
             // drawn small from the start, a smaller density, not a full one scaled down: a moving cover's shader
             // inside a scaled layer stopped moving (and its dots and squares come out in proportion)
@@ -1914,7 +1914,7 @@ fun PlayerPreview(which: Int, modifier: Modifier = Modifier) {
                         }
                         // the player's foot, as it is: a rounded block with a little of the cover's colour, the controls on it
                         Spacer(Modifier.height(18.dp))
-                        Column(Modifier.weight(1f).fillMaxWidth().background(androidx.compose.ui.graphics.lerp(Ink.raised, cover?.accent ?: Ink.ink, .16f), androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {
+                        Column(Modifier.weight(1f).fillMaxWidth().background(androidx.compose.ui.graphics.lerp(Ink.raised, cover?.accent ?: Ink.ink, .16f), Ink.shape(22.dp, 22.dp))) {
                             Spacer(Modifier.weight(1f))
                             Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Sprite(SHUFFLE, OFF, 3.dp); Sprite(BACK, Ink.ink, 4.dp); Sprite(PLAY, Ink.ink, 4.dp); Sprite(NEXT, Ink.ink, 4.dp); Sprite(REPEAT, OFF, 3.dp)
@@ -2088,6 +2088,12 @@ private fun FadesWord(style: androidx.compose.ui.text.TextStyle, modifier: Modif
 private fun DotLine(frac: Float, accent: androidx.compose.ui.graphics.Color, thick: Dp, modifier: Modifier) {
     val d = maxOf(thick, 3.dp)
     Canvas(modifier.fillMaxWidth().height(d)) {
+        if (Ink.square) {   // the original look's solid line
+            val h = thick.toPx(); val y = (size.height - h) / 2
+            drawRect(Ink.line, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, h))
+            drawRect(accent, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Size(size.width * frac.coerceIn(0f, 1f), h))
+            return@Canvas
+        }
         val r = d.toPx() / 2; val step = d.toPx() * 1.8f
         val n = (size.width / step).toInt().coerceAtLeast(1)
         for (i in 0..n) {

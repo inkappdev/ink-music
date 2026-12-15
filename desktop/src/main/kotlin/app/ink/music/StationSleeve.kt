@@ -101,7 +101,7 @@ object StationSleeve {
 fun StationCover(station: Song, modifier: Modifier = Modifier, moving: Boolean = false) {
     // a white frame round it, the rings filling it all, the name big on a black tab at its lower left, over the rings
     // where they begin (2026-10-28, the name "spilling into" it)
-    BoxWithConstraints(modifier.soft().background(Ink.black).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(Soft.COVER))) {
+    BoxWithConstraints(modifier.soft().background(Ink.black).border(1.dp, Ink.line, Ink.shape(Soft.COVER))) {
         val side = maxWidth
         val density = LocalDensity.current.density
         val px = (side.value - 2) * density

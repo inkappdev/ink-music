@@ -102,7 +102,7 @@ fun MixAt(title: String, heading: String, line: String, start: (Int) -> Unit) {
     val going = ours != null && !ours.done && ours.bpm == bpm
     Column(Modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(bottom = 8.dp)) {
         Section(heading, line)
-        Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).padding(24.dp)) {
+        Column(Modifier.fillMaxWidth().clip(Ink.shape(28.dp)).border(1.dp, Ink.line, Ink.shape(28.dp)).padding(24.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 BasicText("$bpm", style = if (Hand.dots) androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 96.sp, color = Ink.ink, letterSpacing = (-.02).em) else headline(96.sp))
                 BasicText("bpm", style = pixel(14.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 18.dp))

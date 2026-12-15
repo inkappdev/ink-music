@@ -173,8 +173,17 @@ fun Glyph(kind: String, name: String, colour: Color, modifier: Modifier = Modifi
                     line(w * .76f, h * .6f, w * .9f, h * .7f); line(w * .76f, h * .8f, w * .9f, h * .7f)
                 }
                 "repeat", "repeat1" -> {
-                    drawRoundRect(c, androidx.compose.ui.geometry.Offset(w * .08f, h * .24f), androidx.compose.ui.geometry.Size(w * .84f, h * .52f), androidx.compose.ui.geometry.CornerRadius(h * .26f), style = stroke)
-                    drawRect(Ink.black, androidx.compose.ui.geometry.Offset(w * .55f, h * .15f), androidx.compose.ui.geometry.Size(w * .25f, h * .18f))
+                    // the loop open at the top right, where the arrow ends it (a black patch over a closed loop showed as a
+                    // square on the bar's tinted card)
+                    val l = w * .08f; val r = w * .92f; val t = h * .24f; val bt = h * .76f; val rad = h * .26f
+                    fun box(x: Float, y: Float) = androidx.compose.ui.geometry.Rect(x, y, x + 2 * rad, y + 2 * rad)
+                    drawPath(androidx.compose.ui.graphics.Path().apply {
+                        moveTo(w * .82f, t); lineTo(r - rad, t); arcTo(box(r - 2 * rad, t), -90f, 90f, false)
+                        lineTo(r, bt - rad); arcTo(box(r - 2 * rad, bt - 2 * rad), 0f, 90f, false)
+                        lineTo(l + rad, bt); arcTo(box(l, bt - 2 * rad), 90f, 90f, false)
+                        lineTo(l, t + rad); arcTo(box(l, t), 180f, 90f, false)
+                        lineTo(w * .74f, t)
+                    }, c, style = stroke)
                     line(w * .6f, h * .1f, w * .74f, h * .24f); line(w * .6f, h * .38f, w * .74f, h * .24f)
                     if (kind == "repeat1") drawCircle(c, 1.6.dp.toPx(), androidx.compose.ui.geometry.Offset(w * .5f, h * .5f))
                 }
@@ -345,7 +354,7 @@ fun Pixel(rows: List<String>, name: String, colour: Color, modifier: Modifier = 
 /** What a control does, said beside the mouse ([Pixel]). */
 @Composable
 private fun Said(name: String) = Box(
-    Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Ink.high).border(1.dp, Ink.line, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
+    Modifier.clip(Ink.shape(18.dp)).background(Ink.high).border(1.dp, Ink.line, Ink.shape(18.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
 ) { BasicText(name.lowercase(), style = pixel(12.sp, Ink.ink)) }
 
 /** One step up ink's brightness: off (35%) to 70%, 70% to ink. */

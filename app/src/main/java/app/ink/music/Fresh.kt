@@ -300,7 +300,7 @@ fun SinceYouWereHere(since: Long?, lines: List<NewLine>) {
         BasicText((since?.let { Moment.since(it) } ?: "new today").head(), style = headline(22.sp), modifier = Modifier.coming(0, "head"))
         lines.take(4).forEachIndexed { i, l ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).coming(i + 1, l.key).pressScale()
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Ink.raised)
+                .clip(Ink.shape(16.dp)).background(Ink.raised)
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Fresh.tapped(l.key); l.go() })
                 .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
                 BasicText("+", style = pixel(14.sp), modifier = Modifier.width(22.dp))
