@@ -133,6 +133,22 @@ fun JustYoursRows(opened: Opened) {
     SettingRow("OPENS ON", first.place(), opened, "the place ink music opens on, and back goes to") {
         Pick(shown.map { it.place() to (it == first) }) { i -> Places.opensOn(shown[i]) }
     }
+    // listen's shelves: the pinned (a tap unpins one) and the hidden (a tap shows one again); held on listen, by its title (#38)
+    val pins by ShelfChoices.pinned.collectAsState()
+    val gone by ShelfChoices.hidden.collectAsState()
+    SettingRow("SHELVES", listOfNotNull(pins.size.takeIf { it > 0 }?.let { "$it pinned" }, gone.size.takeIf { it > 0 }?.let { "$it hidden" })
+        .joinToString(", ").ifEmpty { "as they come" }, opened,
+        "listen's shelves move with the hour and what you open. hold a shelf's name there to pin it to the top or hide it") {
+        if (pins.isNotEmpty()) {
+            BasicText("pinned, a tap unpins", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 6.dp))
+            Pick(pins.map { (SHELF_NAMES[it] ?: it) to true }) { i -> ShelfChoices.pin(pins[i], false) }
+        }
+        if (gone.isNotEmpty()) {
+            val g = gone.toList()
+            BasicText("hidden, a tap shows it again", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = if (pins.isNotEmpty()) 12.dp else 0.dp, bottom = 6.dp))
+            Pick(g.map { (SHELF_NAMES[it] ?: it) to false }) { i -> ShelfChoices.hide(g[i], false) }
+        }
+    }
     val atBottom by MenuStyle.bottom.collectAsState()
     val dotted by MenuStyle.glyphs.collectAsState()
     val menuAt = if (!atBottom) 2 else if (dotted) 1 else 0

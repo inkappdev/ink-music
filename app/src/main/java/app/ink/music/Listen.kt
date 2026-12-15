@@ -84,6 +84,54 @@ private fun Modifier.moving(scope: androidx.compose.foundation.lazy.LazyItemScop
 val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "videos", "forYou", "spotifyMine", "spotify", "dialedIn", "madeForYou", "jumpBack", "kept", "episodes", "tubeMixes", "mixes", "yourMix", "because", "newToYou",
     "onRepeat", "fresh", "forgotten", "uploads", "tubeLists", "tubeArtists", "tubeRecords", "records", "newest", "yours")
 
+/** Each shelf's name, as its title says it, for holding it and for settings' list of them (#38). */
+val SHELF_NAMES = mapOf(
+    "fromYours" to "new from your artists", "monday" to "monday finds", "friday" to "friday drops", "videos" to "new videos",
+    "forYou" to "picked for you", "spotifyMine" to "your spotify playlists", "spotify" to "spotify", "dialedIn" to "dialed in",
+    "madeForYou" to "made for you", "jumpBack" to "jump back in", "kept" to "kept on this phone", "episodes" to "new episodes",
+    "tubeMixes" to "your mixes on youtube music", "mixes" to "mixes for you", "yourMix" to "your mix", "because" to "because you loved",
+    "newToYou" to "new to you", "onRepeat" to "on repeat", "fresh" to "new from your artists on youtube music",
+    "forgotten" to "forgotten favorites", "uploads" to "your uploads on youtube music", "tubeLists" to "your playlists",
+    "tubeArtists" to "your artists on youtube music", "tubeRecords" to "your records on youtube music",
+    "records" to "from artists you love", "newest" to "new on your server", "yours" to "from your records",
+)
+
+/**
+ * Listen's shelves as you'd have them (#38): the pinned first, in the order pinned, the hidden gone; the rest in the
+ * moment's order (Fresh.order), as before. Kept in the screens' prefs.
+ */
+object ShelfChoices {
+    val pinned = MutableStateFlow<List<String>>(emptyList())
+    val hidden = MutableStateFlow<Set<String>>(emptySet())
+    private var prefs: android.content.SharedPreferences? = null
+
+    fun start(c: Context) {
+        prefs = c.getSharedPreferences("settings", Context.MODE_PRIVATE).also { p ->
+            pinned.value = p.getString("shelves-pinned", "").orEmpty().lines().filter { it in SHELF_NAMES }
+            hidden.value = p.getString("shelves-hidden", "").orEmpty().lines().filter { it in SHELF_NAMES }.toSet()
+        }
+    }
+
+    fun pin(k: String, on: Boolean) {
+        pinned.value = if (on) pinned.value.filter { it != k } + k else pinned.value - k
+        if (on) hidden.value = hidden.value - k
+        save()
+    }
+
+    fun hide(k: String, on: Boolean) {
+        hidden.value = if (on) hidden.value + k else hidden.value - k
+        if (on) pinned.value = pinned.value - k
+        save()
+    }
+
+    fun arrange(order: List<String>, pins: List<String>, gone: Set<String>) =
+        pins.filter { it in order } + order.filter { it !in pins && it !in gone }
+
+    private fun save() {
+        prefs?.edit()?.putString("shelves-pinned", pinned.value.joinToString("\n"))?.putString("shelves-hidden", hidden.value.joinToString("\n"))?.apply()
+    }
+}
+
 /** The shelves made of yours alone: all listen shows with just your music (JustYours). */
 val JUST_YOURS_SHELVES = setOf("dialedIn", "madeForYou", "jumpBack", "kept", "yourMix", "onRepeat", "forgotten", "newest", "yours")
 
@@ -313,7 +361,12 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         out.take(4)
     }
     // the shelves' order for this visit (held: a shelf doesn't move under your thumb)
-    val order = remember(Listen.visit) { Fresh.order(LISTEN_SHELVES) }
+    val moment = remember(Listen.visit) { Fresh.order(LISTEN_SHELVES) }
+    // yours over it: the pinned first, the hidden gone (#38)
+    val pins by ShelfChoices.pinned.collectAsState()
+    val gone by ShelfChoices.hidden.collectAsState()
+    val order = remember(moment, pins, gone) { ShelfChoices.arrange(moment, pins, gone) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var allShelves by remember { mutableStateOf(false) }
     // one of each on the page (Unique): the shelves in the order shown, each a record only once, the higher shelf
     // keeping it; on a shelf, an artist never twice in a row
@@ -507,7 +560,7 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         shelves.forEachIndexed { i, k ->
             if (i >= 4 && !allShelves) return@forEachIndexed
             val body = sections[k] ?: return@forEachIndexed
-            item(key = k) { Column(Modifier.cascade(2 + i).moving(this).shelf(k)) { ShelfShown(k); body() } }
+            item(key = k) { Column(Modifier.cascade(2 + i).moving(this).shelf(k, if (Device.tv) null else ({ haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); Held.shelf(k) }))) { ShelfShown(k); body() } }
         }
         if (shelves.size > 4 && !allShelves) item(key = "more-shelves") {
             Pill("MORE SHELVES", Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { allShelves = true }

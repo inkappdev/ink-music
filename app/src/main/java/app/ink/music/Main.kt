@@ -172,6 +172,7 @@ open class Main : ComponentActivity() {
         // just your music, read before anything goes online; the places shown
         JustYours.start(this)
         Places.start(this)
+        ShelfChoices.start(this)
         MenuStyle.start(this)
         lifecycle.addObserver(Sun(this))   // the dim words brighter in sunlight
         Moves.start(this)

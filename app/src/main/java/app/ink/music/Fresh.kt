@@ -255,21 +255,34 @@ object Fresh {
     }
 }
 
-/** A shelf counted: shown (once a day), and opened when something in it is tapped (seen first, never taken from it). */
-fun Modifier.shelf(key: String): Modifier = this.pointerInput(key) {
+/**
+ * A shelf counted: shown (once a day), and opened when something in it is tapped (seen first, never taken from it).
+ * Its title held (its top, where every shelf's name is): `onHold`, pin it or hide it (#38); the lift after it taken,
+ * so nothing under the finger is tapped too.
+ */
+fun Modifier.shelf(key: String, onHold: (() -> Unit)? = null): Modifier = this.pointerInput(key, onHold) {
     awaitPointerEventScope {
         while (true) {
             val down = awaitPointerEvent(PointerEventPass.Initial)
             if (down.changes.none { it.pressed }) continue
-            val start = down.changes.first().position
+            val first = down.changes.first()
+            val start = first.position
+            val onTitle = onHold != null && start.y < 76.dp.toPx()
+            val holdAt = first.uptimeMillis + viewConfiguration.longPressTimeoutMillis
             var moved = false
+            var held = false
+            var now = first.uptimeMillis
             while (true) {
-                val e = awaitPointerEvent(PointerEventPass.Initial)
+                val e = if (onTitle && !moved && !held) withTimeoutOrNull((holdAt - now).coerceAtLeast(1)) { awaitPointerEvent(PointerEventPass.Initial) }
+                    else awaitPointerEvent(PointerEventPass.Initial)
+                if (e == null) { held = true; onHold?.invoke(); continue }
                 val ch = e.changes.first()
+                now = ch.uptimeMillis
+                if (held) e.changes.forEach { it.consume() }
                 if ((ch.position - start).getDistance() > 24f) moved = true
                 if (!ch.pressed) break
             }
-            if (!moved) Fresh.tapped("shelf:$key")
+            if (!moved && !held) Fresh.tapped("shelf:$key")
         }
     }
 }

@@ -66,6 +66,8 @@ object Held {
     data class OfArtist(val name: String, val face: Song?) : What
     /** A station: played, kept among yours or let go (`where` said beside it once kept). */
     data class OfStation(val s: Song, val where: String) : What
+    /** A shelf on listen, by its title: pinned to the top, or hidden (#38). */
+    data class OfShelf(val key: String) : What
     /** A list: opened, its songs read when asked for (null: none to read here), hidden (YouTube's, null otherwise). */
     data class OfList(val name: String, val said: String, val face: Song?, val open: () -> Unit,
                       val songs: (suspend () -> List<Song>)? = null, val hide: (() -> Unit)? = null,
@@ -83,6 +85,7 @@ object Held {
     fun artist(name: String, face: Song?) { what.value = OfArtist(name, face) }
     fun list(l: OfList) { what.value = l }
     fun station(s: Song, where: String) { what.value = OfStation(s, where) }
+    fun shelf(key: String) { what.value = OfShelf(key) }
     fun close() { what.value = null }
 }
 
@@ -121,6 +124,7 @@ fun HeldSheet(pages: Pages) {
                         is Held.OfArtist -> ArtistHeld(w, pages)
                         is Held.OfList -> ListHeld(w)
                         is Held.OfStation -> StationHeld(w)
+                        is Held.OfShelf -> ShelfHeld(w, pages)
                     }
                 }
             }
@@ -153,6 +157,7 @@ fun HeldSheet(pages: Pages) {
                         is Held.OfArtist -> ArtistHeld(w, pages)
                         is Held.OfList -> ListHeld(w)
                         is Held.OfStation -> StationHeld(w)
+                        is Held.OfShelf -> ShelfHeld(w, pages)
                     }
                 }
             }
@@ -349,6 +354,17 @@ private fun ListHeld(h: Held.OfList) {
         Option(if (pinned) "unpin" else "pin to the top", dim = true) { PinnedLists.flip(k) }
     }
     h.hide?.let { Option("hide", dim = true) { it() } }
+}
+
+@Composable
+private fun ShelfHeld(h: Held.OfShelf, pages: Pages) {
+    val pinned = h.key in ShelfChoices.pinned.collectAsState().value
+    BasicText((SHELF_NAMES[h.key] ?: h.key).head(), style = headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    BasicText("a shelf on listen", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 3.dp))
+    Spacer(Modifier.height(14.dp))
+    Option(if (pinned) "unpin" else "pin to the top") { ShelfChoices.pin(h.key, !pinned) }
+    Option("hide") { ShelfChoices.hide(h.key, true) }
+    Option("your shelves", dim = true) { pages.open(Page.SettingsPart("music")) }
 }
 
 @Composable
