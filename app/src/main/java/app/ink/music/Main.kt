@@ -1698,28 +1698,29 @@ private fun LovedPage(pages: Pages) {
             }
             Spacer(Modifier.height(8.dp))
             BasicText("${theirs.size} ${if (theirs.size == 1) "song" else "songs"}", style = pixel(12.sp, Ink.mid))
-            Spacer(Modifier.height(16.dp))
-            if (theirs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Act("Play", filled = true, first = true) { Playback.play(theirs, 0) }
-                Act("Shuffle") { Playback.play(theirs.shuffled(), 0) }
-                CoversWord()
-            }
-            // the order and, with a YouTube sign-in, narrowed to just your youtube likes (they live in loved, so one list, not two
-            // that look alike): one wrapping row, so the chips sit together and don't each take a line
-            if (theirs.isNotEmpty()) FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("latest", recent) { Loved.order(true) }
-                Chip("a to z", !recent) { Loved.order(false) }
-                if (who != null && liked.isNotEmpty()) {
-                    Chip("everything", !only) { onlyLiked = false }
-                    Chip("youtube likes", only) { onlyLiked = true }
+            Spacer(Modifier.height(18.dp))
+            // in three tiers, each one kind (2026-12-15, Bronson: seven words over five ragged rows looked messy): what to do,
+            // play, shuffle and mix, one size each across the page; the choices, each a segmented pill the page's width (as
+            // playlists' list, covers, grid); then finding in it, with covers beside
+            if (theirs.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill("Play", Modifier.weight(1f), filled = true) { Playback.play(theirs, 0) }
+                    Pill("Shuffle", Modifier.weight(1f)) { Playback.play(theirs.shuffled(), 0) }
+                    if (theirs.size >= 3 && !Device.tv) MixWord(mixKey, theirs, Modifier.weight(1f), pill = true)
                 }
+                MixProgress(mixKey)
+                Spacer(Modifier.height(10.dp))
+                // the order; with a YouTube sign-in, narrowed to just your youtube likes (they live in loved: one list, not two)
+                Segments(listOf("latest", "a to z"), if (recent) 0 else 1) { Loved.order(it == 0) }
+                if (who != null && liked.isNotEmpty()) Segments(listOf("everything", "youtube likes"), if (only) 1 else 0) { onlyLiked = it == 1 }
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                    if (theirs.size > 8) ListFind(find, { find = it }, Modifier.weight(1f), wide = true) else Spacer(Modifier.weight(1f))
+                    CoversWord()
+                }
+                Narrowed(shown.size, theirs.size, find)
             }
-            // mixed by tempo and key: its own line (the row has the order's words too, and ran off the screen)
-            if (theirs.size >= 3) { Spacer(Modifier.height(6.dp)); MixWord(mixKey, theirs) }
-            MixProgress(mixKey)
             Spacer(Modifier.height(14.dp))
         }}
-        if (theirs.size > 8) item(key = "find") { Column(Modifier.padding(bottom = 10.dp)) { ListFind(find, { find = it }); Narrowed(shown.size, theirs.size, find) } }
         itemsIndexed(shown, key = { _, s -> s.id }) { i, s -> Box(Modifier.cascade(i + 1)) { SongRow(s, pages = pages, cover = covers) { Playback.play(shown, i) } }}
     } }
 }

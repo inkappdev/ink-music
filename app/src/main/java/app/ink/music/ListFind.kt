@@ -2,6 +2,7 @@ package app.ink.music
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,10 +20,11 @@ import androidx.compose.ui.unit.sp
  * word typed; "clear" brings them all back.
  */
 @Composable
-fun ListFind(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
+fun ListFind(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier, wide: Boolean = false) {
     var open by remember { mutableStateOf(query.isNotEmpty()) }
     Column(modifier) {
-        if (!open) Chip("find in it", false, act = true) { open = true }
+        // `wide`: the width it's given, as a search field closed (loved's top, 2026-12-15)
+        if (!open) Chip("find in it", false, if (wide) Modifier.fillMaxWidth() else Modifier, act = true) { open = true }
         else {
             Field("find in it", query, onQuery, "a song, an artist, a record", KeyboardType.Text)
             Row {

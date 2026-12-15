@@ -320,7 +320,8 @@ fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, o
     var on by remember { mutableStateOf(false) }
     BasicText(
         text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        style = (if (filled) headline(14.sp, Ink.black) else headline(14.sp, if (off) Ink.dim else Ink.ink)),
+        // centred: a pill given a share of a row's width (play, shuffle and mix, one size each) has its word in the middle
+        style = (if (filled) headline(14.sp, Ink.black) else headline(14.sp, if (off) Ink.dim else Ink.ink)).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
         modifier = modifier.then(if (!Device.tv) Modifier else Modifier.onFocusChanged { on = it.hasFocus }
             .drawBehind { if (on) { val g = 5.dp.toPx(); drawRoundRect(Ink.ink, androidx.compose.ui.geometry.Offset(-g, -g),
                 androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g),

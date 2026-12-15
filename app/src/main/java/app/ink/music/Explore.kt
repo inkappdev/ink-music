@@ -1461,7 +1461,7 @@ internal fun MixFinding(st: Mixes.State) {
 
 /** "mix" beside play and shuffle (a list, your loved songs): played in a DJ's order by tempo and key (Mixes.list). */
 @Composable
-internal fun MixWord(title: String, songs: List<Song>?, modifier: Modifier = Modifier) {
+internal fun MixWord(title: String, songs: List<Song>?, modifier: Modifier = Modifier, pill: Boolean = false) {
     // not on a TV (2026-11-10): too slow on a TV box to be worth the stop
     if (Device.tv || songs.isNullOrEmpty() || songs.size < 3) return
     val ctx = LocalContext.current
@@ -1470,13 +1470,14 @@ internal fun MixWord(title: String, songs: List<Song>?, modifier: Modifier = Mod
     // "mix" drops its shapes down under it, the last one chosen lit; one tapped starts it, a tap anywhere else folds them
     // (2026-11-16, Bronson, of the computer's, the same here: they took the word's place in the row, with no way back)
     LaunchedEffect(Unit) { Mixes.loadShape(ctx) }
-    if (going) { Word("mixing", pixel(14.sp, Ink.ink), modifier, touch = 8.dp) {}; return }
+    if (going) { if (pill) Pill("Mixing", modifier) {} else Word("mixing", pixel(14.sp, Ink.ink), modifier, touch = 8.dp) {}; return }
     // it sits in a row beside play and shuffle, so its card can't open in the page: it opens under the row at the
     // page's own edges (20 dp in), the same card as the other drop-downs
     var down by remember { mutableStateOf(false) }
     Box(modifier) {
         val shapes = Mixes.Shape.entries
-        DropTrigger("mix", false, down) { down = !down }
+        // `pill`: as play and shuffle beside it, the same size (loved's top, 2026-12-15)
+        if (pill) Pill("Mix", Modifier.fillMaxWidth()) { down = !down } else DropTrigger("mix", false, down) { down = !down }
         if (down) {
             val margin = with(LocalDensity.current) { 20.dp.roundToPx() }
             val gap = with(LocalDensity.current) { 6.dp.roundToPx() }
