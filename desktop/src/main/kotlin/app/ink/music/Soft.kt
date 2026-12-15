@@ -131,6 +131,9 @@ fun Chevron(dir: Char, colour: androidx.compose.ui.graphics.Color, modifier: Mod
     }
 }
 
+/** The song table's Time column: room for "10:00" in either face (32 dp cut the original's times short, "3:3"). */
+val TIME_COLUMN = 44.dp
+
 /** The song table's head: Song, Artist, Album and Time over the columns [SongRow] lays out (its cover and, if numbered, its number first), a hairline under. */
 @Composable
 fun TableHead(numbered: Boolean = false, end: Dp = 0.dp) {
@@ -140,7 +143,7 @@ fun TableHead(numbered: Boolean = false, end: Dp = 0.dp) {
             BasicText("Song", style = pixel(12.sp, Ink.dim), modifier = Modifier.weight(1f))
             BasicText("Artist", style = pixel(12.sp, Ink.dim), modifier = Modifier.weight(.7f).padding(end = 12.dp))
             BasicText("Album", style = pixel(12.sp, Ink.dim), modifier = Modifier.weight(.6f).padding(end = 12.dp))
-            BasicText("Time", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(start = 16.dp).width(32.dp))
+            BasicText("Time", style = pixel(12.sp, Ink.dim), maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 16.dp).width(TIME_COLUMN))
         }
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
     }

@@ -62,6 +62,8 @@ object Harness {
             "fold" -> RailFold.set(true)
             // the part of settings it opens on (the look, sound...), said before "open settings"
             "part" -> Settings.last = arg
+            // the first of Spotify's playlists on listen whose name holds this word, opened
+            "spotify" -> SpotifyHome.sections.value.flatMap { it.items }.firstOrNull { it.kind == SpotifyHome.Kind.PLAYLIST && it.name.contains(arg, true) }?.let { Nav.open(Page.SpotifyList(it)) }
             "speakers" -> PlayerPanel.speakers = true
             // the white look, for a screenshot (not kept: the run's copy of the data is thrown away)
             "paper" -> Ink.paper = true

@@ -1371,13 +1371,13 @@ fun SongRow(
                 }
             }
             // a length not known (YouTube's top songs come without one): none said
-            if (number == null && play) Box(Modifier.padding(start = 16.dp).widthIn(min = 32.dp), contentAlignment = Alignment.CenterEnd) { PlayNow(onClick) }
+            if (number == null && play) Box(Modifier.padding(start = 16.dp).widthIn(min = TIME_COLUMN), contentAlignment = Alignment.CenterEnd) { PlayNow(onClick) }
             // the song playing: bars rising and falling where its time is (still while paused)
-            else if (now?.song?.id == s.id) Box(Modifier.padding(start = 16.dp).widthIn(min = 32.dp), contentAlignment = Alignment.CenterEnd) { PlayingBars(now?.playing == true) }
+            else if (now?.song?.id == s.id) Box(Modifier.padding(start = 16.dp).widthIn(min = TIME_COLUMN), contentAlignment = Alignment.CenterEnd) { PlayingBars(now?.playing == true) }
             else if (s.duration > 0) BasicText(clock(s.duration), style = pixel(12.sp, if (dim) Ink.dim else Ink.mid),
-                modifier = Modifier.padding(start = 16.dp).widthIn(min = 32.dp))
+                maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 16.dp).widthIn(min = TIME_COLUMN))
             // no length: the column kept, so the next one's words stay in line (a queue's song without one sat shifted)
-            else if (table) Box(Modifier.padding(start = 16.dp).width(32.dp))
+            else if (table) Box(Modifier.padding(start = 16.dp).width(TIME_COLUMN))
         }
         // its options, in a menu where it was clicked (2026-11-09: they were a row of nine words under the song, too
         // much to read, wrapping in narrow places and pushing the list down)
@@ -1836,7 +1836,9 @@ fun Close(onClose: () -> Unit) {
     val under = Nav.pages.count { it != Page.Playing } > 1
     // with no strip of ink's own along the top (a system's bar over the window, or none), a little room above it: it
     // sat right against the system's bar (2026-12-15, Bronson, on Omarchy)
-    Row(Modifier.fillMaxWidth().padding(start = SIDE - 8.dp, end = SIDE - 8.dp, top = if (TOP == 0.dp) 12.dp else TOP).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+    // the back button's left edge on the page's own, as the cover and the words under it (2026-12-15, Bronson: it sat 8 dp
+    // out from them, "funky")
+    Row(Modifier.fillMaxWidth().padding(start = if (TOP == 0.dp) SIDE else SIDE - 8.dp, end = SIDE - 8.dp, top = if (TOP == 0.dp) 12.dp else TOP).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
         // the traditional layout: a round back button at the page's top left, always (the trail's last page goes to its place)
         // (where the window has a strip along its top, the back button is there for every page: BackButton)
         if (TOP == 0.dp) Box(Modifier.size(34.dp).border(1.dp, Ink.line, Ink.shape(50)).clip(Ink.shape(50)), contentAlignment = Alignment.Center) {

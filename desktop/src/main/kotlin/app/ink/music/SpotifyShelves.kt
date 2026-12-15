@@ -193,8 +193,8 @@ private fun SpotifyTile(item: SpotifyHome.Item, open: (Page) -> Unit) {
 private fun SpotifyRow(x: SpotifyLibrary.Said, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val over by src.collectIsHoveredAsState()
-    val face = remember(x) { Song(id = "spot:${x.artist}:${x.title}", path = "", title = x.title, artist = x.artist, album = x.album,
-        albumId = "spot:${x.artist}:${x.album}", albumArtist = x.artist, duration = x.ms, disc = 1, track = 0, year = 0) }
+    val face = remember(x) { Song(id = "yspot:${x.artist}:${x.title}", path = "", title = x.title, artist = x.artist, album = x.album,
+        albumId = "spot:${x.artist}:${x.album}", albumArtist = x.artist, duration = x.ms, disc = 1, track = 0, year = 0, art = x.art) }
     Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().hoverable(src)
         .clickable(src, indication = null, onClick = felt(then = onClick)).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         CoverOf(face, x.album.ifEmpty { x.title }, Modifier.size(38.dp).soft(), px = 160)
@@ -202,7 +202,7 @@ private fun SpotifyRow(x: SpotifyLibrary.Said, onClick: () -> Unit) {
         BasicText(x.title, style = pixel(15.sp, if (over) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         BasicText(x.artist, style = pixel(13.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(.7f).padding(end = 12.dp))
         BasicText(x.album, style = pixel(13.sp, Ink.dim), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(.6f).padding(end = 12.dp))
-        BasicText(if (x.ms > 0) clock(x.ms) else "", style = pixel(12.sp, Ink.dim), maxLines = 1, modifier = Modifier.padding(start = 16.dp).width(32.dp))
+        BasicText(if (x.ms > 0) clock(x.ms) else "", style = pixel(12.sp, Ink.dim), maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 16.dp).width(TIME_COLUMN))
     }
 }
 

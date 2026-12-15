@@ -101,7 +101,7 @@ object SpotifyHome {
     fun songs(item: Item, pass: SpotifyCanvas.Pass): List<SpotifyLibrary.Said> = when (item.kind) {
         Kind.PLAYLIST -> SpotifyLibrary.songs(item.id, pass)
         Kind.ALBUM -> albumSongs(SpotifyQueries.ask("getAlbum",
-            JSONObject().put("uri", item.uri).put("locale", "").put("offset", 0).put("limit", 50), pass), item.name)
+            JSONObject().put("uri", item.uri).put("locale", "").put("offset", 0).put("limit", 50), pass), item.name, item.art)
         Kind.ARTIST -> emptyList()
     }
 
@@ -138,13 +138,13 @@ object SpotifyHome {
     }
 
     /** A record's songs (getAlbum's answer), its name the album's. */
-    fun albumSongs(root: JSONObject, album: String): List<SpotifyLibrary.Said> {
+    fun albumSongs(root: JSONObject, album: String, art: String? = null): List<SpotifyLibrary.Said> {
         val tracks = root.optJSONObject("data")?.optJSONObject("albumUnion")?.optJSONObject("tracksV2")?.optJSONArray("items") ?: return emptyList()
         return (0 until tracks.length()).mapNotNull { i ->
             val t = tracks.optJSONObject(i)?.optJSONObject("track") ?: return@mapNotNull null
             val title = t.optString("name").ifBlank { return@mapNotNull null }
             SpotifyLibrary.Said(title, artistsOf(t.optJSONObject("artists")).ifEmpty { return@mapNotNull null }, album,
-                t.optJSONObject("duration")?.optLong("totalMilliseconds") ?: 0L)
+                t.optJSONObject("duration")?.optLong("totalMilliseconds") ?: 0L, art)
         }
     }
 

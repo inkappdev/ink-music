@@ -10,7 +10,11 @@ import org.json.JSONObject
  */
 object SpotifyLibrary {
     /** A song as Spotify or a file says it; its length where it's said (0: not), so its match is held to it. */
-    data class Said(val title: String, val artist: String, val album: String, val ms: Long = 0)
+    data class Said(val title: String, val artist: String, val album: String, val ms: Long = 0, val art: String? = null)
+
+    /** A record's cover from Spotify's sources, the one nearest 300 across (a row's small square; the biggest is 640). */
+    fun coverOf(sources: org.json.JSONArray?): String? = (0 until (sources?.length() ?: 0)).mapNotNull { sources?.optJSONObject(it) }
+        .minByOrNull { kotlin.math.abs(it.optInt("width", 300) - 300) }?.optString("url")?.takeIf { it.startsWith("https://") }
 
     /**
      * Whether a song found elsewhere is as long as the one asked for (within a fifth of a minute, or an eighth of the
@@ -69,8 +73,10 @@ object SpotifyLibrary {
             items.forEach { d ->
                 val title = d.optString("name").ifBlank { return@forEach }
                 val artist = d.optJSONObject("artists")?.optJSONArray("items")?.optJSONObject(0)?.optJSONObject("profile")?.optString("name").orEmpty()
-                out += Said(title, artist, d.optJSONObject("albumOfTrack")?.optString("name").orEmpty(),
-                    d.optJSONObject("duration")?.optLong("totalMilliseconds") ?: d.optJSONObject("trackDuration")?.optLong("totalMilliseconds") ?: 0L)
+                val record = d.optJSONObject("albumOfTrack")
+                out += Said(title, artist, record?.optString("name").orEmpty(),
+                    d.optJSONObject("duration")?.optLong("totalMilliseconds") ?: d.optJSONObject("trackDuration")?.optLong("totalMilliseconds") ?: 0L,
+                    coverOf(record?.optJSONObject("coverArt")?.optJSONArray("sources")))
             }
             got(out.size)
         }
