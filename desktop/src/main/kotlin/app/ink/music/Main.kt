@@ -873,7 +873,8 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
                 val records = remember(albums, rc, seed, heard, colours, recordsFrom, kept) {
                     val shown = if (recordsFrom == "all" || recordsFrom !in recordCounts) albums
                         else albums.filter { a -> if (recordsFrom == "kept") a.songs.any { it.id in kept } else a.songs.firstOrNull()?.let(SongsFrom::of) == recordsFrom }
-                    Sorts.order(shown, rc, seed, { it.id },
+                    // a to z by the record's own name (#43: the library's albums come by artist, and a-z kept that, the same as artist)
+                    Sorts.order(if (rc.sort == Sort.AZ) shown.sortedWith(compareBy({ Library.sortName(it.title) }, { Library.sortName(it.artist) })) else shown, rc, seed, { it.id },
                         compareBy<Album>({ Library.sortName(it.artist) }, { it.year }, { Library.sortName(it.title) })) { a ->
                         when (rc.sort) {
                             // a timeline: the oldest first
@@ -1019,7 +1020,8 @@ private fun Records(all: List<Album>, open: (Page) -> Unit, header: (@Composable
     val albums = remember(all, find, sort) { if (sort == null || find.isBlank()) all else all.filter { a -> find.trim().split(' ').all { "${a.title} ${a.artist}".contains(it, true) } } }
     fun letter(a: Album) = if (sort == Sort.YEAR) (a.year.takeIf { it > 0 }?.toString() ?: "no year")
         else Library.sortName(if (sort == Sort.ARTIST) a.artist else a.title).firstOrNull()?.uppercaseChar()?.let { if (it.isLetter()) it.toString() else "#" } ?: "#"
-    // a letter over each run in a to z or by artist, a year over each in the year order
+    // a letter over each run in a to z or by artist, a year over each in the year order; each heading keyed by where its
+    // run starts (#36: keyed by its letter, a letter met twice, as a to z by artist made it, crashed the grid on a scroll)
     val letters = sort == Sort.AZ || sort == Sort.ARTIST || sort == Sort.YEAR
     LazyVerticalGrid(
         GridCells.Adaptive(176.dp), Modifier.fillMaxSize().feather(grid), grid,
@@ -1028,7 +1030,7 @@ private fun Records(all: List<Album>, open: (Page) -> Unit, header: (@Composable
     ) {
         if (header != null) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { header() }
         albums.forEachIndexed { i, a ->
-            if (letters && (i == 0 || letter(albums[i - 1]) != letter(a))) item(key = "l" + letter(a), span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+            if (letters && (i == 0 || letter(albums[i - 1]) != letter(a))) item(key = "heading:$i", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                 BasicText(letter(a), style = headline(18.sp, Ink.mid), modifier = Modifier.padding(top = if (i == 0) 0.dp else 12.dp))
             }
             item(key = a.id) { RecordTile(a, Modifier) { open(Page.Record(a.id)) } }
@@ -1064,7 +1066,7 @@ private fun Artists(all: List<ArtistEntry>, sort: Sort, open: (Page) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         artists.forEachIndexed { i, a ->
-            if (letters && (i == 0 || letter(artists[i - 1]) != letter(a))) item(key = "l" + letter(a), span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+            if (letters && (i == 0 || letter(artists[i - 1]) != letter(a))) item(key = "heading:$i", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                 BasicText(letter(a), style = headline(18.sp, Ink.mid), modifier = Modifier.padding(top = if (i == 0) 0.dp else 12.dp))
             }
             item(key = a.name) {
@@ -1233,7 +1235,7 @@ private fun Songs(all: List<Song>, sort: Sort, open: (Page) -> Unit) {
             }
         }
         songs.forEachIndexed { i, s ->
-            if (letters && (i == 0 || letter(songs[i - 1]) != letter(s))) item(key = "l" + letter(s)) {
+            if (letters && (i == 0 || letter(songs[i - 1]) != letter(s))) item(key = "heading:$i") {
                 Box(Modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(top = if (i == 0) 6.dp else 22.dp, bottom = 4.dp)) { BasicText(letter(s), style = headline(18.sp, Ink.mid)) }
             }
             item(key = s.id) { SongRow(s, said = "${s.artist}  ·  ${s.album}".lowercase(), open = open, table = true, order = songs) { Player.play(songs, i) } }

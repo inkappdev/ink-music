@@ -801,7 +801,8 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
         val from = if (recordsFrom == "all" || recordsFrom !in recordCounts) albums
             else albums.filter { a -> if (recordsFrom == "kept") a.songs.any { it.id in keptNow } else a.songs.firstOrNull()?.let(SongsFrom::of) == recordsFrom }
         val shown = if ("albums" in lovedOnly) from.filter { a -> a.songs.any { it.id in lovedNow } } else from
-        Sorts.order(shown, rc, seed, { it.id },
+        // a to z by the record's own name (#43: the library's albums come by artist, and a-z kept that, the same as artist)
+        Sorts.order(if (rc.sort == Sort.AZ) shown.sortedWith(compareBy({ Library.sortName(it.title) }, { Library.sortName(it.artist) })) else shown, rc, seed, { it.id },
             compareBy<Album>({ Library.sortName(it.artist) }, { it.year }, { Library.sortName(it.title) })) { a ->
             when (rc.sort) {
                 // a timeline: the oldest first
@@ -3362,16 +3363,21 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
             var sure by remember { mutableStateOf(false) }
             LaunchedEffect(sure) { if (sure) { delay(3_000); sure = false } }
             val scope = rememberCoroutineScope()
-            MoreWords { Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!all.isNullOrEmpty()) { Chip("radio", false, Modifier.padding(end = 8.dp), act = true) { Playback.startRadio(all.first()) }; Box(Modifier.padding(end = 8.dp)) { KeepOffline(all, 12.sp) }; CoversWord(Modifier.padding(end = 8.dp), size = 12.sp) }
-                val off = pl.id in hidden
-                Chip(if (off) "show in ink music" else "hide", false, Modifier.padding(end = 8.dp), act = true) {
-                    HiddenLists.set(pl.id, !off); if (!off) pages.back()
+            // wrapped, and delete on a line of its own, as a server playlist's (#44: in one row the last word, delete
+            // from youtube, was squeezed to an empty sliver on a narrow phone; tapped twice, it deleted the playlist
+            // from YouTube with its name never seen)
+            MoreWords {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!all.isNullOrEmpty()) { Chip("radio", false, act = true) { Playback.startRadio(all.first()) }; KeepOffline(all, 12.sp); CoversWord(size = 12.sp) }
+                    val off = pl.id in hidden
+                    Chip(if (off) "show in ink music" else "hide", false, act = true) {
+                        HiddenLists.set(pl.id, !off); if (!off) pages.back()
+                    }
                 }
-                if (mine) Chip(if (sure) "delete it from youtube" else "delete from youtube", sure, act = true) {
+                if (mine) Chip(if (sure) "delete it from youtube" else "delete from youtube", sure, Modifier.padding(top = 10.dp), act = true) {
                     if (!sure) sure = true else scope.launch { if (YouTubeAccount.deletePlaylist(pl.id)) pages.back() }
                 }
-            } }
+            }
             // a copy of a Spotify playlist: kept in step with it (InStep)
             if (mine) InStepLine("youtube", pl.id, pl.name)
             Spacer(Modifier.height(14.dp))
