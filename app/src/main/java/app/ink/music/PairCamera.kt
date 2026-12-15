@@ -53,6 +53,11 @@ fun PairCamera(modifier: Modifier, onRead: (Handover.Link) -> Unit) {
     DisposableEffect(owner) {
         val worker = Executors.newSingleThreadExecutor()
         val done = AtomicBoolean(false)
+        // gone before the camera was ready (2026-12-15): a code scanned by the phone's own camera opens this page and
+        // pairs at once, so this left before CameraX answered; bound after all, the camera stayed open on the activity
+        // with nothing showing it (the S26's green dot on, Samsung's camera HAL timing out every 2 s), and the next
+        // scanner's bind failed: "no supported surface combination", a black square. Never bound once gone.
+        val gone = AtomicBoolean(false)
         val future = ProcessCameraProvider.getInstance(ctx)
         val preview = Preview.Builder().build()
         // a screen's code from a step away: more than the 640x480 analysis gets by default
@@ -67,11 +72,15 @@ fun PairCamera(modifier: Modifier, onRead: (Handover.Link) -> Unit) {
         }
         future.addListener({
             val provider = runCatching { future.get() }.getOrNull() ?: return@addListener
+            if (gone.get()) return@addListener
             preview.setSurfaceProvider(view.surfaceProvider)
+            // and whatever an earlier one left bound let go first (the camera is only ever this page's)
+            runCatching { provider.unbindAll() }
             runCatching { provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis) }
                 .onFailure { android.util.Log.d("ink-pair", "camera: $it") }
         }, ContextCompat.getMainExecutor(ctx))
         onDispose {
+            gone.set(true)
             done.set(true)
             runCatching { if (future.isDone) future.get().unbind(preview, analysis) }
             analysis.clearAnalyzer()

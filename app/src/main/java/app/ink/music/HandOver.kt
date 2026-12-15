@@ -243,26 +243,25 @@ object Computers {
     /**
      * Why the computer couldn't be reached, as far as the phone can tell: its own ok to reach the wifi (Android 17), a
      * VPN, no wifi, the two on different networks; else on the same one and kept out (the computer's firewall, or a wifi
-     * that keeps its devices apart: school, work, guest), where the phone's own hotspot is the way round.
+     * that keeps its devices apart: school, work, guest), where the phone's own hotspot is the way round. Said short
+     * (2026-12-15, Bronson: "way too long and wordy", and only Windows and the Mac in it): one thing to do, the same on
+     * every computer, now each shows LET IT IN under its code where its firewall's shut (a Mac asks by itself).
      */
     fun why(ctx: Context, name: String, hosts: List<String>): String {
         val n = name.lowercase()
-        if (!Server.localAllowed(ctx)) return "ink music needs your ok to reach devices on your wifi: allow it (ink music's settings, permissions), and try again"
+        if (!Server.localAllowed(ctx)) return "ink music needs your ok to reach your wifi. allow it in ink music's settings"
         val cm = ctx.getSystemService(ConnectivityManager::class.java)
         val vpn = runCatching { cm?.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true }.getOrDefault(false)
-        if (vpn) return "a vpn on this phone keeps it from $n: turn it off while you pair, and try again"
+        if (vpn) return "turn off this phone's vpn, then try again"
         val mine = runCatching {
             NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
                 .flatMap { it.interfaceAddresses }.filter { (it.address as? Inet4Address)?.isSiteLocalAddress == true }
         }.getOrDefault(emptyList())
-        if (mine.isEmpty()) return "this phone isn't on a wifi: join the one $n is on, and try again"
+        if (mine.isEmpty()) return "join the same wifi as $n, then try again"
         val theirs = hosts.mapNotNull { runCatching { InetAddress.getByName(it) as? Inet4Address }.getOrNull() }
         if (theirs.none { a -> mine.any { near(it, a) } })
-            return "this phone and $n are on different networks (this phone ${mine.first().address.hostAddress}, $n ${hosts.firstOrNull().orEmpty()}): " +
-                "put both on the same wifi, and try again"
-        return "$n is on this wifi but kept this phone out. on windows: LET IT IN, under the code on the computer; on a mac: allow ink music " +
-            "on the local network (system settings, privacy and security). if that's done, this wifi keeps its devices apart (school, work " +
-            "and guest wifi often do): turn on this phone's hotspot, join it on the computer, and pair again"
+            return "this phone and $n are on different wifi. put them on the same one"
+        return "$n's firewall is keeping this phone out. on $n, press LET IT IN under the code, or allow ink music if it asks"
     }
 
     /** `a` on the same network as this phone's address `mine` (its prefix: 192.168.1.x on a /24). */
