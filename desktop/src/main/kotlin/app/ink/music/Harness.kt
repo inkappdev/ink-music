@@ -69,6 +69,8 @@ object Harness {
             "paper" -> Ink.paper = true
             // the original look, for a screenshot (not kept either)
             "square" -> { Ink.square = true; DotMatrix.on.value = false; DotMatrix.apply() }
+            // the soft look, for a screenshot (not kept either)
+            "soft" -> { Ink.square = false; DotMatrix.on.value = true; DotMatrix.apply() }
         }
     }
 }

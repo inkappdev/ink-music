@@ -110,6 +110,7 @@ val SPEAKER = listOf(
     "#.#.##.#.#", "#.#.##.#.#", "#.#....#.#", "#..####..#", "#........#", "##########",
 )
 /** Volume's: a small speaker, sounding (or muted, a cross where its sound would be). */
+private val PLUS_PX = listOf("..#..", "..#..", "#####", "..#..", "..#..")
 private val STOP_PX = listOf("#####", "#####", "#####", "#####", "#####")
 private val LOUD = listOf("...#.....", "..##..#..", "####...#.", "####.#.#.", "####...#.", "..##..#..", "...#.....")
 private val MUTED = listOf("...#.....", "..##.....", "####.#.#.", "####..#..", "####.#.#.", "..##.....", "...#.....")
@@ -143,7 +144,7 @@ fun Glyph(kind: String, name: String, colour: Color, modifier: Modifier = Modifi
     // (2026-12-15, Bronson: the player's page in original ink); the rest, no sprite of their own, drawn smooth as ever
     val sprite = if (!Ink.square) null else when (kind) {
         "play" -> PLAY; "pause" -> PAUSE; "prev" -> BACK; "next" -> NEXT; "shuffle" -> SHUFFLE; "repeat" -> REPEAT
-        "repeat1" -> REPEAT_ONE; "loud" -> LOUD; "muted" -> MUTED; "stop" -> STOP_PX; "full" -> FULL; "unfull" -> UNFULL
+        "repeat1" -> REPEAT_ONE; "loud" -> LOUD; "muted" -> MUTED; "stop" -> STOP_PX; "full" -> FULL; "unfull" -> UNFULL; "plus" -> PLUS_PX
         else -> null
     }
     if (sprite != null) {

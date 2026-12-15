@@ -258,6 +258,7 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                         // lyrics the main thing, the controls folded away (the phone's since 2026-11-26): a click on the
                         // song's names brings them back, and folds them again
                         var unfolded by remember(panel) { mutableStateOf(false) }
+                        var moreOpen by remember { mutableStateOf(false) }
                         val folded = panel == "lyrics" && !unfolded
                         val (title, by) = said(n)
                         // a station's song, said or heard (OnAirSong): its title opens find with it typed, its artist their
@@ -282,6 +283,10 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                                         if (s.station && aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                                             onClick = felt { OnAirSong.find(aired.title, aired.artist!!) }) else Modifier))
                                     Heart(if (s.station) airedSong ?: s else s, 3.dp, Modifier.padding(start = 8.dp))
+                                    // into one of your playlists, beside the heart (2026-12-15: it was a chip among the settings);
+                                    // a station's: the song it's playing, found
+                                    val listed = if (s.station) airedSong else s.takeIf { canAddToList(it) }
+                                    if (listed != null) Glyph("plus", "add to a playlist", Ink.mid, Modifier.padding(start = 4.dp, top = 6.dp), 16.dp) { open(Page.AddTo(listed)) }
                                 }
                                 Spacer(Modifier.height(12.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -332,34 +337,35 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                         }
                         }
                         Spacer(Modifier.height(14.dp))
+                        val mode by Crossfade.mode.collectAsState()
+                        val taste by Preview.secs.collectAsState()
+                        val sleep by Sleep.at.collectAsState()
                         // the panel's words, and at the row's end what's done with the song; a narrow window takes them under
                         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                         androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row {
-                            for (w in words)
-                                Option(w, w == panel, Modifier.padding(end = 8.dp)) { shows = w }
+                        // the panels as one switch (2026-12-15, Bronson: three rows of chips alike, nothing leading)
+                        PanelSwitch(words, panel) { shows = it }
+                        // what's set for how it plays (fades, preview, sleep) behind more, lit while any is on so a sleep
+                        // that's set is seen; an episode's stop beside it, its controls having none
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (n.song.episode) Option("stop", false, Modifier.padding(end = 8.dp), act = n.playing) { Player.stop() }
+                            Option(if (moreOpen) "less" else "more", moreOpen || mode != Crossfade.OFF || taste > 0 || sleep != 0L, act = true) { moreOpen = !moreOpen }
                         }
-                        Row {
+                        }
+                        androidx.compose.animation.AnimatedVisibility(moreOpen,
+                            enter = androidx.compose.animation.expandVertically(tween(Motion.ENTER, easing = Motion.expo)) + fadeIn(tween(Motion.ENTER, easing = Motion.expo)),
+                            exit = androidx.compose.animation.shrinkVertically(tween(Motion.EXIT, easing = Motion.expo)) + fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
+                        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
                             // how one song turns into the next, and preview: each click the next
-                            val mode by Crossfade.mode.collectAsState()
                             Option(if (mode == Crossfade.OFF) "no fades" else mode, mode != Crossfade.OFF, Modifier.padding(end = 8.dp), act = true) {
                                 val modes = TRANSITIONS.map { it.first }
                                 Crossfade.set(modes[(modes.indexOf(mode) + 1) % modes.size])
                             }
-                            val taste by Preview.secs.collectAsState()
                             Option(if (taste == 0) "preview off" else "preview $taste s", taste > 0, Modifier.padding(end = 8.dp), act = true) { Preview.next() }
-                            // into one of your playlists (the phone's player's word), its page over the player
-                            // a station's: the song it's playing, found
-                            val listed = if (n.song.station) airedSong else n.song.takeIf { canAddToList(it) }
-                            if (listed != null) Option("playlist", false, Modifier.padding(end = 8.dp), act = true) { open(Page.AddTo(listed)) }
-                            // sleep, here too (#7, 2026-11-24: it was the bar's more and the now column's, both gone under the
-                            // player): each click the next (15, 30, 60 minutes, the song's end, off), lit while set, the time left
-                            val sleep by Sleep.at.collectAsState()
+                            // sleep (#7): each click the next (15, 30, 60 minutes, the song's end, off), lit while set, the time left
                             val tick by androidx.compose.runtime.produceState(0L, sleep) { while (sleep > 0) { value = System.currentTimeMillis(); kotlinx.coroutines.delay(20_000) } }
                             Option(remember(sleep, tick) { if (sleep == 0L) "sleep" else Sleep.said().removePrefix("sleep · ").let { "sleep $it" } },
-                                sleep != 0L, Modifier.padding(end = 8.dp), act = true) { Sleep.next() }
-                            // an episode's controls have no stop of their own
-                            if (n.song.episode) Option("stop", false, act = n.playing) { Player.stop() }
+                                sleep != 0L, act = true) { Sleep.next() }
                         }
                         }
                         Spacer(Modifier.height(14.dp))
@@ -378,7 +384,13 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                                     else LyricsBlock(all, all.indexOfLast { it.at <= pos + Lyrics.LEAD }, Modifier.fillMaxSize(), big = true, onSeek = Player::seek, position = pos)
                                 }
                                 "up next" -> Column {
-                                    RadioWord(Modifier.padding(bottom = 12.dp))
+                                    // the list's own head: how many are to come, and similar for when they run out
+                                    val q by Player.queue.collectAsState()
+                                    val left = (q.size - (n.index + 1)).coerceAtLeast(0)
+                                    Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        BasicText(if (left == 0) "nothing after this" else "$left to come", style = pixel(12.sp, Ink.mid), modifier = Modifier.weight(1f))
+                                        RadioWord()
+                                    }
                                     QueueList(open, rememberLazyListState(), PaddingValues(start = 10.dp, end = 10.dp, bottom = 16.dp), Modifier.fillMaxSize(), follow = true)
                                 }
                                 // the notes, and under them the song's family (SongFamily), scrolled where they're long
@@ -595,6 +607,26 @@ fun SeekLine(n: Player.Now, accent: Color, modifier: Modifier = Modifier, held: 
                 .offset { IntOffset((frac * width - side.toPx() / 2).toInt().coerceIn(0, (width - side.roundToPx()).coerceAtLeast(0)), ((side - thick) / 2).roundToPx()) }
                 .graphicsLayer { scaleX = knob; scaleY = knob; alpha = knob }
                 .size(side).background(accent))
+        }
+    }
+}
+
+/**
+ * The player's panels as one switch (2026-12-15): in the soft look a hairline pill, the chosen one filled, as the phone's
+ * segments; in the original, the words alone, the chosen in ink.
+ */
+@Composable
+private fun PanelSwitch(words: List<String>, now: String, choose: (String) -> Unit) {
+    if (Ink.square) { Row { for (w in words) Option(w, w == now, Modifier.padding(end = 8.dp)) { choose(w) } }; return }
+    val shape = Ink.shape(50)
+    Row(Modifier.clip(shape).border(1.dp, Ink.line, shape).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (w in words) {
+            val on = w == now
+            val src = remember { MutableInteractionSource() }
+            val over by src.collectIsHoveredAsState()
+            BasicText(w, maxLines = 1, style = pixel(13.sp, if (on) Ink.black else if (over) Ink.ink else Ink.mid),
+                modifier = Modifier.clip(shape).background(if (on) Ink.ink else androidx.compose.ui.graphics.Color.Transparent)
+                    .hoverable(src).clickable(src, indication = null, onClick = felt { choose(w) }).padding(horizontal = 16.dp, vertical = 7.dp))
         }
     }
 }
