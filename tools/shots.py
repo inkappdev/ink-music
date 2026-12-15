@@ -24,6 +24,8 @@ PAGES = [
     ("listen", ["go listen"]), ("ink", ["go ink"]), ("ink2", ["go ink", "scroll 3"]), ("ink3", ["go ink", "scroll 14"]), ("fest", ["festival Coachella"]), ("festshelf", ["go ink", "scroll 7"]), ("albums", ["go albums"]), ("artists", ["go artists"]),
     ("songs", ["go songs"]), ("radio", ["go radio"]), ("radiozoom", ["go radio", "mapzoom 5 49 8"]), ("radiozoomfar", ["go radio", "mapzoom 11 40 -90"]), ("podcasts", ["go podcasts"]), ("playlists", ["go lists"]),
     ("loved", ["go lists", "list loved"]), ("tube0", ["go lists", "tube 0"]), ("tube1", ["go lists", "tube 1"]),
+    ("tube-panel", ["go lists", "tube 0", "play 0", "panel up next"]),
+    ("tube-panel-scroll", ["go lists", "tube 0", "play 0", "panel up next", "scroll 4"]),
     ("record", ["go albums", "record 0"]), ("artist", ["go artists", "artist 0"]),
     ("settings", ["go listen", "open settings"]), ("shelves", ["go listen", "open shelves"]), ("year", ["go listen", "open year"]), ("find", ["go listen", "open find"]),
     ("charts", ["go ink", "open charts"]), ("new", ["go ink", "open new"]), ("moods", ["go ink", "open moods"]),
@@ -87,6 +89,7 @@ def run(size, n):
     app = subprocess.Popen(["./gradlew", "-q", "-PdesktopOnly", ":desktop:run"], cwd=REPO, env=env, start_new_session=True,
                            stdout=open(root / "app.log", "w"), stderr=subprocess.STDOUT)
     seq = 0
+    failed = []
 
     def send(lines):
         nonlocal seq
@@ -94,7 +97,10 @@ def run(size, n):
             for l in lines:
                 f.write(l + "\n")
                 seq += 1
-        wait(lambda: (root / "cmd.ack").exists() and int((root / "cmd.ack").read_text() or 0) >= seq, 60, f"ack {lines}")
+        wait(lambda: app.poll() is not None or ((root / "cmd.ack").exists() and
+             int((root / "cmd.ack").read_text() or 0) >= seq), 60, f"ack {lines}")
+        if app.poll() is not None:
+            raise RuntimeError("app exited before " + str(lines) + ": " + (root / "app.log").read_text()[-600:])
 
     def shot(name):
         out = OUT / size
@@ -117,11 +123,14 @@ def run(size, n):
             try:
                 send(lines)
             except SystemExit as e:
+                failed.append(name)
                 print(size, name, e)
                 continue
             time.sleep(40 if name == "ink3" else 3 if name not in ("tube0", "tube1", "artist", "record") else 6)
             shot(name)
             print(size, name, "ok", flush=True)
+            if name.startswith("tube-panel"):
+                send(["panel"])
             if name.startswith("playing"):
                 send(["close"])
     finally:
@@ -130,8 +139,10 @@ def run(size, n):
             with cmd.open("a") as f:
                 f.write("quit\n")
             try:
-                app.wait(timeout=15)
+                if app.wait(timeout=15) != 0:
+                    failed.append("app exit")
             except subprocess.TimeoutExpired:
+                failed.append("quit timeout")
                 print("app did not quit, stopping the test process group", file=sys.stderr)
                 try:
                     os.killpg(app.pid, signal.SIGTERM)
@@ -141,6 +152,8 @@ def run(size, n):
         xvfb.wait()
         if not os.environ.get("KEEP"): shutil.rmtree(root, ignore_errors=True)
         else: print("kept:", root)
+    if failed:
+        raise SystemExit(f"{size} failed: {', '.join(failed)}")
 
 
 if __name__ == "__main__":

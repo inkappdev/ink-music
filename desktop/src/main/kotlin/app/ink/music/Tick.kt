@@ -10,6 +10,7 @@ import javax.sound.sampled.SourceDataLine
  * soft A itself, 440 Hz. Its own line out, beside mpv's, opened once and kept; a tick that can't be played is let go.
  */
 object Tick {
+    private val silent = System.getProperty("ink.ao") == "null"
     private const val RATE = 44_100
     private val run = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "ink-tick").apply { isDaemon = true } }
     @Volatile private var line: SourceDataLine? = null
@@ -29,7 +30,7 @@ object Tick {
     private val hush = ByteArray(RATE / 25 * 2)
 
     private fun play(pcm: ByteArray) {
-        if (failed || !busy.compareAndSet(false, true)) return
+        if (silent || failed || !busy.compareAndSet(false, true)) return
         run.execute {
             try {
                 val l = line ?: runCatching {
