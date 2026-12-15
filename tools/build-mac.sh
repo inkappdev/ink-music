@@ -22,19 +22,27 @@ fi
 jbr="$HOME/ink-build/jbr/Contents/Home"
 if [ -z "${INK_RUNTIME:-}" ] && [ -x "$jbr/bin/jpackage" ]; then export INK_RUNTIME="$jbr"; fi
 
-# libmpv and everything it needs, beside it in the app (found through @loader_path), each signed again (ad hoc) once
-# its paths are rewritten, or macOS won't load it
-brew list mpv >/dev/null 2>&1 || brew install mpv
-brew list dylibbundler >/dev/null 2>&1 || brew install dylibbundler
+# libmpv and what it needs, beside it in the app (found through @loader_path), each signed again (ad hoc) once its
+# paths are rewritten, or macOS won't load it. media-kit's build (audio only, every decoder, TLS by mbedtls), made for
+# macOS 11 and on (#37, 2026-12-15: Homebrew's, as before, is built for the Mac it's installed on: 3.0.0's 50 libraries
+# all wanted macOS 27, the build Mac's, and on 15 libmpv wouldn't load: "libmpv isn't here", nothing played). Pinned.
+mk=v0.7.3
 out=desktop/native/macos-arm64
 rm -rf "$out" && mkdir -p "$out"
-cp "$(brew --prefix mpv)/lib/libmpv.2.dylib" "$out/"
-chmod u+w "$out/libmpv.2.dylib"
-install_name_tool -id @loader_path/libmpv.2.dylib "$out/libmpv.2.dylib"
-dylibbundler -of -b -x "$out/libmpv.2.dylib" -d "$out" -p @loader_path/ -s "$(brew --prefix)/lib" < /dev/null
+work=$(mktemp -d)
+curl -fsSL -o "$work/mpv.tgz" "https://github.com/media-kit/libmpv-darwin-build/releases/download/$mk/libmpv-libs_${mk}_macos-arm64-audio-full.tar.gz"
+tar -xzf "$work/mpv.tgz" -C "$work"
+cp "$work"/libmpv-libs_*/*.dylib "$out/"
+rm -rf "$work"
 chmod u+w "$out"/*.dylib
+for f in "$out"/*.dylib; do
+  install_name_tool -id "@loader_path/$(basename "$f")" "$f"
+  for dep in $(otool -L "$f" | awk 'NR > 1 && /@rpath\// { print $1 }'); do install_name_tool -change "$dep" "@loader_path/${dep#@rpath/}" "$f"; done
+done
+# none may want a newer macOS than the app says it runs on
+newest=$(for f in "$out"/*.dylib; do otool -l "$f" | awk '/LC_BUILD_VERSION/ { b = 1 } b && /minos/ { print $2; exit }'; done | sort -V | tail -1)
+[ "${newest%%.*}" -le 11 ] || { echo "a bundled library wants macOS $newest"; exit 1; }
 codesign --force -s - "$out"/*.dylib
-
 # the runtime image too: kept from a build on another Java, it was packaged again
 rm -rf desktop/build/compose/binaries/main/dmg desktop/build/compose/tmp/main/runtime
 GITHUB_SHA=$(git rev-parse HEAD 2>/dev/null || echo here) ./gradlew -q :desktop:packageDmg -PdesktopOnly --no-daemon

@@ -132,6 +132,9 @@ compose.desktop {
             macOS {
                 bundleID = "app.ink.music"
                 appCategory = "public.app-category.music"
+                // what its libmpv needs (media-kit's, built for 11: tools/build-mac.sh), said so that an older Mac is told
+                // at once rather than the app opening and playing nothing (#37); Java's own default said 10.13
+                minimumSystemVersion = "11.0"
                 project.file("ink-music.icns").takeIf { it.exists() }?.let { iconFile.set(it) }
                 // macOS 15 asks before an app reaches the home network (the server, the speakers); without this it
                 // never asks, and every connection there fails. The speakers are found as Cast services
