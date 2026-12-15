@@ -5,10 +5,8 @@ import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.net.Inet4Address
 import java.net.NetworkInterface
-import java.net.ServerSocket
 import java.net.Socket
 import java.security.SecureRandom
-import java.util.concurrent.Executors
 
 /**
  * A speaker fetches this computer's own songs from here while it plays them (a server song it fetches from the
@@ -17,21 +15,16 @@ import java.util.concurrent.Executors
  * so the speaker can seek.
  */
 object Serve {
-    private var socket: ServerSocket? = null
     private var base: String? = null
     private val token = ByteArray(12).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-    private val pool = Executors.newCachedThreadPool()
 
     /** Ready to serve `toward` (a speaker): at the address this computer reaches it from. */
     @Synchronized
     fun start(toward: java.net.InetAddress? = null) {
         val ip = toward?.let(::from) ?: address() ?: return
-        val s = socket ?: runCatching { ServerSocket(0) }.getOrNull()?.also { srv ->
-            socket = srv
-            Thread({ while (!srv.isClosed) runCatching { srv.accept() }.getOrNull()?.let { k -> pool.execute { answer(k) } } }, "serve")
-                .apply { isDaemon = true }.start()
-        } ?: return
-        base = "http://$ip:${s.localPort}/$token"
+        // on the one port ([Door]), kept open from the first cast till ink music quits, as before
+        val port = Door.want("serve") ?: return
+        base = "http://$ip:$port/$token"
     }
 
     /**
@@ -111,10 +104,13 @@ object Serve {
             "tap-", "tun", "wireguard", "tailscale", "zerotier", "hamachi", "vpn", "npcap", "bluetooth", "utun", "bridge").any { it in name }
     }
 
-    private fun answer(k: Socket) = runCatching {
+    /** Whether a request's path is one of this run's (its token first): [Door] hands those here. */
+    fun mine(path: String) = path.startsWith("/$token/")
+
+    fun answer(k: Socket, from: java.io.InputStream) = runCatching {
         k.soTimeout = 15_000
         k.use { sock ->
-            val input = sock.getInputStream().bufferedReader()
+            val input = from.bufferedReader()
             val first = input.readLine() ?: return@use
             var range: String? = null
             while (true) {

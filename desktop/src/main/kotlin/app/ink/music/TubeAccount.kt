@@ -9,7 +9,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.ServerSocket
 import java.net.Socket
 
 /**
@@ -304,7 +303,8 @@ object TubeAccount {
     private var announcing: Process? = null
     /** What happened, said ("signed in as ...", "that didn't work"). */
     val said = MutableStateFlow<String?>(null)
-    private var server: ServerSocket? = null
+    /** While a phone's awaited: the key its code is of (the pairing's requests come in by [Door]). */
+    @Volatile private var awaiting: java.security.KeyPair? = null
     private var dns: List<javax.jmdns.JmDNS> = emptyList()
 
     /** The computer as the phone lists it. */
@@ -316,29 +316,22 @@ object TubeAccount {
         said.value = null
         val keys = Handover.keys()
         code.value = Handover.code(keys.public)
-        val s = runCatching { ServerSocket(0) }.getOrNull() ?: return
-        server = s
-        Thread({
-            while (!s.isClosed) {
-                val k = runCatching { s.accept() }.getOrNull() ?: break
-                runCatching { answer(k, keys) }
-                runCatching { k.close() }
-            }
-        }, "handover").apply { isDaemon = true }.start()
+        val port = Door.want("pair") ?: run { code.value = null; return }
+        awaiting = keys
         scope.launch {
             runCatching {
                 val all = Serve.addresses().ifEmpty { listOf(java.net.InetAddress.getLocalHost().hostAddress) }
-                at.value = "${all.first()}:${s.localPort}"
-                link.value = Handover.link(code.value.orEmpty(), s.localPort, all.take(4))
+                at.value = "${all.first()}:$port"
+                link.value = Handover.link(code.value.orEmpty(), port, all.take(4))
                 // a Mac's own announcer (mDNSResponder, as every Mac app's): a second one in the app (JmDNS) fought it
                 // for the port and the phone never heard; elsewhere JmDNS, on each of the likeliest few (one per network:
                 // the wifi's may not be the first)
-                if (Home.mac) announcing = ProcessBuilder("/usr/bin/dns-sd", "-R", name, Handover.SERVICE, "local", s.localPort.toString())
+                if (Home.mac) announcing = ProcessBuilder("/usr/bin/dns-sd", "-R", name, Handover.SERVICE, "local", port.toString())
                     .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
                 else dns = all.take(3).mapNotNull { ip ->
                     runCatching {
                         javax.jmdns.JmDNS.create(java.net.InetAddress.getByName(ip))
-                            .also { it.registerService(javax.jmdns.ServiceInfo.create("${Handover.SERVICE}.local.", name, s.localPort, "ink music")) }
+                            .also { it.registerService(javax.jmdns.ServiceInfo.create("${Handover.SERVICE}.local.", name, port, "ink music")) }
                     }.onFailure { Log.d("handover dns $ip: $it") }.getOrNull()
                 }
             }.onFailure { Log.d("handover dns: $it") }
@@ -347,16 +340,16 @@ object TubeAccount {
             repeat(120) {
                 kotlinx.coroutines.delay(5_000)
                 val c = code.value
-                if (server !== s || c == null) return@launch
+                if (awaiting !== keys || c == null) return@launch
                 val now = Serve.addresses()
-                if (now.isNotEmpty()) { at.value = "${now.first()}:${s.localPort}"; link.value = Handover.link(c, s.localPort, now.take(4)) }
+                if (now.isNotEmpty()) { at.value = "${now.first()}:$port"; link.value = Handover.link(c, port, now.take(4)) }
             }
-            if (server === s) stop()
+            if (awaiting === keys) stop()
         }
     }
 
     fun stop() {
-        runCatching { server?.close() }; server = null
+        if (awaiting != null) { awaiting = null; Door.done("pair") }
         announcing?.destroy(); announcing = null
         at.value = null
         link.value = null
@@ -365,10 +358,11 @@ object TubeAccount {
         code.value = null
     }
 
-    /** One request from the phone: GET /hello (the key and the name), POST /hand (the sign-in, sealed). */
-    private fun answer(k: Socket, keys: java.security.KeyPair) {
+    /** One request from the phone, come in by [Door]: GET /hello (the key and the name), POST /pair and /hand (sealed). */
+    fun answer(k: Socket, input: java.io.InputStream) {
         k.soTimeout = 20_000
-        val input = k.getInputStream().buffered()
+        // no phone awaited: nothing to pair with (the door's open for sync or a speaker)
+        val keys = awaiting ?: return k.getOutputStream().run { write("HTTP/1.1 404 No\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); flush() }
         fun line(): String { val b = StringBuilder(); while (true) { val c = input.read(); if (c < 0 || c == '\n'.code) break; if (c != '\r'.code) b.append(c.toChar()) }; return b.toString() }
         val first = line().split(" ")
         var length = 0

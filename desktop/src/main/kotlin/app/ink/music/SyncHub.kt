@@ -37,7 +37,6 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.ServerSocket
 import java.net.Socket
 
 /**
@@ -54,7 +53,8 @@ object SyncHub {
     val theirs = MutableStateFlow<Continue.Offer?>(null)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var server: ServerSocket? = null
+    /** Whether it's listening ([Door], the one port). */
+    private var listening = false
     private var announcing: Process? = null
     private var dns: javax.jmdns.JmDNS? = null
     /** When what plays here last changed (a song, play, pause), so the newer of the two is the one carried on with. */
@@ -197,25 +197,19 @@ object SyncHub {
     // ---- listening for the phone ----
 
     /** The port phones reach it on (told to a phone as it pairs, so it can call without finding it on the wifi first). */
-    fun port(): Int = server?.localPort ?: Sync.PORT
+    fun port(): Int = Door.port ?: Sync.PORT
 
     @Synchronized private fun listen() {
-        if (server != null) return
-        val s = runCatching { ServerSocket(Sync.PORT) }.getOrNull() ?: runCatching { ServerSocket(0) }.getOrNull() ?: return
-        server = s
-        Thread({
-            while (!s.isClosed) {
-                val k = runCatching { s.accept() }.getOrNull() ?: break
-                scope.launch { runCatching { answer(k) }.onFailure { Log.d("sync: $it") }; runCatching { k.close() } }
-            }
-        }, "sync").apply { isDaemon = true }.start()
+        if (listening) return
+        val port = Door.want("sync") ?: return
+        listening = true
         scope.launch {
             runCatching {
                 // a Mac's own announcer (as the pairing's: JmDNS fought mDNSResponder); elsewhere JmDNS
-                if (Home.mac) announcing = ProcessBuilder("/usr/bin/dns-sd", "-R", TubeAccount.name, Sync.SERVICE, "local", s.localPort.toString())
+                if (Home.mac) announcing = ProcessBuilder("/usr/bin/dns-sd", "-R", TubeAccount.name, Sync.SERVICE, "local", port.toString())
                     .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
                 else dns = javax.jmdns.JmDNS.create(Serve.local() ?: java.net.InetAddress.getLocalHost())
-                    .also { it.registerService(javax.jmdns.ServiceInfo.create("${Sync.SERVICE}.local.", TubeAccount.name, s.localPort, "ink music")) }
+                    .also { it.registerService(javax.jmdns.ServiceInfo.create("${Sync.SERVICE}.local.", TubeAccount.name, port, "ink music")) }
             }.onFailure { Log.d("sync dns: $it") }
         }
     }
@@ -224,15 +218,14 @@ object SyncHub {
     fun close() = stop()
 
     @Synchronized private fun stop() {
-        runCatching { server?.close() }; server = null
+        if (listening) { Door.done("sync"); listening = false }
         announcing?.destroy(); announcing = null
         val d = dns; dns = null
         if (d != null) scope.launch { runCatching { d.unregisterAllServices(); d.close() } }
     }
 
-    private fun answer(k: Socket) {
-        k.soTimeout = 30_000
-        val input = k.getInputStream().buffered()
+    /** One request from a phone, come in by [Door] (whose port is sync's). */
+    fun answer(k: Socket, input: java.io.InputStream) {
         fun line(): String { val b = StringBuilder(); while (true) { val c = input.read(); if (c < 0 || c == '\n'.code) break; if (c != '\r'.code) b.append(c.toChar()) }; return b.toString() }
         val first = line().split(" ")
         var length = 0
@@ -286,7 +279,7 @@ object SyncHub {
                 } ?: (403 to "{}")
             }.getOrElse { 400 to "{}" }
             "POST" to "/sync" -> runCatching {
-                val r = Sync.answer(side, kept, body, k.inetAddress.hostAddress + ":" + (server?.localPort ?: Sync.PORT))
+                val r = Sync.answer(side, kept, body, k.inetAddress.hostAddress + ":" + port())
                 peers.value = kept.peers()
                 if (r == null) 403 to "{}" else 200 to r
             }.getOrElse { Log.d("sync: $it"); 400 to "{}" }

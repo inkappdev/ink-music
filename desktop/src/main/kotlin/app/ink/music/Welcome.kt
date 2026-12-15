@@ -192,6 +192,7 @@ private fun PhoneStep(onPaired: () -> Unit, onSkip: () -> Unit, onBack: () -> Un
                 Spacer(Modifier.width(28.dp))
                 code?.let { BasicText(it, style = pixel(13.sp, Ink.mid)) }
             }
+            LetIn()
         } else BasicText("bringing it all over", style = pixel(13.sp, Ink.mid))
     }
 }

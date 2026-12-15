@@ -81,6 +81,7 @@ fun PlayOnList(onPicked: () -> Unit = {}, small: Boolean = false) {
                 BasicText("PAIR YOUR PHONE", style = headline(16.sp), modifier = Modifier.padding(bottom = 10.dp))
                 link?.let { QrCode(it, Modifier.size(140.dp)) }
                 BasicText(c, style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 8.dp))
+                LetIn()
             }
         }
         speakers.forEach { s ->
