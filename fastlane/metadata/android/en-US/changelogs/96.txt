@@ -1,0 +1,9 @@
+- Pin playlists and Listen's shelves to the top, or hide a shelf (#40, #38)
+- Covers beside your playlists (#41)
+- Choose the place the app opens on (#39)
+- Albums a-z by the record's name (#43); browsing albums no longer crashes (#36)
+- Casting keeps going when you change artist (#28)
+- Mac: libmpv comes with the app (#37)
+- Pause on one device, carry on from the same second on the other
+- Original ink is back as a look. We said we'd moved on. We hadn't.
+- Hold the door for someone today
