@@ -21,8 +21,8 @@ android {
         minSdk = 30
         targetSdk = 37
         // each release: both up (the code by one), and a changelog in fastlane/.../changelogs/<code>.txt
-        versionCode = 95
-        versionName = "3.0.0"
+        versionCode = 96
+        versionName = "3.0.1"
         // ink weekly's weeks (tools/weekly.py writes them); -PweeklyUrl=... to try a week before it's pushed
         val weekly = (project.findProperty("weeklyUrl") as String?) ?: "https://inkhome.app/weekly.json"
         buildConfigField("String", "WEEKLY", "\"$weekly\"")
