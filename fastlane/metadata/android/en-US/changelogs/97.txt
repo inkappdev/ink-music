@@ -1,0 +1,7 @@
+- Bring a playlist in from its link: Spotify, Apple Music or Deezer
+- Playlists have tabs: yours, your server, YouTube Music, Spotify
+- Signed in to Spotify, your playlists get their own tab; Spotify has its own row in settings
+- Computer: songs and albums tidied, their sources in one drop-down beside find
+- Computer: the plus sits level with the heart
+- We stopped finding bugs. Your turn.
+- Text someone you haven't in a while today
