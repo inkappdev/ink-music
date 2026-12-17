@@ -751,6 +751,8 @@ private fun listEntries(open: (Page) -> Unit): List<ListEntry> {
     val followed by FollowedLists.lists.collectAsState()
     val here by HereLists.all.collectAsState()
     val smart by Smart.lists.collectAsState()
+    val spotifyPass by SpotifyHanded.pass.collectAsState()
+    val spotifyMine by SpotifyShelves.mine.collectAsState()
     val minutes by produceState(0L) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Year.of(History.read()).minutes.toLong() } }
     fun n(k: Int) = "$k ${if (k == 1) "song" else "songs"}"
     val out = ArrayList<ListEntry>()
@@ -797,7 +799,31 @@ private fun listEntries(open: (Page) -> Unit): List<ListEntry> {
         out += ListEntry("tube:" + TubeAccount.listId(t), t.title, listOf("youtube music", t.artist.lowercase()).filter { it.isNotEmpty() }.joinToString("  ·  "),
             { open(Page.Tube(t)) }, listOf(listOf("hide" to { HiddenLists.set(TubeAccount.listId(t), true) })), part = "youtube") { tubeArt(t) }
     }
+    // your own on Spotify (with the phone's sign-in), played from YouTube Music as listen's shelf plays them (2026-12-17, Bronson:
+    // "when signed in to spotify can spotify playlists have their own tab")
+    if (spotifyPass != null) spotifyMine.forEach { l ->
+        val item = SpotifyHome.Item(SpotifyHome.Kind.PLAYLIST, "spotify:playlist:${l.id}", l.name,
+            if (l.id == SpotifyLibrary.LIKED_ID) "yours" else l.by.lowercase().let { if (it.isEmpty()) "playlist" else "by $it" }, l.art)
+        out += ListEntry("spotify:" + l.id, l.name, listOf("spotify", l.by.lowercase()).filter { it.isNotEmpty() }.joinToString("  ·  "),
+            { open(Page.SpotifyList(item)) },
+            listOf(listOf("play" to { SpotifyShelves.play(item) }, "shuffle" to { SpotifyShelves.play(item, shuffle = true) },
+                "keep as a list" to { SpotifyShelves.keep(item) })), part = "spotify") {
+            val face = remember(item) { item.face() }
+            if (l.id == SpotifyLibrary.LIKED_ID) Box(Modifier.fillMaxSize().background(Ink.raised), Alignment.Center) { Sprite(HEART, RED, 6.dp) }
+            else if (face != null) Covered(face, Modifier.fillMaxSize(), px = 480) else Lettered(l.name)
+        }
+    }
     return out
+}
+
+/**
+ * The playlists page's tabs (2026-12-17): every list, or those of one place. Yours (loved, your year, kept, smart, made
+ * here), your server's, YouTube Music's (yours there and followed), Spotify's (signed in); a tab shows only when it has lists.
+ */
+object ListsTab {
+    val now = kotlinx.coroutines.flow.MutableStateFlow("all")
+    val WORDS = listOf("all" to "all", "yours" to "yours", "server" to "your server", "youtube" to "youtube music", "spotify" to "spotify")
+    fun of(part: String) = when (part) { "", "smart", "here" -> "yours"; "following", "youtube" -> "youtube"; else -> part }
 }
 
 /** The pinned first, in the order pinned (Arranged: the phone's too), then the rest as they come. */
@@ -821,7 +847,7 @@ object PinnedLists {
     fun flip(key: String) = Arranged.pinList(key, key !in keys.value)
 }
 
-private val PART_WORDS = mapOf("here" to "here, on this computer", "following" to "following", "youtube" to "on youtube music")
+private val PART_WORDS = mapOf("here" to "here, on this computer", "following" to "following", "youtube" to "on youtube music", "spotify" to "on spotify")
 
 /** Lists: the songs you love, then your server's playlists. */
 @Composable
@@ -835,7 +861,12 @@ fun ListsPage(open: (Page) -> Unit) {
     LaunchedEffect(account) { Server.readPlaylists() }
     val gridded by ListsGrid.on.collectAsState()
     val covers by ListsGrid.covers.collectAsState()
-    val (pinned, rest) = pinnedFirst(listEntries(open))
+    val every = listEntries(open)
+    val tabs = remember(every.map { it.part }.toSet()) { ListsTab.WORDS.map { it.first }.filter { t -> t == "all" || every.any { ListsTab.of(it.part) == t } } }
+    val tabNow by ListsTab.now.collectAsState()
+    val tab = tabNow.takeIf { it in tabs } ?: "all"
+    LaunchedEffect(Unit) { SpotifyHanded.pass.value?.let(SpotifyShelves::refresh) }
+    val (pinned, rest) = pinnedFirst(if (tab == "all") every else every.filter { ListsTab.of(it.part) == tab })
     val list = pageList()
     // a right click anywhere: a new list, empty or from files (2026-11-12, a tester: the way it's done everywhere)
     var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
@@ -854,7 +885,7 @@ fun ListsPage(open: (Page) -> Unit) {
         ))) { menuAt = null }
     }
     // as a grid, the same right click over it (2026-11-12: the grid had none)
-    if (gridded) { ListsTiles(open, pinned, rest); return@Box }
+    if (gridded) { ListsTiles(open, pinned, rest, tabs, tab); return@Box }
     val order = hereLists.map { it.id }
     @Composable fun Row1(e: ListEntry, isPinned: Boolean) {
         val art: (@Composable () -> Unit)? = if (covers) e.art else null
@@ -865,11 +896,11 @@ fun ListsPage(open: (Page) -> Unit) {
         }
     }
     LazyColumn(Modifier.fillMaxSize().feather(list), list, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = PLAYER_ROOM)) { cascading {
-        item { ListsView(open) }
-        item { PickedLists() }
+        item { ListsView(open, tabs, tab) }
+        if (tab == "all" || tab == "yours") item { PickedLists() }
         items(pinned, key = { "pin:" + it.key }) { e -> Row1(e, true) }
         // each kind under its own words, as it was: new smart playlist after the smart ones, a new list of yours after yours
-        val parts = listOf("", "smart", "here", "server", "following", "youtube")
+        val parts = listOf("", "smart", "here", "server", "following", "youtube", "spotify").filter { tab == "all" || ListsTab.of(it) == tab }
         for (part in parts) {
             val these = rest.filter { it.part == part }
             PART_WORDS[part]?.let { w -> if (these.isNotEmpty() || part == "here") item(key = "label:$part") { Label(w) } }
@@ -884,7 +915,7 @@ fun ListsPage(open: (Page) -> Unit) {
             }
         }
         // the YouTube ones you've hidden after the rest, dim, once asked for
-        val hiddenLists = tubeListsNow.filter { TubeAccount.listId(it) in hiddenIds }
+        val hiddenLists = tubeListsNow.filter { TubeAccount.listId(it) in hiddenIds && (tab == "all" || tab == "youtube") }
         if (hiddenLists.isNotEmpty()) item {
             Word(if (shownHidden) "hide them again" else "${hiddenLists.size} hidden", pixel(12.sp, Ink.dim), Modifier.padding(vertical = 12.dp), touch = 8.dp) { HiddenLists.shown.value = !shownHidden }
         }
@@ -913,17 +944,35 @@ private fun EntryRow(name: String, said: String, art: (@Composable () -> Unit)?,
     }
 }
 
-/** Lists as a list, the list with each one's cover beside it (#41, the phone's), or a grid: three words, the one chosen lit. */
+/**
+ * The playlists page's top: its tabs (every list, or one place's: [ListsTab]) as words, the one shown lit; then as a list,
+ * the list with covers (#41, the phone's) or a grid; and importing one from its link.
+ */
 @Composable
-private fun ListsView(open: (Page) -> Unit) {
-    val grid by ListsGrid.on.collectAsState()
-    val covers by ListsGrid.covers.collectAsState()
-    Row(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip("list", !grid && !covers) { ListsGrid.choose(0) }
-        Chip("covers", !grid && covers) { ListsGrid.choose(1) }
-        Chip("grid", grid) { ListsGrid.choose(2) }
-        // a playlist brought in from spotify (Import)
-        Chip("from spotify", false, act = true) { open(Page.Import) }
+private fun ListsView(open: (Page) -> Unit, tabs: List<String>, tab: String) {
+    // in one column: a grid's item lays what it holds over each other (2026-12-17, the tabs drawn over the chips in the grid)
+    Column {
+        val grid by ListsGrid.on.collectAsState()
+        val covers by ListsGrid.covers.collectAsState()
+        // one row (2026-12-17, Bronson: the tabs on a line of their own were drawn over the view's chips): the tabs at the left,
+        // then the view's three words together and bringing a playlist in, a button at the far end
+        // spotify's sign-in lent by the phone has lapsed (it was here once): how to have its tab back; never said to someone who's never used it
+        val pass by SpotifyHanded.pass.collectAsState()
+        if (pass == null && SpotifyHanded.handedAt > 0) BasicText("your spotify playlists show again once ink music is open on your phone, paired with this computer",
+            style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 12.dp))
+        Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (tabs.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                ListsTab.WORDS.filter { it.first in tabs }.forEach { (k, w) -> Word(w, pixel(14.sp, if (k == tab) Ink.ink else Ink.dim), touch = 6.dp) { ListsTab.now.value = k } }
+            }
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.padding(start = 20.dp, end = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip("list", !grid && !covers) { ListsGrid.choose(0) }
+                Chip("covers", !grid && covers) { ListsGrid.choose(1) }
+                Chip("grid", grid) { ListsGrid.choose(2) }
+            }
+            // a playlist brought in from its link (Import)
+            Pill("Import playlist") { open(Page.Import) }
+        }
     }
 }
 
@@ -963,7 +1012,7 @@ private fun Mosaic(songs: List<Song>, name: String) {
  * their own art (Navidrome's mosaic); YouTube's lists theirs (YouTube's own made ink's, dithered). The pinned first.
  */
 @Composable
-private fun ListsTiles(open: (Page) -> Unit, pinned: List<ListEntry>, rest: List<ListEntry>) {
+private fun ListsTiles(open: (Page) -> Unit, pinned: List<ListEntry>, rest: List<ListEntry>, tabs: List<String>, tab: String) {
     val tubeLists by TubeAccount.playlists.collectAsState()
     val hiddenIds by HiddenLists.ids.collectAsState()
     val shownHidden by HiddenLists.shown.collectAsState()
@@ -975,17 +1024,17 @@ private fun ListsTiles(open: (Page) -> Unit, pinned: List<ListEntry>, rest: List
         contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 14.dp, bottom = PLAYER_ROOM),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "view") { ListsView(open) }
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "view") { ListsView(open, tabs, tab) }
         gridItems(pinned, key = { "pin:" + it.key }) { e -> Tile(e, true) }
         // a new one by name after yours, as the list view has it (2026-11-24, a tester: only the list view had it)
         val upToYours = rest.indexOfLast { it.part == "here" || it.part == "smart" || it.part == "" } + 1
         gridItems(rest.take(upToYours), key = { it.key }) { e -> Tile(e, false) }
-        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "new") {
+        if (tab == "all" || tab == "yours") item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "new") {
             NewList { name -> val m = HereLists.make(name, emptyList()); open(Page.List(m.id, m.name)) }
         }
         gridItems(rest.drop(upToYours), key = { it.key }) { e -> Tile(e, false) }
         // the ones you've hidden, as the list view has them: a dim word at the foot, then them, dim, once asked for
-        val hiddenLists = tubeLists.filter { TubeAccount.listId(it) in hiddenIds }
+        val hiddenLists = tubeLists.filter { TubeAccount.listId(it) in hiddenIds && (tab == "all" || tab == "youtube") }
         if (hiddenLists.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "hidden") {
             Word(if (shownHidden) "hide them again" else "${hiddenLists.size} hidden", pixel(12.sp, Ink.dim), Modifier.padding(vertical = 12.dp), touch = 8.dp) { HiddenLists.shown.value = !shownHidden }
         }

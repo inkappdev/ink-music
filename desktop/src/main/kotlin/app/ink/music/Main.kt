@@ -11,7 +11,6 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.composed
@@ -80,6 +79,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -796,7 +796,9 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
         // narrow (under 1200 dp): the sources and genres drop to a row of their own below, not a column squeezed between find and the buttons
         if (!none && tab in setOf("albums", "artists", "songs")) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val listing by SongsFrom.grid.collectAsState()
-        val narrow = maxWidth < 1200.dp || (tab == "songs" && !listing)
+        // the sources and genre as drop-downs fit beside find even in the songs list's 1100 dp (2026-12-17, Bronson: two
+        // rows of blocks looked messy); only a narrow window drops them to their own row
+        val narrow = maxWidth < 1000.dp
         val filters = tab == "songs" && (counts.size > 1 || genres.isNotEmpty() || folders.size > 1)
         val recordFilters = tab == "albums" && recordCounts.size > 1
         Column {
@@ -822,7 +824,8 @@ private fun LibraryPage(tab: String, words: Boolean, onPlace: (String) -> Unit, 
             val inFolder by SongsFrom.folder.collectAsState()
             // its room kept while no folder's chosen, so choosing one doesn't push the row about (2026-11-17, a tester: the
             // whole row rearranged as it came)
-            if (tab == "songs") Box(Modifier.alpha(if (inFolder.isNotEmpty()) 1f else 0f)) {
+            // (and only where there are folders to choose: with none, an invisible button's room pushed the filters together)
+            if (tab == "songs" && folders.size > 1) Box(Modifier.alpha(if (inFolder.isNotEmpty()) 1f else 0f)) {
                 Pill("Shuffle folder", Modifier.padding(end = 10.dp)) {
                     if (inFolder.isNotEmpty()) pool.filter { it.path.isNotEmpty() && java.io.File(it.path).parent == inFolder }.shuffled().takeIf { it.isNotEmpty() }?.let { Player.play(it) }
                 }
@@ -2738,12 +2741,14 @@ private fun FilterRow(counts: Map<String, Int>, genres: List<Pair<String, Int>>,
     val genre by SongsFrom.genre.collectAsState()
     val folder by SongsFrom.folder.collectAsState()
     val now = if (from in counts) from else "all"
-    @Composable
-    fun Choice(word: String, count: Int?, lit: Boolean, onClick: () -> Unit) = Chip(if (count != null) "$word  $count" else word, lit, onClick = onClick)
     androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        if (counts.size > 1) SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }.forEach { (k, word) ->
-            Choice(word, counts[k].takeIf { k != "all" }, k == now) { SongsFrom.choose(k) }
+        // where they're from, dropped down from one word as the genres are (2026-12-17, Bronson: a chip a source made the
+        // top "messy with all the blocks"): everything, or the one chosen, lit
+        if (counts.size > 1) {
+            val shown = SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }
+            DropWord(shown.firstOrNull { it.first == now }?.second ?: "everything", now != "all", chip = true, rows =
+                shown.map { (k, word) -> DropRow(word, counts[k].takeIf { k != "all" }, k == now) { SongsFrom.choose(k) } })
         }
         // the genres dropped down from one word, as the places' menu is (2026-11-10: "a cleaner way to display genres"):
         // every genre, or the one chosen, lit
@@ -2777,9 +2782,9 @@ private fun RecordsFrom(counts: Map<String, Int>, modifier: Modifier) {
     val now = if (from in counts) from else "all"
     androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }.forEach { (k, word) ->
-            Chip(counts[k].takeIf { k != "all" }?.let { "$word  $it" } ?: word, k == now) { SongsFrom.chooseRecords(k) }
-        }
+        val shown = SongsFrom.WORDS.filter { (k, _) -> k == "all" || k in counts }
+        DropWord(shown.firstOrNull { it.first == now }?.second ?: "everything", now != "all", chip = true, rows =
+            shown.map { (k, word) -> DropRow(word, counts[k].takeIf { k != "all" }, k == now) { SongsFrom.chooseRecords(k) } })
     }
 }
 

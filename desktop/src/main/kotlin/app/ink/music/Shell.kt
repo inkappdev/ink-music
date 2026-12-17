@@ -153,8 +153,9 @@ fun Rail(place: String, onPlace: (String) -> Unit, onFind: () -> Unit, onSetting
             val sources = listOfNotNull("all", "here".takeIf { here.isNotEmpty() }, "youtube".takeIf { visibleTube.isNotEmpty() }, "server".takeIf { lists.isNotEmpty() })
             val pick by RailSource.now.collectAsState()
             val which = pick.takeIf { it in sources } ?: "all"
-            if (sources.size > 2) androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                sources.forEach { Chip(it, it == which, act = true) { RailSource.now.value = it } }
+            // one word dropped down, not a chip a source wrapping in the narrow sidebar (2026-12-17, Bronson: "messy with all the blocks")
+            if (sources.size > 2) Box(Modifier.padding(start = 8.dp, bottom = 8.dp)) {
+                DropWord(which, which != "all", chip = true, rows = sources.map { DropRow(it, null, it == which) { RailSource.now.value = it } })
             }
             // fading at both ends, once there's more that way: a row was cut through the middle under "Playlists"
             val down = rememberScrollState()

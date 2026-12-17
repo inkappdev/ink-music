@@ -151,8 +151,10 @@ fun RadioTab() {
                 }
             }
             if (browsing) wide("order") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RadioBrowser.Order.entries.forEach { o -> Chip(o.word, order == o, act = true) { order = o } }
+                // the order dropped down from one word, as the libraries' are (2026-12-17: a fourth row of chips)
+                Box {
+                    DropWord(order.word, order != RadioBrowser.Order.entries.first(), chip = true, rows =
+                        RadioBrowser.Order.entries.map { o -> DropRow(o.word, null, order == o) { order = o } })
                 }
             }
         }

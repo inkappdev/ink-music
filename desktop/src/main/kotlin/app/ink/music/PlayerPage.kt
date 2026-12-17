@@ -282,11 +282,14 @@ fun PlayerPage(open: (Page) -> Unit, onClose: () -> Unit) {
                                     WholeWords(title.uppercase(), headline(if (folded) 30.sp else 44.sp), 3, Modifier.weight(1f, fill = false).then(
                                         if (s.station && aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                                             onClick = felt { OnAirSong.find(aired.title, aired.artist!!) }) else Modifier))
+                                    // the heart and the plus on one centre line (2026-12-17, Bronson: the plus sat above the heart)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                     Heart(if (s.station) airedSong ?: s else s, 3.dp, Modifier.padding(start = 8.dp))
                                     // into one of your playlists, beside the heart (2026-12-15: it was a chip among the settings);
                                     // a station's: the song it's playing, found
                                     val listed = if (s.station) airedSong else s.takeIf { canAddToList(it) }
-                                    if (listed != null) Glyph("plus", "add to a playlist", Ink.mid, Modifier.padding(start = 4.dp, top = 6.dp), 16.dp) { open(Page.AddTo(listed)) }
+                                    if (listed != null) Glyph("plus", "add to a playlist", Ink.mid, Modifier.padding(start = 4.dp), 16.dp) { open(Page.AddTo(listed)) }
+                                    }
                                 }
                                 Spacer(Modifier.height(12.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

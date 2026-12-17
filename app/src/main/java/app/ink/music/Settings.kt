@@ -229,16 +229,24 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     SettingRow("YOUR COMPUTER", if (peers.isEmpty()) "pair one" else peers.joinToString(", ") { it.name.lowercase() }, opened) { ComputerSetting(pages, head = false) }
                 }
 
-                // bringing playlists in from spotify, by a file (its own API is closed to small apps)
+                // spotify: its own row to sign in and out (2026-12-17, Bronson: "where is the spotify sign in"; it was under FROM
+                // SPOTIFY's "bring one in"). Signed in: your playlists, liked songs and its home, here and on a paired computer
                 val spotifyAt by Spotify.at.collectAsState()
                 var spotifyIn by remember(spotifyAt) { mutableStateOf(Spotify.available && Spotify.signedIn()) }
-                SettingRow("FROM SPOTIFY", if (spotifyIn) "signed in" else "bring a playlist in", opened,
-                    if (Spotify.available) "signed in to spotify, or from a file" else "exported from exportify.app, or from spotify's own download of your data") {
-                    Row {
-                        Chip("bring one in", false, Modifier.padding(end = 8.dp, bottom = 6.dp), act = true) { pages.open(Page.Import) }
-                        if (spotifyIn) Chip("sign out of spotify", false, Modifier.padding(bottom = 6.dp), act = true) { Spotify.signOut(); spotifyIn = Spotify.signedIn() }
+                if (Spotify.available) SettingRow("SPOTIFY", if (spotifyIn) "signed in" else "sign in", opened,
+                    "your playlists and liked songs, played from youtube music; your paired computer gets them too") {
+                    if (spotifyIn) {
+                        Chip("sign out of spotify", false, Modifier.padding(bottom = 6.dp), act = true) { Spotify.signOut(); spotifyIn = Spotify.signedIn(); SpotifyShelves.refresh(ctx) }
+                        BasicText("sign out, then in again, for another account", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
+                    } else {
+                        Chip("sign in to spotify", false, Modifier.padding(bottom = 6.dp), act = true) { Spotify.signIn(ctx) }
+                        BasicText("your sign-in stays on this phone. a paired computer is lent it while ink music is open here", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
                     }
-                    if (spotifyIn) BasicText("sign out, then bring one in, to sign in to another account", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 6.dp))
+                }
+                // a playlist brought in from its link (spotify's, apple music's, deezer's), or one of your spotify ones
+                SettingRow("IMPORT A PLAYLIST", "from a link", opened,
+                    if (Spotify.available) "paste a link from spotify, apple music or deezer" else "paste a link from apple music or deezer") {
+                    Chip("import one", false, Modifier.padding(bottom = 6.dp), act = true) { pages.open(Page.Import) }
                 }
                 if (!onTv()) RowsEnd()
             }

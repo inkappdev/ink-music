@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -42,8 +43,8 @@ import java.io.File
 
 /**
  * Bringing a Spotify playlist in (the phone's since 2026-10-27; here 2026-11-23): your Spotify playlists listed with the
- * passes the phone hands this computer (it can't sign in to Spotify itself), or a file chosen (Exportify's CSV, Spotify's
- * own download); its songs matched, yours first, else YouTube Music's; then made here, on YouTube Music or your server.
+ * passes the phone hands this computer (it can't sign in to Spotify itself), or a playlist's link pasted (Spotify, Apple
+ * Music, Deezer; files and Exportify gone 2026-12-17); its songs matched, yours first, else YouTube Music's; then made here, on YouTube Music or your server.
  */
 object Import {
     /** Each song as one that plays, in order (null where none was found), eight asked at a time; [found] told as it goes. */
@@ -166,7 +167,11 @@ fun InStepLine(where: String, target: String, name: String) {
     said?.let { BasicText(it, style = pixel(12.sp, Ink.mid)) }
 }
 
-/** The import page: your Spotify playlists (with the phone's passes) or a file; one chosen, its songs found; made here, there or on your server. */
+/**
+ * The import page: a playlist's link pasted (Spotify, Apple Music, Deezer: [LinkedPlaylist]), or one of your Spotify
+ * playlists with the phone's passes; one chosen, its songs found; made here, there or on your server. (2026-12-17,
+ * Bronson: one way in, no Exportify, no files.)
+ */
 @Composable
 fun ImportPage(open: (Page) -> Unit) {
     val scope = rememberCoroutineScope()
@@ -174,7 +179,7 @@ fun ImportPage(open: (Page) -> Unit) {
     var theirs by remember { mutableStateOf<List<SpotifyLibrary.Theirs>?>(null) }
     var chosen by remember { mutableStateOf<SpotifyLibrary.Listed?>(null) }
     var fromSpotify by remember { mutableStateOf<String?>(null) }
-    var lists by remember { mutableStateOf<List<SpotifyLibrary.Listed>?>(null) }
+    var link by remember { mutableStateOf("") }
     var reading by remember { mutableStateOf<Int?>(null) }
     var progress by remember { mutableStateOf(0) }
     var matched by remember { mutableStateOf<List<Song?>?>(null) }
@@ -188,28 +193,46 @@ fun ImportPage(open: (Page) -> Unit) {
         reading = null
         if (songs.isNullOrEmpty()) said = "spotify didn't give that one's songs" else { chosen = SpotifyLibrary.Listed(t.name, songs); fromSpotify = t.id }
     }
-    fun file() {
-        val d = java.awt.FileDialog(null as java.awt.Frame?, "A playlist from Spotify", java.awt.FileDialog.LOAD)
-        d.isVisible = true
-        val f = d.file?.let { File(d.directory, it) } ?: return
-        val read = runCatching { SpotifyLibrary.parse(f.readText(), f.nameWithoutExtension.replace('_', ' ')) }.getOrDefault(emptyList())
-        lists = read; chosen = read.singleOrNull(); matched = null; fromSpotify = null
-        said = if (read.isEmpty()) "no playlist in that file: an exportify csv, or spotify's Playlist1.json" else null
+    fun paste() = scope.launch {
+        val url = link.trim()
+        if (url.isEmpty()) return@launch
+        if (!LinkedPlaylist.isLink(url)) { said = "that isn't a playlist's link: copy one from spotify, apple music or deezer (share, copy link)"; return@launch }
+        reading = 0; said = null
+        val read = withContext(Dispatchers.IO) {
+            val r = LinkedPlaylist.read(url) ?: return@withContext null
+            // spotify's public page stops at 100: with the sign-in, every song
+            val p = pass
+            val sid = r.spotify
+            if (sid != null && p != null && r.list.songs.size >= 100)
+                runCatching { SpotifyLibrary.songs(sid, p) { n -> reading = n } }.getOrNull()?.takeIf { it.size > r.list.songs.size }
+                    ?.let { r.copy(list = r.list.copy(songs = it)) } ?: r
+            else r
+        }
+        reading = null
+        if (read == null) said = "couldn't read that playlist. is it public?"
+        else {
+            chosen = read.list; fromSpotify = read.spotify
+            if (read.spotify != null && pass == null && read.list.songs.size >= 100) said = "spotify's page gives the first 100 songs. for all of them, sign in to spotify on your phone"
+        }
     }
     val c = chosen
     val m = matched
     val down = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().feather(down), down, contentPadding = PaddingValues(start = SIDE, end = SIDE, top = 24.dp, bottom = PLAYER_ROOM)) {
         item {
-            BasicText((c?.name ?: "FROM SPOTIFY").uppercase(), style = headline(44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText((c?.name ?: "IMPORT A PLAYLIST").uppercase(), style = headline(44.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))
             when {
-                c == null && reading != null -> BasicText("reading it: $reading songs", style = pixel(12.sp, Ink.mid))
-                c == null -> {
-                    BasicText(if (pass != null) "your spotify playlists, from your phone's sign-in. pick one, or a file" else
-                        "your spotify playlists come from your phone's sign-in: open ink music there while it's paired. or a file: an exportify.app csv, or spotify's own download (Playlist1.json)",
-                        style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 12.dp))
-                    Row { Word("choose a file", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { file() }; Word("exportify.app", pixel(14.sp, Ink.mid), touch = 8.dp) { browse("https://exportify.app") } }
+                c == null && reading != null -> BasicText(if (reading == 0) "reading it" else "reading it: $reading songs", style = pixel(12.sp, Ink.mid))
+                c == null -> Column(Modifier.widthIn(max = 640.dp)) {
+                    BasicText("paste a playlist's link from spotify, apple music or deezer. its songs are found here, then made into a playlist",
+                        style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 18.dp))
+                    Field("playlist link", link, { link = it; said = null }, "https://open.spotify.com/playlist/...") { paste() }
+                    Pill("Import", filled = true) { paste() }
+                    if (pass != null) BasicText("or one of your spotify playlists", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 28.dp))
+                    // this computer can't sign in to spotify itself: the phone lends it its sign-in (2026-12-17, Bronson: "where is the spotify sign in")
+                    else BasicText("your own spotify playlists show here too: sign in to spotify on your phone (settings, spotify), with ink music open there and paired with this computer",
+                        style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(top = 28.dp))
                 }
                 m == null -> BasicText("finding $progress of ${c.songs.size}", style = pixel(12.sp, Ink.mid))
                 else -> {
@@ -228,14 +251,6 @@ fun ImportPage(open: (Page) -> Unit) {
                 Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pick(t) }).padding(vertical = 9.dp)) {
                     BasicText(t.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (t.by.isNotBlank()) BasicText(t.by.lowercase(), style = pixel(12.sp, Ink.mid))
-                }
-            }
-        }
-        if (c == null) lists?.takeIf { it.size > 1 }?.let { all ->
-            items(all) { l ->
-                Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { chosen = l }).padding(vertical = 9.dp)) {
-                    BasicText(l.name.uppercase(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    BasicText("${l.songs.size} songs", style = pixel(12.sp, Ink.mid))
                 }
             }
         }

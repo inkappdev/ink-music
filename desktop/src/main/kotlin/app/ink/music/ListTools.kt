@@ -53,17 +53,13 @@ fun ListBar(find: String, onFind: (String) -> Unit, shown: Int, total: Int, sort
     val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     // the first report of a field not yet focused must not fold it again before its focus has come
     var gotFocus by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val wide by androidx.compose.animation.core.animateDpAsState(if (open) 320.dp else 84.dp, androidx.compose.animation.core.tween(Motion.ENTER, easing = Motion.expo), label = "find")
+    val wide by androidx.compose.animation.core.animateDpAsState(if (open) (if (bare) 240.dp else 320.dp) else 84.dp, androidx.compose.animation.core.tween(Motion.ENTER, easing = Motion.expo), label = "find")
     androidx.compose.runtime.LaunchedEffect(open) { if (open) runCatching { focus.requestFocus() } }
     Row(if (bare) modifier else modifier.widthIn(max = 1100.dp).fillMaxWidth().background(Ink.black).padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        // bare (in the library bar, among the filters): the pill opens over its neighbours, black, taking only its resting room
-        // in the row till something's typed, so they don't reflow every frame of the opening (the glitch)
-        val rest = 84.dp
-        Box(Modifier.then(if (!bare) Modifier else Modifier.zIndex(1f).layout { m, c ->
-            val p = m.measure(androidx.compose.ui.unit.Constraints())
-            val w = (if (find.isNotEmpty()) p.width else minOf(p.width, rest.roundToPx()))
-            layout(w, p.height) { p.place(0, 0) }
-        }).width(wide).clip(pill).background(Ink.black).border(1.dp, if (open) Ink.mid else Ink.line, pill)
+        // bare (in the library bar, among the filters): it takes its room as it opens and the drop-downs beside it slide along
+        // on the same curve (2026-12-17, Bronson: opened over them it cut one in half, "just as unpolished"; they're two
+        // drop-downs now, not a row of chips that reflowed every frame)
+        Box(Modifier.width(wide).clip(pill).background(Ink.black).border(1.dp, if (open) Ink.mid else Ink.line, pill)
             .then(if (!open) Modifier.clickable(androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { open = true } else Modifier)
             .padding(horizontal = 18.dp, vertical = 9.dp)) {
             if (!open) BasicText("find", style = pixel(13.sp, Ink.mid), maxLines = 1, softWrap = false)

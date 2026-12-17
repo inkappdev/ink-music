@@ -1009,11 +1009,17 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 }
                 val gridded by ListsGrid.on.collectAsState()
                 val covers by ListsGrid.covers.collectAsState()
-                val (entries, hiddenLists) = listEntries(pages, minutes)
+                val (every, everyHidden) = listEntries(pages, minutes)
+                LaunchedEffect(Unit) { SpotifyShelves.refresh(ctx) }
+                val tabs = remember(every.map { it.tab }.toSet()) { ListsTab.WORDS.map { it.first }.filter { t -> t == "all" || every.any { it.tab == t } } }
+                val tabNow by ListsTab.now.collectAsState()
+                val listTab = tabNow.takeIf { it in tabs } ?: "all"
+                val entries = if (listTab == "all") every else every.filter { it.tab == listTab }
+                val hiddenLists = if (listTab == "all" || listTab == "youtube") everyHidden else emptyList()
                 var showHidden by remember { mutableStateOf(false) }
-                if (gridded) ListsTiles(pages, pad, entries, hiddenLists) else
+                if (gridded) ListsTiles(pages, pad, entries, hiddenLists, tabs, listTab) else
                 LazyColumn(state = listsList, contentPadding = pad) {
-                    item(key = "view") { ListsView(pages) }
+                    item(key = "view") { ListsView(pages, tabs, listTab) }
                     items(entries, key = { it.key }) { e ->
                         ListRow(e.name, e.said, heart = e.heart, held = e.held, pinned = e.pinned, art = if (covers) e.art else null, onClick = e.open)
                     }
@@ -2541,28 +2547,22 @@ private fun WeeklyPage(number: Int, pages: Pages) {
 }
 
 /**
- * Bringing a Spotify playlist in: signed in to Spotify (the full build: your playlists listed, one picked), or a file
- * chosen (Exportify's CSV, or Spotify's own download), a playlist in it picked if there are several; its songs matched (yours first, else YouTube Music's), then made where you keep
+ * Bringing a playlist in: its link pasted (Spotify's in the full build, Apple Music's, Deezer's: [LinkedPlaylist]; files and
+ * Exportify gone 2026-12-17, Bronson: "simplify how people bring in playlists"), or signed in to Spotify (the full build:
+ * your playlists listed, one picked); its songs matched (yours first, else YouTube Music's), then made where you keep
  * playlists (YouTube Music, your server), or played as it is. What wasn't found is listed, dim.
  */
 @Composable
 private fun ImportPage(pages: Pages, start: SpotifyLibrary.Theirs? = null) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var lists by remember { mutableStateOf<List<SpotifyLibrary.Listed>?>(null) }
+    var link by remember { mutableStateOf("") }
     var chosen by remember { mutableStateOf<SpotifyLibrary.Listed?>(null) }
     var progress by remember { mutableStateOf(0) }
     var matched by remember { mutableStateOf<List<Song?>?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
     // the Spotify playlist it came from (signed in), so the copy made can be kept in step with it (InStep)
     var fromSpotify by remember { mutableStateOf<String?>(null) }
-    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            val read = runCatching { Import.read(ctx, uri) }.getOrDefault(emptyList())
-            lists = read; chosen = read.singleOrNull(); matched = null; fromSpotify = null
-            said = if (read.isEmpty()) "no playlist in that file: an exportify csv, or spotify's Playlist1.json" else null
-        }
-    }
     // signed in to Spotify: your playlists, read once the sign-in comes back; one tapped, its songs read in
     val spotifyAt by Spotify.at.collectAsState()
     var theirs by remember { mutableStateOf<List<SpotifyLibrary.Theirs>?>(null) }
@@ -2575,7 +2575,7 @@ private fun ImportPage(pages: Pages, start: SpotifyLibrary.Theirs? = null) {
             reading = 0
             val songs = Spotify.songs(w.id) { reading = it }
             reading = null; wanted = null
-            if (songs.isNullOrEmpty()) said = "spotify didn't give that one's songs" else { chosen = SpotifyLibrary.Listed(w.name, songs); lists = null; fromSpotify = w.id }
+            if (songs.isNullOrEmpty()) said = "spotify didn't give that one's songs" else { chosen = SpotifyLibrary.Listed(w.name, songs); fromSpotify = w.id }
         }
     }
     fun open(w: SpotifyLibrary.Theirs) {
@@ -2585,8 +2585,25 @@ private fun ImportPage(pages: Pages, start: SpotifyLibrary.Theirs? = null) {
             reading = 0
             val songs = Spotify.songs(w.id) { reading = it }
             reading = null; wanted = null
-            if (songs.isNullOrEmpty()) said = "spotify didn't give that one's songs" else { chosen = SpotifyLibrary.Listed(w.name, songs); lists = null; fromSpotify = w.id }
+            if (songs.isNullOrEmpty()) said = "spotify didn't give that one's songs" else { chosen = SpotifyLibrary.Listed(w.name, songs); fromSpotify = w.id }
         } else Spotify.signIn(ctx)
+    }
+    // a playlist's link: read from the service's public page (Spotify's stops at 100 songs: signed in, every one)
+    val services = if (Spotify.available) "spotify, apple music or deezer" else "apple music or deezer"
+    fun paste() = scope.launch {
+        val url = link.trim()
+        if (url.isEmpty()) return@launch
+        if (!LinkedPlaylist.isLink(url) || (!Spotify.available && "spotify.com" in url)) { said = "that isn't a playlist's link: copy one from $services (share, copy link)"; return@launch }
+        reading = 0; said = null
+        val read = withContext(Dispatchers.IO) { LinkedPlaylist.read(url) }
+        val sid = read?.spotify
+        val whole = if (sid != null && read.list.songs.size >= 100 && Spotify.ready()) Spotify.songs(sid) { reading = it }?.takeIf { it.size > read.list.songs.size } else null
+        reading = null
+        if (read == null) said = "couldn't read that playlist. is it public?"
+        else {
+            chosen = if (whole != null) read.list.copy(songs = whole) else read.list; fromSpotify = sid
+            if (sid != null && whole == null && read.list.songs.size >= 100) said = "spotify's page gives the first 100 songs. sign in to spotify for all of them"
+        }
     }
     // a long list shows after its first page of 40 and fills behind (2,000 liked songs made the page wait for every one)
     var finding by remember { mutableStateOf(false) }
@@ -2605,42 +2622,27 @@ private fun ImportPage(pages: Pages, start: SpotifyLibrary.Theirs? = null) {
         val c = chosen
         val m = matched
         item {
-            BasicText((c?.name ?: "FROM SPOTIFY").head(), style = headline(40.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText((c?.name ?: "IMPORT A PLAYLIST").head(), style = headline(40.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))
             when {
-                c == null && Spotify.available -> {
-                    val list = theirs
-                    when {
-                        reading != null -> BasicText("reading ${wanted?.name?.lowercase().orEmpty()}: $reading songs", style = pixel(12.sp, Ink.mid))
-                        list == null -> {
-                            BasicText("sign in to spotify and pick a playlist (or your liked songs). each song is found here, yours first, " +
-                                "else on youtube music. your sign-in stays on this phone.", style = pixel(12.sp, Ink.ink.copy(alpha = .75f)).copy(lineHeight = 20.sp))
-                            Spacer(Modifier.height(14.dp))
-                            Word("SIGN IN", headline(40.sp), touch = 8.dp) { said = null; if (Spotify.ready()) scope.launch { theirs = Spotify.playlists() } else Spotify.signIn(ctx) }
-                        }
-                        else -> BasicText("${list.size - 1} playlists and your liked songs. pick one", style = pixel(12.sp, Ink.mid))
-                    }
-                    said?.let { Spacer(Modifier.height(12.dp)); BasicText(it, style = pixel(12.sp, Ink.mid)) }
-                    // or a file, as before: exportify's csv, spotify's own download
-                    if (list == null && reading == null) {
-                        Spacer(Modifier.height(30.dp))
-                        BasicText("or a file: an exportify.app csv, or spotify's own download of your data (Playlist1.json)", style = pixel(12.sp, Ink.mid))
-                        Spacer(Modifier.height(6.dp))
-                        Word("choose a file", pixel(14.sp, Ink.mid), touch = 8.dp) { pick.launch(arrayOf("text/*", "application/json", "application/octet-stream", "*/*")) }
-                    }
-                }
+                c == null && reading != null -> BasicText(wanted?.let { "reading ${it.name.lowercase()}: $reading songs" } ?: if (reading == 0) "reading it" else "reading it: $reading songs", style = pixel(12.sp, Ink.mid))
                 c == null -> {
-                    BasicText("a playlist from spotify, as a file: on exportify.app sign in with spotify and export one (a csv), " +
-                        "or use spotify's own download of your data (Playlist1.json, every playlist). each song is found here, " +
-                        "yours first" + (if (YouTubeMusic.available) ", else on youtube music" else "") + ".", style = pixel(12.sp, Ink.ink.copy(alpha = .75f)).copy(lineHeight = 20.sp))
-                    Spacer(Modifier.height(14.dp))
-                    Row {
-                        Word("choose a file", pixel(14.sp), Modifier.padding(end = 26.dp), touch = 8.dp) { pick.launch(arrayOf("text/*", "application/json", "application/octet-stream", "*/*")) }
-                        Word("exportify.app", pixel(14.sp, Ink.mid), touch = 8.dp) {
-                            runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://exportify.app")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        }
-                    }
+                    val list = theirs
+                    BasicText("paste a playlist's link from $services. each song is found here, yours first" +
+                        (if (YouTubeMusic.available) ", else on youtube music" else "") + ".", style = pixel(12.sp, Ink.ink.copy(alpha = .75f)).copy(lineHeight = 20.sp))
+                    Spacer(Modifier.height(16.dp))
+                    Field("playlist link", link, { link = it; said = null }, "paste it here", androidx.compose.ui.text.input.KeyboardType.Uri)
+                    Act("Import", filled = true, first = true) { paste() }
                     said?.let { Spacer(Modifier.height(12.dp)); BasicText(it, style = pixel(12.sp, Ink.mid)) }
+                    // signed in to spotify (the full build): every playlist you have, liked songs too, listed under
+                    if (Spotify.available) {
+                        Spacer(Modifier.height(30.dp))
+                        if (list == null) {
+                            BasicText("or sign in to spotify to pick from your own playlists and liked songs. your sign-in stays on this phone.", style = pixel(12.sp, Ink.mid).copy(lineHeight = 20.sp))
+                            Spacer(Modifier.height(6.dp))
+                            Word("sign in to spotify", pixel(14.sp), touch = 8.dp) { said = null; if (Spotify.ready()) scope.launch { theirs = Spotify.playlists() } else Spotify.signIn(ctx) }
+                        } else BasicText("or one of your spotify playlists", style = pixel(12.sp, Ink.mid))
+                    }
                 }
                 m == null -> {
                     // a line filling as they're found, as the player's fills with the song
@@ -2666,20 +2668,11 @@ private fun ImportPage(pages: Pages, start: SpotifyLibrary.Theirs? = null) {
             }
         }
         // your spotify playlists: one picked
-        if (c == null && reading == null && lists == null) theirs?.let { all ->
+        if (c == null && reading == null) theirs?.let { all ->
             items(all, key = { it.id }) { l ->
                 Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { open(l) }).padding(vertical = 9.dp)) {
                     BasicText(l.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (l.by.isNotBlank()) BasicText(l.by.lowercase(), style = pixel(12.sp, Ink.mid))
-                }
-            }
-        }
-        // several playlists in the file: one picked
-        if (c == null) lists?.takeIf { it.size > 1 }?.let { all ->
-            items(all) { l ->
-                Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { chosen = l }).padding(vertical = 9.dp)) {
-                    BasicText(l.name.head(), style = headline(22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    BasicText("${l.songs.size} songs", style = pixel(12.sp, Ink.mid))
                 }
             }
         }
@@ -4064,7 +4057,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.rise(): Modifier =
  * list or grid as one pill.
  */
 @Composable
-private fun ListsView(pages: Pages) {
+private fun ListsView(pages: Pages, tabs: List<String>, tab: String) {
     val ctx = LocalContext.current
     val grid by ListsGrid.on.collectAsState()
     val lists by Server.playlists.collectAsState()
@@ -4081,6 +4074,12 @@ private fun ListsView(pages: Pages) {
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { LovedOnly.flip("lists") }).padding(horizontal = 16.dp, vertical = 11.dp))
         }
         val covers by ListsGrid.covers.collectAsState()
+        // the tabs, as words: the one shown lit (only with more than one place's lists)
+        if (tabs.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            ListsTab.WORDS.filter { it.first in tabs }.forEach { (k, w) ->
+                BasicText(w, style = pixel(14.sp, if (k == tab) Ink.ink else Ink.dim), modifier = Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { ListsTab.now.value = k }).padding(vertical = 6.dp))
+            }
+        }
         Segments(listOf("list", "covers", "grid"), if (grid) 2 else if (covers) 1 else 0) { ListsGrid.choose(ctx, it) }
         NewPlaylistBar(pages)
     }
@@ -4111,8 +4110,8 @@ private fun NewPlaylistBar(pages: Pages) {
             BasicText("smart playlist", style = pixel(14.sp, Ink.mid),
                 modifier = (if (onTv()) Modifier else Modifier.weight(1f)).clip(pill).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.SmartEdit(null)) })
                     .padding(vertical = 13.dp, horizontal = if (onTv()) 26.dp else 0.dp).wrapContentWidth(Alignment.CenterHorizontally))
-            // a Spotify playlist, brought in and made on YouTube Music (2026-12-04; the full build): pick one, the rest follows
-            if (Spotify.available) BasicText("import", style = pixel(14.sp, Ink.mid),
+            // a playlist brought in from its link, or Spotify's with the sign-in (2026-12-04; links both builds since 2026-12-17)
+            BasicText("import", style = pixel(14.sp, Ink.mid),
                 modifier = Modifier.clip(pill).border(1.dp, Ink.line, pill).clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { pages.open(Page.Import) })
                     .padding(horizontal = 20.dp, vertical = 13.dp))
         }
@@ -4195,6 +4194,17 @@ internal fun Mosaic(songs: List<Song>, name: String) {
 internal class ListEntry(val key: String, val name: String, val said: String, val open: () -> Unit, held: Held.OfList?,
                          val heart: Boolean = false, val pinned: Boolean = false, val art: @Composable () -> Unit) {
     val held = held?.copy(pin = key)
+    /** Its tab ([ListsTab]), by its kind. */
+    val tab get() = when (key.substringBefore(':')) { "server" -> "server"; "follow", "tube" -> "youtube"; "spotify" -> "spotify"; else -> "yours" }
+}
+
+/**
+ * The lists tab's tabs (2026-12-17): every list, or one place's: yours (loved, your year, kept, made here, smart), your
+ * server's, YouTube Music's (yours there and followed), Spotify's (signed in); a tab shows only when it has lists.
+ */
+internal object ListsTab {
+    val now = kotlinx.coroutines.flow.MutableStateFlow("all")
+    val WORDS = listOf("all" to "all", "yours" to "yours", "server" to "server", "youtube" to "youtube", "spotify" to "spotify")
 }
 
 /** A YouTube list's art: YouTube's own made ink's (dithered), its name where it has none. */
@@ -4284,19 +4294,35 @@ private fun listEntries(pages: Pages, minutes: Long?): Pair<List<ListEntry>, Lis
         add("tube:" + pl.id, pl.name, listOf("youtube music", pl.said.lowercase()).filter { it.isNotEmpty() }.joinToString("   "), tubeListHeld(pl, pages),
             open = { pages.open(Page.TubeList(pl)) }) { TubeListArt(pl) }
     }
+    // your own on Spotify (signed in, the full build), played from YouTube Music as listen's shelf plays them (2026-12-17,
+    // Bronson: "when signed in to spotify can spotify playlists have their own tab")
+    val spotifyMine by SpotifyShelves.mine.collectAsState()
+    if (!onlyLoved) spotifyMine.forEach { l ->
+        val item = SpotifyHome.Item(SpotifyHome.Kind.PLAYLIST, "spotify:playlist:${l.id}", l.name,
+            if (l.id == SpotifyLibrary.LIKED_ID) "yours" else l.by.lowercase().let { if (it.isEmpty()) "playlist" else "by $it" }, l.art)
+        val liked = l.id == SpotifyLibrary.LIKED_ID
+        val face = l.art?.let { faceSong(l.name, it) }
+        add("spotify:" + l.id, l.name, listOf("spotify", l.by.lowercase()).filter { it.isNotEmpty() }.joinToString("   "),
+            Held.OfList(l.name, item.said, face, { pages.open(Page.SpotifyList(item)) },
+                songs = if (liked) null else ({ SpotifyShelves.matched(ctx, item) }), keep = !liked, import = { pages.open(Page.ImportOf(l.id, l.name)) }),
+            open = { pages.open(Page.SpotifyList(item)) }) {
+            if (liked) Box(Modifier.fillMaxSize().background(Ink.raised), Alignment.Center) { Sprite(HEART, HeartRed, 6.dp) }
+            else if (face != null) Covered(face, Modifier.fillMaxSize(), px = 400) else Lettered(l.name)
+        }
+    }
     val pinned = pins.mapNotNull { k -> out.firstOrNull { it.key == k } }
     return (pinned + out.filter { !it.pinned }) to (if (onlyLoved) emptyList() else tubeLists.filter { it.id in hidden })
 }
 
 /** The lists tab as a grid of tiles: each list's art over its name, as [listEntries] has them. */
 @Composable
-private fun ListsTiles(pages: Pages, pad: PaddingValues, entries: List<ListEntry>, hiddenLists: List<TubeList>) {
+private fun ListsTiles(pages: Pages, pad: PaddingValues, entries: List<ListEntry>, hiddenLists: List<TubeList>, tabs: List<String>, tab: String) {
     var showHidden by remember { mutableStateOf(false) }
     LazyVerticalGrid(
         GridCells.Adaptive(150.dp), contentPadding = pad,
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "view") { ListsView(pages) }
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "view") { ListsView(pages, tabs, tab) }
         items(entries, key = { it.key }) { e -> ListTile(e.name, e.said, e.open, heart = e.heart, held = e.held, pinned = e.pinned, art = e.art) }
         // the ones you've hidden, as the list view has them (2026-11-23: in the grid there was no way back to one): a dim
         // word at the foot, then them, dim, once asked for
