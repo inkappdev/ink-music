@@ -98,6 +98,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -267,7 +268,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
         // the cover at the screen's width: it's shown nearly that wide, and the look behind is drawn from it
         val wide = LocalContext.current.resources.displayMetrics.widthPixels.coerceIn(640, 1440)
         val cover = rememberCover(n.song, wide)
-        val accent by animateColorAsState(cover?.accent ?: Ink.ink, tween(Motion.ENTER), label = "accent")
+        val accent by animateColorAsState(lineColour(cover?.accent ?: Ink.ink), tween(Motion.ENTER), label = "accent")
         // the line's own song (the one really playing) and, in a blend, the two songs' accents for the crossfader
         val line = real ?: n
         val newAccent = rememberCover(line.song, wide)?.accent ?: Ink.ink
@@ -321,7 +322,9 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                 }
                 Pixel(SHUFFLE, if (n.shuffle) "shuffle, on" else "shuffle, off", if (n.shuffle) Ink.ink else OFF, square = true) { Playback.shuffle() }
                 Pixel(BACK, "back", Ink.ink, cell = 3.dp, square = true) { dir = -1; Playback.previous() }
-                Pixel(if (n.playing) PAUSE else PLAY, if (n.playing) "pause" else "play", Ink.ink, Modifier.focusRequester(playFocus), cell = 3.dp, square = true) { Playback.toggle() }
+                // held: stop (its own pill gone from the row under, 2026-12-18, Bronson: the least used of four)
+                Pixel(if (n.playing) PAUSE else PLAY, if (n.playing) "pause" else "play", Ink.ink, Modifier.focusRequester(playFocus), cell = 3.dp, square = true,
+                    onLongClick = if (onTv()) null else ({ Playback.stop(); onStop() })) { Playback.toggle() }
                 Pixel(NEXT, "next", Ink.ink, cell = 3.dp, square = true) { dir = 1; Playback.next() }
                 val repeat = n.repeat
                 Pixel(
@@ -361,7 +364,8 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                     // close a size up (2026-11-25, Bronson: the arrow and the words a bit bigger)
                     middle = { Pixel(CLOSE, "close", SAID, cell = 3.dp, onClick = onClose) },
                     end = { SleepWord(n, sleepUp) { sleepUp = !sleepUp } },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                    // 8 dp over and under (14 till 2026-12-18, Bronson: the times sat too far under the arrow)
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                 )
             }
             val words = held != null || notes != null
@@ -420,7 +424,9 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                                 subcompose("fit") { body(room) }.map { it.measure(loose) }
                             }
                             val h = placed.sumOf { it.height }
-                            val top = ((c.maxHeight - h).coerceAtLeast(0) / 1.4f).toInt()
+                            // what's left over, as much under the cover as over it (1 : .4 till 2026-12-18, Bronson: the
+                            // times sat too far under the arrow)
+                            val top = ((c.maxHeight - h).coerceAtLeast(0) / 2f).toInt()
                             // a cover held narrower than the column (a tablet) sits in its middle, not at its left
                             layout(c.maxWidth, c.maxHeight) { var y = top; placed.forEach { it.place((c.maxWidth - it.width) / 2, y); y += it.height } }
                         }
@@ -496,7 +502,7 @@ private fun SleepWord(n: Now, open: Boolean, onOpen: () -> Unit) {
     // the phone: each tap on the pill is the next choice, in place (2026-12-04), the last one back to off
     val tap = if (onTv()) ({ if (at != 0L) Playback.sleep(0) else onOpen() })
         else ({ step = (step + 1) % (SLEEPS.size + 1); Playback.sleep(if (step == 0) 0L else SLEEPS[step - 1].second) })
-    if (!onTv()) Mode(said, if (at != 0L || open) Ink.ink else SAID, false, onClick = tap)
+    if (!onTv()) Mode(said, if (at != 0L || open) Ink.ink else SAID, false, small = true, onClick = tap)
     else Word(said, pixel(TOP, if (at != 0L || open) Ink.ink else SAID), touch = 10.dp, onClick = tap)
 }
 
@@ -516,10 +522,19 @@ private val SLEEPS = listOf("15m" to 15 * 60_000L, "30m" to 30 * 60_000L, "45m" 
 
 /** One of the player's second-row choices: a hairline pill (lit, a brighter one) on the phone, the plain word on a TV. */
 @Composable
-private fun Mode(text: String, color: Color, tv: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun Mode(text: String, color: Color, tv: Boolean, modifier: Modifier = Modifier, small: Boolean = false, onClick: () -> Unit) {
     val pill = Ink.shape(50)
     // a TV: the same pill, bigger, that the remote lights (the ring then is the pill's own size)
     // a hairline (the card shows through: a dark fill sat heavy on it), the lit one brighter; the words centred in the room they're given
+    // small: the top row's (crossfade, sleep), quieter than the second row's (2026-12-18, Bronson: "too large and in your
+    // face"): the least size words come in, a tighter pill, and lit only by its words, the ring staying a hairline
+    if (small && !tv) {
+        BasicText(text, style = pixel(12.sp, color).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
+            modifier = modifier.clip(pill).border(1.dp, Ink.line, pill)
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))
+                .padding(horizontal = 10.dp, vertical = 6.dp))
+        return
+    }
     BasicText(text, style = pixel(if (tv) 16.sp else 14.sp, color).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
         modifier = modifier.then(if (tv) Modifier.tvLit() else Modifier).clip(pill)
             .border(1.dp, if (color == Ink.ink) Ink.mid else Ink.line, pill)
@@ -562,12 +577,14 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
     else Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Mode("queue", SAID, tv, Modifier.weight(1f), onClick = onQueue)
         if (!tv) Mode("cast", if (n.device.isNotEmpty()) Ink.ink else SAID, tv, Modifier.weight(1f)) { PlayOnAsk.asked.value = true }
-        if (lyricsWord) Mode(lyrics, if (lyricsOn) Ink.ink else OFF, tv, Modifier.weight(1f)) { onFind?.invoke() ?: Lyrics.toggle() }
+        // off at the others' brightness, on lit (35% read as can't, not off: 2026-12-18)
+        if (lyricsWord) Mode(lyrics, if (lyricsOn) Ink.ink else SAID, tv, Modifier.weight(1f)) { onFind?.invoke() ?: Lyrics.toggle() }
         if (episode) {
             var skip by remember { mutableStateOf(Podcasts.skipSilence) }
             Mode("skip silence", if (skip) Ink.ink else OFF, tv, Modifier.weight(1.4f)) { skip = !skip; Playback.skipSilence(skip) }
         }
-        Mode("stop", if (n.playing) SAID else OFF, tv, Modifier.weight(1f)) { Playback.stop(); onStop() }
+        // a song: stop is play held; an episode's own controls have none, so it keeps its word
+        if (episode) Mode("stop", if (n.playing) SAID else OFF, tv, Modifier.weight(1f)) { Playback.stop(); onStop() }
     }
 }
 
@@ -604,7 +621,8 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                     FadeText(t.title.head(), headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).then(
                         if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                             onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) }) else Modifier))
-                    Heart(airedSong ?: t.song, 2.dp)
+                    // the cover-up view's size (2 dp till 2026-12-18, Bronson: too small beside the lines)
+                    Heart(airedSong ?: t.song, 3.dp)
                 }
                 Spacer(Modifier.height(4.dp))
                 Row {
@@ -665,11 +683,21 @@ private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHea
             // a station's song: its title opens find with it typed, the heart loves it once found (OnAirSong)
             val aired = aired(t)
             val airedSong = rememberAiredSong(t)
-            FadeText(t.title.head(), headline(title), maxLines = 1, softWrap = false,
-                overflow = if (slides) TextOverflow.Clip else TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).then(if (slides) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_000, initialDelayMillis = 2_000) else Modifier)
+            // two lines where it fits in two (2026-12-18, Bronson: a slid title cut off beside the plus read as broken);
+            // longer, one line sliding as before
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            BoxWithConstraints(Modifier.weight(1f)) {
+            val style = headline(title)
+            val text = t.title.head()
+            val px = constraints.maxWidth
+            val wraps = remember(text, px, style) { !measurer.measure(text, style, maxLines = 2, constraints = androidx.compose.ui.unit.Constraints(maxWidth = px)).hasVisualOverflow }
+            val slide = slides && !wraps
+            FadeText(text, style, maxLines = if (wraps) 2 else 1, softWrap = wraps,
+                overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().then(if (slide) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_000, initialDelayMillis = 2_000) else Modifier)
                     .then(if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
                         onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) }) else Modifier))
+            }
             // into one of your playlists: a plus left of the heart (lit a moment once it's in)
             if (onAdd != null && canAddToList(airedSong ?: t.song)) Box(
                 Modifier.padding(start = 8.dp).tvLit().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { onAdd(airedSong ?: t.song) }).padding(8.dp),
@@ -690,15 +718,16 @@ private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHea
         val recordScope = rememberCoroutineScope()
         Row(Modifier.fillMaxWidth()) {
           // a TV: the plate the remote lights has room round the words (it sat tight on the letters); the row steps back so they stay aligned
-          Row(Modifier.weight(1f).then(if (Device.tv) Modifier.offset(x = (-14).dp) else Modifier)) {
+          ArtistAndRecord(Modifier.weight(1f).then(if (Device.tv) Modifier.offset(x = (-14).dp) else Modifier)) {
             val song = t.song
             FadeText(t.artist.lowercase(), pixel(WORDS, SAID), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).tvLit().clickable(remember { MutableInteractionSource() }, indication = null,
+                modifier = Modifier.tvLit().clickable(remember { MutableInteractionSource() }, indication = null,
                     onClick = felt { Hints.did(Hints.NAME); if (song?.episode == true) showOf(song)?.let(onOpen) else (artistOf(t) ?: aired(t)?.artist?.substringBefore(", "))?.let { onOpen(Page.Artist(it)) } }).tvRoom())
             if (t.album.isNotBlank() && song?.episode != true) {
-                Spacer(Modifier.width(if (Device.tv) 6.dp else 14.dp))
+                // a dot between them (a gap alone ran the two together)
+                Box(Modifier.padding(horizontal = if (Device.tv) 4.dp else 10.dp).size(3.dp).background(SAID))
                 FadeText(t.album.lowercase(), pixel(WORDS, SAID), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).tvLit().clickable(remember { MutableInteractionSource() }, indication = null,
+                    modifier = Modifier.tvLit().clickable(remember { MutableInteractionSource() }, indication = null,
                         onClick = felt { song?.let { openRecord(it, recordScope, onOpen) } }).tvRoom())
             }
           }
@@ -1158,7 +1187,7 @@ fun CloseArrow(colour: androidx.compose.ui.graphics.Color = Ink.mid, modifier: M
 @Composable
 internal fun Pixel(
     rows: List<String>, name: String, colour: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier,
-    cell: androidx.compose.ui.unit.Dp = 2.dp, inner: Modifier = Modifier, square: Boolean = false, onClick: () -> Unit,
+    cell: androidx.compose.ui.unit.Dp = 2.dp, inner: Modifier = Modifier, square: Boolean = false, onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
@@ -1166,7 +1195,8 @@ internal fun Pixel(
     Box(
         // a TV: a square the same for each (the plate the remote lights was a tall oval round a narrow shape)
         modifier.tvLit().semantics { contentDescription = name; role = androidx.compose.ui.semantics.Role.Button }
-            .clickable(src, indication = null, onClick = felt(then = onClick))
+            .then(if (onLongClick != null) Modifier.combinedClickable(src, indication = null, onLongClick = felt(then = onLongClick), onClick = felt(then = onClick))
+                else Modifier.clickable(src, indication = null, onClick = felt(then = onClick)))
             .then(if (Device.tv && square) Modifier.defaultMinSize(76.dp, 76.dp) else Modifier).padding(horizontal = cell * 4, vertical = cell * 6),
         contentAlignment = Alignment.Center,
     ) { Sprite(rows, c, cell, inner) }
@@ -1801,31 +1831,9 @@ private fun HeardWord(n: Now, typing: Boolean, onOpen: () -> Unit) {
         enter = fadeIn(tween(SETTLE, easing = SETTLING)), exit = fadeOut(tween(Motion.EXIT, easing = Motion.expo))) {
         // a TV too since 2026-12-05 (Bronson: open the path from it), the remote's stop on it
         last?.let {
-            // a hairline pill round it (2026-12-04): it opens the signal path, and plain it didn't look like it would
-            run { val pill = Ink.shape(50)
-                // and a faint light running round its hairline, a racetrack, a short fading tail behind (still under less motion)
-                val less by Moves.less.collectAsState()
-                val t = if (!less) androidx.compose.animation.core.rememberInfiniteTransition(label = "heard").animateFloat(0f, 1f,
-                    androidx.compose.animation.core.infiniteRepeatable(tween(4200, easing = androidx.compose.animation.core.LinearEasing)), label = "t").value else 0f
-                val glow = Ink.ink
-                Word(it.word, pixel(SMALL, if (it.lossless) Ink.ink else SAID), Modifier.tvLit().clip(pill).border(1.dp, Ink.line, pill).drawWithContent {
-                    drawContent()
-                    if (less) return@drawWithContent
-                    val w = 1.dp.toPx(); val h = size.height - w; val sq = Ink.square; val perim = if (sq) 2 * (size.width - w + h) else 2 * (size.width - w - h) + PI.toFloat() * h
-                    val head = t * perim
-                    // a comet: many short pieces fading smoothly behind the head, each a hairline with a wider, fainter halo under it
-                    val n = 30; val seg = perim * .24f / n
-                    for (k in 0 until n) {
-                        val a = .36f * Math.pow(1.0 - k / n.toDouble(), 1.8).toFloat()
-                        val phase = k * seg + seg * 1.6f - head
-                        for ((width, f) in listOf(5.dp.toPx() to .12f, 3.dp.toPx() to .22f, w to 1f)) {
-                            drawRoundRect(glow.copy(alpha = a * f), Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, h),
-                                androidx.compose.ui.geometry.CornerRadius(if (sq) 0f else h / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(width,
-                                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(seg * 1.6f, perim), phase)))
-                        }
-                    }
-                }.padding(horizontal = 10.dp, vertical = 3.dp), onClick = onOpen) } }
+            // the plain words (a pill with a light running round it till 2026-12-18, Bronson: one box too many among the
+            // times); still a tap to the signal path, its room round the words
+            Word(it.word, pixel(SMALL, if (it.lossless) Ink.ink else SAID), Modifier.tvLit(), touch = 10.dp, onClick = onOpen) }
     }
 }
 
@@ -2077,7 +2085,7 @@ private fun FadesWord(style: androidx.compose.ui.text.TextStyle, modifier: Modif
     val next = { mode = ways[(ways.indexOf(mode) + 1) % ways.size]; Crossfade.set(ctx, mode) }
     val said = if (mode == Crossfade.OFF) "no fades" else mode
     // the phone: a pill as the second row's (2026-12-04); a TV keeps the word its remote lights
-    Mode(said, if (mode != Crossfade.OFF) Ink.ink else OFF, onTv(), onClick = next)
+    Mode(said, if (mode != Crossfade.OFF) Ink.ink else OFF, onTv(), small = true, onClick = next)
 }
 
 /**
@@ -2105,3 +2113,28 @@ private fun DotLine(frac: Float, accent: androidx.compose.ui.graphics.Color, thi
 
 /** A TV: room inside a lit word's plate (the phone: none). */
 private fun Modifier.tvRoom(): Modifier = if (Device.tv) this.padding(horizontal = 14.dp, vertical = 6.dp) else this
+
+/**
+ * The artist, a dot, the record, in one line: the artist whole where it can be (up to two thirds of the line), the record
+ * given what's left and shortened first (both shortened alike had cut "never enough: versions" before a short artist).
+ */
+@Composable
+private fun ArtistAndRecord(modifier: Modifier, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, modifier) { ms, c ->
+        val loose = c.copy(minWidth = 0)
+        val w = c.maxWidth
+        val artist = ms.getOrNull(0)?.measure(loose.copy(maxWidth = if (ms.size > 1) w * 2 / 3 else w))
+        val dot = ms.getOrNull(1)?.measure(loose)
+        val left = (w - (artist?.width ?: 0) - (dot?.width ?: 0)).coerceAtLeast(0)
+        val record = ms.getOrNull(2)?.measure(loose.copy(maxWidth = left))
+        val placed = listOfNotNull(artist, dot, record)
+        val h = placed.maxOfOrNull { it.height } ?: 0
+        layout(if (c.hasBoundedWidth) w else placed.sumOf { it.width }, h) {
+            var x = 0; placed.forEach { it.place(x, (h - it.height) / 2); x += it.width }
+        }
+    }
+}
+
+/** The line's colour: the cover's, but never so dark the played part vanishes on the dark page (a near black cover's). */
+private fun lineColour(c: Color): Color =
+    if (c.luminance() < .05f) androidx.compose.ui.graphics.lerp(c, Ink.ink, .45f) else c

@@ -247,7 +247,7 @@ object PlayerRoom {
     fun setLow(c: Context, on: Boolean) { _low.value = on; prefs(c).edit().putBoolean("line-low", on).apply() }
     private val _lyrics = MutableStateFlow(MEDIUM)
     val lyrics: StateFlow<String> = _lyrics
-    private val _name = MutableStateFlow(LARGE)
+    private val _name = MutableStateFlow(MEDIUM)
     val name: StateFlow<String> = _name
     private fun prefs(c: Context) = c.getSharedPreferences("look", Context.MODE_PRIVATE)
     fun start(c: Context) {
@@ -255,7 +255,8 @@ object PlayerRoom {
         _full.value = p.getBoolean("player-full", false)
         _low.value = p.getBoolean("line-low", true)
         _lyrics.value = p.getString("lyrics-size", null)?.takeIf { it in SIZES } ?: MEDIUM
-        _name.value = p.getString("name-size", null)?.takeIf { it in SIZES } ?: LARGE
+        // medium unless chosen (large till 2026-12-18, Bronson: the card's edge cut its letters; large still there to choose)
+        _name.value = p.getString("name-size", null)?.takeIf { it in SIZES } ?: MEDIUM
     }
     fun setFull(c: Context, on: Boolean) { _full.value = on; prefs(c).edit().putBoolean("player-full", on).apply() }
     fun setLyrics(c: Context, size: String) { _lyrics.value = size; prefs(c).edit().putString("lyrics-size", size).apply() }

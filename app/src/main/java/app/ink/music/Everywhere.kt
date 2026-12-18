@@ -95,6 +95,10 @@ object Everywhere {
      */
     val remote = MutableStateFlow<Remote?>(null)
 
+    /** A name a machine gave itself, not a person ("bronson-msi-ms7d77", "desktop-4f2k9q"): one word, a dash, digits. */
+    fun machineName(name: String): Boolean =
+        name.matches(Regex("[a-z0-9._-]+")) && '-' in name && name.any { it.isDigit() } && !name.startsWith("sm-") && !name.startsWith("pixel")
+
     fun start(c: Context) {
         if (app != null) return
         app = c.applicationContext
@@ -344,9 +348,14 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
             // where it plays, big: the device's own name
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    BasicText(if (r.playing) "playing on" else "paused on", style = pixel(12.sp, Ink.mid))
+                    // a machine's own name ("bronson-msi-ms7d77") read as a code, big: "your computer" big, its name
+                    // small over it (2026-12-18); a named one ("living room tv", a speaker) as it is
+                    val place = r.where.removePrefix("ink music on ")
+                    val coded = Everywhere.machineName(place)
+                    BasicText((if (r.playing) "playing on" else "paused on") + (if (coded) " $place" else ""), style = pixel(12.sp, Ink.mid),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(2.dp))
-                    BasicText(r.where.removePrefix("ink music on ").head(), style = headline(if (tv) 40.sp else 34.sp),
+                    BasicText((if (coded) "your computer" else place).head(), style = headline(if (tv) 40.sp else 34.sp),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 CloseArrow(onClick = onClose)
@@ -400,7 +409,9 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-                    BasicText("Play here", style = headline(16.sp, Ink.black).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
+                    // the page's one filled pill, in the player's own small words (mixed case in the headline face sat
+                    // apart from every other word on it, 2026-12-18)
+                    BasicText("play here", style = pixel(16.sp, Ink.black).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), maxLines = 1,
                         modifier = Modifier.fillMaxWidth().pressScale().clip(Ink.shape(50)).background(Ink.ink)
                             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { Everywhere.take(r); onClose() })
                             .padding(vertical = 14.dp))
