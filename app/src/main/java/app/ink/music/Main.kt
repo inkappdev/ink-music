@@ -2373,8 +2373,10 @@ private fun KeptPage(pages: Pages) {
     val covers by ListCovers.on.collectAsState()
     val ctx = LocalContext.current
     val kept by Offline.kept.collectAsState()
-    val songs = remember(kept) { kept.mapNotNull { Library.song(it) } + Offline.tubeSongs(ctx).filter { it.id in kept } }
-        .let { l -> remember(l) { l.distinctBy { it.id }.sortedBy { Library.sortName(it.artist) + it.album + it.title } } }
+    // a song once, your server's copy first, where one's kept twice (Offline.tidy makes it once; till then, shown once);
+    // music only: a kept episode is the podcast's, listed with its show (2026-12-18, Bronson: episodes among the songs)
+    val songs = remember(kept) { kept.mapNotNull { Library.song(it) }.filter { !it.episode } + Offline.tubeSongs(ctx).filter { it.id in kept } }
+        .let { l -> remember(l) { l.distinctBy { it.id }.distinctBy(Offline::keyOf).sortedBy { Library.sortName(it.artist) + it.album + it.title } } }
     // a song found in it (ListFind)
     var find by remember { mutableStateOf("") }
     val shown = remember(songs, find) { matching(songs, find) }
@@ -4292,7 +4294,7 @@ private fun listEntries(pages: Pages, minutes: Long?): Pair<List<ListEntry>, Lis
     val loved = remember(songs, lovedIds, lovedTube, liked) {
         (songs.filter { it.id in lovedIds } + lovedTube + liked).distinctBy { it.id }.sortedByDescending { Loved.lovedAt(it) ?: Long.MIN_VALUE }
     }
-    val kept = remember(keptIds) { (keptIds.mapNotNull { Library.song(it) } + Offline.tubeSongs(ctx).filter { it.id in keptIds }).distinctBy { it.id } }
+    val kept = remember(keptIds) { (keptIds.mapNotNull { Library.song(it) }.filter { !it.episode } + Offline.tubeSongs(ctx).filter { it.id in keptIds }).distinctBy { it.id }.distinctBy(Offline::keyOf) }
     fun n(k: Int) = "$k ${if (k == 1) "song" else "songs"}"
     val out = ArrayList<ListEntry>()
     fun add(key: String, name: String, said: String, held: Held.OfList?, heart: Boolean = false, open: () -> Unit, art: @Composable () -> Unit) {

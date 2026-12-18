@@ -46,6 +46,34 @@ object LoveKeeping {
         return held.entries.sortedByDescending { it.value }.take(n).map { it.key }
     }
 
+    /**
+     * The same song wherever it's from (your server's copy, YouTube's, a second upload of it there), so it's kept once
+     * (2026-12-18: 10 songs kept two or three times, each id its own). The first artist and the title, plain; a part in
+     * brackets left out unless it says another take (a remix, a version, live...), so "(feat. x)" or "(2024 remaster)"
+     * match the plain one and "(four tet remix)" doesn't.
+     */
+    fun key(title: String, artist: String): String {
+        val who = artist.lowercase().split(",", " & ", " feat", " ft.", " x ").first().filter { it.isLetterOrDigit() }
+        // a video's dressing gone first: "untitled (halo) - sex (official)", "in mind (single version - official audio)"
+        val dressed = title.lowercase().trim()
+        val bare = artist.lowercase().trim().let { a -> listOf(a, a.split(",", " & ").first().trim()).firstOrNull { it.isNotEmpty() && dressed.startsWith("$it - ") }
+            ?.let { dressed.removePrefix("$it - ") } } ?: dressed
+        val name = bare.replace(DRESSING, "").replace(Regex("""\s*[(\[]([^)\]]*)[)\]]""")) { m -> if (TAKE.containsMatchIn(m.groupValues[1])) m.value else "" }
+        return who + "/" + name.filter { it.isLetterOrDigit() }
+    }
+    private val DRESSING = Regex("""\b(official (music )?(video|audio|visuali[sz]er)|official|lyric video|lyrics|visuali[sz]er|hd|hq)\b""")
+    private val TAKE = Regex("""\b(remix|mix|version|edit|live|demo|acoustic|instrumental|rework|dub|vip|session|cover|slowed|sped)\b""")
+
+    /**
+     * Plays counted together per song where they're under different ids (a song heard from the server and from YouTube):
+     * each `(id, key, when)` given the id its song is known by, `prefer`'s for its key if it names one (your server's
+     * copy, one kept already), else the id it was heard under most.
+     */
+    fun together(heard: List<Triple<String, String, Long>>, prefer: (String) -> String?): List<Pair<String, Long>> {
+        val most = heard.groupBy { it.second }.mapValues { (k, l) -> prefer(k) ?: l.groupingBy { it.first }.eachCount().maxBy { it.value }.key }
+        return heard.map { (most[it.second] ?: it.first) to it.third }
+    }
+
     /** About how many bytes a song takes kept: its seconds at the rate it's kept (a FLAC's guessed, YouTube's its stream's). */
     fun about(seconds: Long, small: Boolean, tube: Boolean): Long =
         seconds * when { tube && small -> 12_000L; tube -> 20_000L; small -> 40_000L; else -> 110_000L }

@@ -97,6 +97,16 @@ object KeepMost {
         if (on) scope.launch { look() }
     }
 
+    /** One copy of a song let go for another ([Offline.tidy]): kept for being played most, the one that stays is. */
+    fun handOver(from: String, to: String) {
+        val c = app ?: return
+        if (from !in forMost) return
+        forMost = forMost - from
+        val byHand = to in Offline.kept.value && to !in forMost && !KeepLoved.holds(to)
+        if (!byHand) forMost = forMost + to
+        save(c)
+    }
+
     /** Whether it's kept for being played most (a love let go of keeps it then). */
     fun holds(id: String) = id in forMost
 
@@ -114,15 +124,23 @@ object KeepMost {
         if (!_on.value || day == today()) return
         if (!_anyNetwork.value && Quality.metered(c)) return
         if (_charging.value && !charging(c)) return
-        val heard = History.read(c).map { it.id to it.at }
         val n = _n.value
         val have = Offline.kept.value + Offline.keeping.value.keys
+        // a song's plays counted together whatever it was heard as (your server's, YouTube's), under your server's copy
+        // where there is one, else one kept already (2026-12-18: After the Rain counted as two songs, 5 plays and 2)
+        val server = Library.songs.value.filter { it.server }.groupBy(Offline::keyOf).mapValues { it.value.first().id }
+        val all = History.read(c)
+        val keptAs = all.filter { it.id in have }.associate { LoveKeeping.key(it.title, it.artist) to it.id }
+        val heard = LoveKeeping.together(all.map { Triple(it.id, LoveKeeping.key(it.title, it.artist), it.at) }) { k -> server[k] ?: keptAs[k] }
         val tube = Offline.tubeSongs(c).associateBy { it.id }
         // the most played that can be kept (a file's own is here already), ranked from more than enough; one kept
         // already stays in the count whether or not it can be named this early
         val top = ArrayList<String>(); val fetch = ArrayList<Song>()
         for (id in LoveKeeping.mostPlayed(heard, System.currentTimeMillis(), n = n * 8)) {
             if (top.size >= n) break
+            // songs only: an episode heard most (a show you follow) is the podcast's to keep, not this (2026-12-18, Bronson:
+            // How Long Gone's episodes, long heard, kept among the songs); one kept for it let go as fallen out of the top
+            if (id.startsWith("e") || id.startsWith("s")) continue
             if (id in have) { top += id; continue }
             val s = (Library.song(id) ?: tube[id])?.takeIf(Offline::keepable) ?: continue
             top += id; fetch += s

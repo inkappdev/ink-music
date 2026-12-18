@@ -94,6 +94,21 @@ object KeepLoved {
         waiting = waiting - id
         // (one among the most played stays, kept for that)
         if (id in forLove) { forLove = forLove - id; if (!KeepMost.holds(id)) Offline.remove(c, listOf(id)) }
+        // the copy kept for it in its place (a YouTube like kept as your server's copy: Offline.tidy)
+        else song(id)?.let(Offline::keyOf)?.let { k ->
+            val twins = forLove.filter { t -> song(t)?.let(Offline::keyOf) == k && !Loved.ids.value.contains(t) }
+            if (twins.isNotEmpty()) { forLove = forLove - twins.toSet(); Offline.remove(c, twins.filter { !KeepMost.holds(it) }) }
+        }
+        save(c)
+    }
+
+    /** One copy of a song let go for another ([Offline.tidy]): kept for love, the one that stays is (unless it's yours by hand). */
+    fun handOver(from: String, to: String) {
+        val c = app ?: return
+        if (from !in forLove) return
+        forLove = forLove - from
+        val byHand = to in Offline.kept.value && to !in forLove && !KeepMost.holds(to)
+        if (!byHand) forLove = forLove + to
         save(c)
     }
 
@@ -113,12 +128,13 @@ object KeepLoved {
         val c = app ?: return
         if (_mode.value == LoveKeeping.OFF || waiting.isEmpty()) { save(c); return }
         if (_mode.value == LoveKeeping.WIFI && Quality.metered(c)) { save(c); return }
-        val songs = waiting.mapNotNull(::song)
+        // a YouTube like kept as your server's copy where it has one (Offline.keep would anyway): the love kept as that
+        val songs = waiting.mapNotNull(::song).map { s -> if (s.tube) Offline.serverTwin(s) ?: s else s }
         // a file's own is here already; a station's or one nothing knows can't be: let go of those
         val keep = songs.filter(Offline::keepable)
         val have = Offline.kept.value + Offline.keeping.value.keys
         forLove = forLove + keep.filter { it.id !in have }.map { it.id }
-        waiting = waiting - songs.map { it.id }.toSet()
+        waiting = waiting.filter { id -> song(id) == null }.toSet()
         if (keep.isNotEmpty()) Offline.keep(c, keep, auto = true)
         save(c)
     }

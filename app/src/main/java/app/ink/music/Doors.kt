@@ -70,7 +70,8 @@ fun Shortcuts(pages: Pages) {
     class T(val word: String, val n: String?, val glyph: List<String>? = null, val open: () -> Unit)
     val tiles = listOfNotNull(
         T("Loved", loved.size.toString()) { pages.open(Page.Loved) },
-        T("Kept", keptNow.size.toString()) { pages.open(Page.Kept) },
+        // songs only, as the kept page lists them (an episode kept is its show's)
+        T("Kept", keptNow.count { !it.startsWith("e") }.toString()) { pages.open(Page.Kept) },
         T("Your year", java.time.LocalDate.now().year.toString().takeLast(2)) { pages.open(Page.Year) },
         T("Charts", null, BARS) { pages.open(Page.ChartsAll) }.takeIf { YouTubeMusic.available },
         T("New", null, SPARK) { pages.open(Page.NewReleases) }.takeIf { YouTubeMusic.available },

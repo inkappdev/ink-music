@@ -46,14 +46,28 @@ object Offline {
     fun mp3(c: Context, on: Boolean) { if (on) runCatching { small(c).createNewFile() } else small(c).delete() }
 
     /** What's kept and what's being fetched, read from the folder and the download manager. */
-    fun start(c: Context) = refresh(c)
+    fun start(c: Context) {
+        refresh(c)
+        // the library read: a song kept twice made once (tidy)
+        scope.launch { Library.songs.collect { if (it.isNotEmpty()) runCatching { tidy(c) } } }
+    }
 
     /**
      * The songs (your server's, YouTube Music's) kept: each not kept or on its way asked for; a YouTube song's stream
      * found first. `auto`: kept because they're loved or played most ([KeepLoved], [KeepMost]); by hand, they're
      * yours to let go, not theirs.
      */
-    fun keep(c: Context, songs: List<Song>, auto: Boolean = false, ext: Boolean = true) {
+    fun keep(c: Context, songs0: List<Song>, auto: Boolean = false, ext: Boolean = true, once: Boolean = true) {
+        // kept for you (loved, played most): a song once (LoveKeeping.key), your server's copy before YouTube's, none
+        // where a copy of it is kept or on its way already (2026-12-18: songs heard from both, or liked on YouTube and
+        // on the server, were kept two or three times)
+        // (`once` false: tidy keeping the server's copy in place of one kept, whose key is taken by the copy it replaces)
+        val songs = if (!auto || !once) songs0 else {
+            val taken = HashSet(keptKeys(c))
+            songs0.map { s -> if (s.tube) serverTwin(s) ?: s else s }
+                .filter { s -> s.id in _kept.value || s.id in _keeping.value || taken.add(keyOf(s)) }
+        }
+        if (songs.isEmpty()) return
         if (!auto) songs.map { it.id }.let { KeepLoved.byHand(it); KeepMost.byHand(it) }
         // their covers kept too, so a kept song has its picture with no signal (#19)
         if (ext) scope.launch { songs.filter { it.art != null && (it.server || it.tube) }.forEach { Covers.keepOnDisk(c, it, 640) } }
@@ -132,6 +146,59 @@ object Offline {
             _keeping.value = _keeping.value + (s.id to id); save(c)
         }
     } }
+
+    /** A song's key, the same wherever it's from ([LoveKeeping.key]). */
+    fun keyOf(s: Song) = LoveKeeping.key(s.title, s.artist)
+
+    /** Your server's copy of a song, if the library has one. */
+    fun serverTwin(s: Song): Song? { val k = keyOf(s); return Library.songs.value.firstOrNull { it.server && keyOf(it) == k } }
+
+    /** A kept (or coming) song by its id: your server's from the library, YouTube's from its words kept beside it. */
+    private fun songOf(id: String, tube: Map<String, Song>): Song? = Library.song(id) ?: tube[id] ?: YouTubeMusic.known(id)
+
+    /** The keys of the songs kept and on their way. */
+    private fun keptKeys(c: Context): Set<String> {
+        val tube = tubeSongs(c).associateBy { it.id }
+        return (_kept.value + _keeping.value.keys).mapNotNull { songOf(it, tube)?.let(::keyOf) }.toSet()
+    }
+
+    /**
+     * The same song kept more than once, made once (2026-12-18): where your server's copy is kept, YouTube's go; where
+     * it's on the server and not kept, the server's is kept in place of a copy kept for you (the YouTube one let go once
+     * it's whole, on a later look); two of YouTube's (a single and the record's), the one kept by hand stays, else the
+     * first. What kept each (a love, played most) is handed to the one that stays. Looked at as the library's read and
+     * as a song's fetched.
+     */
+    @Synchronized fun tidy(c: Context) {
+        if (Library.songs.value.isEmpty()) return
+        val tube = tubeSongs(c).associateBy { it.id }
+        val songs = _kept.value.mapNotNull { songOf(it, tube) }
+        val coming = _keeping.value.keys.mapNotNull { songOf(it, tube) }.map(::keyOf).toSet()
+        val go = ArrayList<String>(); val fetch = ArrayList<Song>()
+        fun auto(id: String) = KeepLoved.holds(id) || KeepMost.holds(id)
+        for ((k, same) in songs.groupBy(::keyOf)) {
+            val copies = same.filter { it.tube }
+            if (copies.isEmpty()) continue
+            val server = same.firstOrNull { it.server }
+            if (server != null) { copies.forEach { go += it.id; handOver(it.id, server.id) }; continue }
+            if (k in coming) continue
+            val twin = serverTwin(copies.first())
+            if (twin != null) {
+                // only what was kept for you; one kept by hand stays as it was chosen
+                copies.filter { auto(it.id) }.takeIf { it.isNotEmpty() }?.let { mine -> fetch += twin; mine.forEach { handOver(it.id, twin.id) } }
+                continue
+            }
+            if (copies.size < 2) continue
+            val stays = copies.firstOrNull { !auto(it.id) } ?: copies.first()
+            copies.filter { it.id != stays.id && auto(it.id) }.forEach { go += it.id; handOver(it.id, stays.id) }
+        }
+        if (go.isNotEmpty() || fetch.isNotEmpty()) android.util.Log.d("ink-offline", "tidy: ${go.size} doubles let go, ${fetch.size} kept from the server in their place")
+        if (go.isNotEmpty()) remove(c, go)
+        if (fetch.isNotEmpty()) keep(c, fetch.distinctBy { it.id }, auto = true, once = false)
+    }
+
+    /** What kept one copy (a love, played most) now keeps the copy that stays. */
+    private fun handOver(from: String, to: String) { KeepLoved.handOver(from, to); KeepMost.handOver(from, to) }
 
     /** The YouTube songs kept, as songs to list and play (from their words kept beside them). */
     fun tubeSongs(c: Context): List<Song> = dir(c).listFiles()?.filter { it.name.endsWith(".json") }?.mapNotNull { f ->
@@ -220,7 +287,7 @@ object Offline {
     class Done : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             val done = goAsync()
-            scope.launch { try { refresh(c) } finally { done.finish() } }
+            scope.launch { try { refresh(c); runCatching { tidy(c) } } finally { done.finish() } }
         }
     }
 }
