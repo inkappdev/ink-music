@@ -243,7 +243,7 @@ private fun RadioHead(ours: List<Stations.Curated>) {
     Column {
         // the count in dots, as the other places have (the page's own name is the tab's, over it)
         Row(verticalAlignment = Alignment.Bottom) {
-            BasicText("${ours.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 48.sp, color = Ink.ink, lineHeight = 46.sp))
+            BasicText("${ours.size}", style = numeral(androidx.compose.ui.text.TextStyle(fontFamily = Archivo, fontSize = 48.sp, color = Ink.ink, lineHeight = 46.sp)))
             BasicText("stations", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 6.dp))
         }
         Spacer(Modifier.height(6.dp))

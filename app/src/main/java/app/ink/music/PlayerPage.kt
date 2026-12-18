@@ -1740,9 +1740,9 @@ private fun SignalPath(n: Now, onClose: () -> Unit, sheet: Boolean = false) {
         // the answer first: the song's numbers big in dots, a pill for what it is, a meter with a segment a step
         Column(Modifier.fillMaxWidth().clip(box).background(Ink.raised).border(1.dp, Ink.line, box).padding(18.dp)) {
             if (h != null && h.bits > 0 && h.rate > 0) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BasicText("${h.bits}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink))
+                BasicText("${h.bits}", style = numeral(androidx.compose.ui.text.TextStyle(fontFamily = Archivo, fontSize = 64.sp, color = Ink.ink)))
                 BasicText("bit", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp, end = 6.dp))
-                BasicText(Heard.khz(h.rate), style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink))
+                BasicText(Heard.khz(h.rate), style = numeral(androidx.compose.ui.text.TextStyle(fontFamily = Archivo, fontSize = 64.sp, color = Ink.ink)))
                 BasicText("khz", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp))
             } else BasicText((h?.word ?: n.quality).ifEmpty { "playing" }, style = headline(28.sp))
             val exactWord = when {

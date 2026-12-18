@@ -101,6 +101,8 @@ object TvKeys {
     var ownLight by mutableStateOf(0)
     /** The mini player's height, px: the ring stops above it (a shelf scrolling under the bar drew it over the player). */
     var footPx by mutableStateOf(0f)
+    /** How tall the mini player in the rail's foot is (the rail's card ends above it). */
+    var railFoot by mutableStateOf(0.dp)
     var wake: (() -> Boolean)? = null
     /** What the ring should hug on the lit thing: a cover or video inset in its focus node (its aspect, and the inset), or a card's own corner. */
     class Hug(val aspect: Float, val inset: androidx.compose.ui.unit.Dp, val round: androidx.compose.ui.unit.Dp)

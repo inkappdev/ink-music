@@ -141,7 +141,7 @@ fun HeldSheet(pages: Pages) {
                 .drawWithContent {
                     drawContent()
                     clipRect(bottom = 22.dp.toPx()) {
-                        drawRoundRect(Ink.line, cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                        drawRoundRect(Ink.line, cornerRadius = androidx.compose.ui.geometry.CornerRadius(if (Ink.square) 0f else 22.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
                     }
                 }
                 // a tap on the sheet itself isn't one outside it

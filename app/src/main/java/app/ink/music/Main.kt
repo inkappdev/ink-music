@@ -591,7 +591,9 @@ private fun App() {
         if (!onTv()) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = foot).fillMaxWidth().height(28.dp).softEdge(frost, towardBottom = true))
         // (2026-12-09) a phone: black behind the whole foot, so the page no longer shows through the gap between the mini player and the bar
         Column((if (onTv()) Modifier.align(Alignment.BottomStart).width(TV_RAIL) else Modifier.align(Alignment.BottomCenter).background(Ink.black))
-            .onSizeChanged { if (!Device.tv) { foot = with(density) { it.height.toDp() }; TvKeys.footPx = it.height.toFloat() } }) {
+            .onSizeChanged { if (!Device.tv) { foot = with(density) { it.height.toDp() }; TvKeys.footPx = it.height.toFloat() }
+                // a TV: the rail's card ends above the mini player in its foot (it ran on behind it, 2026-12-18)
+                else TvKeys.railFoot = with(density) { it.height.toDp() } }) {
         Box {
             // a TV: only while something plays; paused or stopped it was in the way (2026-11-03), and "now
             // playing" at the top is the way back to the player
@@ -2248,7 +2250,7 @@ internal fun ListTitle(name: String, face: Song? = null, dither: Boolean = true)
 internal fun ListFacts(count: Int?, ms: Long, source: String = "") {
     if (count == null) { BasicText("reading it" + if (source.isNotEmpty()) " from $source" else "", style = pixel(12.sp, Ink.mid)); return }
     Row(verticalAlignment = Alignment.Bottom) {
-        BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 48.sp, color = Ink.ink, lineHeight = 46.sp))
+        BasicText("$count", style = numeral(headline(48.sp).copy(lineHeight = 46.sp)))
         BasicText(if (count == 1) "song" else "songs", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 6.dp))
         val said = listOfNotNull(ms.takeIf { it > 0 }?.let { if (it >= 3_600_000) "${it / 3_600_000} h ${it / 60_000 % 60} min" else "${it / 60_000} min" }, source.takeIf { it.isNotEmpty() }).joinToString("  ·  ")
         if (said.isNotEmpty()) BasicText("  ·  $said", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 6.dp))
@@ -3942,7 +3944,8 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
         // a square card in the rail's foot: the cover is the card, a round pause on its corner, the song on a strip under it,
         // its progress along the foot (design D, 2026-12-05)
         val tall = Ink.shape(28.dp)
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
+        // (its edges the rail card's above it)
+        Column(Modifier.padding(start = 20.dp, end = 12.dp, bottom = 20.dp).fillMaxWidth().pressScale().clip(tall).background(card)
             .border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), tall)
             .miniExits().tvCard(22.dp).focusRequester(TvKeys.miniReq).onFocusChanged { TvKeys.onMini = it.hasFocus }
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
@@ -4119,7 +4122,7 @@ private fun ListsView(pages: Pages, tabs: List<String>, tab: String) {
     val pill = Ink.shape(50)
     Column(Modifier.padding(bottom = 6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText("${lists.size + mine.size + tubeLists.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+            BasicText("${lists.size + mine.size + tubeLists.size}", style = numeral(headline(64.sp).copy(lineHeight = 60.sp)))
             val loved = "lists" in only
             BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
                 modifier = Modifier.padding(bottom = 6.dp).clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
@@ -4549,7 +4552,7 @@ private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, drops: List<
     val pill = Ink.shape(50)
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+            BasicText("$count", style = numeral(headline(64.sp).copy(lineHeight = 60.sp)))
             val loved = tab in only
             BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
                 modifier = Modifier.padding(bottom = 6.dp).clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
@@ -4618,7 +4621,7 @@ private fun ArtistsHead(count: Int) {
 /** A group's heading on the albums page: its letter or year in dots, dim. */
 @Composable
 private fun DotHead(word: String) {
-    BasicText(word, style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 26.sp, lineHeight = 26.sp, color = Ink.dim, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both)), modifier = Modifier.padding(top = 6.dp))
+    BasicText(word, style = numeral(androidx.compose.ui.text.TextStyle(fontFamily = Archivo, fontSize = 26.sp, lineHeight = 26.sp, color = Ink.dim, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both))), modifier = Modifier.padding(top = 6.dp))
 }
 
 /**
@@ -4702,7 +4705,7 @@ internal fun DropCard(open: Boolean, rows: List<Triple<String, Int?, Boolean>>, 
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { onPick(i) })
                     .padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(w, style = pixel(14.sp, if (on) Ink.black else Ink.mid))
-                    n?.let { BasicText("$it", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 13.sp, color = if (on) Ink.black else Ink.dim), modifier = Modifier.padding(start = 8.dp)) }
+                    n?.let { BasicText("$it", style = numeral(androidx.compose.ui.text.TextStyle(fontFamily = Archivo, fontSize = 13.sp, color = if (on) Ink.black else Ink.dim)), modifier = Modifier.padding(start = 8.dp)) }
                 }
             }
         }
@@ -4852,7 +4855,7 @@ private fun SmartPage(id: String, pages: Pages) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    BasicText("${songs.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+                    BasicText("${songs.size}", style = numeral(headline(64.sp).copy(lineHeight = 60.sp)))
                     BasicText(if (songs.size == 1) "song" else "songs", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
                     songs.sumOf { it.duration }.takeIf { it > 0 }?.let { ms -> BasicText("  ·  ${ms / 3_600_000} h ${ms / 60_000 % 60} min", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 8.dp)) }
                 }
@@ -4920,7 +4923,7 @@ private fun SmartEditPage(id: String?, pages: Pages) {
             // (no number till there's a rule to count: a lone dotted zero said nothing)
             if (rules.isEmpty()) BasicText("pick a rule below to see what it finds", style = pixel(12.sp, Ink.mid))
             else Row(verticalAlignment = Alignment.Bottom) {
-                BasicText("${found.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+                BasicText("${found.size}", style = numeral(headline(64.sp).copy(lineHeight = 60.sp)))
                 BasicText(if (found.size == 1) "song found" else "songs found", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
             }
             Spacer(Modifier.height(12.dp))
@@ -5029,7 +5032,7 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
     // a little smaller, and scrolled if it must be, so settings stays above the mini player (it went under it)
     // a focus group: coming into it (left from a place) lands on the place shown, right out of it goes into the place (Prism's way)
     val card = Ink.shape(20.dp)
-    Column(Modifier.width(TV_RAIL).fillMaxHeight().padding(bottom = foot).padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 20.dp)
+    Column(Modifier.width(TV_RAIL).fillMaxHeight().padding(bottom = maxOf(foot, TvKeys.railFoot)).padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 20.dp)
         .clip(card).background(Ink.raised).border(1.dp, Ink.line, card)
         .verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 18.dp)
         .focusProperties {
