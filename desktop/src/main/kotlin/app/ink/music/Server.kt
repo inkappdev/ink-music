@@ -305,21 +305,14 @@ object Server {
 
     /**
      * A song's own words as the server reads them (OpenSubsonic's getLyricsBySongId: Navidrome's from its tags and a .lrc
-     * beside it; the phone's), timed ones as lrc; "" for none (or a server that can't say); null when the server's out of reach.
+     * beside it; the phone's), timed ones as lrc, word-timed ones as enhanced lrc; "" for none (or a server that can't say); null when the server's out of reach.
      */
     fun lyrics(s: Song): String? {
         val a = _account.value ?: return null
         val id = idOf(s) ?: return ""
-        val r = try { call(a, "getLyricsBySongId", "id" to id) } catch (e: Exception) { return null } ?: return ""
-        val all = r.optJSONObject("lyricsList")?.optJSONArray("structuredLyrics")?.let { l -> (0 until l.length()).mapNotNull { l.optJSONObject(it) } } ?: return ""
-        val pick = all.firstOrNull { it.optBoolean("synced") } ?: all.firstOrNull() ?: return ""
-        val lines = pick.optJSONArray("line") ?: return ""
-        // a positive offset shows the words that much sooner
-        val offset = pick.optLong("offset")
-        return (0 until lines.length()).mapNotNull { lines.optJSONObject(it) }.joinToString("\n") { l ->
-            val ms = (l.optLong("start") - offset).coerceAtLeast(0)
-            (if (pick.optBoolean("synced")) "[%02d:%05.2f]".format(java.util.Locale.US, ms / 60_000, (ms % 60_000) / 1000.0) else "") + l.optString("value")
-        }
+        // enhanced: a line the server times word by word comes so (ServerWords); a server without songLyrics 2 answers as before
+        val r = try { call(a, "getLyricsBySongId", "id" to id, "enhanced" to "true") } catch (e: Exception) { return null } ?: return ""
+        return ServerWords.lrc(r)
     }
 
     /** A playlist's songs, in its order (the library's own where it has them; one it hasn't read yet, made from the answer). */

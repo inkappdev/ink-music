@@ -95,7 +95,9 @@ object Lyrics {
         // yours first: words you found or typed for it
         runCatching { File("${base.path}.own").readText() }.getOrNull()?.let { return@withContext parse(it).ifEmpty { plain(it) } }
         // then the file's own: asked once a song, timed ones before any found online, untimed ones only where none are
-        val file = File("${base.path}.file")
+        // ".file2" since the server gives its words word by word where it times them (ServerWords, 2026-12-18): a song
+        // asked before is asked once more
+        val file = File("${base.path}.file2")
         if (!file.exists()) runCatching { fileWords(t) }.getOrNull()?.let { runCatching { dir.mkdirs(); file.writeText(it) } }
         val fileWords = runCatching { file.readText() }.getOrNull().orEmpty()
         parse(fileWords).takeIf { it.isNotEmpty() }?.let { return@withContext it }
