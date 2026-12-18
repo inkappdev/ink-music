@@ -42,6 +42,8 @@ import androidx.compose.foundation.combinedClickable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.withLock
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -2890,6 +2892,47 @@ private object Searches {
     fun forget() { recent.value = emptyList(); file?.delete() }
 }
 
+/** The library as find ranks it: each artist, record and song beside its fields folded ([Search.fold]), folded once (the computer's). */
+private class FoundIn(
+    val artists: List<Pair<ArtistEntry, List<String>>> = emptyList(),
+    val albums: List<Pair<Album, List<String>>> = emptyList(),
+    val songs: List<Pair<Song, List<String>>> = emptyList(),
+) {
+    companion object {
+        fun of(artists: List<ArtistEntry>, albums: List<Album>, songs: List<Song>, sorts: Map<String, String>): FoundIn {
+            // an artist's name folded once, however many songs carry it
+            val names = HashMap<String, String>()
+            fun f(s: String) = names.getOrPut(s) { Search.fold(s) }
+            return FoundIn(
+                artists.map { a -> a to listOfNotNull(f(a.name), sorts[a.name]?.let(::f)) },
+                albums.map { a -> a to listOf(Search.fold(a.title), f(a.artist), f(Server.sortOf(a.artist))) },
+                songs.map { s -> s to listOf(Search.fold(s.title), f(s.artist), Search.fold(s.album), f(Server.sortOf(s.artist))) },
+            )
+        }
+    }
+}
+
+/**
+ * Find's online asks, one of each kind out at a time (an issue, 2026-12-17: the phone crashed on find unless the words
+ * were typed fast). Each rest in the typing asked again, and an ask let go still ran to its end (NewPipe's and the
+ * web's reads block, deaf to the coroutine's cancelling), so slow typing piled up dozens of YouTube searches, each a
+ * big page read and parsed at once, till the memory ran out. Now a new ask waits on the last of its kind, and one let
+ * go while it waited never starts. A failure is no answer, never the app's end (thrown in a produceState, it was).
+ */
+private object Asking {
+    val tube = kotlinx.coroutines.sync.Mutex()
+    val videos = kotlinx.coroutines.sync.Mutex()
+    val spotify = kotlinx.coroutines.sync.Mutex()
+    val stations = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun <T> one(gate: kotlinx.coroutines.sync.Mutex, none: T, ask: suspend () -> T): T = gate.withLock {
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        try { ask() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
+            android.util.Log.d("ink-youtube", "find: $e"); none
+        }
+    }
+}
+
 /**
  * YouTube Music's answer to what's typed, and to its words alone where it has symbols (YouTube can answer a title's
  * symbols with nothing: "ピーナツ ⧸ 可不"), together; best answers first (the computer's).
@@ -2970,30 +3013,30 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
     // YouTube Music too (the full build): what's typed and its words alone, best answers first
     val tubeAll by androidx.compose.runtime.produceState(TubeFound(), ask) {
         val text = ask?.first
-        value = if (!YouTubeMusic.available || text == null) TubeFound() else tubeFound(text)
+        value = if (!YouTubeMusic.available || text == null) TubeFound() else Asking.one(Asking.tube, TubeFound()) { tubeFound(text) }
     }
     // Spotify's songs too, signed in to it (the full build): its cleaner answer, each played from YouTube Music (SpotifyFind)
     val spotify by androidx.compose.runtime.produceState(emptyList<Song>(), ask) {
         value = emptyList()
         val text = ask?.first ?: return@produceState
-        if (!JustYours.on) value = SpotifyFind.songs(ctx, text)
+        if (!JustYours.on) value = Asking.one(Asking.spotify, emptyList()) { SpotifyFind.songs(ctx, text) }
     }
     // radio's stations by that name (ink radio's own first)
     val stations by androidx.compose.runtime.produceState(emptyList<Song>(), ask) {
         // (just your music: your library and server only)
-        value = if (JustYours.on) emptyList() else ask?.let { Stations.search(ctx, it.first) }.orEmpty()
+        value = if (JustYours.on) emptyList() else ask?.let { a -> Asking.one(Asking.stations, emptyList()) { Stations.search(ctx, a.first) } }.orEmpty()
     }
     // youtube.com's own videos (the full build): songs never put on YouTube Music, apart from its songs; none it already gave
     // (none, set to songs only: SongsOnly)
     val songsOnly by SongsOnly.on.collectAsState()
     val videosAll by androidx.compose.runtime.produceState(emptyList<Song>(), ask, songsOnly) {
         val text = ask?.first
-        value = if (!YouTubeMusic.available || text == null || songsOnly) emptyList() else tubeVideos(text)
+        value = if (!YouTubeMusic.available || text == null || songsOnly) emptyList() else Asking.one(Asking.videos, emptyList()) { tubeVideos(text) }
     }
     // a YouTube video's id in what's typed ("[VDvX1hzGZN4]", as a file downloaded from YouTube is often named): that video
     val tubeId = if (pasted || !YouTubeMusic.available) null else Search.tubeId(raw)
     val byId by androidx.compose.runtime.produceState<Song?>(null, tubeId) {
-        value = tubeId?.let { id -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { YouTubeMusic.byId(id) } }
+        value = tubeId?.let { id -> Asking.one(Asking.tube, null) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { YouTubeMusic.byId(id) } } }
     }
     // YouTube Music's songs, less those Spotify's found already (the same song shown once, as Spotify said it)
     val tube = remember(tubeAll, byId, spotify) { val shown = spotify.map { it.id }.toSet(); tubeAll.copy(songs = tubeAll.songs.filter { it.id != byId?.id && it.id !in shown }) }
@@ -3005,11 +3048,16 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
         videosAll.filter { it.id !in have && Radio.key(it.title, it.artist) !in have }.take(12)
     }
     val artists = remember(albums, songs) { artistsOf(albums, songs) }
-    // ranked off the main thread: a big library folded on each key made the typing itself lag (an issue, 2026-12-09)
+    // the library folded once as it changes (accents, symbols: the slow part), then ranked off the main thread at each key,
+    // a ranking let go as the next key comes stopping there (an issue, 2026-12-09: a big library folded on each key made the
+    // typing itself lag; 2026-12-18: each let-go ranking still ran to its end, and folding once is about six times quicker)
     val sorts by Server.artistSort.collectAsState()
-    val foundArtists by androidx.compose.runtime.produceState(emptyList(), q, artists, sorts) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { if (q.isEmpty()) emptyList() else artists.mapNotNull { a -> (Search.rank(a.name, q) ?: sorts[a.name]?.let { Search.rank(it, q) })?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(8) } }
-    val foundRecords by androidx.compose.runtime.produceState(emptyList(), q, albums, sorts) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { if (q.isEmpty()) emptyList() else albums.mapNotNull { a -> Search.rank(q, a.title, a.artist, Server.sortOf(a.artist))?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(12) } }
-    val foundSongs by androidx.compose.runtime.produceState(emptyList(), q, songs, sorts) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { if (q.isEmpty()) emptyList() else songs.mapNotNull { s -> Search.rank(q, s.title, s.artist, s.album, Server.sortOf(s.artist))?.let { it to s } }.sortedBy { it.first }.map { it.second }.take(50) } }
+    val folded by androidx.compose.runtime.produceState(FoundIn(), artists, albums, songs, sorts) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { FoundIn.of(artists, albums, songs, sorts) }
+    }
+    val foundArtists by androidx.compose.runtime.produceState(emptyList<ArtistEntry>(), q, folded) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { if (q.isEmpty()) emptyList() else folded.artists.mapNotNull { (a, f) -> ensureActive(); Search.ranked(q, f)?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(8) } }
+    val foundRecords by androidx.compose.runtime.produceState(emptyList<Album>(), q, folded) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { if (q.isEmpty()) emptyList() else folded.albums.mapNotNull { (a, f) -> ensureActive(); Search.ranked(q, f)?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(12) } }
+    val foundSongs by androidx.compose.runtime.produceState(emptyList<Song>(), q, folded) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { if (q.isEmpty()) emptyList() else folded.songs.mapNotNull { (s, f) -> ensureActive(); Search.ranked(q, f)?.let { it to s } }.sortedBy { it.first }.map { it.second }.take(50) } }
     // your playlists: the server's, and YouTube Music's (signed in)
     val foundLists = remember(q, serverLists) { if (q.isEmpty()) emptyList() else serverLists.mapNotNull { l -> Search.rank(l.name, q)?.let { it to l } }.sortedBy { it.first }.map { it.second }.take(8) }
     val hiddenLists by HiddenLists.ids.collectAsState()

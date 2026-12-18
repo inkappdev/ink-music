@@ -20,9 +20,11 @@ object Search {
      * How well `text` answers `q` (folded): 0 it starts so, 1 a word in it does, 2 it's inside, 3 each word typed
      * starts a word of it, in any order; null, not at all.
      */
-    fun rank(text: String, q: String): Int? {
+    fun rank(text: String, q: String): Int? = if (q.isEmpty()) null else ranked(fold(text), q)
+
+    /** As [rank], `t` folded already (a library folded once, not again at every key typed: find's slow part, 2026-12-18). */
+    fun ranked(t: String, q: String): Int? {
         if (q.isEmpty()) return null
-        val t = fold(text)
         return when {
             t.startsWith(q) -> 0
             " $t".contains(" $q") -> 1
@@ -38,12 +40,15 @@ object Search {
      * The best of several fields (a song's title, then its artist, then its record), each a step lower than the one
      * before; or, every word typed found somewhere among them, after all of those.
      */
-    fun rank(q: String, vararg fields: String): Int? {
+    fun rank(q: String, vararg fields: String): Int? = if (q.isEmpty()) null else ranked(q, fields.map(::fold))
+
+    /** As [rank] with fields, each folded already. */
+    fun ranked(q: String, folded: List<String>): Int? {
         if (q.isEmpty()) return null
-        fields.withIndex().mapNotNull { (i, f) -> rank(f, q)?.plus(i) }.minOrNull()?.let { return it }
+        folded.withIndex().mapNotNull { (i, f) -> ranked(f, q)?.plus(i) }.minOrNull()?.let { return it }
         if (' ' !in q) return null
-        val all = " " + fields.joinToString(" ") { fold(it) }
-        return if (words(q).all { w -> all.contains(" $w") }) 4 + fields.size else null
+        val all = " " + folded.joinToString(" ")
+        return if (words(q).all { w -> all.contains(" $w") }) 4 + folded.size else null
     }
 
     private fun words(q: String) = q.split(' ').filter { it.isNotEmpty() }

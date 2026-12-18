@@ -51,6 +51,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Asked to find (⌘F, from anywhere): the find tab, its field ready to type in. */
@@ -113,9 +115,21 @@ fun FindTab(open: (Page) -> Unit) {
     val q = Search.fold(typed)
     val artists = remember(albums, songs) { artistsOf(albums, songs) }
     val sorts by Server.artistSort.collectAsState()
-    val foundArtists = remember(q, artists, sorts) { if (q.isEmpty()) emptyList() else artists.mapNotNull { a -> (Search.rank(a.name, q) ?: sorts[a.name]?.let { Search.rank(it, q) })?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(8) }
-    val foundRecords = remember(q, albums, sorts) { if (q.isEmpty()) emptyList() else albums.mapNotNull { a -> Search.rank(q, a.title, a.artist, Server.sortOf(a.artist))?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(16) }
-    val foundSongs = remember(q, songs, sorts) { if (q.isEmpty()) emptyList() else songs.mapNotNull { s -> Search.rank(q, s.title, s.artist, s.album, Server.sortOf(s.artist))?.let { it to s } }.sortedBy { it.first }.map { it.second }.take(60) }
+    // the library folded once as it changes (accents, symbols: the slow part), then ranked off the main thread at each
+    // key, a ranking let go as the next key comes stopping there (2026-12-18: every key folded every song's four fields
+    // again on the main thread, the typing itself waiting on it in a big library)
+    val folded by androidx.compose.runtime.produceState(Folded(), artists, albums, songs, sorts) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Folded.of(artists, albums, songs, sorts) }
+    }
+    val foundArtists by androidx.compose.runtime.produceState(emptyList<ArtistEntry>(), q, folded) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { if (q.isEmpty()) emptyList() else folded.artists.mapNotNull { (a, f) -> ensureActive(); Search.ranked(q, f)?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(8) }
+    }
+    val foundRecords by androidx.compose.runtime.produceState(emptyList<Album>(), q, folded) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { if (q.isEmpty()) emptyList() else folded.albums.mapNotNull { (a, f) -> ensureActive(); Search.ranked(q, f)?.let { it to a } }.sortedBy { it.first }.map { it.second }.take(16) }
+    }
+    val foundSongs by androidx.compose.runtime.produceState(emptyList<Song>(), q, folded) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { if (q.isEmpty()) emptyList() else folded.songs.mapNotNull { (s, f) -> ensureActive(); Search.ranked(q, f)?.let { it to s } }.sortedBy { it.first }.map { it.second }.take(60) }
+    }
     // your playlists: the server's, and YouTube Music's (signed in)
     val foundLists = remember(q, serverLists) { if (q.isEmpty()) emptyList() else serverLists.mapNotNull { l -> Search.rank(l.name, q)?.let { it to l } }.sortedBy { it.first }.map { it.second }.take(8) }
     val foundTubeLists = remember(q, tubeLists) { if (q.isEmpty()) emptyList() else tubeLists.mapNotNull { l -> Search.rank(l.title, q)?.let { it to l } }.sortedBy { it.first }.map { it.second }.take(8) }
@@ -132,7 +146,7 @@ fun FindTab(open: (Page) -> Unit) {
     }
     // YouTube Music too; null: it didn't answer (said, so its silence isn't taken for nothing found)
     val tube by androidx.compose.runtime.produceState<TubeFound?>(TubeFound(), ask) {
-        value = ask?.let { tubeFound(it.text) } ?: TubeFound()
+        value = ask?.let { a -> Asking.tube.one(a, null) { tubeFound(a.text) } } ?: TubeFound()
     }
     // Spotify's songs too, signed in on the phone (its passes handed over): its cleaner answer, each played from YouTube
     // Music (SpotifyFind)
@@ -140,17 +154,17 @@ fun FindTab(open: (Page) -> Unit) {
     val spotify by androidx.compose.runtime.produceState(emptyList<Song>(), ask, spotifyPass != null) {
         value = emptyList()
         val p = spotifyPass ?: return@produceState
-        value = ask?.let { SpotifyFind.songs(it.text, p) }.orEmpty()
+        value = ask?.let { a -> Asking.spotify.one(a, emptyList()) { SpotifyFind.songs(a.text, p).orEmpty() } }.orEmpty()
     }
     // radio's stations by that name (ink radio's own first)
     val stations by androidx.compose.runtime.produceState(emptyList<Song>(), ask) {
-        value = ask?.let { Stations.search(it.text) }.orEmpty()
+        value = ask?.let { a -> Asking.stations.one(a, emptyList()) { Stations.search(a.text) } }.orEmpty()
     }
     // youtube.com's own videos (YouTube.videos): songs never put on YouTube Music, apart from its songs; none it already gave
     // (none, set to songs only: SongsOnly)
     val songsOnly by SongsOnly.on.collectAsState()
     val tubeVideosAll by androidx.compose.runtime.produceState(emptyList<Song>(), ask, songsOnly) {
-        value = if (songsOnly) emptyList() else ask?.let { tubeVideos(it.text) }.orEmpty()
+        value = if (songsOnly) emptyList() else ask?.let { a -> Asking.videos.one(a, emptyList()) { tubeVideos(a.text) } }.orEmpty()
     }
     // a YouTube video's id in what's typed ("[VDvX1hzGZN4]", as a file downloaded from YouTube is often named): that video
     val tubeId = if (pasted) null else Search.tubeId(raw)
@@ -386,6 +400,64 @@ fun FindTab(open: (Page) -> Unit) {
 
 /** What find asked online: the words, and which enter (the same words asked again are a new ask). */
 private data class Asked(val text: String, val n: Int)
+
+/** The library as find ranks it: each artist, record and song beside its fields folded ([Search.fold]), folded once. */
+private class Folded(
+    val artists: List<Pair<ArtistEntry, List<String>>> = emptyList(),
+    val albums: List<Pair<Album, List<String>>> = emptyList(),
+    val songs: List<Pair<Song, List<String>>> = emptyList(),
+) {
+    companion object {
+        fun of(artists: List<ArtistEntry>, albums: List<Album>, songs: List<Song>, sorts: Map<String, String>): Folded {
+            // an artist's name folded once, however many songs carry it
+            val names = HashMap<String, String>()
+            fun f(s: String) = names.getOrPut(s) { Search.fold(s) }
+            return Folded(
+                artists.map { a -> a to listOfNotNull(f(a.name), sorts[a.name]?.let(::f)) },
+                albums.map { a -> a to listOf(Search.fold(a.title), f(a.artist), f(Server.sortOf(a.artist))) },
+                songs.map { s -> s to listOf(Search.fold(s.title), f(s.artist), Search.fold(s.album), f(Server.sortOf(s.artist))) },
+            )
+        }
+    }
+}
+
+/**
+ * Find's online asks, one of each kind out at a time, and each answer kept a while by its words (2026-12-18, the phone's
+ * crash on find, an issue): each rest in the typing asked again, and an ask let go still ran to its end (NewPipe's and the
+ * web's reads block, deaf to the coroutine's cancelling), so slow typing piled up YouTube searches, each a big page read
+ * and parsed at once, against the window's 768 MB. Now a new ask waits on the last of its kind, one let go while it
+ * waited never starts, and words asked lately (typed back to, or again) answer at once from what's kept. Enter asks
+ * again (its count in the key). A failure is no answer, never the app's end.
+ */
+private class Asking<T> {
+    private val lock = kotlinx.coroutines.sync.Mutex()
+    private val kept = object : LinkedHashMap<String, Pair<Long, T>>(16, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, T>>) = size > 40
+    }
+
+    private fun held(key: String): T? = synchronized(kept) { kept[key]?.takeIf { System.currentTimeMillis() - it.first < KEEP }?.second }
+
+    suspend fun one(asked: Asked, none: T, ask: suspend () -> T): T {
+        val key = "${asked.n} ${asked.text}"
+        held(key)?.let { return it }
+        return lock.withLock {
+            held(key)?.let { return@withLock it }
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            val got = try { ask() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { Log.d("find: $e"); return@withLock none }
+            // kept only what's an answer: nothing found may be a moment's failure, asked again next time
+            if (got != null && (got as? Collection<*>)?.isEmpty() != true) synchronized(kept) { kept[key] = System.currentTimeMillis() to got }
+            got
+        }
+    }
+
+    companion object {
+        private const val KEEP = 10 * 60_000L
+        val tube = Asking<TubeFound?>()
+        val videos = Asking<List<Song>>()
+        val spotify = Asking<List<Song>>()
+        val stations = Asking<List<Song>>()
+    }
+}
 
 /**
  * YouTube Music's answer to what's typed, and to its words alone where it has symbols (YouTube can answer a title's

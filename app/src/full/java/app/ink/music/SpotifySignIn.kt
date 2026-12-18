@@ -180,12 +180,21 @@ object Spotify {
                         if (caught(request)) got.complete(Unit)
                         return null
                     }
+                    // the web player's page out of memory or crashed: this view let go, never the app with it (unhandled,
+                    // Android ends the whole process)
+                    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                        got.complete(Unit)
+                        runCatching { view.destroy() }
+                        return true
+                    }
                 }
                 loadUrl("https://open.spotify.com/")
             }
         }
-        withTimeoutOrNull(25_000) { got.await() }
-        withContext(Dispatchers.Main) { runCatching { web.stopLoading(); web.destroy() } }
+        // let go even when the ask is (find asked anew as the typing went on, 2026-12-17): each view was left loading
+        // Spotify's web player out of sight, one more at each rest in the typing, till the phone's memory ran out
+        try { withTimeoutOrNull(25_000) { got.await() } }
+        finally { withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { runCatching { web.stopLoading(); web.destroy() } } }
         android.util.Log.i("ink-spotify", "fresh passes: ${ready()}")
         ready()
     }
