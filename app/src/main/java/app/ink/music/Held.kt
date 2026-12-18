@@ -252,6 +252,7 @@ private fun SongHeld(h: Held.OfSong, pages: Pages) {
     val sonic by Server.sonic.collectAsState()
     if (sonic && account != null && Server.idOf(s) != null) Option("path to") { pages.open(Page.Path(s)) }
     if (Offline.keepable(s)) {
+        if ((s.server || s.tube) && !s.episode && !s.station) Option("download FLAC") { DownloadSong.save(ctx, s) }
         val kept by Offline.kept.collectAsState()
         if (s.id in kept) Option("not offline", dim = true) { Offline.remove(ctx, listOf(s.id)) }
         else Option("keep offline") { Offline.keep(ctx, listOf(s)) }

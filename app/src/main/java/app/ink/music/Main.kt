@@ -1407,6 +1407,7 @@ internal fun SongRow(s: Song, number: String? = null, pages: Pages? = null, onRe
             if (Offline.keepable(s)) {
                 val kept by Offline.kept.collectAsState()
                 val ctx2 = LocalContext.current
+                if ((s.server || s.tube) && !s.episode && !s.station) Chip("download FLAC", false, act = true) { open = false; DownloadSong.save(ctx2, s) }
                 if (s.id in kept) Chip("not offline", false, act = true) { open = false; Offline.remove(ctx2, listOf(s.id)) }
                 else Chip("keep offline", false, act = true) { open = false; Offline.keep(ctx2, listOf(s)) }
             }

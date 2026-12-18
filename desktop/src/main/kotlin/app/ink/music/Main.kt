@@ -735,6 +735,13 @@ private fun App() {
         }
         DropHint()
         SizeShown()
+        val downloadNotice by DownloadSong.notice.collectAsState()
+        if (downloadNotice.isNotEmpty()) {
+            LaunchedEffect(downloadNotice) { kotlinx.coroutines.delay(3500); DownloadSong.notice.compareAndSet(downloadNotice, "") }
+            Box(Modifier.fillMaxSize().padding(bottom = 96.dp), contentAlignment = Alignment.BottomCenter) {
+                BasicText(downloadNotice.lowercase(), Modifier.background(Ink.raised).padding(14.dp), style = pixel(13.sp, Ink.ink))
+            }
+        }
       }
     }
 }
@@ -1474,6 +1481,7 @@ internal fun SongMenu(s: Song, open: ((Page) -> Unit)?, onRemove: (() -> Unit)?,
             // 2026-11-12, Bronson: "maybe not displayed on the player it should be in a menu")
             ("save up next as a list" to { saveUpNext() }).takeIf { playing && Player.queue.value.size > 1 },
             // kept on the computer, to play with no signal (your server's, YouTube's)
+            ("download FLAC" to { DownloadSong.save(s) }).takeIf { Extensions.asks(s) },
             (if (s.id in kept) "not offline" to { Offline.remove(listOf(s.id)) } else "keep offline" to { Offline.keep(listOf(s)) }).takeIf { Offline.keepable(s) },
         ),
         listOfNotNull(

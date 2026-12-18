@@ -34,10 +34,10 @@ object Extensions {
      * The song's stream from the first extension on that has it, or null (it plays as it would have). Waits up to 5 s
      * an address: never on the player's own thread. Asked twice at once (ahead, and as it opens), the second joins the first.
      */
-    fun stream(s: Song, ahead: Boolean = false): String? {
+    fun stream(s: Song, ahead: Boolean = false, original: Boolean = false): String? {
         if (!asks(s) || !anyOn()) return null
         // at the quality chosen (its "high" or "low" where the extension has them; original, its own default)
-        return core.stream(Home.dir, s.id, YourExtensions.Track(s.title, s.artist, s.album, s.duration, s.id.drop(1)), Quality.chosen.value, ahead)
+        return core.stream(Home.dir, s.id, YourExtensions.Track(s.title, s.artist, s.album, s.duration, s.id.drop(1)), if (original) Quality.ORIGINAL else Quality.chosen.value, ahead)
     }
 
     /** Whether the song's answer is known without asking anyone (kept, or none on has it): YouTube's own not looked up alongside then. */
