@@ -916,7 +916,7 @@ fun MoodPage(m: TubeMood, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -1230,7 +1230,7 @@ fun FestivalPage(name: String, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 40.dp),
     ) {
         // the poster's top: where and when, the name huge; how long till it, the lineup to play, tickets

@@ -99,8 +99,6 @@ fun Modifier.tvLit(): Modifier {
 object TvKeys {
     /** Screens lighting their own controls, up now ([LocalTvOwnLight]): the screen-wide dim waits. */
     var ownLight by mutableStateOf(0)
-    /** The remote's on a word that shows it with its own dot (the rail's small words): no ring round it. */
-    var dotted by mutableStateOf(false)
     /** The mini player's height, px: the ring stops above it (a shelf scrolling under the bar drew it over the player). */
     var footPx by mutableStateOf(0f)
     var wake: (() -> Boolean)? = null
@@ -345,7 +343,7 @@ fun TvFocus(content: @Composable () -> Unit) {
     ) {
         content()
         val r = at
-        val ring by androidx.compose.animation.core.animateFloatAsState(if (r != null && r.width > 0f && TvKeys.ownLight == 0 && !TvKeys.dotted) 1f else 0f,
+        val ring by androidx.compose.animation.core.animateFloatAsState(if (r != null && r.width > 0f && TvKeys.ownLight == 0) 1f else 0f,
             tween(Motion.ENTER, easing = Motion.expo), label = "ring")
         if (r != null && r.width > 0f || ring > 0f) {
             // (where it was while it fades, not the screen's corner)
@@ -353,11 +351,12 @@ fun TvFocus(content: @Composable () -> Unit) {
             if (r != null) last = r
             val moving = r ?: last
             val density = androidx.compose.ui.platform.LocalDensity.current
-            val hug = TvKeys.hug
-            // (a cover the remote just left, its hug gone with it, still isn't drawn round while the ring fades)
-            var wasCover by remember { mutableStateOf(false) }
-            if (r != null) wasCover = hug != null && hug.aspect > 0f
-            val cover = (hug != null && hug.aspect > 0f) || (r == null && wasCover)
+            // (a cover the remote just left, its hug gone with it, still isn't drawn round while the ring fades: its hug is
+            // kept for that fade, or the fade read a hug that was null and the app closed, 3.0.1 on the onn)
+            var lastHug by remember { mutableStateOf<TvKeys.Hug?>(null) }
+            if (r != null) lastHug = TvKeys.hug?.takeIf { it.aspect > 0f }
+            val hug = TvKeys.hug ?: if (r == null) lastHug else null
+            val cover = hug != null && hug.aspect > 0f
             // the lit thing's own size, a capsule round a small one (a pill, a word), the cover itself (inset in what has the
             // remote, the ring a hair off its edge), a card's own corner
             val target = with(density) {

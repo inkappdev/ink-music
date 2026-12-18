@@ -936,7 +936,8 @@ fun TvSettingsPage(pages: Pages) {
     fun Head(text: String) { BasicText(text.head(), style = headline(26.sp)); Spacer(Modifier.height(12.dp)) }
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost),
+        // softened where it runs out of view, as the TV's other lists (cards were cut hard under the top, 2026-12-18)
+        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list),
         contentPadding = PaddingValues(start = 40.dp, end = 40.dp, top = top + 14.dp, bottom = LocalFoot.current + 40.dp),
     ) {
         item {

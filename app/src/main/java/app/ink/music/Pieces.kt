@@ -303,6 +303,11 @@ fun Modifier.feather(state: androidx.compose.foundation.gestures.ScrollableState
     return feather({ top }, { bottom }, topSize, bottomSize)
 }
 
+/** A page's list on a TV softened where it runs out of view, as its places' lists are (a page's cards were cut hard under its close row,
+ * 2026-12-18); elsewhere as it is (a phone's pages soften at their frosted bar). */
+@Composable
+fun Modifier.tvFeather(state: androidx.compose.foundation.gestures.ScrollableState): Modifier = if (Device.tv) feather(state, 28.dp, 44.dp) else this
+
 
 /**
  * The soft try (2026-12-04): covers and controls with rounded corners. A cover's corners are a percent of its side, so a
