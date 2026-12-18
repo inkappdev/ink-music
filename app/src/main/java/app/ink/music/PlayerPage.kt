@@ -277,7 +277,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
         val frost = dev.chrisbanes.haze.rememberHazeState()
         // black inside the source: the look and its grain are drawn over black there as on the screen (over
         // nothing, the grain's overlay blend came out lighter, a light strip over the bar)
-        Box(Modifier.fillMaxSize().hazeSource(frost).background(Ink.black)) { Backdrop(cover, n) }
+        Box(Modifier.fillMaxSize().frostSource(frost).background(Ink.black)) { Backdrop(cover, n) }
         val sing by Lyrics.on.collectAsState()
         val lineLow by PlayerRoom.low.collectAsState()
         // a TV looks them up with lyrics off too: its lyrics word is there only for a song with timed lines (2026-11-10)
@@ -570,7 +570,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
         middle()
         // how one song turns into the next: a tap the next of no fades, crossfade, automix (a TV, no automix); lit while on
         // (on the phone it's in the top row since 2026-11-24: five words here were too many)
-        if (!episode && n.song?.station != true) FadesWord(pixel(style, SAID), Modifier.tvLit())
+        // (no fades word on a TV: no crossfade there, 2026-12-18)
         stop()
     } }
     // the phone: equal pills filling the row (2026-12-09: pills of every width, the middle ones off to one side, looked odd)

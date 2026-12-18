@@ -916,7 +916,7 @@ fun MoodPage(m: TubeMood, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -1230,7 +1230,7 @@ fun FestivalPage(name: String, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 40.dp),
     ) {
         // the poster's top: where and when, the name huge; how long till it, the lineup to play, tickets
@@ -1288,7 +1288,7 @@ fun FestivalPage(name: String, pages: Pages) {
 @Composable
 private fun TvFestival(f: Festivals.Festival, yours: List<String>, heads: List<String>, bill: List<String>, said: String?, onPlay: () -> Unit, pages: Pages) {
     FrostedPage(onClose = { pages.close() }) { frost, top ->
-        Row(Modifier.fillMaxSize().hazeSource(frost).padding(start = 40.dp, end = 40.dp, top = top + 20.dp, bottom = LocalFoot.current + 20.dp)) {
+        Row(Modifier.fillMaxSize().frostSource(frost).padding(start = 40.dp, end = 40.dp, top = top + 20.dp, bottom = LocalFoot.current + 20.dp)) {
             Column(Modifier.weight(.8f).fillMaxHeight()) {
                 BasicText("${f.city} · ${dates(f)}".lowercase(), style = pixel(13.sp, Ink.mid))
                 Spacer(Modifier.height(10.dp))

@@ -144,10 +144,11 @@ class Crossfade(
         const val TWO_PLAYER = false
         const val OFF = "off"; const val CROSSFADE = "crossfade"; const val AUTOMIX = "automix"
         /** Off, the crossfade, or automix (the crossfade with beats matched and the bass handed across). */
-        fun mode(c: Context): String = runCatching { File(c.filesDir, "crossfade").readText().trim() }.getOrNull()
-            ?.let { if (it == AUTOMIX && !tv(c)) AUTOMIX else CROSSFADE } ?: OFF
+        fun mode(c: Context): String = if (tv(c)) OFF else runCatching { File(c.filesDir, "crossfade").readText().trim() }.getOrNull()
+            ?.let { if (it == AUTOMIX) AUTOMIX else CROSSFADE } ?: OFF
         // a TV: no automix (2026-11-10: its beats, keys, lyrics and the stretching as it plays slowed the onn right
-        // down); the crossfade. Asked of the system, not Device: the player runs in its own process
+        // down), and now no crossfade either (2026-12-18: measuring each song's end took ~20 s of the onn's CPU every
+        // launch, paused or not): one song after another. Asked of the system, not Device: the player runs in its own process
         @Volatile private var isTvBox: Boolean? = null
         private fun tv(c: Context) = isTvBox ?: isTv(c).also { isTvBox = it }
         /** Chosen by you: kept (a mix's lend forgotten). */
@@ -190,7 +191,7 @@ class Crossfade(
         const val SLOWEST = .03
         /** How sure a beat must be to be matched (Beat's z-score). */
         const val SURE = Beat.SURE
-        fun on(c: Context) = File(c.filesDir, "crossfade").exists()
+        fun on(c: Context) = !tv(c) && File(c.filesDir, "crossfade").exists()
         /**
          * A record played in order mixed too (2026-11-25, #14: a listener's albums never blended, only lists and mixes did);
          * off, as till then, its songs run into each other as made. A file, read by both processes.

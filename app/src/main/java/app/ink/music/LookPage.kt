@@ -203,14 +203,14 @@ fun LookPage(pages: Pages) {
         // the top had each heading scrolled away under it before its choices came up)
         // a TV: the choices alone (2026-11-10: the player in small started its moving covers anew with each choice, a
         // second's stall on the onn each time); what's chosen shows in the player itself
-        if (tv) Column(Modifier.fillMaxSize().hazeSource(frost).padding(start = 40.dp, end = 40.dp, top = top + 14.dp)) {
+        if (tv) Column(Modifier.fillMaxSize().frostSource(frost).padding(start = 40.dp, end = 40.dp, top = top + 14.dp)) {
             title()
             Spacer(Modifier.height(18.dp))
             val scroll = rememberScrollState()
             Column(Modifier.fillMaxWidth().weight(1f).feather(scroll, 28.dp, 44.dp).verticalScroll(scroll).padding(bottom = 40.dp)) {
                 sections()
             }
-        } else Column(Modifier.fillMaxSize().hazeSource(frost).padding(start = 20.dp, end = 20.dp, top = top + 14.dp)) {
+        } else Column(Modifier.fillMaxSize().frostSource(frost).padding(start = 20.dp, end = 20.dp, top = top + 14.dp)) {
             title()
             Spacer(Modifier.height(14.dp))
             // short (2026-11-25, Bronson: tall for no reason): the cover and what's behind it are all it needs to show

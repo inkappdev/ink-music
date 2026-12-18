@@ -463,7 +463,7 @@ private fun App() {
         var foot by remember { mutableStateOf(0.dp) }
         val density = LocalDensity.current
         CompositionLocalProvider(LocalFoot provides foot) {
-            Box(Modifier.fillMaxSize().hazeSource(frost)) {
+            Box(Modifier.fillMaxSize().frostSource(frost)) {
                 // the library stays built under the pages (never thrown away to show one)
                 // a TV: the library under a page (or the player) takes no focus, and the remote starts afresh on what's
                 // in front (its focus was left on the cover that opened it, under the page)
@@ -909,7 +909,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     val placeFocus = LocalTvStart.current ?: rememberTvStart()
     TvRefocus(menu) { if (menu) menuFocus else placeFocus }
     Box(Modifier.fillMaxSize().then(if (tv) Modifier.padding(start = TV_RAIL, top = 24.dp, bottom = (foot - BAND).coerceAtLeast(0.dp)).covered(menu, placeFocus) else Modifier)
-        .hazeSource(tabsFrost).then(if (tv) Modifier.feather(placeList, 28.dp, 44.dp) else Modifier.nestedScroll(tuck)).windowInsetsPadding(sides)) {
+        .frostSource(tabsFrost).then(if (tv) Modifier.feather(placeList, 28.dp, 44.dp) else Modifier.nestedScroll(tuck)).windowInsetsPadding(sides)) {
       val place: @Composable (Int) -> Unit = { page ->
        // what scrolls sideways inside a page (a row of covers) keeps its scroll: run to its end, it doesn't turn the page
        Box(Modifier.fillMaxSize().nestedScroll(keepSideways)) {
@@ -1546,7 +1546,7 @@ private fun RecordPage(id: String, pages: Pages, tube: TubeAlbum? = null) {
         if (tv) TvBeside(frost, top, list, { head(it) }, songs)
         else LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+            modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
         ) {
             item { head(null) }
@@ -1565,7 +1565,7 @@ fun ListPageBody(frost: HazeState, top: Dp, list: androidx.compose.foundation.la
     if (onTv()) TvBeside(frost, top, list, { head() }, rows)
     else LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item { head() }
@@ -1598,7 +1598,7 @@ fun TvBeside(frost: HazeState, top: Dp, list: androidx.compose.foundation.lazy.L
         val go = remember(start) { { start?.first?.let { runCatching { it.requestFocus(); true }.getOrDefault(false) } ?: false } }
         androidx.compose.runtime.DisposableEffect(go) { onDispose { if (TvKeys.besideLeft === go) TvKeys.besideLeft = null } }
         // back from the side: to the row it was on (2026-11-10: from records, over to shuffle and back, it went to yours)
-        LazyColumn(state = list, modifier = Modifier.weight(1f).focusRequester(first).focusRestorer().hazeSource(frost).feather(list, 28.dp, 44.dp)
+        LazyColumn(state = list, modifier = Modifier.weight(1f).focusRequester(first).focusRestorer().frostSource(frost).feather(list, 28.dp, 44.dp)
             .onFocusChanged { f -> if (f.hasFocus) TvKeys.besideLeft = go else if (TvKeys.besideLeft === go) TvKeys.besideLeft = null },
             contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp)) { rows() }
     }
@@ -1700,7 +1700,7 @@ private fun LovedPage(pages: Pages) {
     }
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item { Column(Modifier.cascade(0)) {
@@ -1987,7 +1987,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
     }
     FrostedPage(onClose = { pages.close() }) { frost, top0 -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top0, bottom = LocalFoot.current + 24.dp),
     ) {
         item { Column(Modifier.cascade(0)) {
@@ -2501,7 +2501,7 @@ private fun WeeklyPage(number: Int, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top, bottom = LocalFoot.current + 24.dp),
     ) {
         item { Column(Modifier.cascade(0)) {
@@ -2623,7 +2623,7 @@ private fun ImportPage(pages: Pages, start: SpotifyLibrary.Theirs? = null) {
         finding = false
     }
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         val c = chosen
@@ -3081,7 +3081,7 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
     val row = Modifier.padding(horizontal = 20.dp)
     FrostedPage { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top + (if (onTv()) 40.dp else 14.dp), bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -3334,7 +3334,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
         if (onTv()) TvBeside(frost, top, list, { head(it) }, rows)
         else LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+            modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
         ) { item { head(null) }; rows() }
     }
@@ -3483,7 +3483,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit, 
     val list = rememberLazyListState()
     val body: @Composable (dev.chrisbanes.haze.HazeState, androidx.compose.ui.unit.Dp) -> Unit = { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -3544,7 +3544,7 @@ private fun PathPage(from: Song, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item { Column(Modifier.cascade(0)) {
@@ -4834,7 +4834,7 @@ private fun SmartPage(id: String, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -4911,7 +4911,7 @@ private fun SmartEditPage(id: String?, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).tvFeather(list).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {

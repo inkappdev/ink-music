@@ -58,8 +58,8 @@ fun EqualizerPage(pages: Pages) {
     FrostedPage(onClose = { pages.close() }) { frost, top ->
         val scroll = rememberScrollState()
         Column(
-            Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal))
-                .tvFeather(scroll).verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
+            Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal))
+                .verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
         ) {
             BasicText("EQUALIZER", style = headline(44.sp))
             Spacer(Modifier.height(8.dp))
