@@ -221,7 +221,8 @@ fun TvSteady(content: @Composable () -> Unit) {
 fun androidx.compose.ui.graphics.drawscope.DrawScope.tvRing(alpha: Float, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size, round: Float, gap: androidx.compose.ui.unit.Dp = 3.dp) {
     val g = gap.toPx()
     drawRoundRect(Ink.ink.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(topLeft.x - g, topLeft.y - g),
-        androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(round + g),
+        // square in original ink, as everything it rings is (2026-12-18)
+        androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(if (Ink.square) 0f else round + g),
         style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
 }
 
