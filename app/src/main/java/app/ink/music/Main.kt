@@ -2250,7 +2250,7 @@ internal fun ListTitle(name: String, face: Song? = null, dither: Boolean = true)
 internal fun ListFacts(count: Int?, ms: Long, source: String = "") {
     if (count == null) { BasicText("reading it" + if (source.isNotEmpty()) " from $source" else "", style = pixel(12.sp, Ink.mid)); return }
     Row(verticalAlignment = Alignment.Bottom) {
-        BasicText("$count", style = numeral(headline(48.sp).copy(lineHeight = 46.sp)))
+        BasicText("$count", style = count(48.sp, 46.sp))
         BasicText(if (count == 1) "song" else "songs", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 6.dp))
         val said = listOfNotNull(ms.takeIf { it > 0 }?.let { if (it >= 3_600_000) "${it / 3_600_000} h ${it / 60_000 % 60} min" else "${it / 60_000} min" }, source.takeIf { it.isNotEmpty() }).joinToString("  ·  ")
         if (said.isNotEmpty()) BasicText("  ·  $said", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 6.dp))
@@ -4122,7 +4122,7 @@ private fun ListsView(pages: Pages, tabs: List<String>, tab: String) {
     val pill = Ink.shape(50)
     Column(Modifier.padding(bottom = 6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText("${lists.size + mine.size + tubeLists.size}", style = numeral(headline(64.sp).copy(lineHeight = 60.sp)))
+            BasicText("${lists.size + mine.size + tubeLists.size}", style = count(64.sp, 60.sp))
             val loved = "lists" in only
             BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
                 modifier = Modifier.padding(bottom = 6.dp).clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
@@ -4552,7 +4552,7 @@ private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, drops: List<
     val pill = Ink.shape(50)
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText("$count", style = numeral(headline(64.sp).copy(lineHeight = 60.sp)))
+            BasicText("$count", style = count(64.sp, 60.sp))
             val loved = tab in only
             BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
                 modifier = Modifier.padding(bottom = 6.dp).clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
@@ -4855,7 +4855,7 @@ private fun SmartPage(id: String, pages: Pages) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    BasicText("${songs.size}", style = numeral(headline(64.sp).copy(lineHeight = 60.sp)))
+                    BasicText("${songs.size}", style = count(64.sp, 60.sp))
                     BasicText(if (songs.size == 1) "song" else "songs", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
                     songs.sumOf { it.duration }.takeIf { it > 0 }?.let { ms -> BasicText("  ·  ${ms / 3_600_000} h ${ms / 60_000 % 60} min", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 8.dp)) }
                 }
@@ -4923,7 +4923,7 @@ private fun SmartEditPage(id: String?, pages: Pages) {
             // (no number till there's a rule to count: a lone dotted zero said nothing)
             if (rules.isEmpty()) BasicText("pick a rule below to see what it finds", style = pixel(12.sp, Ink.mid))
             else Row(verticalAlignment = Alignment.Bottom) {
-                BasicText("${found.size}", style = numeral(headline(64.sp).copy(lineHeight = 60.sp)))
+                BasicText("${found.size}", style = count(64.sp, 60.sp))
                 BasicText(if (found.size == 1) "song found" else "songs found", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
             }
             Spacer(Modifier.height(12.dp))
