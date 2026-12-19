@@ -324,7 +324,10 @@ fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean
     // `centred`: its word in the middle of the width it's given (a row of them sharing it)
     BasicText(text, maxLines = 1, style = pixel(14.sp, if (lit) Ink.ink else if (act) Ink.mid else Ink.dim)
         .let { if (centred) it.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center) else it },
-        modifier = modifier.pressScale().clip(shape).border(1.dp, if (lit) Ink.mid else Ink.line, shape)
+        // a TV: the chosen one filled, not edged (its 70% edge read as a second focus ring beside the remote's, 2026-12-19)
+        modifier = modifier.pressScale().clip(shape)
+            .then(if (lit && Device.tv) Modifier.background(Ink.ink.copy(alpha = .14f)) else Modifier)
+            .border(1.dp, if (lit && !Device.tv) Ink.mid else Ink.line, shape)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 11.dp))
 }
 
