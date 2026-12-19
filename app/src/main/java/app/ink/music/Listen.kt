@@ -651,7 +651,7 @@ fun InkRadioPage(pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -927,7 +927,7 @@ fun TvListenPage(pages: Pages, state: LazyListState, onPlayer: () -> Unit = {}) 
                 Row(Modifier.padding(horizontal = 24.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         BasicText("YOUR FREQUENCY", style = pixel(12.sp, Ink.mid))
-                        BasicText("Your music, never ends", style = headline(30.sp), modifier = Modifier.padding(top = 6.dp))
+                        BasicText("Your music, never ends".head(), style = headline(30.sp), modifier = Modifier.padding(top = 6.dp))
                         BasicText("songs you'll like, one after another, tuned to what you play", style = pixel(14.sp, Ink.mid), modifier = Modifier.padding(top = 4.dp))
                     }
                     Spacer(Modifier.width(20.dp))

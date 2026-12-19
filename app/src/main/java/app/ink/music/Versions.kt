@@ -75,9 +75,10 @@ fun VersionPage(s: Song, pages: Pages) {
         pages.back()
     }
     FrostedPage(onClose = { pages.close() }) { frost, top ->
+        val scroll = rememberScrollState()
         Column(
-            Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal))
-                .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
+            Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal))
+                .verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
         ) {
             BasicText("YOUTUBE VERSION", style = headline(36.sp), maxLines = 2)
             Spacer(Modifier.height(8.dp))

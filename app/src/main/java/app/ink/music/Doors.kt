@@ -89,8 +89,8 @@ fun Shortcuts(pages: Pages) {
                         // the number or sprite in one box, its right edge and its middle the same in every tile
                         Box(Modifier.width(60.dp).height(26.dp), contentAlignment = Alignment.CenterEnd) {
                             if (t.glyph != null) Sprite(t.glyph, Ink.mid, 2.5.dp)
-                            if (t.n != null) BasicText(t.n, style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 20.sp, color = Ink.mid,
-                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)), maxLines = 1, softWrap = false)
+                            if (t.n != null) BasicText(t.n, style = numeral(androidx.compose.ui.text.TextStyle(fontFamily = Archivo, fontSize = 20.sp, color = Ink.mid,
+                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false))), maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -146,7 +146,7 @@ fun NewReleasesPage(pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -192,7 +192,7 @@ fun AllMoodsPage(pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {

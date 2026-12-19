@@ -99,10 +99,10 @@ fun Modifier.tvLit(): Modifier {
 object TvKeys {
     /** Screens lighting their own controls, up now ([LocalTvOwnLight]): the screen-wide dim waits. */
     var ownLight by mutableStateOf(0)
-    /** The remote's on a word that shows it with its own dot (the rail's small words): no ring round it. */
-    var dotted by mutableStateOf(false)
     /** The mini player's height, px: the ring stops above it (a shelf scrolling under the bar drew it over the player). */
     var footPx by mutableStateOf(0f)
+    /** How tall the mini player in the rail's foot is (the rail's card ends above it). */
+    var railFoot by mutableStateOf(0.dp)
     var wake: (() -> Boolean)? = null
     /** What the ring should hug on the lit thing: a cover or video inset in its focus node (its aspect, and the inset), or a card's own corner. */
     class Hug(val aspect: Float, val inset: androidx.compose.ui.unit.Dp, val round: androidx.compose.ui.unit.Dp)
@@ -223,7 +223,8 @@ fun TvSteady(content: @Composable () -> Unit) {
 fun androidx.compose.ui.graphics.drawscope.DrawScope.tvRing(alpha: Float, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size, round: Float, gap: androidx.compose.ui.unit.Dp = 3.dp) {
     val g = gap.toPx()
     drawRoundRect(Ink.ink.copy(alpha = alpha), androidx.compose.ui.geometry.Offset(topLeft.x - g, topLeft.y - g),
-        androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(round + g),
+        // square in original ink, as everything it rings is (2026-12-18)
+        androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), androidx.compose.ui.geometry.CornerRadius(if (Ink.square) 0f else round + g),
         style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
 }
 
@@ -345,7 +346,7 @@ fun TvFocus(content: @Composable () -> Unit) {
     ) {
         content()
         val r = at
-        val ring by androidx.compose.animation.core.animateFloatAsState(if (r != null && r.width > 0f && TvKeys.ownLight == 0 && !TvKeys.dotted) 1f else 0f,
+        val ring by androidx.compose.animation.core.animateFloatAsState(if (r != null && r.width > 0f && TvKeys.ownLight == 0) 1f else 0f,
             tween(Motion.ENTER, easing = Motion.expo), label = "ring")
         if (r != null && r.width > 0f || ring > 0f) {
             // (where it was while it fades, not the screen's corner)
@@ -353,11 +354,12 @@ fun TvFocus(content: @Composable () -> Unit) {
             if (r != null) last = r
             val moving = r ?: last
             val density = androidx.compose.ui.platform.LocalDensity.current
-            val hug = TvKeys.hug
-            // (a cover the remote just left, its hug gone with it, still isn't drawn round while the ring fades)
-            var wasCover by remember { mutableStateOf(false) }
-            if (r != null) wasCover = hug != null && hug.aspect > 0f
-            val cover = (hug != null && hug.aspect > 0f) || (r == null && wasCover)
+            // (a cover the remote just left, its hug gone with it, still isn't drawn round while the ring fades: its hug is
+            // kept for that fade, or the fade read a hug that was null and the app closed, 3.0.1 on the onn)
+            var lastHug by remember { mutableStateOf<TvKeys.Hug?>(null) }
+            if (r != null) lastHug = TvKeys.hug?.takeIf { it.aspect > 0f }
+            val hug = TvKeys.hug ?: if (r == null) lastHug else null
+            val cover = hug != null && hug.aspect > 0f
             // the lit thing's own size, a capsule round a small one (a pill, a word), the cover itself (inset in what has the
             // remote, the ring a hair off its edge), a card's own corner
             val target = with(density) {

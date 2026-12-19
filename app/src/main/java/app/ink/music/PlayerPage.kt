@@ -270,7 +270,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
         val frost = dev.chrisbanes.haze.rememberHazeState()
         // black inside the source: the look and its grain are drawn over black there as on the screen (over
         // nothing, the grain's overlay blend came out lighter, a light strip over the bar)
-        Box(Modifier.fillMaxSize().hazeSource(frost).background(Ink.black)) { Backdrop(cover, n) }
+        Box(Modifier.fillMaxSize().frostSource(frost).background(Ink.black)) { Backdrop(cover, n) }
         val sing by Lyrics.on.collectAsState()
         val lineLow by PlayerRoom.low.collectAsState()
         // a TV looks them up with lyrics off too: its lyrics word is there only for a song with timed lines (2026-11-10)
@@ -558,7 +558,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
         middle()
         // how one song turns into the next: a tap the next of no fades, crossfade, automix (a TV, no automix); lit while on
         // (on the phone it's in the top row since 2026-11-24: five words here were too many)
-        if (!episode && n.song?.station != true) FadesWord(pixel(style, SAID), Modifier.tvLit())
+        // (no fades word on a TV: no crossfade there, 2026-12-18)
         stop()
     } }
     // the phone: equal pills filling the row (2026-12-09: pills of every width, the middle ones off to one side, looked odd)
@@ -1741,9 +1741,9 @@ private fun SignalPath(n: Now, onClose: () -> Unit, sheet: Boolean = false) {
         // the answer first: the song's numbers big in dots, a pill for what it is, a meter with a segment a step
         Column(Modifier.fillMaxWidth().clip(box).background(Ink.raised).border(1.dp, Ink.line, box).padding(18.dp)) {
             if (h != null && h.bits > 0 && h.rate > 0) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BasicText("${h.bits}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink))
+                BasicText("${h.bits}", style = numeral(androidx.compose.ui.text.TextStyle(fontFamily = Archivo, fontSize = 64.sp, color = Ink.ink)))
                 BasicText("bit", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp, end = 6.dp))
-                BasicText(Heard.khz(h.rate), style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink))
+                BasicText(Heard.khz(h.rate), style = numeral(androidx.compose.ui.text.TextStyle(fontFamily = Archivo, fontSize = 64.sp, color = Ink.ink)))
                 BasicText("khz", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 8.dp))
             } else BasicText((h?.word ?: n.quality).ifEmpty { "playing" }, style = headline(28.sp))
             val exactWord = when {

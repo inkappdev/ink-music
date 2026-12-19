@@ -260,7 +260,8 @@ fun Modifier.feather(
     top: () -> Float, bottom: () -> Float,
     // a short fade (2026-10-25: subtler than ink tv's): it softens the edge, not a band
     topSize: Dp = 20.dp, bottomSize: Dp = 32.dp,
-): Modifier = if (Device.tv) featherOnBlack(top, bottom, topSize, bottomSize) else this
+    // a TV: none (2026-12-18, cut for the onn's scrolling: its lists end hard)
+): Modifier = if (Device.tv) this else this
     .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
@@ -278,23 +279,6 @@ fun Modifier.feather(
         drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*stops), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
     }
 
-/**
- * The feather on a TV: black drawn over the edges, fading in, rather than the list's own opacity masked (2026-11-10).
- * On black it looks the same, and it needs no copy of the list in a layer of its own each frame (the onn's scrolling).
- */
-private fun Modifier.featherOnBlack(top: () -> Float, bottom: () -> Float, topSize: Dp, bottomSize: Dp): Modifier = drawWithContent {
-    drawContent()
-    val h = size.height
-    if (h <= 0f) return@drawWithContent
-    val t = (topSize.toPx() * top()).coerceIn(0f, h / 2)
-    val b = (bottomSize.toPx() * bottom()).coerceIn(0f, h / 2)
-    val black = Ink.black
-    val clear = androidx.compose.ui.graphics.Color.Transparent
-    if (t > 0f) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(black, clear), startY = 0f, endY = t), size = androidx.compose.ui.geometry.Size(size.width, t))
-    if (b > 0f) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(clear, black), startY = h - b, endY = h),
-        topLeft = androidx.compose.ui.geometry.Offset(0f, h - b), size = androidx.compose.ui.geometry.Size(size.width, b))
-}
-
 /** A scrolling list's feather: each edge on while there's more of the list that way, easing on and off. */
 @Composable
 fun Modifier.feather(state: androidx.compose.foundation.gestures.ScrollableState, topSize: Dp = 20.dp, bottomSize: Dp = 32.dp): Modifier {
@@ -302,6 +286,7 @@ fun Modifier.feather(state: androidx.compose.foundation.gestures.ScrollableState
     val bottom by androidx.compose.animation.core.animateFloatAsState(if (state.canScrollForward) 1f else 0f, tween(Motion.FADE), label = "bottom")
     return feather({ top }, { bottom }, topSize, bottomSize)
 }
+
 
 
 /**
@@ -319,13 +304,14 @@ fun Pill(text: String, modifier: Modifier = Modifier, filled: Boolean = false, o
     // a TV: the pill the remote's on has a ring round it, off its edge (a filled one showed no change)
     var on by remember { mutableStateOf(false) }
     BasicText(
-        text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        // the hand's case: as written in dot matrix, ink's capitals in original ink (its "Play" stood mixed-case among capitals)
+        text.head(), maxLines = 1, overflow = TextOverflow.Ellipsis,
         // centred: a pill given a share of a row's width (play, shuffle and mix, one size each) has its word in the middle
         style = (if (filled) headline(14.sp, Ink.black) else headline(14.sp, if (off) Ink.dim else Ink.ink)).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
         modifier = modifier.then(if (!Device.tv) Modifier else Modifier.onFocusChanged { on = it.hasFocus }
             .drawBehind { if (on) { val g = 5.dp.toPx(); drawRoundRect(Ink.ink, androidx.compose.ui.geometry.Offset(-g, -g),
                 androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g),
-                androidx.compose.ui.geometry.CornerRadius(size.height / 2 + g), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx())) } })
+                androidx.compose.ui.geometry.CornerRadius(if (Ink.square) 0f else size.height / 2 + g), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx())) } })
             .pressScale().clip(shape).then(if (filled) Modifier.background(Ink.ink) else Modifier.background(Ink.raised).border(1.dp, if (off) Ink.line else Ink.mid, shape))
             .clickable(src, indication = null, onClick = felt(then = onClick)).padding(horizontal = 20.dp, vertical = 11.dp),
     )
@@ -338,7 +324,10 @@ fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean
     // `centred`: its word in the middle of the width it's given (a row of them sharing it)
     BasicText(text, maxLines = 1, style = pixel(14.sp, if (lit) Ink.ink else if (act) Ink.mid else Ink.dim)
         .let { if (centred) it.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center) else it },
-        modifier = modifier.pressScale().clip(shape).border(1.dp, if (lit) Ink.mid else Ink.line, shape)
+        // a TV: the chosen one filled, not edged (its 70% edge read as a second focus ring beside the remote's, 2026-12-19)
+        modifier = modifier.pressScale().clip(shape)
+            .then(if (lit && Device.tv) Modifier.background(Ink.ink.copy(alpha = .14f)) else Modifier)
+            .border(1.dp, if (lit && !Device.tv) Ink.mid else Ink.line, shape)
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 11.dp))
 }
 
@@ -347,7 +336,8 @@ fun Chip(text: String, lit: Boolean, modifier: Modifier = Modifier, act: Boolean
  * no blur). Only under covers wide enough to float (a thumbnail would only be noisy). Drawn before the clip, so outside it.
  */
 fun Modifier.dotShadow(): Modifier = this.drawBehind {
-    if (Ink.square || size.width < 110.dp.toPx()) return@drawBehind
+    // none on a TV (2026-12-18: a screen of covers' shadows was most of the onn's draw work, scrolling at ~33 fps; ~45 without)
+    if (Ink.square || Device.tv || size.width < 110.dp.toPx()) return@drawBehind
     val pitch = 5.dp.toPx()
     // two rows, inside the 8 dp a cover leaves above its name
     for (row in 0 until 2) {
@@ -355,8 +345,11 @@ fun Modifier.dotShadow(): Modifier = this.drawBehind {
         val inset = (row + 1) * pitch                 // each row a step narrower: a shadow's taper
         val a = .30f - row * .14f
         val r = (1.4f - row * .4f).dp.toPx()
+        // the row's dots in one draw, round points, not a circle each (~100 a cover, 1,500 a screen of them: the onn's scrolling, 2026-12-18)
+        val dots = ArrayList<androidx.compose.ui.geometry.Offset>()
         var x = inset
-        while (x <= size.width - inset) { drawCircle(Ink.ink.copy(alpha = a), r, androidx.compose.ui.geometry.Offset(x, y)); x += pitch }
+        while (x <= size.width - inset) { dots += androidx.compose.ui.geometry.Offset(x, y); x += pitch }
+        drawPoints(dots, androidx.compose.ui.graphics.PointMode.Points, Ink.ink.copy(alpha = a), strokeWidth = 2 * r, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 

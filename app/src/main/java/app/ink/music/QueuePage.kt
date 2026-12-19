@@ -157,7 +157,7 @@ fun QueuePage(onClose: () -> Unit, sheet: Boolean = false) {
         // the list softens just under the heading as it goes behind it
         val soft = dev.chrisbanes.haze.rememberHazeState()
         Box(Modifier.fillMaxSize()) {
-        LazyColumn(state = list, modifier = Modifier.fillMaxSize().hazeSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = if (onTv()) 36.dp else 8.dp, end = if (onTv()) 36.dp else 8.dp, top = 8.dp, bottom = 24.dp)) {
+        LazyColumn(state = list, modifier = Modifier.fillMaxSize().frostSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = if (onTv()) 36.dp else 8.dp, end = if (onTv()) 36.dp else 8.dp, top = 8.dp, bottom = 24.dp)) {
             // no keys: one song can be queued twice
             itemsIndexed(queue) { i, q ->
                 val l = lifted
@@ -406,7 +406,7 @@ fun RemoteQueuePage(r: Everywhere.Remote, onClose: () -> Unit, sheet: Boolean = 
         Spacer(Modifier.height(14.dp))
         val soft = dev.chrisbanes.haze.rememberHazeState()
         Box(Modifier.fillMaxSize()) {
-            LazyColumn(state = list, modifier = Modifier.fillMaxSize().hazeSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp)) {
+            LazyColumn(state = list, modifier = Modifier.fillMaxSize().frostSource(soft), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp)) {
                 itemsIndexed(r.songs) { i, q ->
                     val tone = when {
                         i == r.index -> Ink.ink

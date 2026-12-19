@@ -299,6 +299,28 @@ fun RemoteMini(frost: HazeState, r: Everywhere.Remote, onOpen: () -> Unit) {
     // a card stands over the system's bar as the mini player's does: it keeps its black strip when the tab bar slides away
     SideEffect { TabBarState.miniUp = true }
     DisposableEffect(Unit) { onDispose { TabBarState.miniUp = false } }
+    if (Device.tv) {
+        // a TV: a card in the rail's foot, as the mini player's own, its edges the rail card's: the cover and what plays where on
+        // top, pause and play here under them (in one row the rail's width left the name no room and cut play here off, 2026-12-18)
+        Column(Modifier.padding(start = 20.dp, end = 12.dp, bottom = 20.dp).fillMaxWidth().clip(shape).background(card).border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), shape)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onOpen).padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CoverOf(r.song, r.song.album.ifEmpty { r.song.title }, Modifier.size(48.dp).clip(Ink.shape(14.dp)))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    BasicText(r.song.title.head(), style = headline(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(2.dp))
+                    BasicText((if (r.playing) "playing on " else "paused on ") + r.where, style = pixel(12.sp, Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            // one over the other, each the card's width (side by side the rail's width had no room for both)
+            if (r.steerable) Pill(if (r.playing) "Pause" else "Play", Modifier.padding(top = 12.dp).fillMaxWidth()) { Everywhere.steer(r, if (r.playing) "pause" else "play") }
+            Pill("Play here", Modifier.padding(top = 8.dp).fillMaxWidth(), filled = true) { Everywhere.take(r) }
+            val frac = if (length > 0 && !r.song.station) (pos.toFloat() / length).coerceIn(0f, 1f) else 0f
+            RemoteDots(frac, accent ?: Ink.ink, 2.dp, Modifier.padding(horizontal = 6.dp).padding(top = 12.dp))
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth()) {
         // a TV: under the page, beside the rail, not across the whole screen
         Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {

@@ -111,9 +111,10 @@ fun HandOverPage(pages: Pages) {
     val fromCamera by Computers.scanned.collectAsState()
     LaunchedEffect(fromCamera) { fromCamera?.let { Computers.scanned.value = null; pairBy(it) } }
     FrostedPage(onClose = { pages.close() }) { frost, top ->
+        val scroll = rememberScrollState()
         Column(
-            Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal))
-                .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
+            Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal))
+                .verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
         ) {
             // as few words as can be (2026-11-12): the camera, one line; typing a code or an address behind one word
             BasicText("PAIR A COMPUTER", style = headline(40.sp))

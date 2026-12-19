@@ -193,7 +193,9 @@ fun FrequencyBackdrop(modifier: Modifier = Modifier) {
     Box(modifier.alpha(.22f)) {
         // moving while music plays (a TV's "less" motion included: this is the card's life), still when it's paused
         DotSpectrum(d.tuned.toFloat(), playing || starting, Ink.ink, Ink.dim, Modifier.fillMaxSize(), always = true)
-        Row(Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), verticalAlignment = Alignment.Bottom) {
+        // the number behind in DOT MATRIX alone: Doto's dots read as texture, Archivo's solid face a grey slab across the card's
+        // title (original ink on the TV, 2026-12-18); in ink's hand the square pixels are the texture
+        if (Hand.dots) Row(Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), verticalAlignment = Alignment.Bottom) {
             BasicText(hz, style = hero(120.sp))
             BasicText(unit.small(), style = label(), modifier = Modifier.padding(start = 8.dp, bottom = 18.dp))
         }

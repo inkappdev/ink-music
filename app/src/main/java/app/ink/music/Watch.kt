@@ -401,7 +401,7 @@ fun WatchPage(c: MusicVideos.Clip, list: List<MusicVideos.Clip>, pages: Pages) {
     val theirs = remember(more, upNext, c.id) { more.filter { m -> m.id != c.id && upNext.none { it.id == m.id } } }
     FrostedPage(onClose = { pages.close() }) { frost, top ->
         LazyColumn(
-            Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+            Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
             contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
         ) {
             item(key = "video") { Column {

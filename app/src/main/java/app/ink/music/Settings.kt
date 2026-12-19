@@ -98,7 +98,7 @@ fun SettingsPage(pages: Pages, part: String? = null) {
     val list = pageList()
     FrostedPage { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost),
+        modifier = Modifier.fillMaxSize().frostSource(frost),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 40.dp),
     ) {
         item {
@@ -1022,7 +1022,8 @@ fun TvSettingsPage(pages: Pages) {
     fun Head(text: String) { BasicText(text.head(), style = headline(26.sp)); Spacer(Modifier.height(12.dp)) }
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost),
+        // softened where it runs out of view, as the TV's other lists (cards were cut hard under the top, 2026-12-18)
+        modifier = Modifier.fillMaxSize().frostSource(frost),
         contentPadding = PaddingValues(start = 40.dp, end = 40.dp, top = top + 14.dp, bottom = LocalFoot.current + 40.dp),
     ) {
         item {
@@ -1063,15 +1064,7 @@ fun TvSettingsPage(pages: Pages) {
                             BasicText(listOfNotNull(look.word, if (Moving.available && moving != Moving.OFF && Moving.canvasOn.collectAsState().value) "spotify canvas" else null).joinToString(" · "),
                                 style = pixel(12.sp, Ink.mid))
                         }
-                        Card {
-                            Head("ONE SONG INTO THE NEXT")
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                // (no automix on a TV: too much for a TV box, 2026-11-10)
-                                listOf(Crossfade.OFF to "one after another", Crossfade.CROSSFADE to "crossfade").forEach { (m, word) ->
-                                    Choice(word, mode == m) { Crossfade.set(ctx, m); mode = m }
-                                }
-                            }
-                        }
+                        // (no "one song into the next" on a TV: no crossfade there, 2026-12-18)
                         // how good a stream is (Quality): a TV is on its wifi or wire, so one choice, kept for both (2026-12-03,
                         // the bedroom TV on data saver)
                         Card {

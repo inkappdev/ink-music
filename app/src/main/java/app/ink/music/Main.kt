@@ -466,7 +466,7 @@ private fun App() {
         var foot by remember { mutableStateOf(0.dp) }
         val density = LocalDensity.current
         CompositionLocalProvider(LocalFoot provides foot) {
-            Box(Modifier.fillMaxSize().hazeSource(frost)) {
+            Box(Modifier.fillMaxSize().frostSource(frost)) {
                 // the library stays built under the pages (never thrown away to show one)
                 // a TV: the library under a page (or the player) takes no focus, and the remote starts afresh on what's
                 // in front (its focus was left on the cover that opened it, under the page)
@@ -594,7 +594,9 @@ private fun App() {
         if (!onTv()) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = foot).fillMaxWidth().height(28.dp).softEdge(frost, towardBottom = true))
         // (2026-12-09) a phone: black behind the whole foot, so the page no longer shows through the gap between the mini player and the bar
         Column((if (onTv()) Modifier.align(Alignment.BottomStart).width(TV_RAIL) else Modifier.align(Alignment.BottomCenter).background(Ink.black))
-            .onSizeChanged { if (!Device.tv) { foot = with(density) { it.height.toDp() }; TvKeys.footPx = it.height.toFloat() } }) {
+            .onSizeChanged { if (!Device.tv) { foot = with(density) { it.height.toDp() }; TvKeys.footPx = it.height.toFloat() }
+                // a TV: the rail's card ends above the mini player in its foot (it ran on behind it, 2026-12-18)
+                else TvKeys.railFoot = with(density) { it.height.toDp() } }) {
         Box {
             // a TV: only while something plays; paused or stopped it was in the way (2026-11-03), and "now
             // playing" at the top is the way back to the player
@@ -910,7 +912,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     val placeFocus = LocalTvStart.current ?: rememberTvStart()
     TvRefocus(menu) { if (menu) menuFocus else placeFocus }
     Box(Modifier.fillMaxSize().then(if (tv) Modifier.padding(start = TV_RAIL, top = 24.dp, bottom = (foot - BAND).coerceAtLeast(0.dp)).covered(menu, placeFocus) else Modifier)
-        .hazeSource(tabsFrost).then(if (tv) Modifier.feather(placeList, 28.dp, 44.dp) else Modifier.nestedScroll(tuck)).windowInsetsPadding(sides)) {
+        .frostSource(tabsFrost).then(if (tv) Modifier.feather(placeList, 28.dp, 44.dp) else Modifier.nestedScroll(tuck)).windowInsetsPadding(sides)) {
       val place: @Composable (Int) -> Unit = { page ->
        // what scrolls sideways inside a page (a row of covers) keeps its scroll: run to its end, it doesn't turn the page
        Box(Modifier.fillMaxSize().nestedScroll(keepSideways)) {
@@ -1547,7 +1549,7 @@ private fun RecordPage(id: String, pages: Pages, tube: TubeAlbum? = null) {
         if (tv) TvBeside(frost, top, list, { head(it) }, songs)
         else LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+            modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
         ) {
             item { head(null) }
@@ -1566,7 +1568,7 @@ fun ListPageBody(frost: HazeState, top: Dp, list: androidx.compose.foundation.la
     if (onTv()) TvBeside(frost, top, list, { head() }, rows)
     else LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item { head() }
@@ -1599,7 +1601,7 @@ fun TvBeside(frost: HazeState, top: Dp, list: androidx.compose.foundation.lazy.L
         val go = remember(start) { { start?.first?.let { runCatching { it.requestFocus(); true }.getOrDefault(false) } ?: false } }
         androidx.compose.runtime.DisposableEffect(go) { onDispose { if (TvKeys.besideLeft === go) TvKeys.besideLeft = null } }
         // back from the side: to the row it was on (2026-11-10: from records, over to shuffle and back, it went to yours)
-        LazyColumn(state = list, modifier = Modifier.weight(1f).focusRequester(first).focusRestorer().hazeSource(frost).feather(list, 28.dp, 44.dp)
+        LazyColumn(state = list, modifier = Modifier.weight(1f).focusRequester(first).focusRestorer().frostSource(frost).feather(list, 28.dp, 44.dp)
             .onFocusChanged { f -> if (f.hasFocus) TvKeys.besideLeft = go else if (TvKeys.besideLeft === go) TvKeys.besideLeft = null },
             contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp)) { rows() }
     }
@@ -1701,7 +1703,7 @@ private fun LovedPage(pages: Pages) {
     }
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item { Column(Modifier.cascade(0)) {
@@ -1988,7 +1990,7 @@ internal fun ArtistPage(name: String, pages: Pages, tubeId: String = "") {
     }
     FrostedPage(onClose = { pages.close() }) { frost, top0 -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top0, bottom = LocalFoot.current + 24.dp),
     ) {
         item { Column(Modifier.cascade(0)) {
@@ -2251,7 +2253,7 @@ internal fun ListTitle(name: String, face: Song? = null, dither: Boolean = true)
 internal fun ListFacts(count: Int?, ms: Long, source: String = "") {
     if (count == null) { BasicText("reading it" + if (source.isNotEmpty()) " from $source" else "", style = pixel(12.sp, Ink.mid)); return }
     Row(verticalAlignment = Alignment.Bottom) {
-        BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 48.sp, color = Ink.ink, lineHeight = 46.sp))
+        BasicText("$count", style = count(48.sp, 46.sp))
         BasicText(if (count == 1) "song" else "songs", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 6.dp))
         val said = listOfNotNull(ms.takeIf { it > 0 }?.let { if (it >= 3_600_000) "${it / 3_600_000} h ${it / 60_000 % 60} min" else "${it / 60_000} min" }, source.takeIf { it.isNotEmpty() }).joinToString("  ·  ")
         if (said.isNotEmpty()) BasicText("  ·  $said", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 6.dp))
@@ -2502,7 +2504,7 @@ private fun WeeklyPage(number: Int, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top, bottom = LocalFoot.current + 24.dp),
     ) {
         item { Column(Modifier.cascade(0)) {
@@ -2624,7 +2626,7 @@ private fun ImportPage(pages: Pages, start: SpotifyLibrary.Theirs? = null) {
         finding = false
     }
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         val c = chosen
@@ -3082,7 +3084,7 @@ private fun FindPage(query: String, onQuery: (String) -> Unit, pages: Pages) {
     val row = Modifier.padding(horizontal = 20.dp)
     FrostedPage { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top + (if (onTv()) 40.dp else 14.dp), bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -3335,7 +3337,7 @@ private fun TubeAlbumPage(a: TubeAlbum, pages: Pages) {
         if (onTv()) TvBeside(frost, top, list, { head(it) }, rows)
         else LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+            modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
         ) { item { head(null) }; rows() }
     }
@@ -3484,7 +3486,7 @@ fun AddToList(songs: List<Song>, onDone: (String) -> Unit, onClose: () -> Unit, 
     val list = rememberLazyListState()
     val body: @Composable (dev.chrisbanes.haze.HazeState, androidx.compose.ui.unit.Dp) -> Unit = { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -3545,7 +3547,7 @@ private fun PathPage(from: Song, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item { Column(Modifier.cascade(0)) {
@@ -3755,7 +3757,8 @@ fun FrostedPage(onClose: (() -> Unit)? = null, content: @Composable (HazeState, 
                 Spacer(Modifier.weight(1f))
                 CloseArrow(onClick = onClose)
             }
-            Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = false))
+            // (not on a TV: its strip was solid black over the list's own fade, a hard step where it ended, 2026-12-18)
+            if (!Device.tv) Box(Modifier.fillMaxWidth().height(BAND).softEdge(frost, towardBottom = false))
         }
     }
 }
@@ -3944,7 +3947,8 @@ private fun MiniPlayerOf(n: Now, frost: HazeState, onOpen: () -> Unit) {
         // a square card in the rail's foot: the cover is the card, a round pause on its corner, the song on a strip under it,
         // its progress along the foot (design D, 2026-12-05)
         val tall = Ink.shape(28.dp)
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp).fillMaxWidth().pressScale().clip(tall).background(card)
+        // (its edges the rail card's above it)
+        Column(Modifier.padding(start = 20.dp, end = 12.dp, bottom = 20.dp).fillMaxWidth().pressScale().clip(tall).background(card)
             .border(1.dp, (accent ?: Ink.ink).copy(alpha = .28f), tall)
             .miniExits().tvCard(22.dp).focusRequester(TvKeys.miniReq).onFocusChanged { TvKeys.onMini = it.hasFocus }
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onOpen))
@@ -4121,7 +4125,7 @@ private fun ListsView(pages: Pages, tabs: List<String>, tab: String) {
     val pill = Ink.shape(50)
     Column(Modifier.padding(bottom = 6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText("${lists.size + mine.size + tubeLists.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+            BasicText("${lists.size + mine.size + tubeLists.size}", style = count(64.sp, 60.sp))
             val loved = "lists" in only
             BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
                 modifier = Modifier.padding(bottom = 6.dp).clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
@@ -4551,7 +4555,7 @@ private fun LibraryHead(tab: String, sorts: List<Sort>, count: Int, drops: List<
     val pill = Ink.shape(50)
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText("$count", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+            BasicText("$count", style = count(64.sp, 60.sp))
             val loved = tab in only
             BasicText("loved", style = pixel(14.sp, if (loved) Ink.black else Ink.mid),
                 modifier = Modifier.padding(bottom = 6.dp).clip(pill).then(if (loved) Modifier.background(Ink.ink) else Modifier.border(1.dp, Ink.line, pill))
@@ -4620,7 +4624,7 @@ private fun ArtistsHead(count: Int) {
 /** A group's heading on the albums page: its letter or year in dots, dim. */
 @Composable
 private fun DotHead(word: String) {
-    BasicText(word, style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 26.sp, lineHeight = 26.sp, color = Ink.dim, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both)), modifier = Modifier.padding(top = 6.dp))
+    BasicText(word, style = numeral(androidx.compose.ui.text.TextStyle(fontFamily = Archivo, fontSize = 26.sp, lineHeight = 26.sp, color = Ink.dim, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both))), modifier = Modifier.padding(top = 6.dp))
 }
 
 /**
@@ -4704,7 +4708,7 @@ internal fun DropCard(open: Boolean, rows: List<Triple<String, Int?, Boolean>>, 
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { onPick(i) })
                     .padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(w, style = pixel(14.sp, if (on) Ink.black else Ink.mid))
-                    n?.let { BasicText("$it", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 13.sp, color = if (on) Ink.black else Ink.dim), modifier = Modifier.padding(start = 8.dp)) }
+                    n?.let { BasicText("$it", style = numeral(androidx.compose.ui.text.TextStyle(fontFamily = Archivo, fontSize = 13.sp, color = if (on) Ink.black else Ink.dim)), modifier = Modifier.padding(start = 8.dp)) }
                 }
             }
         }
@@ -4833,7 +4837,7 @@ private fun SmartPage(id: String, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -4854,7 +4858,7 @@ private fun SmartPage(id: String, pages: Pages) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    BasicText("${songs.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+                    BasicText("${songs.size}", style = count(64.sp, 60.sp))
                     BasicText(if (songs.size == 1) "song" else "songs", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
                     songs.sumOf { it.duration }.takeIf { it > 0 }?.let { ms -> BasicText("  ·  ${ms / 3_600_000} h ${ms / 60_000 % 60} min", style = pixel(12.sp, Ink.dim), modifier = Modifier.padding(bottom = 8.dp)) }
                 }
@@ -4910,7 +4914,7 @@ private fun SmartEditPage(id: String?, pages: Pages) {
     val list = pageList()
     FrostedPage(onClose = { pages.close() }) { frost, top -> LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
+        modifier = Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
@@ -4922,7 +4926,7 @@ private fun SmartEditPage(id: String?, pages: Pages) {
             // (no number till there's a rule to count: a lone dotted zero said nothing)
             if (rules.isEmpty()) BasicText("pick a rule below to see what it finds", style = pixel(12.sp, Ink.mid))
             else Row(verticalAlignment = Alignment.Bottom) {
-                BasicText("${found.size}", style = androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = 64.sp, color = Ink.ink, lineHeight = 60.sp))
+                BasicText("${found.size}", style = count(64.sp, 60.sp))
                 BasicText(if (found.size == 1) "song found" else "songs found", style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
             }
             Spacer(Modifier.height(12.dp))
@@ -5026,46 +5030,41 @@ private fun TvRail(tabs: List<String>, tab: String, onPlace: (String) -> Unit, p
             repeat(6) { intoPlace(); if (TvKeys.railAt < 0) return@launch; delay(150) }
         }
     }
+    // the soft look (2026-12-18, Bronson: "bring the TV up to the new look"), the computer's sidebar on a TV: a raised card down
+    // the left, the place shown on a raised pill, the remote's ring round the row it's on (the dot before a word is gone)
     // a little smaller, and scrolled if it must be, so settings stays above the mini player (it went under it)
     // a focus group: coming into it (left from a place) lands on the place shown, right out of it goes into the place (Prism's way)
-    Column(Modifier.width(TV_RAIL).fillMaxHeight().padding(bottom = foot).verticalScroll(rememberScrollState()).padding(start = 28.dp, top = 24.dp, bottom = 12.dp)
+    val card = Ink.shape(20.dp)
+    Column(Modifier.width(TV_RAIL).fillMaxHeight().padding(bottom = maxOf(foot, TvKeys.railFoot)).padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 20.dp)
+        .clip(card).background(Ink.raised).border(1.dp, Ink.line, card)
+        .verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 18.dp)
         .focusProperties {
             enter = { if (TvKeys.onMini) androidx.compose.ui.focus.FocusRequester.Default else TvKeys.railHome ?: androidx.compose.ui.focus.FocusRequester.Default }
             exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) (if (TvKeys.lastShelf == null) TvKeys.placeFirst else null) ?: TvKeys.placeIn ?: androidx.compose.ui.focus.FocusRequester.Default else androidx.compose.ui.focus.FocusRequester.Default }
         }.focusGroup()) {
-        BasicText("ink music".head(), style = headline(28.sp), maxLines = 1, modifier = Modifier.padding(start = 16.dp, bottom = 18.dp))
-        tabs.forEachIndexed { i, t ->
-            var focused by remember { mutableStateOf(false) }
-            // a place changes when it's pressed, not by resting on it (Prism's way; the page behind redrew as the remote passed)
-            // the place shown is the bright word; the remote's on one when a dot stands before it (as the small words)
-            Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).background(if (focused) Ink.ink else Ink.black, if (Hand.dots) androidx.compose.foundation.shape.CircleShape else androidx.compose.ui.graphics.RectangleShape))
-                Spacer(Modifier.width(8.dp))
-                BasicText(t.place().head(), style = headline(21.sp, if (t == tab || focused) Ink.ink else Ink.mid), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.railItem(i, home = t == tab).then(if (t == tab) Modifier.tvFirst() else Modifier)
-                        .onFocusChanged { val was = focused; focused = it.isFocused; if (focused) TvKeys.dotted = true else if (was) TvKeys.dotted = false }
-                        .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { into(t) })
-                        .padding(vertical = 6.dp, horizontal = 4.dp))
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        // the small words: lit white with a square before them while the remote's on one (2026-11-10: grey to begin
-        // with, the screen's dim round them hardly showed which)
+        BasicText("ink music".head(), style = headline(22.sp), maxLines = 1, modifier = Modifier.padding(start = 14.dp, bottom = 18.dp))
+        // a row: a pill as wide as the card, raised when it's the place shown; ink when shown or lit, 70% otherwise
         @Composable
-        fun Small(word: String, i: Int, onClick: () -> Unit) {
+        fun Row1(word: String, i: Int, lit: Boolean, big: Boolean, onClick: () -> Unit) {
             var on by remember { mutableStateOf(false) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).background(if (on) Ink.ink else Ink.black, if (Hand.dots) androidx.compose.foundation.shape.CircleShape else androidx.compose.ui.graphics.RectangleShape))
-                Spacer(Modifier.width(8.dp))
-                Word(word, pixel(15.sp, if (on) Ink.ink else Ink.mid), Modifier.railItem(i).onFocusChanged { val was = on; on = it.isFocused; if (on) TvKeys.dotted = true else if (was) TvKeys.dotted = false }, touch = 6.dp, onClick = onClick)
-            }
+            val pill = Ink.shape(50)
+            BasicText(word, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = if (big) headline(20.sp, if (lit || on) Ink.ink else Ink.mid) else pixel(16.sp, if (lit || on) Ink.ink else Ink.mid),
+                modifier = Modifier.padding(vertical = 3.dp).fillMaxWidth().railItem(i, home = lit && big).then(if (lit && big) Modifier.tvFirst() else Modifier)
+                    .onFocusChanged { on = it.isFocused }
+                    .clip(pill).background(if (lit) Ink.high else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt(then = onClick))
+                    .padding(horizontal = 14.dp, vertical = if (big) 10.dp else 8.dp))
         }
+        // a place changes when it's pressed, not by resting on it (Prism's way; the page behind redrew as the remote passed)
+        tabs.forEachIndexed { i, t -> Row1(t.place().head(), i, t == tab, true) { into(t) } }
+        Spacer(Modifier.height(14.dp))
         var at = tabs.size   // (the rail's own places, as passed)
-        Small("find", at++, onFind)
+        Row1("Find", at++, false, false, onFind)
         // (the mini player below is the way to the player now: no "now playing" word)
         at++
         // (your year not on a TV, 2026-11-10: a phone's thing, read up close)
-        Small("settings", at, onSettings)
+        Row1("Settings", at, false, false, onSettings)
     }
 }
 

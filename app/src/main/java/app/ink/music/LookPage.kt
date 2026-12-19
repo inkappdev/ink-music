@@ -203,14 +203,14 @@ fun LookPage(pages: Pages) {
         // the top had each heading scrolled away under it before its choices came up)
         // a TV: the choices alone (2026-11-10: the player in small started its moving covers anew with each choice, a
         // second's stall on the onn each time); what's chosen shows in the player itself
-        if (tv) Column(Modifier.fillMaxSize().hazeSource(frost).padding(start = 40.dp, end = 40.dp, top = top + 14.dp)) {
+        if (tv) Column(Modifier.fillMaxSize().frostSource(frost).padding(start = 40.dp, end = 40.dp, top = top + 14.dp)) {
             title()
             Spacer(Modifier.height(18.dp))
             val scroll = rememberScrollState()
             Column(Modifier.fillMaxWidth().weight(1f).feather(scroll, 28.dp, 44.dp).verticalScroll(scroll).padding(bottom = 40.dp)) {
                 sections()
             }
-        } else Column(Modifier.fillMaxSize().hazeSource(frost).padding(start = 20.dp, end = 20.dp, top = top + 14.dp)) {
+        } else Column(Modifier.fillMaxSize().frostSource(frost).padding(start = 20.dp, end = 20.dp, top = top + 14.dp)) {
             title()
             Spacer(Modifier.height(14.dp))
             // short (2026-11-25, Bronson: tall for no reason): the cover and what's behind it are all it needs to show
@@ -257,6 +257,22 @@ private fun ColumnScope.TvLookChoices(signed: Boolean, canvasOn: Boolean) {
                 listOf("moving" to marquee, "still" to !marquee)) { Marquees.set(ctx, it == 0) }
         }
         Column(Modifier.weight(1f)) {
+            // the style, as the phone's and the computer's (2026-12-18, Bronson: "a choice to also go back to original ink"): soft
+            // or original ink, the two at once; or your own, its surfaces and type each alone. Your own stays shown while you're here
+            val square = Ink.square; val handOn by DotMatrix.on.collectAsState()
+            val preset = when { !square && handOn -> 0; square && !handOn -> 1; else -> 2 }
+            var ownStyle by remember { mutableStateOf(preset == 2) }
+            val styleNow = if (ownStyle) 2 else preset
+            Part("STYLE", "soft: round and raised, in dot matrix. original ink: square and flat, in ink's original type. or your own of each",
+                listOf("soft" to (styleNow == 0), "original ink" to (styleNow == 1), "your own" to (styleNow == 2))) {
+                if (it == 2) ownStyle = true
+                else { ownStyle = false; Corners.set(ctx, it == 1); if (handOn != (it == 0)) DotMatrix.set(ctx, it == 0) }
+            }
+            if (styleNow == 2) {
+                Part("SURFACES", "rounded cards and pills, or ink's square, flat ones",
+                    listOf("round and raised" to !square, "square and flat" to square)) { Corners.set(ctx, it == 1) }
+                Part("TYPE", "dot matrix's faces, or ink's original type", listOf("dot matrix" to handOn, "original" to !handOn)) { DotMatrix.set(ctx, it == 0) }
+            }
             if (Spotify.available) {
                 val ready = signed || Spotify.ready()
                 if (!ready) Part("SPOTIFY CANVAS", "a song's looping clip behind the player. sign in to spotify on your phone, then it's here", emptyList()) {}

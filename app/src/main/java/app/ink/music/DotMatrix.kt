@@ -144,6 +144,11 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.cellBar(color: androidx.com
 }
 
 /** A number shown big: in Doto's dots in DOT MATRIX, as it was otherwise. */
+/** A big count: Doto as it always was in dot matrix (headline's line settings crop its top rows), Archivo Black otherwise. */
+fun count(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit) =
+    if (Hand.dots) androidx.compose.ui.text.TextStyle(fontFamily = DotMatrix.Doto, fontSize = size, color = Ink.ink, lineHeight = line)
+    else headline(size).copy(lineHeight = line)
+
 fun numeral(style: androidx.compose.ui.text.TextStyle) =
     if (Hand.dots) style.copy(fontFamily = DotMatrix.Doto, letterSpacing = androidx.compose.ui.unit.TextUnit(-.02f, androidx.compose.ui.unit.TextUnitType.Em)) else style
 

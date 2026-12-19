@@ -72,7 +72,7 @@ fun InkDoor(pages: Pages) {
 fun InkPage(pages: Pages) {
     val state = rememberLazyListState()
     FrostedPage(onClose = { pages.close() }) { frost, top ->
-        Box(Modifier.fillMaxSize().hazeSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal))) {
+        Box(Modifier.fillMaxSize().frostSource(frost).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal))) {
             ExplorePage(pages, PaddingValues(top = top + 6.dp, bottom = LocalFoot.current + 24.dp), state)
         }
     }

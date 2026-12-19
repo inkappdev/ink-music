@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.hazeBlur
 
@@ -35,6 +36,9 @@ private val EDGE = 1.5.dp
 
 /** How the blur comes on across the strip: cubed, so it's nearly nothing till the bar. */
 private val FEATHER = Easing { it * it * it }
+
+/** A page as the frost's source; on a TV nothing, as nothing there blurs it (the copy in a layer of its own each frame slowed the onn's scrolling, 2026-12-18). */
+fun Modifier.frostSource(state: HazeState): Modifier = if (Device.tv) this else hazeSource(state)
 
 @Composable
 fun Modifier.softEdge(state: HazeState, towardBottom: Boolean): Modifier {
