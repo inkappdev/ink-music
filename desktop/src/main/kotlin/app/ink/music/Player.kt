@@ -404,6 +404,12 @@ object Player {
                     if (!url.startsWith("ytm://") && ext == null) m.proceed(e.id)
                     // found on a thread of its own: the events (the clock, the line) go on meanwhile
                     else Thread {
+                        // a YouTube song your server has plays from your server (ServerCopy), when it answers
+                        if (url.startsWith("ytm://")) Server.copyOf("y" + url.removePrefix("ytm://"), _queue.value)?.let {
+                            m.set("stream-open-filename", it)
+                            m.proceed(e.id)
+                            return@Thread
+                        }
                         val small = Quality.chosen.value == Quality.SAVER
                         // YouTube's own looked up alongside while an extension's asked (not when its answer's known already)
                         val own = if (url.startsWith("ytm://") && ext != null && !Extensions.answered(ext))

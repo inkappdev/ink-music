@@ -624,6 +624,29 @@ class PlayerService : MediaLibraryService() {
      */
     private fun extension(spec: androidx.media3.datasource.DataSpec, id: String): androidx.media3.datasource.DataSpec? {
         if (!Extensions.anyOn(this)) return null
+        val t = trackFor(spec, id) ?: return null
+        return Extensions.stream(this, spec.uri.toString(), t, Quality.now(this))?.let { spec.withUri(it) }
+    }
+
+    /**
+     * Your server's copy of the YouTube song at this address (ServerCopy: the same song, about as long), kept on the phone
+     * or streamed at the quality chosen; null when there's none or the server doesn't answer: it plays from YouTube.
+     */
+    private fun yours(spec: androidx.media3.datasource.DataSpec, id: String, quality: () -> Int): androidx.media3.datasource.DataSpec? {
+        Shelf.load(this)
+        val servers = Library.songs.value.filter { it.server }
+        if (servers.isEmpty()) return null
+        val t = Library.song("y$id")?.let { Extensions.Track(it.title, it.artist, it.album, it.duration, id) } ?: trackFor(spec, id) ?: return null
+        val copy = ServerCopy.of(t.title, t.artist, t.durationMs, servers) { Triple(it.title, it.artist, it.duration) } ?: return null
+        Offline.file(this, copy.id)?.let { android.util.Log.d("ink-offline", "yours, kept: ${copy.id} for y$id"); return spec.withUri(Uri.fromFile(it)) }
+        val a = Server.account.value ?: return null
+        if (!ServerCopy.reachable(Server.url(a, "ping"))) return null
+        android.util.Log.d("ink-youtube", "yours: ${copy.id} (${copy.title}) for y$id")
+        return spec.withUri(Quality.server(copy.uri, quality()))
+    }
+
+    /** The song at this address, found in the queue (the playing one first), asked of the main thread: half a second at most. */
+    private fun trackFor(spec: androidx.media3.datasource.DataSpec, id: String): Extensions.Track? {
         val latch = java.util.concurrent.CountDownLatch(1)
         var track: Extensions.Track? = null
         main.post {
@@ -636,8 +659,7 @@ class PlayerService : MediaLibraryService() {
             latch.countDown()
         }
         latch.await(500, java.util.concurrent.TimeUnit.MILLISECONDS)
-        val t = track ?: return null
-        return Extensions.stream(this, spec.uri.toString(), t, Quality.now(this))?.let { spec.withUri(it) }
+        return track
     }
 
     private fun trackOf(i: MediaItem, id: String) = Extensions.Track(i.mediaMetadata.title?.toString().orEmpty(), i.mediaMetadata.artist?.toString().orEmpty(),
@@ -703,7 +725,10 @@ class PlayerService : MediaLibraryService() {
                     val metered = Quality.metered(this)
                     return Quality.now(this).also { chosen[key] = Chosen(it, now, metered) }
                 }
+                // a YouTube song your server has plays from your server: its own file, lossless where the quality allows
+                val mine = if (spec.uri.scheme == "ytm") runCatching { yours(spec, spec.uri.host.orEmpty(), ::quality) }.getOrNull() else null
                 when {
+                    mine != null -> mine
                     // a YouTube song kept on the phone plays from there, no signal needed (Offline)
                     spec.uri.scheme == "ytm" && Offline.file(this, "y" + spec.uri.host) != null ->
                         spec.withUri(Uri.fromFile(Offline.file(this, "y" + spec.uri.host)!!)).also { android.util.Log.d("ink-offline", "kept: y${spec.uri.host}") }

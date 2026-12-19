@@ -206,6 +206,21 @@ object Server {
     }
 
     /** Where a server song streams from for playing, as the quality asks (Quality): the file, mp3 320, or opus 96. */
+    /**
+     * Your server's copy of the YouTube song [id] (found in [queue], else the library): kept on the computer, or its stream
+     * at the quality chosen; null when there's none or the server doesn't answer (it plays from YouTube).
+     */
+    fun copyOf(id: String, queue: List<Song>): String? = runCatching {
+        val a = _account.value ?: return null
+        val s = queue.firstOrNull { it.id == id } ?: Library.songs.value.firstOrNull { it.id == id } ?: return null
+        val servers = Library.songs.value.filter { it.server }
+        val copy = ServerCopy.of(s.title, s.artist, s.duration, servers) { Triple(it.title, it.artist, it.duration) } ?: return null
+        Offline.file(copy.id)?.let { return it.path }
+        if (!ServerCopy.reachable(url(a, "ping"))) return null
+        System.err.println("ink-server: yours, ${copy.id} (${copy.title}) for $id")
+        playing(copy)
+    }.getOrNull()
+
     fun playing(s: Song): String? = _account.value?.let {
         val id = "id" to s.id.removePrefix("n")
         when (Quality.chosen.value) {
