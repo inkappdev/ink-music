@@ -1,0 +1,8 @@
+- Find no longer crashes when you type slowly (#47)
+- Save a song as FLAC from free Creative Commons catalogs: settings, your music
+- Lyrics light word by word where the server times them
+- A quieter player: the cover's room shared evenly, titles on two lines
+- Kept: each song once, wherever it's from, and podcasts apart
+- TV: the new look, original ink as a choice, smooth on small boxes
+- We tested the TV on a projector. The projector is fine.
+- Hold a door, or a song, for someone today
