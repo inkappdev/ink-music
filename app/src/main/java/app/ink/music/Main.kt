@@ -175,11 +175,11 @@ open class Main : ComponentActivity() {
         JustYours.start(this)
         Places.start(this)
         ShelfChoices.start(this)
-        MenuStyle.start(this)
         lifecycle.addObserver(Sun(this))   // the dim words brighter in sunlight
         Moves.start(this)
         // DOT MATRIX, if it's been turned on: the hand set before anything's drawn
         DotMatrix.start(this)
+        MenuStyle.start(this)
         ArtistLook.start(this)
         // a computer's QR code read by the camera: kept before anything, so even a Main closing itself below hands it on
         Computers.take(intent)
@@ -202,6 +202,7 @@ open class Main : ComponentActivity() {
         ListCovers.start(this)
         ListsGrid.start(this)
         ArtistsGrid.start(this)
+        ProviderDirectory.start(filesDir, JustYours.on)
         Loved.start(this)
         YouTubeMusic.attach(this)
         Server.start(this)
@@ -272,6 +273,7 @@ open class Main : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (!isTv(this) && !JustYours.on) InkLauncher.visit(this)
         // your listening read again for the orders (lately, most, this hour: what was played since counts)
         Listened.read(this)
         Colours.start(this)
@@ -392,13 +394,14 @@ sealed interface Page {
 }
 
 /** Where the library's pages go: pushed in from the right, back out to the right (the iPod's). */
-class Pages {
+class Pages(private val beforeOpen: () -> Unit = {}) {
     val stack = mutableStateListOf<Page>()
     var forward by mutableStateOf(true)
     /** What's typed in find: opened afresh it's empty; come back to it from a result and it's as you left it. */
     var query by mutableStateOf("")
     /** Opened: on top; a page of the browsing already in the stack is gone back to, not stacked again (going in circles). */
     fun open(p: Page) {
+        beforeOpen()
         val at = stack.indexOf(p)
         if (at >= 0 && p.browsing()) { forward = false; while (stack.size > at + 1) stack.removeAt(stack.lastIndex); return }
         forward = true; if (p == Page.Find) query = ""; stack.add(p)
@@ -431,11 +434,11 @@ private fun App() {
     val library by Library.songs.collectAsState()
     LaunchedEffect(library) { Playback.refresh() }
 
-    val pages = remember { Pages() }
+    var playerUp by rememberSaveable { mutableStateOf(false) }
+    val pages = remember { Pages { playerUp = false } }
     // a computer's QR code read by the phone's own camera: its pairing page, on top (it pairs from there)
     val scanned by Computers.scanned.collectAsState()
     LaunchedEffect(scanned) { if (scanned != null && pages.stack.lastOrNull() != Page.HandOver) pages.open(Page.HandOver) }
-    var playerUp by rememberSaveable { mutableStateOf(false) }
     // what plays on another device, opened from its bar ([RemotePlayerPage])
     var remoteUp by remember { mutableStateOf(false) }
     BackHandler(playerUp) { playerUp = false }

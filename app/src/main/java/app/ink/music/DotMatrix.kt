@@ -44,10 +44,18 @@ object DotMatrix {
 
     /** Read as the screens start, before anything's drawn: the hand set to match. */
     fun start(c: Context) {
-        // always on (2026-12-09, Bronson: ink's own type no longer looked good; the choice is gone): a hand turned off
-        // before is put back on
-        // back as a choice (2026-12-11, the original look): a first run has it on; once chosen off, it stays off
-        if (!foundFile(c).exists()) runCatching { file(c).createNewFile(); foundFile(c).createNewFile() }
+        // Every previous launch wrote this marker, even when the user left the defaults alone.
+        if (!foundFile(c).exists()) {
+            val look = c.getSharedPreferences("look", Context.MODE_PRIVATE)
+            val settings = c.getSharedPreferences("settings", Context.MODE_PRIVATE)
+            if (!isTv(c) && !file(c).exists() && look.all.isEmpty() && !settings.contains("menu-bottom")) {
+                look.edit().putBoolean("square", true).putBoolean("player-full", true)
+                    .putBoolean("line-low", false).apply()
+                settings.edit().putBoolean("menu-bottom", false).apply()
+                if (!File(c.filesDir, "moving-covers").exists()) Moving.set(c, whenOn = Moving.WIFI, artistXray = true)
+            } else runCatching { file(c).createNewFile() }
+            runCatching { foundFile(c).createNewFile() }
+        }
         on.value = file(c).exists()
         found.value = true
         apply()

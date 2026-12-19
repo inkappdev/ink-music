@@ -265,22 +265,46 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
 
     private val foundAt = ConcurrentHashMap<String, Int>()
 
+    internal fun directoryDownload(url: String, track: Track): String? {
+        val kind = kindOf(url) ?: return null
+        if (!kind.searches || kind.downloadsAllowed != true) return null
+        return searchProbe(url, kind.forDownload(), track, AHEAD, download = true).stream?.takeIf { it.startsWith("https://") }
+    }
+
+    /** Resolve one at a time so a failed transfer or lossy response can fall through to the next. */
+    fun downloads(dir: File, track: Track): List<() -> String?> =
+        current(dir).filter { it.on }.map { source ->
+            {
+                if (current(dir).none { it.on && it.url == source.url } || kindOf(source.url)?.downloadsAllowed == false) null
+                else {
+                    val target = address(source.url, track)
+                    val p = resolve(dir, source, track, target, 0, 30000, download = true)
+                    if (p.answer == Answer.AUDIO) p.stream ?: target else null
+                }
+            }
+        }
+
+    private fun resolve(dir: File, s: Source, t: Track, target: String, level: Int, timeout: Int, download: Boolean = false): Probe {
+        val kind = kindOf(s.url)
+        val p = when {
+            kind == null -> Probe(Answer.UNREACHABLE, "unreachable (no manifest answer)")
+            kind.searches -> searchProbe(s.url, if (download) kind.forDownload() else kind.at(level), t, timeout, download)
+            else -> probe(target, timeout)
+        }
+        tell(dir, s.url, p)
+        return p
+    }
+
     private fun find(dir: File, key: String, t: Track, level: Int, timeout: Int): String? {
         for (s in current(dir).filter { it.on }) {
             val host = runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty()
             if (recent(down, s.url) || recent(missed, s.url + "\n" + key)) continue
-            val kind = kindOf(s.url)
             val target = address(s.url, t)
-            val p = when {
-                kind == null -> Probe(Answer.UNREACHABLE, "unreachable (no manifest answer)")
-                kind.searches -> searchProbe(s.url, kind.at(level), t, timeout)
-                else -> probe(target, timeout)
-            }
+            val p = resolve(dir, s, t, target, level, timeout)
             log("$host: ${p.why}")
-            tell(dir, s.url, p)
             when (p.answer) {
                 Answer.AUDIO -> return (p.stream ?: target).also {
-                    found[key] = it to System.currentTimeMillis(); foundAt[key] = level; gave[key] = s.name.trim().ifEmpty { kind?.name.orEmpty() }.ifEmpty { host }
+                    found[key] = it to System.currentTimeMillis(); foundAt[key] = level; gave[key] = s.name.trim().ifEmpty { kinds[s.url]?.first?.name.orEmpty() }.ifEmpty { host }
                 }
                 Answer.NOTHING -> missed[s.url + "\n" + key] = System.currentTimeMillis()
                 Answer.UNREACHABLE -> down[s.url] = System.currentTimeMillis()
@@ -297,7 +321,7 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
                /** Its quality setting's choices, as its manifest names them ("lossless", "high", "low"; "HIRES", "LOSSLESS"...). */
                val options: List<String> = emptyList(),
                /** Asked for less than original (the network's quality): a lossless answer anyway is passed over. */
-               val small: Boolean = false) {
+               val small: Boolean = false, val downloadsAllowed: Boolean? = null) {
         /** It sends lossless by default (its default quality says so). */
         val lossless get() = quality?.lowercase()?.let { q -> listOf("lossless", "hires", "hi-res", "max", "flac", "24").any { it in q } } == true
 
@@ -305,10 +329,17 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
          * The quality to ask for at the app's own choice for the network it's on (0 original, 1 high, 2 data saver, as
          * both apps' Quality): original its default; high its "high" if it has one; data saver its "low", else "high".
          */
+        fun forDownload(): Kind {
+            val q = listOf("flac", "lossless", "hires", "hi-res").firstNotNullOfOrNull { target ->
+                options.firstOrNull { it.equals(target, true) }
+            } ?: return this
+            return Kind(searches, q, name, options, downloadsAllowed = downloadsAllowed)
+        }
+
         fun at(level: Int): Kind {
             fun named(w: String) = options.firstOrNull { it.equals(w, true) }
             val q = when (level) { 1 -> named("high"); 2 -> named("low") ?: named("high"); else -> null } ?: quality
-            return Kind(searches, q, name, options, small = level > 0)
+            return Kind(searches, q, name, options, small = level > 0, downloadsAllowed = downloadsAllowed)
         }
     }
 
@@ -441,14 +472,16 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
         /** Read from a manifest.json: the search-and-stream kind, or plain. */
         fun kindIn(body: String): Kind = runCatching {
             val o = JSONObject(body.trim())
-            val res = o.optJSONArray("resources") ?: return plain
+            val allowed = if (o.has("allowDownloads")) o.optString("allowDownloads") in setOf("1", "true") else null
+            val direct = Kind(false, downloadsAllowed = allowed)
+            val res = o.optJSONArray("resources") ?: return direct
             val has = (0 until res.length()).map { res.optString(it) }
-            if ("search" !in has || "stream" !in has) return plain
+            if ("search" !in has || "stream" !in has) return direct
             val settings = o.optJSONArray("settings")
             val setting = settings?.let { a -> (0 until a.length()).map { a.optJSONObject(it) }.firstOrNull { it?.optString("key") == "quality" } }
             val quality = setting?.optString("default")?.ifBlank { null }
             val options = setting?.optJSONArray("options")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("value")?.ifBlank { null } } }.orEmpty()
-            Kind(true, quality, o.optString("name").trim().take(40), options)
+            Kind(true, quality, o.optString("name").trim().take(40), options, downloadsAllowed = allowed)
         }.getOrDefault(plain)
 
         // a title or name as compared: no accents, case, (brackets), " - remastered" or "feat." parts, nor anything but letters and digits
@@ -486,17 +519,22 @@ class YourExtensions(private val log: (String) -> Unit = {}) {
          * picked from it ([pick]), its link from the result itself or else {base}/stream/{id} ([linkIn]; its quality, and
          * stereo: atmos=none), never an encrypted one, and that link looked at by one byte. Not connecting at all, the address is down; anything else, nothing for this song.
          */
-        fun searchProbe(url: String, kind: Kind, t: Track, timeout: Int = TIMEOUT): Probe {
+        fun searchProbe(url: String, kind: Kind, t: Track, timeout: Int = TIMEOUT, download: Boolean = false): Probe {
             val until = System.currentTimeMillis() + timeout
             val b = base(url)
             fun failed(e: Exception, what: String) =
                 if (e is java.net.ConnectException || e is java.net.UnknownHostException || e is java.net.NoRouteToHostException)
                     Probe(Answer.UNREACHABLE, "unreachable (${e.javaClass.simpleName})")
                 else Probe(Answer.NOTHING, "$what didn't answer (${e.javaClass.simpleName})")
-            val q = listOf(t.title, t.artist).filter { it.isNotBlank() }.joinToString(" ")
-            val s = try { ask("$b/search?q=${enc(q)}${kind.quality?.let { "&quality=${enc(it)}" } ?: ""}&atmos=none", until, ranged = false) } catch (e: Exception) { return failed(e, "its search") }
-            if (s.code != 200) return Probe(Answer.NOTHING, "nothing for this song (search http ${s.code})")
-            val hit = picked(String(s.body, Charsets.UTF_8), t) ?: return Probe(Answer.NOTHING, "nothing for this song (not in its search)")
+            val artist = if (download) t.artist.substringBefore(", ") else t.artist
+            val combined = listOf(t.title, artist).filter { it.isNotBlank() }.joinToString(" ")
+            val queries = if (download && t.title.isNotBlank()) listOf(combined, t.title).distinct() else listOf(combined)
+            val hit = queries.firstNotNullOfOrNull { q ->
+                val s = try { ask("$b/search?q=${enc(q)}${kind.quality?.let { "&quality=${enc(it)}" } ?: ""}&atmos=none", until, ranged = false) }
+                    catch (e: Exception) { return failed(e, "its search") }
+                if (s.code != 200) return Probe(Answer.NOTHING, "nothing for this song (search http ${s.code})")
+                picked(String(s.body, Charsets.UTF_8), t)
+            } ?: return Probe(Answer.NOTHING, "nothing for this song (not in its search)")
             // a search result may carry its stream's link itself: no stream asked for then
             // (only a name that means the stream: a result's plain "url" may be its page on the service)
             val link = listOf("streamURL", "streamUrl", "directUrl").firstNotNullOfOrNull { k -> hit.optString(k).takeIf { isLink(it) } }

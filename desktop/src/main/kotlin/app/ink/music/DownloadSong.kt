@@ -1,16 +1,18 @@
 package app.ink.music
 
-import java.io.File
-import java.nio.file.Files
 import kotlinx.coroutines.flow.MutableStateFlow
 
 object DownloadSong {
     val notice = MutableStateFlow("")
     fun save(s: Song) {
         val name = FlacDownload.name(s.artist, s.title)
-        val music = File(System.getProperty("user.home"), "Music")
-        val dest = File(music, name)
-        if (dest.exists()) { notice.value = "Already in Music"; return }
+        val target = runCatching { FlacFolder.load(Home.dir) }.getOrElse {
+            notice.value = "Choose a download folder again"
+            return
+        }
+        val track = YourExtensions.Track(s.title, s.artist, s.album, s.duration, s.id.drop(1))
+        val fallback = if (Local.on) emptyList() else
+            CloudFolder.sources(Home.dir, name) + Extensions.downloads(track) + ProviderDirectory.sources(Home.dir, track)
         FlacDownload.start(name, s.duration, Home.dir, listOf(
             { Offline.file(s.id)?.toURI()?.toString() },
             {
@@ -20,17 +22,11 @@ object DownloadSong {
                         s.duration > 0 && kotlin.math.abs(it.duration - s.duration) <= 5000
                 }
                 remote?.let { Server.stream(it) }
-            },
-            { Extensions.stream(s, ahead = true, original = true) }
-        ), { notice.value = it }) { staged ->
-            music.mkdirs()
-            val part = File.createTempFile(".song-", ".part", music)
-            try {
-                staged.copyTo(part, overwrite = true)
-                Files.move(part.toPath(), dest.toPath())
-                true
-            } catch (_: java.nio.file.FileAlreadyExistsException) { false }
-            finally { part.delete() }
+            }
+        ), { notice.value = it },
+            mornye = if (Local.on) null else ({ Mornye.download(Home.dir, track) }),
+            fallback = fallback, destination = target.label, available = { target.available(name) }) {
+            target.publish(name, it)
         }
     }
 }

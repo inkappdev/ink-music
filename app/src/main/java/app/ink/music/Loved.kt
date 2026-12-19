@@ -121,6 +121,9 @@ object Loved {
 
     fun toggle(s: Song) {
         val on = s.id !in _ids.value
+        if (on && !s.station && !s.episode && (s.server || s.tube)) app?.let { c ->
+            if (ProviderDirectory.auto(c.filesDir).exists()) DownloadSong.save(c, s)
+        }
         // your frequency steered by it, while it plays
         app?.let { YourFrequency.loved(it, s, on) }
         val star = if (s.server) s.id else Library.twin(s.id)

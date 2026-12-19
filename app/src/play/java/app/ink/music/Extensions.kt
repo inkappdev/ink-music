@@ -13,6 +13,7 @@ object Extensions {
     data class Track(val title: String, val artist: String, val album: String, val durationMs: Long, val id: String)
 
     val sources: StateFlow<List<Source>> = MutableStateFlow(emptyList())
+    fun downloads(ctx: Context, track: YourExtensions.Track): List<() -> String?> = emptyList()
     fun start(ctx: Context) {}
     fun clean(url: String): String? = null
     fun add(ctx: Context, url: String, name: String) = false

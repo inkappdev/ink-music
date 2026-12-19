@@ -15,6 +15,7 @@ object Extensions {
     val lossless get() = core.lossless
 
     @Volatile private var started = false
+    fun downloads(track: YourExtensions.Track) = core.downloads(Home.dir, track)
     fun start() { if (!started) { started = true; core.start(Home.dir) } }
     fun refreshSaid() = core.refreshSaid(Home.dir)
     fun clean(url: String) = YourExtensions.clean(url)

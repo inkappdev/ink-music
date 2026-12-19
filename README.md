@@ -57,6 +57,8 @@ computer and your TV.
 | **ink radio** | Sixty-two independent, listener-powered stations chosen by hand (KEXP, NTS, dublab, WFMU, Radio alHara...), each saying what it's playing. Thousands more from [radio-browser.info](https://www.radio-browser.info). |
 | **Podcasts** | Any show from Apple's podcast directory, or any feed you paste. |
 
+[Choose a FLAC download folder or save to a Navidrome network share](docs/flac-downloads.md) (local preview).
+
 ### New music, picked by people
 
 Pick a few artists you love and **listen** fills with their mixes and records. **INK** gathers what critics and DJs

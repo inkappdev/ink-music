@@ -167,8 +167,6 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
     val mixFrom by Playback.mixFrom.collectAsState()
     val mixK = rememberMixing(real?.mix)
     val n = if (mixK != null && mixK < .5f && mixFrom != null) mixFrom else real
-    // a station's song found on YouTube Music: added to a list, loved (OnAirSong)
-    val airedSong = rememberAiredSong(n)
     // the songs either side read ahead, their covers at the sleeve's size, so a push lands on a cover, not a wait
     LaunchedEffect(n?.song?.id, n?.index) {
         val at = n?.index ?: return@LaunchedEffect
@@ -179,10 +177,6 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
     }
     var dir by remember { mutableIntStateOf(1) }   // the push's way: next in from the right, back from the left
     var queueUp by remember { mutableStateOf(false) }
-    // into a playlist, from here (2026-10-29): your lists over the player, and back
-    var addUp by remember { mutableStateOf(false) }
-    var added by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(added) { if (added != null) { delay(3_000); added = null } }
     var playOnUp by remember { mutableStateOf(false) }
     val playOnAsked by PlayOnAsk.asked.collectAsState()
     LaunchedEffect(playOnAsked) { if (playOnAsked) { playOnUp = true; PlayOnAsk.asked.value = false } }
@@ -193,7 +187,6 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
     val close by rememberUpdatedState(onClose)
     val scrub = remember { Scrub() }
     androidx.activity.compose.BackHandler(queueUp) { queueUp = false }
-    androidx.activity.compose.BackHandler(addUp) { addUp = false }
     androidx.activity.compose.BackHandler(heardUp) { heardUp = false }
     // sleep's choices in the controls' second row, open (#7: sleep back on the player, 2026-11-24)
     var sleepUp by remember { mutableStateOf(false) }
@@ -322,7 +315,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                 }
                 Pixel(SHUFFLE, if (n.shuffle) "shuffle, on" else "shuffle, off", if (n.shuffle) Ink.ink else OFF, square = true) { Playback.shuffle() }
                 Pixel(BACK, "back", Ink.ink, cell = 3.dp, square = true) { dir = -1; Playback.previous() }
-                // held: stop (its own pill gone from the row under, 2026-12-18, Bronson: the least used of four)
+                // Holding play or pause also stops playback.
                 Pixel(if (n.playing) PAUSE else PLAY, if (n.playing) "pause" else "play", Ink.ink, Modifier.focusRequester(playFocus), cell = 3.dp, square = true,
                     onLongClick = if (onTv()) null else ({ Playback.stop(); onStop() })) { Playback.toggle() }
                 Pixel(NEXT, "next", Ink.ink, cell = 3.dp, square = true) { dir = 1; Playback.next() }
@@ -343,7 +336,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                 lyricsWord = true, onFind = if (none && !tv) ({ onOpen(Page.Words(n.title, n.artist)) }) else null)
         }
         // a TV: what opens over the player (the queue, the speakers, a list, what's heard) has the remote; the player under it none
-        val over = queueUp || addUp || playOnUp || heardUp
+        val over = queueUp || playOnUp || heardUp
         TvRefocus(over)
         if (onTv()) Box(Modifier.covered(over)) {
             TvPlayer(n, line, accent, scrub, mixK, oldAccent, newAccent, dir, typing, { typing = it }, lyric, notes, sing, onOpen, share,
@@ -391,7 +384,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                         // folded (#11): a tap on the cover or the names brings the controls back, never a page opened
                         // clear of the control card's rounded top (16 dp), unless folded and the card is gone
                         Box(Modifier.padding(bottom = if (fold) 0.dp else 16.dp)) {
-                            Song(n, dir, small = true, scrub, onOpen, share, onHeard = { heardUp = true }, onPoster = poster, onAdd = { addUp = true }, added = added != null)
+                            Song(n, dir, small = true, scrub, onOpen, share, onHeard = { heardUp = true }, onPoster = poster)
                             if (fold) Box(Modifier.matchParentSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { folded = false }))
                         }
                     } else {
@@ -406,7 +399,7 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
                               BoxWithConstraints {
                                 Column(Modifier.width(minOf(maxWidth, coverCap(), room))) {
                                     if (!lineLow) Scrubber(line, accent, scrub, k = mixK, old = oldAccent, new = newAccent) { HeardWord(n, typing) { heardUp = true } }
-                                    Song(n, dir, small = false, scrub, onOpen, share, onHeard = { heardUp = true }, onPoster = poster, onAdd = { addUp = true }, added = added != null) { t -> Moment(t) { typing = it }; if (SetHeard.isSet(t)) SetSleeve(t.artist, t.title, onOpen) }
+                                    Song(n, dir, small = false, scrub, onOpen, share, onHeard = { heardUp = true }, onPoster = poster) { t -> Moment(t) { typing = it }; if (SetHeard.isSet(t)) SetSleeve(t.artist, t.title, onOpen) }
                                     // clear of the control card's rounded top, as with the small cover (the artist sat on its edge)
                                     Spacer(Modifier.height(if (fold) 0.dp else 14.dp))
                                 }
@@ -461,11 +454,6 @@ fun PlayerPage(onClose: () -> Unit, onOpen: (Page) -> Unit = {}, onStop: () -> U
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it },
             exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it },
         ) { if (Device.tv) QueuePage(onClose = { queueUp = false }) else Sheet(onClose = { queueUp = false }, color = Ink.black) { _, _ -> QueuePage(onClose = { queueUp = false }, sheet = true) } }
-        androidx.compose.animation.AnimatedVisibility(
-            addUp && (airedSong ?: n.song) != null,
-            enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it },
-            exit = slideOutVertically(tween(Motion.EXIT, easing = Motion.expo)) { it },
-        ) { (airedSong ?: n.song)?.let { song -> AddToList(song, onDone = { name -> addUp = false; added = name }, onClose = { addUp = false }) } }
         androidx.compose.animation.AnimatedVisibility(
             playOnUp,
             enter = slideInVertically(tween(Motion.ENTER, easing = Motion.expo)) { it },
@@ -583,8 +571,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
             var skip by remember { mutableStateOf(Podcasts.skipSilence) }
             Mode("skip silence", if (skip) Ink.ink else OFF, tv, Modifier.weight(1.4f)) { skip = !skip; Playback.skipSilence(skip) }
         }
-        // a song: stop is play held; an episode's own controls have none, so it keeps its word
-        if (episode) Mode("stop", if (n.playing) SAID else OFF, tv, Modifier.weight(1f)) { Playback.stop(); onStop() }
+        Mode("stop", if (n.playing) SAID else OFF, tv, Modifier.weight(1f)) { Playback.stop(); onStop() }
     }
 }
 
@@ -596,7 +583,7 @@ private fun Modes(n: Now, lyrics: String, lyricsOn: Boolean, onQueue: () -> Unit
  */
 @Composable
 private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) -> Unit, onShare: () -> Unit, onHeard: () -> Unit = {},
-                 words: Boolean = true, onPoster: () -> Unit = {}, onAdd: ((Song?) -> Unit)? = null, added: Boolean = false, over: @Composable (Now) -> Unit = {}) {
+                 words: Boolean = true, onPoster: () -> Unit = {}, over: @Composable (Now) -> Unit = {}) {
     AnimatedContent(
         targetState = n,
         // a station's new song pushes in too
@@ -615,14 +602,17 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
             Sleeve(t, 96.dp, Modifier.clickwheel({ live }, scrub) { coverTap(live, scope, onOpen) })
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     val aired = aired(t)
                     val airedSong = rememberAiredSong(t)
                     FadeText(t.title.head(), headline(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).then(
-                        if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
-                            onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) }) else Modifier))
+                        when {
+                            aired != null -> Modifier.clickable(onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) })
+                            else -> Modifier.songOptions(t.song)
+                        }))
                     // the cover-up view's size (2 dp till 2026-12-18, Bronson: too small beside the lines)
                     Heart(airedSong ?: t.song, 3.dp)
+                    SongOptionsButton(airedSong ?: t.song)
                 }
                 Spacer(Modifier.height(4.dp))
                 Row {
@@ -650,7 +640,7 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
                         Hints.POSTER -> Typed("hold share for a poster for your story", pixel(12.sp, Ink.mid), lines = 1)
                     }
                 }
-                SongWords(t, onOpen, onShare, onHeard, onPoster = onPoster, onAdd = onAdd, added = added)
+                SongWords(t, onOpen, onShare, onHeard, onPoster = onPoster)
             }
         }
     }
@@ -664,15 +654,30 @@ private fun Song(n: Now, dir: Int, small: Boolean, scrub: Scrub, onOpen: (Page) 
 @Composable
 private fun coverCap(): Dp = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) Dp.Infinity else 420.dp
 
-/** A plus, 5 x 5 on the heart's grid. */
-private val PLUS = listOf("..#..", "..#..", "#####", "..#..", "..#..")
+@Composable
+private fun Modifier.songOptions(song: Song?): Modifier {
+    if (Device.tv || song == null || song.station || song.episode) return this
+    return clickable(remember { MutableInteractionSource() }, indication = null,
+        role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "song options",
+        onClick = felt { Held.song(song) })
+}
+
+@Composable
+private fun SongOptionsButton(song: Song?) {
+    if (Device.tv || song == null || song.station || song.episode) return
+    Box(Modifier.size(48.dp, 48.dp).semantics { contentDescription = "song options" }.songOptions(song),
+        contentAlignment = Alignment.Center) {
+        Sprite(listOf("#.#.#"), Ink.ink, 4.dp)
+    }
+}
+
 
 /**
  * The song's words under its cover: the title (a long one sliding along its line) and the heart, an easter egg's word,
  * where it plays, the artist and the record (each a way to its page), share. Beside the cover on a TV ([TvPlayer]).
  */
 @Composable
-private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHeard: () -> Unit, title: androidx.compose.ui.unit.TextUnit = 32.sp, onPoster: () -> Unit = {}, onAdd: ((Song?) -> Unit)? = null, added: Boolean = false) {
+private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHeard: () -> Unit, title: androidx.compose.ui.unit.TextUnit = 32.sp, onPoster: () -> Unit = {}) {
     Column {
         // the title, and beside it the desktop's heart
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -695,15 +700,13 @@ private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHea
             FadeText(text, style, maxLines = if (wraps) 2 else 1, softWrap = wraps,
                 overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().then(if (slide) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_000, initialDelayMillis = 2_000) else Modifier)
-                    .then(if (aired != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null,
-                        onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) }) else Modifier))
+                    .then(when {
+                            aired != null -> Modifier.clickable(onClick = felt { OnAirSong.find(aired.title, aired.artist!!, onOpen) })
+                            else -> Modifier.songOptions(t.song)
+                        }))
             }
-            // into one of your playlists: a plus left of the heart (lit a moment once it's in)
-            if (onAdd != null && canAddToList(airedSong ?: t.song)) Box(
-                Modifier.padding(start = 8.dp).tvLit().clickable(remember { MutableInteractionSource() }, indication = null, onClick = felt { onAdd(airedSong ?: t.song) }).padding(8.dp),
-                contentAlignment = androidx.compose.ui.Alignment.Center,
-            ) { Sprite(PLUS, if (added) Ink.ink else Ink.dim, 3.dp) }
             Heart(airedSong ?: t.song, 3.dp, Modifier.tvLit())
+            SongOptionsButton(airedSong ?: t.song)
         }
         Spacer(Modifier.height(8.dp))
         // an easter egg's word, when one's due (on repeat, a 100th time, a promise kept)
@@ -731,8 +734,6 @@ private fun SongWords(t: Now, onOpen: (Page) -> Unit, onShare: () -> Unit, onHea
                         onClick = felt { song?.let { openRecord(it, recordScope, onOpen) } }).tvRoom())
             }
           }
-            // the song's link to send; held, its poster for a story
-            // (not on a TV: a link sent from a TV has nowhere to go)
         }
         // a DJ set: the track playing in it, typed out as it's heard and kept there (SetHeard)
         if (SetHeard.isSet(t)) {

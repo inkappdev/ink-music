@@ -85,6 +85,7 @@ object Loved {
     fun toggle(s: Song) {
         if (s.station || s.episode) return
         val on = s.id !in _ids.value
+        if (on && (s.server || s.tube) && ProviderDirectory.auto(Home.dir).exists()) DownloadSong.save(s)
         YourFrequency.loved(s, on)
         dates = if (on) dates + (s.id to System.currentTimeMillis()) else dates - s.id
         when {

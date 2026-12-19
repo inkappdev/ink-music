@@ -184,6 +184,7 @@ object YouTubeAccount {
      */
     fun sync(whole: Boolean = false) {
         val t = tube ?: return
+        val account = _who.value
         reading.value = true
         scope.launch {
             val lists0 = launch {
@@ -217,7 +218,19 @@ object YouTubeAccount {
                 }.onFailure { android.util.Log.d("ink-youtube", "uploads: $it") }
             }
             val likes = launch {
-                runCatching { t.tracks("VLLM", LIKED_MOST) }.onSuccess { found -> liked.value = found.map(::song) }
+                runCatching { t.tracks("VLLM", LIKED_MOST) }.onSuccess { found ->
+                    if (tube !== t || account != _who.value) return@onSuccess
+                    val before = liked.value
+                    val songs = found.map(::song)
+                    liked.value = songs
+                    val c = app ?: return@onSuccess
+                    if (account != null && !JustYours.on && SyncedLikes.enabled(c.filesDir)) runCatching {
+                        val ids = SyncedLikes.additions(c.filesDir, account.handle.ifBlank { account.name },
+                            before.map { it.id }.toSet(), songs.map { it.id })
+                        for (s in songs) if (s.id in ids && s.tube && !s.episode && !s.station &&
+                            tube === t && SyncedLikes.enabled(c.filesDir)) DownloadSong.save(c, s)
+                    }.onFailure { android.util.Log.d("ink-youtube", "download sync failed") }
+                }
                     .onFailure { android.util.Log.d("ink-youtube", "liked: $it") }
             }
             // the artists you follow, else the ones your library's songs are by

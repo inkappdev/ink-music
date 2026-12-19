@@ -18,6 +18,9 @@ version = Regex("versionName = \"([^\"]+)\"").find(rootProject.file("app/build.g
 kotlin { jvmToolchain(21) }
 
 // the two fonts and ink radio's stations, the app's own files (never a copy that could drift); and the keys the build was given
+if (project.hasProperty("mornyeNative")) {
+    sourceSets.main { resources.srcDir(rootProject.file("build/mornye/linux")) }
+}
 val keys = layout.buildDirectory.dir("generated/keys")
 // yt-dlp's solver, the phone's own copy (app/src/full/assets/ejs), as ejs/ beside them: what works out a signed-in stream
 // (your uploads to YouTube Music, Solve.kt)

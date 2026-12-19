@@ -173,7 +173,19 @@ object TubeAccount {
                     .filter { it.id != "VLLM" && it.id != "VLSE" }
                     .map { TubeAlbum("${InnerTube.BASE}/playlist?list=${it.id.removePrefix("VL")}", it.title, it.subtitle.substringAfter(" • ", "").ifEmpty { it.subtitle }, it.art) }
             }.onFailure { failed("lists", it) }
-            runCatching { liked.value = t.tracks("VLLM", LIKED_MOST).map(YouTube::song); Loved.putTube(liked.value) }.onFailure { failed("liked", it) }
+            val account = who.value
+            runCatching { t.tracks("VLLM", LIKED_MOST).map(YouTube::song) }.onSuccess { songs ->
+                if (account == null || who.value != account) return@onSuccess
+                val before = liked.value
+                liked.value = songs
+                Loved.putTube(songs)
+                if (!Local.on && SyncedLikes.enabled(Home.dir)) runCatching {
+                    val ids = SyncedLikes.additions(Home.dir, account.handle.ifBlank { account.name },
+                        before.map { it.id }.toSet(), songs.map { it.id })
+                    for (s in songs) if (s.id in ids && Extensions.asks(s) &&
+                        who.value == account && SyncedLikes.enabled(Home.dir)) DownloadSong.save(s)
+                }.onFailure { Log.d("youtube: download sync failed") }
+            }.onFailure { failed("liked", it) }
             runCatching {
                 // your mixes: the home page's personal mixes ("RDTMAK" playlists; a shelf called a mix as well)
                 mixes.value = t.home(12).flatMap { s ->

@@ -168,6 +168,7 @@ fun main() {
     SpotifyShelves.start()
     LastFm.start(Home.dir)
     Listened.read()
+    ProviderDirectory.start(Home.dir, Local.on)
     Loved.start()
     KeepLoved.start()
     KeepMost.start()

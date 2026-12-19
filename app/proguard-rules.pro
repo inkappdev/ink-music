@@ -22,3 +22,10 @@
 # all and Android compiles them ahead (renamed to n4 and the like, the rule missed most: the onn's TV scrolled at 20-25%
 # late frames run as it came, 6% compiled). Their members are still renamed and everything unused still goes.
 -keepnames class app.ink.music.**
+
+# Mornye's runtime (the -PmornyeNative preview): JNA finds its classes and the bindings' structures by name.
+-keep class com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.** { *; }
+-keep class com.mornye.backend.** { *; }
+-dontwarn java.awt.**
+-dontwarn com.sun.jna.**

@@ -1,4 +1,5 @@
 package app.ink.music
+import androidx.compose.runtime.DisposableEffect
 
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -217,6 +218,16 @@ object Listen {
 @Composable
 fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     val ctx = LocalContext.current
+    val launcherTip by InkLauncher.offer.collectAsState()
+    if (launcherTip) {
+        val visible by remember(state) { androidx.compose.runtime.derivedStateOf {
+            state.layoutInfo.visibleItemsInfo.any { it.key == "launcher-tip" }
+        } }
+        if (visible) DisposableEffect(ctx) {
+            InkLauncher.shown(ctx)
+            onDispose { InkLauncher.offer.value = false }
+        }
+    }
     val seeds by Seeds.artists.collectAsState()
     // suggestions from outside your library: what's blocked left out (Blocked), at once as it changes
     val indie = Listen.indie.collectAsState().value.unblocked { it.title to it.artist }
@@ -538,6 +549,9 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
         }}
         // six tiles, the same size, right under the greeting (the redesign, 2026-12-04; they were three ways in below)
         if (!Device.tv && !JustYours.on) item(key = "doors") { Column(Modifier.cascade(1)) { Shortcuts(pages) } }
+        if (launcherTip && !Device.tv && !JustYours.on) item(key = "launcher-tip") {
+            LauncherTip()
+        }
         if (inkDoor) item(key = "ink-door") { Column(Modifier.cascade(1)) { InkDoor(pages) } }
         // a newer ink music (the full build: GitHub's), first after the greeting
         update?.let { u -> item(key = "update") { Column(Modifier.cascade(1)) { UpdateCard(u) } } }

@@ -11,7 +11,18 @@ kotlin {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
     }
     jvmToolchain(21)
+    val preview = project.hasProperty("mornyeNative")
     sourceSets {
+        jvmMain {
+            if (preview) {
+                kotlin.srcDirs("src/nativeDownloads/kotlin", rootProject.file("build/mornye/kotlin"))
+                dependencies { compileOnly("net.java.dev.jna:jna:5.19.1") }
+            } else kotlin.srcDir("src/standardDownloads/kotlin")
+        }
+        if (preview) jvmTest {
+            resources.srcDir(rootProject.file("build/mornye/linux"))
+            dependencies { implementation("net.java.dev.jna:jna:5.19.1") }
+        }
         commonMain.dependencies {
             // dates and times everywhere (java.time is the JVM's only)
             api("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
@@ -30,3 +41,13 @@ kotlin {
 }
 
 java { sourceCompatibility = JavaVersion.VERSION_11; targetCompatibility = JavaVersion.VERSION_11 }
+
+// Offline inspection only. Keep the package reader and third-party code out of app artifacts.
+tasks.register<JavaExec>("inspectMornye") {
+    val tests = tasks.named<Test>("jvmTest")
+    dependsOn("jvmTestClasses")
+    classpath = tests.get().classpath
+    mainClass.set("app.ink.music.MornyePackages")
+    args(providers.gradleProperty("mornyeRegistry").getOrElse(""))
+    doFirst { require(args?.firstOrNull()?.isNotBlank() == true) { "Set -PmornyeRegistry to the local registry path" } }
+}

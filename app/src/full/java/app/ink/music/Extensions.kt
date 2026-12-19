@@ -29,6 +29,7 @@ object Extensions {
     /** Those that send lossless by default (their manifest says): settings says what they use in data. */
     val lossless: StateFlow<Set<String>> = core.lossless
 
+    fun downloads(ctx: Context, track: YourExtensions.Track) = core.downloads(dir(ctx), track)
     fun start(ctx: Context) = core.start(dir(ctx))
     fun refreshSaid(ctx: Context) = core.refreshSaid(dir(ctx))
     fun clean(url: String): String? = YourExtensions.clean(url)

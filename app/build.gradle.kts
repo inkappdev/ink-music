@@ -11,7 +11,16 @@ plugins {
 val release = rootProject.file("keystore.properties").takeIf { it.exists() }
     ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
 
+val neteasePreview = project.hasProperty("neteasePreview")
 android {
+    // Only a separately installed full debug APK can include the experimental provider.
+    sourceSets.maybeCreate("fullDebug").kotlin.srcDir(if (neteasePreview) "src/netease/java" else "src/noNetease/java")
+    sourceSets.maybeCreate("fullRelease").kotlin.srcDir("src/noNetease/java")
+    sourceSets.maybeCreate("play").kotlin.srcDir("src/noNetease/java")
+    if (neteasePreview) sourceSets.maybeCreate("testFullDebug").kotlin.srcDir("src/testNetease/java")
+    if (project.hasProperty("mornyeNative")) {
+        sourceSets.maybeCreate("full").jniLibs.srcDir(rootProject.file("build/mornye/android"))
+    }
     namespace = "app.ink.music"
     compileSdk = 37
 
@@ -51,6 +60,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (neteasePreview) {
+                applicationIdSuffix = ".flactest"
+                manifestPlaceholders["appName"] = "ink music FLAC test"
+                buildConfigField("boolean", "UPDATER", "false")
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -85,6 +101,7 @@ android {
 }
 
 dependencies {
+    if (project.hasProperty("mornyeNative")) add("fullImplementation", "net.java.dev.jna:jna:5.19.1@aar")
     val bom = platform("androidx.compose:compose-bom:2026.09.00")
     implementation(bom)
     implementation("androidx.compose.foundation:foundation")
@@ -112,4 +129,13 @@ dependencies {
     implementation(project(":core"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")   // Android's own is a stub under unit tests
+}
+
+// Keep local account data out of unit tests, including developer-only probes.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    exclude("**/FollowProbe.class")
+    val isolatedHome = layout.buildDirectory.dir("isolated-test-home").get().asFile
+    systemProperty("user.home", isolatedHome.absolutePath)
+    environment("HOME", isolatedHome.absolutePath)
+    environment("XDG_DATA_HOME", isolatedHome.resolve("data").absolutePath)
 }

@@ -19,6 +19,11 @@ class FlacDownloadTest {
             assertFalse(FlacDownload.valid(f, 180000))
             f.writeBytes(audio.copyOf(audio.size - 1))
             assertFalse(FlacDownload.valid(f, 1000))
+            // Remove the entire last frame. The first frame still has a correct CRC.
+            f.writeBytes(audio.copyOf(audio.size - 13))
+            assertFalse(FlacDownload.valid(f, 1000))
+            f.writeBytes(audio.copyOf(12))
+            assertFalse(FlacDownload.valid(f, 1000))
             f.writeText("ID3 fake")
             assertFalse(FlacDownload.valid(f, 1000))
             val good = dir.resolve("good").apply { writeBytes(audio) }
@@ -32,6 +37,30 @@ class FlacDownloadTest {
             }
             assertTrue(done.await(5, TimeUnit.SECONDS))
             assertContentEquals(audio, dest.readBytes())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun triesProvidersInOrderAndStopsAfterFirstValidCopy() {
+        val dir = createTempDirectory().toFile()
+        try {
+            val good = dir.resolve("audio").apply { writeBytes(audio) }
+            val bad = dir.resolve("bad").apply { writeBytes(audio.copyOf(audio.size - 1)) }
+            val order = mutableListOf<String>()
+            val result = java.util.concurrent.CompletableFuture<String>()
+            FlacDownload.start("fallback.flac", 1000, dir,
+                listOf({ order.add("cache"); null }),
+                { if (it != "Downloading FLAC") result.complete(it) },
+                mornye = { order.add("server"); error("unavailable") },
+                fallback = listOf(
+                    { order.add("broken"); bad.toURI().toString() },
+                    { order.add("valid"); good.toURI().toString() },
+                    { order.add("unused"); null }
+                )) {
+                order.add("publish")
+                it.readBytes().contentEquals(audio)
+            }
+            assertEquals("Saved to Music", result.get(5, TimeUnit.SECONDS))
+            assertEquals(listOf("cache", "server", "broken", "valid", "publish"), order)
         } finally { dir.deleteRecursively() }
     }
 

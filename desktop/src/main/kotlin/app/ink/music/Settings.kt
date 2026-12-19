@@ -126,6 +126,91 @@ fun SettingsPage(showShelves: Boolean, onClose: () -> Unit) {
                             // extensions: your own addresses a song's stream is asked of first (the phone's; each off till turned on)
                             remember { Extensions.start() }
                             val ext by Extensions.sources.collectAsState()
+                            val catalogDir = Home.dir
+                            val auto = ProviderDirectory.auto(catalogDir)
+                            var love by remember { mutableStateOf(auto.exists()) }
+                            SettingRow("FLAC DOWNLOADS", if (love) "on like" else "manual", opened) {
+                                DownloadFolder()
+                                BasicText("when to download", style = pixel(14.sp, Ink.ink))
+                                Pick(listOf("manual" to !love, "when I like a song" to love)) { choice ->
+                                    if (choice == 1) auto.createNewFile() else auto.delete()
+                                    love = auto.exists()
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                BasicText(if (love) "unliking keeps the file" else "choose Download FLAC in a song’s menu", style = pixel(12.sp, Ink.mid))
+                                var panel by remember { mutableStateOf<Int?>(null) }
+                                if (Local.on) {
+                                    BasicText("only offline files and your server are used", style = pixel(12.sp, Ink.mid))
+                                } else {
+                                    val release by ProviderDirectory.current.collectAsState()
+                                    var activeProviders by remember(release) { mutableStateOf(release.providers.count { it.enabled(catalogDir) }) }
+                                    Spacer(Modifier.height(18.dp))
+                                    val sources = if (activeProviders == 0) "sources" else "sources · $activeProviders on"
+                                    Pick(listOf(sources to (panel == 0), "advanced" to (panel == 1))) {
+                                        panel = if (panel == it) null else it
+                                    }
+                                    if (panel == 0) {
+                                        Spacer(Modifier.height(6.dp))
+                                        BasicText("optional catalogs receive song details and may use mobile data", style = pixel(12.sp, Ink.mid))
+                                        release.providers.forEach { provider ->
+                                            androidx.compose.runtime.key(provider) {
+                                                Spacer(Modifier.height(14.dp))
+                                                BasicText(provider.name.lowercase(), style = pixel(14.sp, Ink.ink))
+                                                BasicText(provider.description.lowercase() + " · " + provider.host, style = pixel(12.sp, Ink.mid))
+                                                var installed by remember { mutableStateOf(provider.installed(catalogDir)) }
+                                                var on by remember { mutableStateOf(provider.enabled(catalogDir)) }
+                                                val choices = if (installed) listOf("on" to on, "off" to !on, "remove" to false) else listOf("install" to false)
+                                                Pick(choices) { choice ->
+                                                    provider.set(catalogDir, when (choice) { 0 -> true; 1 -> false; else -> null })
+                                                    installed = provider.installed(catalogDir)
+                                                    on = provider.enabled(catalogDir)
+                                                    activeProviders = release.providers.count { it.enabled(catalogDir) }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (panel == 1) {
+                                        Spacer(Modifier.height(12.dp))
+                                        var synced by remember { mutableStateOf(SyncedLikes.enabled(catalogDir)) }
+                                        BasicText("likes from other devices", style = pixel(14.sp, Ink.ink))
+                                        BasicText("sync new YouTube Music likes after sign-in. older likes are skipped.", style = pixel(12.sp, Ink.mid))
+                                        Pick(listOf("on" to synced, "off" to !synced)) { choice ->
+                                            SyncedLikes.set(catalogDir, choice == 0)
+                                            synced = SyncedLikes.enabled(catalogDir)
+                                            if (synced) TubeAccount.sync()
+                                        }
+                                        MornyeSetting(catalogDir)
+                                        CloudSetting(catalogDir)
+                                        Spacer(Modifier.height(14.dp))
+                                        val updateScope = rememberCoroutineScope()
+                                        val updates = ProviderDirectory.updates(catalogDir)
+                                        var daily by remember { mutableStateOf(updates.exists()) }
+                                        var status by remember { mutableStateOf("") }
+                                        BasicText("catalog updates · v${release.version}", style = pixel(14.sp, Ink.ink))
+                                        BasicText("check GitHub once a day when Ink starts", style = pixel(12.sp, Ink.mid))
+                                        Pick(listOf("on" to daily, "off" to !daily, "check now" to false)) { choice ->
+                                            if (choice < 2) {
+                                                if (choice == 0) updates.createNewFile() else updates.delete()
+                                                daily = updates.exists()
+                                            } else if (status != "checking") {
+                                                status = "checking"
+                                                updateScope.launch {
+                                                    status = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ProviderDirectory.refresh(catalogDir) }
+                                                }
+                                            }
+                                        }
+                                        if (status.isNotEmpty()) BasicText(status, style = pixel(12.sp, Ink.mid))
+                                    }
+                                }
+                                if (Local.on || panel == 1) {
+                                    Spacer(Modifier.height(12.dp))
+                                    BasicText("Navidrome", style = pixel(14.sp, Ink.ink))
+                                    BasicText("share a writable folder inside your Navidrome music library. " +
+                                        "mount the share on this computer. " +
+                                        "choose it under save to, then scan your library after downloading.",
+                                        style = pixel(12.sp, Ink.mid))
+                                }
+                            }
                             SettingRow("EXTENSIONS", if (ext.isEmpty()) "add one" else "${ext.count { it.on }} of ${ext.size} on", opened,
                                 "your addons, asked first for a song") {
                                 ExtensionsSetting()
@@ -1295,4 +1380,115 @@ private fun ArtistLookPreview(modifier: Modifier) {
             BasicText(name.uppercase(), style = headline(18.sp), maxLines = 2, modifier = Modifier.padding(start = 12.dp))
         }
     }
+}
+
+
+@Composable
+private fun MornyeSetting(dir: java.io.File) {
+    val scope = rememberCoroutineScope()
+    var host by remember { mutableStateOf(Mornye.host(dir)) }
+    var open by remember { mutableStateOf(false) }
+    var address by remember { mutableStateOf("") }
+    var user by remember { mutableStateOf("mornye") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    fun connect() {
+        if (busy) return
+        busy = true
+        status = "checking connection"
+        val target = address
+        val login = user
+        val secret = password
+        password = ""
+        scope.launch {
+            status = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                Mornye.connect(dir, target, login, secret)
+            }
+            busy = false
+            host = Mornye.host(dir)
+            if (host != null) open = false
+        }
+    }
+    Spacer(Modifier.height(14.dp))
+    BasicText("mornye python", style = pixel(14.sp, Ink.ink))
+    BasicText(host ?: "optional download server · keeps your music server connected", style = pixel(12.sp, Ink.mid))
+    when {
+        host != null -> Pick(listOf("disconnect" to false)) {
+            Mornye.forget(dir)
+            host = Mornye.host(dir)
+            status = if (host == null) "" else "couldn’t disconnect"
+        }
+        !open -> Pick(listOf("set up" to false)) { open = true }
+        else -> {
+            BasicText("use your Mornye web address and Subsonic login. searches send title and artist. on-demand tracks are also saved on that server.", style = pixel(12.sp, Ink.mid))
+            Spacer(Modifier.height(10.dp))
+            Field("address", address, { address = it }, "https://", onEnter = ::connect)
+            Field("username", user, { user = it }, "mornye", onEnter = ::connect)
+            Field("password", password, { password = it }, "", secret = true, onEnter = ::connect)
+            if (!busy) Pick(listOf("connect" to false, "cancel" to false)) {
+                if (it == 0) connect() else { password = ""; open = false; status = "" }
+            }
+        }
+    }
+    if (status.isNotEmpty() && host == null) BasicText(status, style = pixel(12.sp, Ink.mid))
+}
+
+@Composable
+private fun CloudSetting(dir: java.io.File) {
+    var folder by remember { mutableStateOf(CloudFolder.read(dir)) }
+    var address by remember { mutableStateOf("") }
+    var open by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+    fun connect() {
+        error = !CloudFolder.save(dir, address)
+        if (!error) { folder = CloudFolder.read(dir); open = false; address = "" }
+    }
+    Spacer(Modifier.height(14.dp))
+    BasicText("cloud folder", style = pixel(14.sp, Ink.ink))
+    BasicText(folder?.let { java.net.URI(it).host } ?: "direct HTTPS files named Artist - Title.flac · no login", style = pixel(12.sp, Ink.mid))
+    when {
+        folder != null -> Pick(listOf("disconnect" to false)) {
+            CloudFolder.remove(dir)
+            folder = CloudFolder.read(dir)
+        }
+        !open -> Pick(listOf("set up" to false)) { open = true }
+        else -> {
+            Field("folder", address, { address = it }, "https://", onEnter = ::connect)
+            Pick(listOf("save" to false, "cancel" to false)) {
+                if (it == 0) connect() else { open = false; address = ""; error = false }
+            }
+            if (error) BasicText("use an HTTPS folder without credentials or a query", style = pixel(12.sp, Ink.mid))
+        }
+    }
+}
+
+@Composable
+private fun DownloadFolder() {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(runCatching { FlacFolder.load(Home.dir) }.getOrNull()) }
+    fun choose(value: java.io.File?) {
+        busy = true
+        scope.launch {
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { FlacFolder.choose(Home.dir, value) }
+            }
+            result.onSuccess { selected = it }
+            error = result.isFailure
+            busy = false
+        }
+    }
+    BasicText("save to · " + (selected?.folder?.path ?: "select a folder again"), style = pixel(14.sp, Ink.ink))
+    if (busy) BasicText("checking folder", style = pixel(12.sp, Ink.mid))
+    else Pick(if (selected?.custom == false) listOf("choose folder" to false)
+        else listOf("change folder" to false, "reset to Music" to false)) {
+        when (it) {
+            0 -> chooseFolder { dir -> choose(dir) }
+            1 -> choose(null)
+        }
+    }
+    if (error) BasicText("couldn’t use that folder · check write access", style = pixel(12.sp, Ink.mid))
+    Spacer(Modifier.height(14.dp))
 }
